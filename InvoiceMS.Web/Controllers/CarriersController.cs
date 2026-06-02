@@ -12,7 +12,7 @@ public class CarriersController : Controller
     {
         _carrierService = carrierService;
     }
-
+// get all carriers with optional search
     public async Task<IActionResult> Index(string? search)
     {
         var carriers = await _carrierService.GetAllAsync(search);
