@@ -1,0 +1,12 @@
+using InvoiceMS.Application.DTOs.Carrier;
+
+namespace InvoiceMS.Application.Interfaces;
+
+public interface ICarrierService
+{
+    Task<List<CarrierDto>> GetAllAsync(string? search = null);
+    Task<CarrierDto?> GetByIdAsync(Guid id);
+    Task CreateAsync(CreateCarrierDto dto);
+    Task UpdateAsync(EditCarrierDto dto);
+    Task ToggleActiveAsync(Guid id);
+}

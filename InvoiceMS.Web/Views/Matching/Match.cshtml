@@ -1,0 +1,179 @@
+@model InvoiceMS.Application.DTOs.Matching.MatchInvoiceDto
+@{
+    ViewData["Title"] = "Match Invoice";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-check2-circle me-2"></i>Match Invoice</h1>
+    <a asp-controller="Invoices" asp-action="Details" asp-route-id="@Model.InvoiceId"
+       class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Cancel
+    </a>
+</div>
+
+<div class="alert alert-info d-flex align-items-center gap-2 mb-4">
+    <i class="bi bi-info-circle-fill flex-shrink-0"></i>
+    <span>Review the scanned image on the right against the data on the left. Correct any differences, add notes, then click <strong>Confirm Match</strong>.</span>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header dark">
+                <i class="bi bi-file-earmark-text me-2"></i>Invoice Data
+            </div>
+            <div class="card-body">
+                <form asp-action="Match" asp-route-id="@Model.InvoiceId" method="post">
+                    @Html.AntiForgeryToken()
+                    <input asp-for="InvoiceId" type="hidden" />
+                    <input asp-for="InvoiceImagePath" type="hidden" />
+                    <input asp-for="VendorName" type="hidden" />
+                    <input asp-for="CarrierName" type="hidden" />
+                    <input asp-for="CustomerName" type="hidden" />
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-12">
+                            <label class="form-label"><i class="bi bi-building me-1 text-muted"></i>Vendor</label>
+                            <input type="text" value="@Model.VendorName" class="form-control" readonly
+                                   style="background:#f8fafc;" />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label"><i class="bi bi-truck me-1 text-muted"></i>Carrier</label>
+                            <input type="text" value="@Model.CarrierName" class="form-control" readonly
+                                   style="background:#f8fafc;" />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label"><i class="bi bi-people me-1 text-muted"></i>Customer</label>
+                            <input type="text" value="@Model.CustomerName" class="form-control" readonly
+                                   style="background:#f8fafc;" />
+                        </div>
+                    </div>
+
+                    <hr style="border-color:#f1f5f9;" />
+                    <p class="text-muted small mb-3">Verify and correct the following fields if needed:</p>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="InvoiceNumber" class="form-label">
+                                <i class="bi bi-hash me-1 text-muted"></i>Invoice Number
+                            </label>
+                            <input asp-for="InvoiceNumber" class="form-control" style="font-family:monospace;" />
+                            <span asp-validation-for="InvoiceNumber" class="text-danger small mt-1 d-block"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="InvoiceDate" class="form-label">
+                                <i class="bi bi-calendar me-1 text-muted"></i>Invoice Date
+                            </label>
+                            <input asp-for="InvoiceDate" type="date" class="form-control" />
+                            <span asp-validation-for="InvoiceDate" class="text-danger small mt-1 d-block"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="TotalAmount" class="form-label">
+                            <i class="bi bi-currency-dollar me-1 text-muted"></i>Total Amount
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input asp-for="TotalAmount" type="number" step="0.01" class="form-control" />
+                        </div>
+                        <span asp-validation-for="TotalAmount" class="text-danger small mt-1 d-block"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">
+                            <i class="bi bi-text-left me-1 text-muted"></i>Description
+                        </label>
+                        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <hr style="border-color:#f1f5f9;" />
+
+                    <div class="mb-3">
+                        <label asp-for="Discrepancies" class="form-label" style="color:#dc2626;">
+                            <i class="bi bi-exclamation-triangle me-1"></i>Discrepancies Found
+                        </label>
+                        <textarea asp-for="Discrepancies" class="form-control" rows="2"
+                                  placeholder="Describe any differences found…"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label">
+                            <i class="bi bi-sticky me-1 text-muted"></i>Notes
+                        </label>
+                        <textarea asp-for="Notes" class="form-control" rows="2"
+                                  placeholder="Any additional notes…"></textarea>
+                    </div>
+
+                    <div class="mb-4 p-3 rounded" style="background:#f0fdf4;border:1px solid #bbf7d0;">
+                        <div class="form-check">
+                            <input asp-for="OriginalReceived" type="checkbox" class="form-check-input" />
+                            <label asp-for="OriginalReceived" class="form-check-label fw-500" style="color:#065f46;">
+                                <i class="bi bi-file-earmark-check me-1"></i>Original paper invoice received
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100" style="padding:10px;">
+                        <i class="bi bi-check2-circle me-2"></i>Confirm Match
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card" style="position:sticky;top:80px;">
+            <div class="card-header">
+                <i class="bi bi-image me-2"></i>Scanned Invoice Image
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center"
+                 style="min-height:500px;background:#f8fafc;">
+                @if (!string.IsNullOrEmpty(Model.InvoiceImagePath))
+                {
+                    @if (Model.InvoiceImagePath.EndsWith(".pdf"))
+                    {
+                        <div class="text-center">
+                            <i class="bi bi-file-earmark-pdf" style="font-size:56px;color:#dc2626;display:block;margin-bottom:14px;"></i>
+                            <p class="text-muted mb-3">PDF Invoice document</p>
+                            <a href="@Model.InvoiceImagePath" target="_blank" class="btn btn-outline-danger">
+                                <i class="bi bi-box-arrow-up-right me-1"></i>Open PDF in New Tab
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <img src="@Model.InvoiceImagePath"
+                             class="img-fluid rounded"
+                             style="max-height:580px;cursor:zoom-in;"
+                             onclick="zoomImage(this)"
+                             title="Click to zoom"
+                             alt="Scanned Invoice" />
+                    }
+                }
+                else
+                {
+                    <div class="text-center text-muted">
+                        <i class="bi bi-image" style="font-size:48px;opacity:.2;display:block;margin-bottom:12px;"></i>
+                        No image available for this invoice.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function zoomImage(img) {
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:zoom-out;';
+            const zoomedImg = document.createElement('img');
+            zoomedImg.src = img.src;
+            zoomedImg.style.cssText = 'max-width:90%;max-height:90%;border:3px solid white;border-radius:8px;';
+            overlay.appendChild(zoomedImg);
+            overlay.onclick = () => document.body.removeChild(overlay);
+            document.body.appendChild(overlay);
+        }
+    </script>
+}

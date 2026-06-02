@@ -1,0 +1,109 @@
+@model List<InvoiceMS.Application.DTOs.Customer.CustomerDto>
+@{
+    ViewData["Title"] = "Customers";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-people me-2"></i>Customers</h1>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>New Customer
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success d-flex align-items-center gap-2 mb-4">
+        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-body py-3">
+        <form method="get" class="d-flex gap-2">
+            <div class="input-group" style="max-width:400px;">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="search" value="@ViewBag.Search"
+                       class="form-control border-start-0 ps-0" placeholder="Search by name or tax ID…" />
+            </div>
+            <button type="submit" class="btn btn-primary">Search</button>
+            @if (!string.IsNullOrEmpty(ViewBag.Search as string))
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg me-1"></i>Clear
+                </a>
+            }
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Tax ID</th>
+                    <th>Contact Info</th>
+                    <th>Address</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var customer in Model)
+                {
+                    <tr class="@(customer.IsActive ? "" : "opacity-60")">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="width:32px;height:32px;border-radius:8px;background:#fdf4ff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#7c3aed;flex-shrink:0;">
+                                    @customer.Name.Substring(0, 1).ToUpper()
+                                </div>
+                                <span class="fw-500">@customer.Name</span>
+                            </div>
+                        </td>
+                        <td class="text-muted">@customer.TaxId</td>
+                        <td>@customer.ContactInfo</td>
+                        <td class="text-muted" style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@customer.Address</td>
+                        <td>
+                            @if (customer.IsActive)
+                            {
+                                <span class="badge" style="background:#d1fae5;color:#065f46;">
+                                    <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>Active
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge" style="background:#f1f5f9;color:#64748b;">
+                                    <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>Inactive
+                                </span>
+                            }
+                        </td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a asp-action="Edit" asp-route-id="@customer.Id" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form asp-action="ToggleActive" asp-route-id="@customer.Id" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm @(customer.IsActive ? "btn-outline-danger" : "btn-outline-success")"
+                                            title="@(customer.IsActive ? "Deactivate" : "Activate")">
+                                        <i class="bi @(customer.IsActive ? "bi-toggle-on" : "bi-toggle-off")"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="bi bi-people" style="font-size:32px;opacity:.3;display:block;margin-bottom:8px;"></i>
+                            No customers found.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

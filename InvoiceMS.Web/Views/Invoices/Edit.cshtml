@@ -1,0 +1,173 @@
+@model InvoiceMS.Application.DTOs.Invoice.EditInvoiceDto
+@{
+    ViewData["Title"] = "Edit Invoice";
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-pencil-square me-2"></i>Edit Invoice</h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Back to Invoices
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Invoice Details</div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input asp-for="Id" type="hidden" />
+                    <input asp-for="ImagePath" type="hidden" />
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label asp-for="InvoiceNumber" class="form-label">
+                                <i class="bi bi-hash me-1 text-muted"></i>Invoice Number <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="InvoiceNumber" class="form-control" style="font-family:monospace;" />
+                            <span asp-validation-for="InvoiceNumber" class="text-danger small mt-1 d-block"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="InvoiceDate" class="form-label">
+                                <i class="bi bi-calendar me-1 text-muted"></i>Invoice Date <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="InvoiceDate" type="date" class="form-control" />
+                            <span asp-validation-for="InvoiceDate" class="text-danger small mt-1 d-block"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="TotalAmount" class="form-label">
+                            <i class="bi bi-currency-dollar me-1 text-muted"></i>Total Amount <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input asp-for="TotalAmount" type="number" step="0.01" class="form-control" />
+                        </div>
+                        <span asp-validation-for="TotalAmount" class="text-danger small mt-1 d-block"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="VendorId" class="form-label">
+                            <i class="bi bi-building me-1 text-muted"></i>Vendor <span class="text-danger">*</span>
+                        </label>
+                        <select asp-for="VendorId" asp-items="ViewBag.Vendors" class="form-select">
+                            <option value="">— Select Vendor —</option>
+                        </select>
+                        <span asp-validation-for="VendorId" class="text-danger small mt-1 d-block"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CarrierId" class="form-label">
+                            <i class="bi bi-truck me-1 text-muted"></i>Carrier <span class="text-danger">*</span>
+                        </label>
+                        <select asp-for="CarrierId" asp-items="ViewBag.Carriers" class="form-select">
+                            <option value="">— Select Carrier —</option>
+                        </select>
+                        <span asp-validation-for="CarrierId" class="text-danger small mt-1 d-block"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CustomerId" class="form-label">
+                            <i class="bi bi-people me-1 text-muted"></i>Customer <span class="text-danger">*</span>
+                        </label>
+                        <select asp-for="CustomerId" asp-items="ViewBag.Customers" class="form-select">
+                            <option value="">— Select Customer —</option>
+                        </select>
+                        <span asp-validation-for="CustomerId" class="text-danger small mt-1 d-block"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">
+                            <i class="bi bi-text-left me-1 text-muted"></i>Description
+                        </label>
+                        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <i class="bi bi-paperclip me-1 text-muted"></i>Replace Image
+                            <span class="text-muted fw-normal">(optional — JPG, PNG, PDF)</span>
+                        </label>
+                        <input type="file" name="imageFile" class="form-control"
+                               accept=".jpg,.jpeg,.png,.pdf"
+                               onchange="previewImage(event)" />
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-floppy me-1"></i>Save Changes
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-image me-2"></i>Current Image
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center"
+                 style="min-height:300px;background:#f8fafc;">
+                @if (!string.IsNullOrEmpty(Model.ImagePath))
+                {
+                    @if (Model.ImagePath.EndsWith(".pdf"))
+                    {
+                        <div class="text-center" id="noPreview">
+                            <i class="bi bi-file-earmark-pdf" style="font-size:48px;color:#dc2626;display:block;margin-bottom:12px;"></i>
+                            <a href="@Model.ImagePath" target="_blank" class="btn btn-outline-danger">
+                                <i class="bi bi-box-arrow-up-right me-1"></i>Open PDF
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <img id="imagePreview" src="@Model.ImagePath"
+                             class="img-fluid rounded" style="max-height:400px;cursor:zoom-in;"
+                             onclick="zoomImage(this)" title="Click to zoom" />
+                    }
+                }
+                else
+                {
+                    <div id="noPreview" class="text-center text-muted">
+                        <i class="bi bi-image" style="font-size:40px;opacity:.25;display:block;margin-bottom:8px;"></i>
+                        No image uploaded
+                    </div>
+                    <img id="imagePreview" src="#" class="img-fluid rounded d-none" style="max-height:400px;" />
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function previewImage(event) {
+            const file = event.target.files[0];
+            const preview = document.getElementById('imagePreview');
+            const noPreview = document.getElementById('noPreview');
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    if (preview) { preview.src = e.target.result; preview.classList.remove('d-none'); }
+                    if (noPreview) noPreview.classList.add('d-none');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        function zoomImage(img) {
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:zoom-out;';
+            const zoomedImg = document.createElement('img');
+            zoomedImg.src = img.src;
+            zoomedImg.style.cssText = 'max-width:90%;max-height:90%;border:3px solid white;border-radius:8px;';
+            overlay.appendChild(zoomedImg);
+            overlay.onclick = () => document.body.removeChild(overlay);
+            document.body.appendChild(overlay);
+        }
+    </script>
+}
