@@ -84,15 +84,18 @@ using (var scope = app.Services.CreateScope())
 }
 // Ensure DB directory exists and migrate
 // Ensure DB directory exists and migrate
+
+// Ensure DB directory exists
+var dataPath = "/app/data";
+if (!Directory.Exists(dataPath))
+    Directory.CreateDirectory(dataPath);
+
+// Migrate and seed
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var dbPath = "/app/data";
-    if (!Directory.Exists(dbPath))
-        Directory.CreateDirectory(dbPath);
     db.Database.Migrate();
 
-    // Create default admin user
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
     var adminEmail = "admin@invoicems.com";
     var adminPassword = "Admin@123";
