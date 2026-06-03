@@ -6,75 +6,64 @@
                  ?? new InvoiceMS.Application.DTOs.Invoice.InvoiceFilterDto();
 }
 
-<div class="page-header">
-    <h1><i class="bi bi-file-earmark-text me-2"></i>Invoices</h1>
-    <a asp-action="Create" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i>New Invoice
-    </a>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Invoices</h2>
+    <div class="d-flex gap-2">
+        <a asp-action="Create" asp-route-type="Vendor" class="btn btn-primary">
+            + Vendor Invoice
+        </a>
+        <a asp-action="Create" asp-route-type="Customer" class="btn btn-success">
+            + Customer Invoice
+        </a>
+    </div>
 </div>
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert alert-success d-flex align-items-center gap-2 mb-4">
-        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
-    </div>
+    <div class="alert alert-success">@TempData["Success"]</div>
 }
 
 <div class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-funnel me-2"></i>Filters</span>
-        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-x-lg me-1"></i>Clear All
-        </a>
-    </div>
     <div class="card-body">
         <form method="get">
-            <div class="row g-2 mb-2">
+            <div class="row g-2">
                 <div class="col-md-2">
                     <input type="text" name="InvoiceNumber" value="@filter.InvoiceNumber"
                            class="form-control" placeholder="Invoice #" />
                 </div>
                 <div class="col-md-2">
-                    <select name="VendorId" class="form-select">
+                    <select name="VendorId" class="form-select"
+                            asp-items="ViewBag.Vendors">
                         <option value="">All Vendors</option>
-                        @foreach (SelectListItem item in ViewBag.Vendors)
-                        {
-                            <option value="@item.Value" selected="@item.Selected">@item.Text</option>
-                        }
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <select name="CarrierId" class="form-select">
+                    <select name="CarrierId" class="form-select"
+                            asp-items="ViewBag.Carriers">
                         <option value="">All Carriers</option>
-                        @foreach (SelectListItem item in ViewBag.Carriers)
-                        {
-                            <option value="@item.Value" selected="@item.Selected">@item.Text</option>
-                        }
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <select name="CustomerId" class="form-select">
+                    <select name="CustomerId" class="form-select"
+                            asp-items="ViewBag.Customers">
                         <option value="">All Customers</option>
-                        @foreach (SelectListItem item in ViewBag.Customers)
-                        {
-                            <option value="@item.Value" selected="@item.Selected">@item.Text</option>
-                        }
                     </select>
                 </div>
                 <div class="col-md-2">
                     <select name="Status" class="form-select">
                         <option value="">All Statuses</option>
-                        <option value="AwaitingOriginal" selected="@(filter.Status == InvoiceStatus.AwaitingOriginal)">Awaiting Original</option>
-                        <option value="Matched" selected="@(filter.Status == InvoiceStatus.Matched)">Matched</option>
+                        <option value="AwaitingOriginal">Awaiting Original</option>
+                        <option value="Matched">Matched</option>
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-search me-1"></i>Filter
-                    </button>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
+                </div>
+                <div class="col-md-1">
+                    <a asp-action="Index" class="btn btn-outline-danger w-100">Clear</a>
                 </div>
             </div>
-            <div class="row g-2">
+            <div class="row g-2 mt-1">
                 <div class="col-md-2">
                     <label class="form-label small text-muted">Date From</label>
                     <input type="date" name="DateFrom" class="form-control"
@@ -90,78 +79,78 @@
     </div>
 </div>
 
-<div class="card">
-    <div class="table-responsive">
-        <table class="table mb-0">
-            <thead>
-                <tr>
-                    <th>Invoice #</th>
-                    <th>Date</th>
-                    <th>Vendor</th>
-                    <th>Carrier</th>
-                    <th>Customer</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var inv in Model)
-                {
-                    <tr>
-                        <td>
-                            <span class="fw-600" style="font-family:monospace;">@inv.InvoiceNumber</span>
-                        </td>
-                        <td class="text-muted">@inv.InvoiceDate.ToString("dd MMM yyyy")</td>
-                        <td>@inv.VendorName</td>
-                        <td>@inv.CarrierName</td>
-                        <td>@inv.CustomerName</td>
-                        <td class="fw-500">@inv.TotalAmount.ToString("N2")</td>
-                        <td>
-                            @if (inv.Status == InvoiceStatus.AwaitingOriginal)
-                            {
-                                <span class="badge" style="background:#fef9c3;color:#713f12;">
-                                    <i class="bi bi-hourglass-split me-1"></i>Awaiting Original
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="badge" style="background:#d1fae5;color:#065f46;">
-                                    <i class="bi bi-check-circle me-1"></i>Matched
-                                </span>
-                            }
-                        </td>
-                        <td>
-                            <div class="d-flex gap-1">
-                                <a asp-action="Details" asp-route-id="@inv.Id"
-                                   class="btn btn-sm btn-outline-info" title="Details">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                                <a asp-action="Edit" asp-route-id="@inv.Id"
-                                   class="btn btn-sm btn-outline-primary" title="Edit">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                @if (inv.Status == InvoiceStatus.AwaitingOriginal)
-                                {
-                                    <a asp-controller="Matching" asp-action="Match" asp-route-id="@inv.Id"
-                                       class="btn btn-sm btn-success" title="Match">
-                                        <i class="bi bi-check2-circle me-1"></i>Match
-                                    </a>
-                                }
-                            </div>
-                        </td>
-                    </tr>
-                }
-                @if (!Model.Any())
-                {
-                    <tr>
-                        <td colspan="8" class="text-center py-5 text-muted">
-                            <i class="bi bi-file-earmark-text" style="font-size:32px;opacity:.3;display:block;margin-bottom:8px;"></i>
-                            No invoices found.
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
+<table class="table table-bordered table-hover">
+    <thead class="table-dark">
+        <tr>
+            <th>Invoice #</th>
+            <th>Type</th>
+            <th>Date</th>
+            <th>Material</th>
+            <th>Vendor</th>
+            <th>Carrier</th>
+            <th>Customer</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var inv in Model)
+        {
+            <tr>
+                <td>@inv.InvoiceNumber</td>
+                <td>
+                    @if (inv.InvoiceType == InvoiceType.Vendor)
+                    {
+                        <span class="badge bg-primary">Vendor</span>
+                    }
+                    else if (inv.InvoiceType == InvoiceType.Customer)
+                    {
+                        <span class="badge bg-success">Customer</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning text-dark">Carrier</span>
+                    }
+                </td>
+                <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                <td>@inv.MaterialTypeDisplay</td>
+                <td>@inv.VendorName</td>
+                <td>@inv.CarrierName</td>
+                <td>@inv.CustomerName</td>
+                <td>@inv.TotalAmount.ToString("N2")</td>
+                <td>
+                    @if (inv.Status == InvoiceStatus.AwaitingOriginal)
+                    {
+                        <span class="badge bg-warning text-dark">Awaiting</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success">Matched</span>
+                    }
+                </td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@inv.Id"
+                       class="btn btn-sm btn-info">Details</a>
+                    @if (inv.InvoiceType != InvoiceType.Carrier)
+                    {
+                        <a asp-action="Edit" asp-route-id="@inv.Id"
+                           class="btn btn-sm btn-warning">Edit</a>
+                    }
+                    @if (inv.Status == InvoiceStatus.AwaitingOriginal)
+                    {
+                        <a asp-controller="Matching" asp-action="Match"
+                           asp-route-id="@inv.Id"
+                           class="btn btn-sm btn-success">Match</a>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="10" class="text-center text-muted">No invoices found.</td>
+            </tr>
+        }
+    </tbody>
+</table>

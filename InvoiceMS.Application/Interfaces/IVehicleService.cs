@@ -1,0 +1,14 @@
+using InvoiceMS.Application.DTOs.Vehicle;
+
+namespace InvoiceMS.Application.Interfaces;
+
+public interface IVehicleService
+{
+    Task<List<VehicleDto>> GetAllAsync(string? search = null);
+    Task<VehicleDto?> GetByIdAsync(Guid id);
+    Task<List<VehicleDto>> GetByCarrierAsync(Guid carrierId);
+    Task<VehicleDto?> GetByPlateAsync(string plate);
+    Task CreateAsync(CreateVehicleDto dto);
+    Task UpdateAsync(EditVehicleDto dto);
+    Task ToggleActiveAsync(Guid id);
+}

@@ -28,27 +28,28 @@ public class InvoicesController : Controller
         _env = env;
     }
 
-    // GET: /Invoices
     public async Task<IActionResult> Index(InvoiceFilterDto filter)
     {
         var invoices = await _invoiceService.GetAllAsync(filter);
-
         ViewBag.Vendors = new SelectList(await _vendorService.GetAllAsync(), "Id", "Name", filter.VendorId);
         ViewBag.Carriers = new SelectList(await _carrierService.GetAllAsync(), "Id", "Name", filter.CarrierId);
         ViewBag.Customers = new SelectList(await _customerService.GetAllAsync(), "Id", "Name", filter.CustomerId);
         ViewBag.Filter = filter;
-
         return View(invoices);
     }
 
-    // GET: /Invoices/Create
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(string type = "Vendor")
     {
         await PopulateDropdownsAsync();
-        return View(new CreateInvoiceDto { InvoiceDate = DateTime.Today });
+        var invoiceType = Enum.TryParse<InvoiceType>(type, out var t) ? t : InvoiceType.Vendor;
+        var dto = new CreateInvoiceDto
+        {
+            InvoiceDate = DateTime.Today,
+            InvoiceType = invoiceType
+        };
+        return View(dto);
     }
 
-    // POST: /Invoices/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateInvoiceDto dto, IFormFile? imageFile)
@@ -59,19 +60,16 @@ public class InvoicesController : Controller
             return View(dto);
         }
 
-        // Handle image upload
         if (imageFile != null && imageFile.Length > 0)
         {
             var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".pdf" };
             var ext = Path.GetExtension(imageFile.FileName).ToLower();
-
             if (!allowedExtensions.Contains(ext))
             {
                 ModelState.AddModelError("imageFile", "Only JPG, PNG, or PDF files are allowed.");
                 await PopulateDropdownsAsync();
                 return View(dto);
             }
-
             var fileName = $"{Guid.NewGuid()}{ext}";
             var uploadPath = Path.Combine(_env.WebRootPath, "uploads", fileName);
             using var stream = new FileStream(uploadPath, FileMode.Create);
@@ -79,20 +77,38 @@ public class InvoicesController : Controller
             dto.ImagePath = "/uploads/" + fileName;
         }
 
-        var id = await _invoiceService.CreateAsync(dto);
-        TempData["Success"] = "Invoice created successfully.";
-        return RedirectToAction(nameof(Details), new { id });
+        try
+        {
+            var id = await _invoiceService.CreateAsync(dto);
+            TempData["Success"] = dto.InvoiceType == InvoiceType.Customer
+                ? "Customer invoice created successfully. Carrier invoice auto-generated."
+                : "Invoice created successfully.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        catch (InvalidOperationException ex)
+        {
+            ModelState.AddModelError("InvoiceNumber", ex.Message);
+            await PopulateDropdownsAsync();
+            return View(dto);
+        }
     }
 
-    // GET: /Invoices/Details/id
     public async Task<IActionResult> Details(Guid id)
     {
         var invoice = await _invoiceService.GetByIdAsync(id);
         if (invoice == null) return NotFound();
+
+        // Load carrier invoice if this is a customer invoice
+        if (invoice.InvoiceType == InvoiceType.Customer)
+        {
+            var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto());
+            ViewBag.CarrierInvoice = allInvoices
+                .FirstOrDefault(i => i.ParentInvoiceId == invoice.Id);
+        }
+
         return View(invoice);
     }
 
-    // GET: /Invoices/Edit/id
     public async Task<IActionResult> Edit(Guid id)
     {
         var invoice = await _invoiceService.GetByIdAsync(id);
@@ -103,7 +119,13 @@ public class InvoicesController : Controller
             Id = invoice.Id,
             InvoiceNumber = invoice.InvoiceNumber,
             InvoiceDate = invoice.InvoiceDate,
+            InvoiceType = invoice.InvoiceType,
+            MaterialType = invoice.MaterialType,
             TotalAmount = invoice.TotalAmount,
+            UnitPrice = invoice.UnitPrice,
+            TaxAmount = invoice.TaxAmount,
+            PriceAfterTax = invoice.PriceAfterTax,
+            TransportPrice = invoice.TransportPrice,
             Description = invoice.Description,
             ImagePath = invoice.ImagePath,
             VendorId = invoice.VendorId,
@@ -115,7 +137,6 @@ public class InvoicesController : Controller
         return View(dto);
     }
 
-    // POST: /Invoices/Edit/id
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditInvoiceDto dto, IFormFile? imageFile)
@@ -130,14 +151,12 @@ public class InvoicesController : Controller
         {
             var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".pdf" };
             var ext = Path.GetExtension(imageFile.FileName).ToLower();
-
             if (!allowedExtensions.Contains(ext))
             {
                 ModelState.AddModelError("imageFile", "Only JPG, PNG, or PDF files are allowed.");
                 await PopulateDropdownsAsync();
                 return View(dto);
             }
-
             var fileName = $"{Guid.NewGuid()}{ext}";
             var uploadPath = Path.Combine(_env.WebRootPath, "uploads", fileName);
             using var stream = new FileStream(uploadPath, FileMode.Create);
@@ -158,5 +177,11 @@ public class InvoicesController : Controller
             await _carrierService.GetAllAsync(), "Id", "Name");
         ViewBag.Customers = new SelectList(
             await _customerService.GetAllAsync(), "Id", "Name");
+        ViewBag.MaterialTypes = new SelectList(new[]
+        {
+            new { Value = "ThreeEighths", Text = "3/8" },
+            new { Value = "FourEighths", Text = "4/8" },
+            new { Value = "OneEighth",   Text = "1/8" }
+        }, "Value", "Text");
     }
 }

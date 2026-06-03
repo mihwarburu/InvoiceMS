@@ -21,6 +21,7 @@ public class InvoiceService : IInvoiceService
         var query = _db.Invoices
             .Include(i => i.Vendor)
             .Include(i => i.Carrier)
+            .Include(i => i.Vehicle)
             .Include(i => i.Customer)
             .AsQueryable();
 
@@ -52,7 +53,13 @@ public class InvoiceService : IInvoiceService
                 Id = i.Id,
                 InvoiceNumber = i.InvoiceNumber,
                 InvoiceDate = i.InvoiceDate,
-                TotalAmount = i.TotalAmount,
+                InvoiceType = i.InvoiceType,
+                MaterialType = i.MaterialType,
+                TotalAmount = i.TotalPrice,
+                UnitPrice = i.UnitPrice,
+                TaxAmount = i.TaxAmount,
+                PriceAfterTax = i.PriceAfterTax,
+                TransportPrice = i.TransportPrice,
                 Description = i.Description,
                 ImagePath = i.ImagePath,
                 Status = i.Status,
@@ -60,8 +67,11 @@ public class InvoiceService : IInvoiceService
                 VendorName = i.Vendor.Name,
                 CarrierId = i.CarrierId,
                 CarrierName = i.Carrier.Name,
-                CustomerId = i.CustomerId,
-                CustomerName = i.Customer.Name
+                VehicleId = i.VehicleId,
+                CarrierVehicleNumber = i.Vehicle.PlateNumber,
+                CustomerId = i.CustomerId ?? Guid.Empty,
+                CustomerName = i.Customer != null ? i.Customer.Name : string.Empty,
+                ParentInvoiceId = i.ParentInvoiceId
             }).ToListAsync();
     }
 
@@ -70,6 +80,7 @@ public class InvoiceService : IInvoiceService
         var i = await _db.Invoices
             .Include(i => i.Vendor)
             .Include(i => i.Carrier)
+            .Include(i => i.Vehicle)
             .Include(i => i.Customer)
             .Include(i => i.MatchingLog)
             .FirstOrDefaultAsync(i => i.Id == id);
@@ -81,7 +92,13 @@ public class InvoiceService : IInvoiceService
             Id = i.Id,
             InvoiceNumber = i.InvoiceNumber,
             InvoiceDate = i.InvoiceDate,
-            TotalAmount = i.TotalAmount,
+            InvoiceType = i.InvoiceType,
+            MaterialType = i.MaterialType,
+            TotalAmount = i.TotalPrice,
+            UnitPrice = i.UnitPrice,
+            TaxAmount = i.TaxAmount,
+            PriceAfterTax = i.PriceAfterTax,
+            TransportPrice = i.TransportPrice,
             Description = i.Description,
             ImagePath = i.ImagePath,
             Status = i.Status,
@@ -89,29 +106,71 @@ public class InvoiceService : IInvoiceService
             VendorName = i.Vendor.Name,
             CarrierId = i.CarrierId,
             CarrierName = i.Carrier.Name,
-            CustomerId = i.CustomerId,
-            CustomerName = i.Customer.Name
+            VehicleId = i.VehicleId,
+            CarrierVehicleNumber = i.Vehicle.PlateNumber,
+            CustomerId = i.CustomerId ?? Guid.Empty,
+            CustomerName = i.Customer != null ? i.Customer.Name : string.Empty,
+            ParentInvoiceId = i.ParentInvoiceId
         };
     }
 
     public async Task<Guid> CreateAsync(CreateInvoiceDto dto)
     {
+        var exists = await _db.Invoices
+            .AnyAsync(i => i.InvoiceNumber == dto.InvoiceNumber);
+        if (exists)
+            throw new InvalidOperationException(
+                $"Invoice number '{dto.InvoiceNumber}' already exists.");
+
         var invoice = new Invoice
         {
             Id = Guid.NewGuid(),
             InvoiceNumber = dto.InvoiceNumber,
             InvoiceDate = dto.InvoiceDate,
-            TotalAmount = dto.TotalAmount,
+            InvoiceType = dto.InvoiceType,
+            MaterialType = dto.MaterialType,
+            TotalPrice = dto.TotalAmount,
+            UnitPrice = dto.UnitPrice,
+            TaxAmount = dto.TaxAmount,
+            PriceAfterTax = dto.PriceAfterTax,
+            TransportPrice = dto.TransportPrice,
             Description = dto.Description,
             ImagePath = dto.ImagePath,
             Status = InvoiceStatus.AwaitingOriginal,
             VendorId = dto.VendorId,
             CarrierId = dto.CarrierId,
-            CustomerId = dto.CustomerId
+            VehicleId = dto.VehicleId,
+            CustomerId = dto.CustomerId == Guid.Empty ? null : dto.CustomerId
         };
 
         _db.Invoices.Add(invoice);
         await _db.SaveChangesAsync();
+
+        if (dto.InvoiceType == InvoiceType.Customer)
+        {
+            var carrierInvoice = new Invoice
+            {
+                Id = Guid.NewGuid(),
+                InvoiceNumber = dto.InvoiceNumber + "-T",
+                InvoiceDate = dto.InvoiceDate,
+                InvoiceType = InvoiceType.Carrier,
+                MaterialType = dto.MaterialType,
+                TotalPrice = dto.TransportPrice ?? 0,
+                TransportPrice = dto.TransportPrice,
+                Description = dto.Description,
+                ImagePath = dto.ImagePath,
+                Status = InvoiceStatus.AwaitingOriginal,
+                VendorId = dto.VendorId,
+                CarrierId = dto.CarrierId,
+                VehicleId = dto.VehicleId,
+                CustomerId = dto.CustomerId == Guid.Empty ? null : dto.CustomerId,
+                ParentInvoiceId = invoice.Id
+            };
+
+            _db.Invoices.Add(carrierInvoice);
+            await _db.SaveChangesAsync();
+        }
+
         return invoice.Id;
     }
 
@@ -122,11 +181,17 @@ public class InvoiceService : IInvoiceService
 
         invoice.InvoiceNumber = dto.InvoiceNumber;
         invoice.InvoiceDate = dto.InvoiceDate;
-        invoice.TotalAmount = dto.TotalAmount;
+        invoice.MaterialType = dto.MaterialType;
+        invoice.TotalPrice = dto.TotalAmount;
+        invoice.UnitPrice = dto.UnitPrice;
+        invoice.TaxAmount = dto.TaxAmount;
+        invoice.PriceAfterTax = dto.PriceAfterTax;
+        invoice.TransportPrice = dto.TransportPrice;
         invoice.Description = dto.Description;
         invoice.VendorId = dto.VendorId;
         invoice.CarrierId = dto.CarrierId;
-        invoice.CustomerId = dto.CustomerId;
+        invoice.VehicleId = dto.VehicleId;
+        invoice.CustomerId = dto.CustomerId == Guid.Empty ? null : dto.CustomerId;
 
         if (!string.IsNullOrEmpty(dto.ImagePath))
             invoice.ImagePath = dto.ImagePath;

@@ -9,6 +9,7 @@ public class AppDbContext : DbContext
 
     public DbSet<Vendor> Vendors { get; set; }
     public DbSet<Carrier> Carriers { get; set; }
+    public DbSet<Vehicle> Vehicles { get; set; }
     public DbSet<Customer> Customers { get; set; }
     public DbSet<Invoice> Invoices { get; set; }
     public DbSet<MatchingLog> MatchingLogs { get; set; }
@@ -17,7 +18,6 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Vendor
         modelBuilder.Entity<Vendor>(e =>
         {
             e.HasKey(v => v.Id);
@@ -26,7 +26,6 @@ public class AppDbContext : DbContext
             e.HasIndex(v => v.Name);
         });
 
-        // Carrier
         modelBuilder.Entity<Carrier>(e =>
         {
             e.HasKey(c => c.Id);
@@ -35,7 +34,17 @@ public class AppDbContext : DbContext
             e.HasIndex(c => c.Name);
         });
 
-        // Customer
+        modelBuilder.Entity<Vehicle>(e =>
+        {
+            e.HasKey(v => v.Id);
+            e.Property(v => v.PlateNumber).IsRequired().HasMaxLength(50);
+            e.HasIndex(v => v.PlateNumber).IsUnique();
+            e.HasOne(v => v.Carrier)
+             .WithMany(c => c.Vehicles)
+             .HasForeignKey(v => v.CarrierId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<Customer>(e =>
         {
             e.HasKey(c => c.Id);
@@ -44,18 +53,25 @@ public class AppDbContext : DbContext
             e.HasIndex(c => c.Name);
         });
 
-        // Invoice
         modelBuilder.Entity<Invoice>(e =>
         {
             e.HasKey(i => i.Id);
             e.Property(i => i.InvoiceNumber).IsRequired().HasMaxLength(100);
-            e.Property(i => i.TotalAmount).HasColumnType("decimal(18,2)");
+            e.Property(i => i.TotalPrice).HasColumnType("decimal(18,2)");
+            e.Property(i => i.UnitPrice).HasColumnType("decimal(18,2)");
+            e.Property(i => i.TaxAmount).HasColumnType("decimal(18,2)");
+            e.Property(i => i.PriceAfterTax).HasColumnType("decimal(18,2)");
+            e.Property(i => i.TransportPrice).HasColumnType("decimal(18,2)");
             e.Property(i => i.Status).HasConversion<string>();
+            e.Property(i => i.InvoiceType).HasConversion<string>();
+            e.Property(i => i.MaterialType).HasConversion<string>();
 
-            e.HasIndex(i => i.InvoiceNumber);
+            e.HasIndex(i => i.InvoiceNumber).IsUnique();
             e.HasIndex(i => i.Status);
+            e.HasIndex(i => i.InvoiceType);
             e.HasIndex(i => i.VendorId);
             e.HasIndex(i => i.CarrierId);
+            e.HasIndex(i => i.VehicleId);
             e.HasIndex(i => i.CustomerId);
 
             e.HasOne(i => i.Vendor)
@@ -68,13 +84,22 @@ public class AppDbContext : DbContext
              .HasForeignKey(i => i.CarrierId)
              .OnDelete(DeleteBehavior.Restrict);
 
+            e.HasOne(i => i.Vehicle)
+             .WithMany(v => v.Invoices)
+             .HasForeignKey(i => i.VehicleId)
+             .OnDelete(DeleteBehavior.Restrict);
+
             e.HasOne(i => i.Customer)
              .WithMany(c => c.Invoices)
              .HasForeignKey(i => i.CustomerId)
              .OnDelete(DeleteBehavior.Restrict);
+
+            e.HasOne(i => i.ParentInvoice)
+             .WithOne(i => i.CarrierInvoice)
+             .HasForeignKey<Invoice>(i => i.ParentInvoiceId)
+             .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // MatchingLog — one-to-one with Invoice
         modelBuilder.Entity<MatchingLog>(e =>
         {
             e.HasKey(m => m.Id);

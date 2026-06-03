@@ -7,7 +7,20 @@ public class InvoiceDto
     public Guid Id { get; set; }
     public string InvoiceNumber { get; set; } = string.Empty;
     public DateTime InvoiceDate { get; set; }
+    public InvoiceType InvoiceType { get; set; }
+    public MaterialType MaterialType { get; set; }
+    public string MaterialTypeDisplay => MaterialType switch
+    {
+        MaterialType.ThreeEighths => "3/8",
+        MaterialType.FourEighths => "4/8",
+        MaterialType.OneEighth => "1/8",
+        _ => string.Empty
+    };
     public decimal TotalAmount { get; set; }
+    public decimal? UnitPrice { get; set; }
+    public decimal? TaxAmount { get; set; }
+    public decimal? PriceAfterTax { get; set; }
+    public decimal? TransportPrice { get; set; }
     public string Description { get; set; } = string.Empty;
     public string ImagePath { get; set; } = string.Empty;
     public InvoiceStatus Status { get; set; }
@@ -18,6 +31,11 @@ public class InvoiceDto
     public Guid CarrierId { get; set; }
     public string CarrierName { get; set; } = string.Empty;
 
+    public Guid VehicleId { get; set; }
+    public string CarrierVehicleNumber { get; set; } = string.Empty;
+
     public Guid CustomerId { get; set; }
     public string CustomerName { get; set; } = string.Empty;
+
+    public Guid? ParentInvoiceId { get; set; }
 }

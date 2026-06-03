@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using InvoiceMS.Domain.Enums;
 
 namespace InvoiceMS.Application.DTOs.Invoice;
 
@@ -13,8 +14,16 @@ public class EditInvoiceDto
     [Required(ErrorMessage = "Invoice date is required")]
     public DateTime InvoiceDate { get; set; }
 
-    [Required(ErrorMessage = "Total amount is required")]
-    [Range(0.01, double.MaxValue, ErrorMessage = "Amount must be greater than 0")]
+    public InvoiceType InvoiceType { get; set; }
+    public MaterialType MaterialType { get; set; }
+
+    public decimal? UnitPrice { get; set; }
+    public decimal? TaxAmount { get; set; }
+    public decimal? PriceAfterTax { get; set; }
+    public decimal? TransportPrice { get; set; }
+
+    [Required(ErrorMessage = "Total price is required")]
+    [Range(0.01, double.MaxValue, ErrorMessage = "Total must be greater than 0")]
     public decimal TotalAmount { get; set; }
 
     public string Description { get; set; } = string.Empty;
@@ -23,9 +32,10 @@ public class EditInvoiceDto
     [Required(ErrorMessage = "Vendor is required")]
     public Guid VendorId { get; set; }
 
-    [Required(ErrorMessage = "Carrier is required")]
+    [Required(ErrorMessage = "Vehicle is required")]
+    public Guid VehicleId { get; set; }
+
     public Guid CarrierId { get; set; }
 
-    [Required(ErrorMessage = "Customer is required")]
-    public Guid CustomerId { get; set; }
+    public Guid? CustomerId { get; set; }
 }

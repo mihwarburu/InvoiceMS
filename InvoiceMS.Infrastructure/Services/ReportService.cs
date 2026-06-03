@@ -38,7 +38,7 @@ public class ReportService : IReportService
                 Id = i.Id,
                 InvoiceNumber = i.InvoiceNumber,
                 InvoiceDate = i.InvoiceDate,
-                TotalAmount = i.TotalAmount,
+                TotalAmount = i.TotalPrice,
                 Description = i.Description,
                 ImagePath = i.ImagePath,
                 Status = i.Status,
@@ -46,8 +46,8 @@ public class ReportService : IReportService
                 VendorName = i.Vendor.Name,
                 CarrierId = i.CarrierId,
                 CarrierName = i.Carrier.Name,
-                CustomerId = i.CustomerId,
-                CustomerName = i.Customer.Name
+                CustomerId = i.CustomerId ?? Guid.Empty,
+                CustomerName = i.Customer != null ? i.Customer.Name : string.Empty
             }).ToListAsync();
 
         var result = new ReportResultDto
@@ -80,6 +80,7 @@ public class ReportService : IReportService
                 .OrderByDescending(x => x.TotalAmount)
                 .ToList(),
             ByCustomer = allInvoices
+                .Where(i => !string.IsNullOrEmpty(i.CustomerName))
                 .GroupBy(i => i.CustomerName)
                 .Select(g => new InvoiceSummaryDto
                 {

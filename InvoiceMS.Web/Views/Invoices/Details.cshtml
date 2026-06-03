@@ -2,132 +2,157 @@
 @using InvoiceMS.Domain.Enums
 @{
     ViewData["Title"] = "Invoice Details";
+    var carrierInvoice = ViewBag.CarrierInvoice as InvoiceMS.Application.DTOs.Invoice.InvoiceDto;
 }
 
-<div class="page-header">
-    <h1><i class="bi bi-file-earmark-text me-2"></i>Invoice Details</h1>
-    <div class="d-flex gap-2">
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">
-            <i class="bi bi-pencil me-1"></i>Edit
-        </a>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Invoice Details</h2>
+    <div>
+        @if (Model.InvoiceType != InvoiceType.Carrier)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
+        }
         @if (Model.Status == InvoiceStatus.AwaitingOriginal)
         {
-            <a asp-controller="Matching" asp-action="Match" asp-route-id="@Model.Id" class="btn btn-success">
-                <i class="bi bi-check2-circle me-1"></i>Match Original
-            </a>
+            <a asp-controller="Matching" asp-action="Match"
+               asp-route-id="@Model.Id" class="btn btn-success ms-2">Match Original</a>
         }
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i>Back
-        </a>
+        <a asp-action="Index" class="btn btn-secondary ms-2">Back</a>
     </div>
 </div>
 
-<div class="row g-4">
-    <div class="col-lg-6">
-        <div class="card">
-            <div class="card-header">Invoice Information</div>
-            <div class="card-body p-0">
-                <table class="table mb-0" style="font-size:13.5px;">
-                    <tbody>
-                        <tr>
-                            <td class="text-muted fw-500 ps-4" style="width:38%;border-top:none;">Invoice Number</td>
-                            <td style="font-family:monospace;font-weight:600;border-top:none;">@Model.InvoiceNumber</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted fw-500 ps-4">Date</td>
-                            <td>@Model.InvoiceDate.ToString("dd MMM yyyy")</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted fw-500 ps-4">Total Amount</td>
-                            <td style="font-size:15px;font-weight:700;color:#0f172a;">@Model.TotalAmount.ToString("N2")</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted fw-500 ps-4">Status</td>
-                            <td>
-                                @if (Model.Status == InvoiceStatus.AwaitingOriginal)
-                                {
-                                    <span class="badge" style="background:#fef9c3;color:#713f12;">
-                                        <i class="bi bi-hourglass-split me-1"></i>Awaiting Original
-                                    </span>
-                                }
-                                else
-                                {
-                                    <span class="badge" style="background:#d1fae5;color:#065f46;">
-                                        <i class="bi bi-check-circle me-1"></i>Matched
-                                    </span>
-                                }
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted fw-500 ps-4">Vendor</td>
-                            <td>@Model.VendorName</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted fw-500 ps-4">Carrier</td>
-                            <td>@Model.CarrierName</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted fw-500 ps-4">Customer</td>
-                            <td>@Model.CustomerName</td>
-                        </tr>
-                        <tr>
-                            <td class="text-muted fw-500 ps-4">Description</td>
-                            <td>@(string.IsNullOrEmpty(Model.Description) ? "—" : Model.Description)</td>
-                        </tr>
-                    </tbody>
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="card-header bg-dark text-white">
+                @switch (Model.InvoiceType)
+                {
+                    case InvoiceType.Vendor:
+                        <span class="badge bg-primary me-2">Vendor Invoice</span>
+                        break;
+                    case InvoiceType.Customer:
+                        <span class="badge bg-success me-2">Customer Invoice</span>
+                        break;
+                    case InvoiceType.Carrier:
+                        <span class="badge bg-warning text-dark me-2">Carrier Invoice</span>
+                        break;
+                }
+                @Model.InvoiceNumber
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered mb-0">
+                    <tr><th>Invoice Number</th><td>@Model.InvoiceNumber</td></tr>
+                    <tr><th>Date</th><td>@Model.InvoiceDate.ToString("yyyy-MM-dd")</td></tr>
+                    <tr><th>Material Type</th><td>@Model.MaterialTypeDisplay</td></tr>
+                    <tr><th>Vendor</th><td>@Model.VendorName</td></tr>
+                    <tr><th>Carrier</th><td>@Model.CarrierName</td></tr>
+                    <tr><th>Carrier Plate</th><td>@Model.CarrierVehicleNumber</td></tr>
+                    @if (Model.InvoiceType == InvoiceType.Customer || Model.InvoiceType == InvoiceType.Carrier)
+                    {
+                        <tr><th>Customer</th><td>@Model.CustomerName</td></tr>
+                    }
+                    <tr><th>Description</th><td>@Model.Description</td></tr>
+                    <tr>
+                        <th>Status</th>
+                        <td>
+                            @if (Model.Status == InvoiceStatus.AwaitingOriginal)
+                            {
+                                <span class="badge bg-warning text-dark">Awaiting Original</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">Matched</span>
+                            }
+                        </td>
+                    </tr>
                 </table>
             </div>
         </div>
+
+        <div class="card mb-3">
+            <div class="card-header"><strong>Pricing</strong></div>
+            <div class="card-body">
+                <table class="table table-bordered mb-0">
+                    @if (Model.InvoiceType == InvoiceType.Vendor)
+                    {
+                        <tr><th>Buying Price</th><td>@Model.UnitPrice?.ToString("N2")</td></tr>
+                    }
+                    @if (Model.InvoiceType == InvoiceType.Customer)
+                    {
+                        <tr><th>Selling Price</th><td>@Model.UnitPrice?.ToString("N2")</td></tr>
+                        <tr><th>Transport Price</th><td>@Model.TransportPrice?.ToString("N2")</td></tr>
+                    }
+                    @if (Model.InvoiceType == InvoiceType.Carrier)
+                    {
+                        <tr><th>Transport Price</th><td>@Model.TransportPrice?.ToString("N2")</td></tr>
+                    }
+                    @if (Model.InvoiceType != InvoiceType.Carrier)
+                    {
+                        <tr><th>Tax Amount</th><td>@Model.TaxAmount?.ToString("N2")</td></tr>
+                        <tr><th>Price After Tax</th><td>@Model.PriceAfterTax?.ToString("N2")</td></tr>
+                    }
+                    <tr class="table-dark">
+                        <th>Total Price</th>
+                        <td><strong>@Model.TotalAmount.ToString("N2")</strong></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        @if (carrierInvoice != null)
+        {
+            <div class="card border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <strong>Auto-Generated Carrier Invoice</strong>
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered mb-0">
+                        <tr><th>Invoice #</th><td>@carrierInvoice.InvoiceNumber</td></tr>
+                        <tr><th>Carrier</th><td>@carrierInvoice.CarrierName</td></tr>
+                        <tr><th>Plate</th><td>@carrierInvoice.CarrierVehicleNumber</td></tr>
+                        <tr><th>Transport Price</th><td>@carrierInvoice.TransportPrice?.ToString("N2")</td></tr>
+                        <tr><th>Status</th>
+                            <td>
+                                @if (carrierInvoice.Status == InvoiceStatus.AwaitingOriginal)
+                                {
+                                    <span class="badge bg-warning text-dark">Awaiting</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">Matched</span>
+                                }
+                            </td>
+                        </tr>
+                    </table>
+                    <a asp-action="Details" asp-route-id="@carrierInvoice.Id"
+                       class="btn btn-sm btn-outline-warning mt-2">View Carrier Invoice</a>
+                </div>
+            </div>
+        }
     </div>
 
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <i class="bi bi-image me-2"></i>Invoice Image
-            </div>
-            <div class="card-body d-flex align-items-center justify-content-center"
-                 style="min-height:260px;background:#f8fafc;">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Invoice Image</div>
+            <div class="card-body bg-light d-flex align-items-center justify-content-center">
                 @if (!string.IsNullOrEmpty(Model.ImagePath))
                 {
                     @if (Model.ImagePath.EndsWith(".pdf"))
                     {
-                        <div class="text-center">
-                            <i class="bi bi-file-earmark-pdf" style="font-size:48px;color:#dc2626;display:block;margin-bottom:12px;"></i>
-                            <a href="@Model.ImagePath" target="_blank" class="btn btn-outline-danger">
-                                <i class="bi bi-box-arrow-up-right me-1"></i>Open PDF
-                            </a>
-                        </div>
+                        <a href="@Model.ImagePath" target="_blank"
+                           class="btn btn-outline-primary">📄 View PDF</a>
                     }
                     else
                     {
-                        <img src="@Model.ImagePath" class="img-fluid rounded"
-                             style="max-height:400px;cursor:zoom-in;"
-                             onclick="zoomImage(this)" title="Click to zoom" alt="Invoice Image" />
+                        <img src="@Model.ImagePath" class="img-fluid"
+                             style="max-height:400px;" />
                     }
                 }
                 else
                 {
-                    <div class="text-center text-muted">
-                        <i class="bi bi-image" style="font-size:40px;opacity:.25;display:block;margin-bottom:8px;"></i>
-                        No image uploaded
-                    </div>
+                    <span class="text-muted">No image uploaded</span>
                 }
             </div>
         </div>
     </div>
 </div>
-
-@section Scripts {
-    <script>
-        function zoomImage(img) {
-            const overlay = document.createElement('div');
-            overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:zoom-out;';
-            const zoomedImg = document.createElement('img');
-            zoomedImg.src = img.src;
-            zoomedImg.style.cssText = 'max-width:90%;max-height:90%;border:3px solid white;border-radius:8px;';
-            overlay.appendChild(zoomedImg);
-            overlay.onclick = () => document.body.removeChild(overlay);
-            document.body.appendChild(overlay);
-        }
-    </script>
-}

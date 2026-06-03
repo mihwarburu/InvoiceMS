@@ -1,155 +1,248 @@
 @model InvoiceMS.Application.DTOs.Invoice.CreateInvoiceDto
+@using InvoiceMS.Domain.Enums
 @{
-    ViewData["Title"] = "New Invoice";
+    ViewData["Title"] = Model.InvoiceType == InvoiceType.Customer
+        ? "New Customer Invoice" : "New Vendor Invoice";
 }
 
-<div class="page-header">
-    <h1><i class="bi bi-file-earmark-plus me-2"></i>New Invoice</h1>
-    <a asp-action="Index" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>Back to Invoices
-    </a>
-</div>
+<h2>@ViewData["Title"]</h2>
+@if (Model.InvoiceType == InvoiceType.Customer)
+{
+    <div class="alert alert-info">
+        Submitting a customer invoice will
+        <strong>automatically create a carrier invoice</strong>.
+    </div>
+}
+<hr />
 
-<div class="row g-4">
-    <div class="col-lg-6">
-        <div class="card">
-            <div class="card-header">Invoice Details</div>
-            <div class="card-body">
-                <form asp-action="Create" method="post" enctype="multipart/form-data" id="invoiceForm">
-                    @Html.AntiForgeryToken()
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Create" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <input asp-for="InvoiceType" type="hidden" />
+            <input asp-for="CarrierId" type="hidden" id="carrierId" />
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-sm-6">
-                            <label asp-for="InvoiceNumber" class="form-label">
-                                <i class="bi bi-hash me-1 text-muted"></i>Invoice Number <span class="text-danger">*</span>
-                            </label>
-                            <input asp-for="InvoiceNumber" class="form-control" placeholder="e.g. INV-2024-001" style="font-family:monospace;" />
-                            <span asp-validation-for="InvoiceNumber" class="text-danger small mt-1 d-block"></span>
-                        </div>
-                        <div class="col-sm-6">
-                            <label asp-for="InvoiceDate" class="form-label">
-                                <i class="bi bi-calendar me-1 text-muted"></i>Invoice Date <span class="text-danger">*</span>
-                            </label>
-                            <input asp-for="InvoiceDate" type="date" class="form-control" />
-                            <span asp-validation-for="InvoiceDate" class="text-danger small mt-1 d-block"></span>
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="TotalAmount" class="form-label">
-                            <i class="bi bi-currency-dollar me-1 text-muted"></i>Total Amount <span class="text-danger">*</span>
-                        </label>
-                        <div class="input-group">
-                            <span class="input-group-text">$</span>
-                            <input asp-for="TotalAmount" type="number" step="0.01" class="form-control" placeholder="0.00" />
-                        </div>
-                        <span asp-validation-for="TotalAmount" class="text-danger small mt-1 d-block"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="VendorId" class="form-label">
-                            <i class="bi bi-building me-1 text-muted"></i>Vendor <span class="text-danger">*</span>
-                        </label>
-                        <select asp-for="VendorId" asp-items="ViewBag.Vendors" class="form-select">
-                            <option value="">— Select Vendor —</option>
-                        </select>
-                        <span asp-validation-for="VendorId" class="text-danger small mt-1 d-block"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="CarrierId" class="form-label">
-                            <i class="bi bi-truck me-1 text-muted"></i>Carrier <span class="text-danger">*</span>
-                        </label>
-                        <select asp-for="CarrierId" asp-items="ViewBag.Carriers" class="form-select">
-                            <option value="">— Select Carrier —</option>
-                        </select>
-                        <span asp-validation-for="CarrierId" class="text-danger small mt-1 d-block"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="CustomerId" class="form-label">
-                            <i class="bi bi-people me-1 text-muted"></i>Customer <span class="text-danger">*</span>
-                        </label>
-                        <select asp-for="CustomerId" asp-items="ViewBag.Customers" class="form-select">
-                            <option value="">— Select Customer —</option>
-                        </select>
-                        <span asp-validation-for="CustomerId" class="text-danger small mt-1 d-block"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="Description" class="form-label">
-                            <i class="bi bi-text-left me-1 text-muted"></i>Description
-                        </label>
-                        <textarea asp-for="Description" class="form-control" rows="2" placeholder="Optional description…"></textarea>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="form-label">
-                            <i class="bi bi-paperclip me-1 text-muted"></i>Invoice Image
-                            <span class="text-muted fw-normal">(JPG, PNG, PDF)</span>
-                        </label>
-                        <input type="file" name="imageFile" class="form-control"
-                               accept=".jpg,.jpeg,.png,.pdf"
-                               onchange="previewImage(event)" />
-                        @if (ViewData["imageError"] != null)
-                        {
-                            <div class="text-danger small mt-1">@ViewData["imageError"]</div>
-                        }
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-floppy me-1"></i>Save Invoice
-                        </button>
-                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
-                    </div>
-                </form>
+            <div class="mb-3">
+                <label asp-for="InvoiceNumber" class="form-label">Invoice Number</label>
+                <input asp-for="InvoiceNumber" class="form-control" />
+                <span asp-validation-for="InvoiceNumber" class="text-danger"></span>
             </div>
-        </div>
+
+            <div class="mb-3">
+                <label asp-for="InvoiceDate" class="form-label">Invoice Date</label>
+                <input asp-for="InvoiceDate" type="date" class="form-control" />
+                <span asp-validation-for="InvoiceDate" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="MaterialType" class="form-label">Material Type</label>
+                <select asp-for="MaterialType" asp-items="ViewBag.MaterialTypes"
+                        class="form-select">
+                    <option value="">-- Select Material --</option>
+                </select>
+                <span asp-validation-for="MaterialType" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="VendorId" class="form-label">Vendor</label>
+                <select asp-for="VendorId" asp-items="ViewBag.Vendors" class="form-select">
+                    <option value="">-- Select Vendor --</option>
+                </select>
+                <span asp-validation-for="VendorId" class="text-danger"></span>
+            </div>
+
+            @* Plate Number with auto-fill *@
+            <div class="mb-3">
+                <label asp-for="VehicleId" class="form-label">Plate Number</label>
+                <div class="input-group">
+                    <input type="text" id="plateInput" class="form-control"
+                           placeholder="Type plate number..." autocomplete="off" />
+                    <span class="input-group-text" id="carrierDisplay">
+                        Carrier: —
+                    </span>
+                </div>
+                <input asp-for="VehicleId" type="hidden" id="vehicleId" />
+                <div id="plateError" class="text-danger small"></div>
+                <div id="plateSuggestions" class="list-group position-absolute"
+                     style="z-index:1000; max-height:200px; overflow-y:auto;"></div>
+                <span asp-validation-for="VehicleId" class="text-danger"></span>
+            </div>
+
+            @if (Model.InvoiceType == InvoiceType.Customer)
+            {
+                <div class="mb-3">
+                    <label asp-for="CustomerId" class="form-label">Customer</label>
+                    <select asp-for="CustomerId" asp-items="ViewBag.Customers"
+                            class="form-select">
+                        <option value="">-- Select Customer --</option>
+                    </select>
+                </div>
+            }
+
+            <hr />
+            <h6 class="text-muted">Pricing</h6>
+
+            @if (Model.InvoiceType == InvoiceType.Vendor)
+            {
+                <div class="mb-3">
+                    <label asp-for="UnitPrice" class="form-label">Buying Price</label>
+                    <input asp-for="UnitPrice" type="number" step="0.01"
+                           class="form-control" id="unitPrice" oninput="calcTotal()" />
+                </div>
+            }
+            else
+            {
+                <div class="mb-3">
+                    <label asp-for="UnitPrice" class="form-label">Selling Price</label>
+                    <input asp-for="UnitPrice" type="number" step="0.01"
+                           class="form-control" id="unitPrice" oninput="calcTotal()" />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="TransportPrice" class="form-label">Transport Price</label>
+                    <input asp-for="TransportPrice" type="number" step="0.01"
+                           class="form-control" />
+                </div>
+            }
+
+            <div class="mb-3">
+                <label asp-for="TaxAmount" class="form-label">Tax Amount</label>
+                <input asp-for="TaxAmount" type="number" step="0.01"
+                       class="form-control" id="taxAmount" oninput="calcTotal()" />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="PriceAfterTax" class="form-label">Price After Tax</label>
+                <input asp-for="PriceAfterTax" type="number" step="0.01"
+                       class="form-control" id="priceAfterTax" />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="TotalAmount" class="form-label fw-bold">Total Price</label>
+                <input asp-for="TotalAmount" type="number" step="0.01"
+                       class="form-control fw-bold" id="totalAmount" />
+                <span asp-validation-for="TotalAmount" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">Description</label>
+                <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Invoice Image (JPG, PNG, PDF)</label>
+                <input type="file" name="imageFile" class="form-control"
+                       accept=".jpg,.jpeg,.png,.pdf"
+                       onchange="previewImage(event)" />
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Invoice</button>
+            <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+        </form>
     </div>
 
-    <div class="col-lg-6">
+    <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header">
-                <i class="bi bi-image me-2"></i>Image Preview
-            </div>
-            <div class="card-body d-flex align-items-center justify-content-center"
-                 style="min-height:300px;background:#f8fafc;">
+            <div class="card-header">Image Preview</div>
+            <div class="card-body d-flex align-items-center justify-content-center bg-light">
                 <img id="imagePreview" src="#" alt="Preview"
-                     class="img-fluid d-none rounded" style="max-height:460px;" />
-                <div id="noPreview" class="text-center text-muted">
-                    <i class="bi bi-image" style="font-size:40px;opacity:.25;display:block;margin-bottom:10px;"></i>
-                    No image selected
-                </div>
+                     class="img-fluid d-none" style="max-height:500px;" />
+                <span id="noPreview" class="text-muted">No image selected</span>
             </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
-    <script>
-        function previewImage(event) {
-            const file = event.target.files[0];
-            const preview = document.getElementById('imagePreview');
-            const noPreview = document.getElementById('noPreview');
+<script>
+    const plateInput = document.getElementById('plateInput');
+    const vehicleIdInput = document.getElementById('vehicleId');
+    const carrierIdInput = document.getElementById('carrierId');
+    const carrierDisplay = document.getElementById('carrierDisplay');
+    const plateError = document.getElementById('plateError');
+    const suggestions = document.getElementById('plateSuggestions');
 
-            if (file && file.type.startsWith('image/')) {
-                const reader = new FileReader();
-                reader.onload = e => {
-                    preview.src = e.target.result;
-                    preview.classList.remove('d-none');
-                    noPreview.classList.add('d-none');
-                };
-                reader.readAsDataURL(file);
-            } else if (file && file.type === 'application/pdf') {
-                preview.classList.add('d-none');
-                noPreview.innerHTML = '<i class="bi bi-file-earmark-pdf" style="font-size:40px;color:#dc2626;display:block;margin-bottom:8px;"></i><span>' + file.name + '</span>';
-                noPreview.classList.remove('d-none');
-            } else {
-                preview.classList.add('d-none');
-                noPreview.innerHTML = '<i class="bi bi-image" style="font-size:40px;opacity:.25;display:block;margin-bottom:10px;"></i>No image selected';
-                noPreview.classList.remove('d-none');
-            }
+    // Load all vehicles for autocomplete
+    let allVehicles = [];
+    fetch('/Vehicles/GetByCarrier?carrierId=00000000-0000-0000-0000-000000000000')
+        .catch(() => {});
+
+    // Fetch all vehicles on load
+    fetch('/Vehicles/GetByPlate?plate=')
+        .catch(() => {});
+
+    plateInput.addEventListener('input', async function () {
+        const val = this.value.trim();
+        suggestions.innerHTML = '';
+
+        if (val.length < 1) {
+            vehicleIdInput.value = '';
+            carrierIdInput.value = '';
+            carrierDisplay.textContent = 'Carrier: —';
+            return;
         }
-    </script>
+
+        // Search vehicles
+        const res = await fetch(`/Vehicles/SearchPlate?term=${encodeURIComponent(val)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+
+        if (data.length === 0) {
+            plateError.textContent = 'No vehicle found with this plate number.';
+            vehicleIdInput.value = '';
+            carrierIdInput.value = '';
+            carrierDisplay.textContent = 'Carrier: —';
+            return;
+        }
+
+        plateError.textContent = '';
+        data.forEach(v => {
+            const item = document.createElement('a');
+            item.className = 'list-group-item list-group-item-action';
+            item.textContent = `${v.plateNumber} — ${v.carrierName}`;
+            item.href = '#';
+            item.addEventListener('click', e => {
+                e.preventDefault();
+                plateInput.value = v.plateNumber;
+                vehicleIdInput.value = v.id;
+                carrierIdInput.value = v.carrierId;
+                carrierDisplay.textContent = `Carrier: ${v.carrierName}`;
+                plateError.textContent = '';
+                suggestions.innerHTML = '';
+            });
+            suggestions.appendChild(item);
+        });
+    });
+
+    document.addEventListener('click', e => {
+        if (!suggestions.contains(e.target) && e.target !== plateInput)
+            suggestions.innerHTML = '';
+    });
+
+    function calcTotal() {
+        const unit = parseFloat(document.getElementById('unitPrice')?.value) || 0;
+        const tax = parseFloat(document.getElementById('taxAmount')?.value) || 0;
+        const afterTax = unit + tax;
+        document.getElementById('priceAfterTax').value = afterTax.toFixed(2);
+        document.getElementById('totalAmount').value = afterTax.toFixed(2);
+    }
+
+    function previewImage(event) {
+        const file = event.target.files[0];
+        const preview = document.getElementById('imagePreview');
+        const noPreview = document.getElementById('noPreview');
+        if (file && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                preview.src = e.target.result;
+                preview.classList.remove('d-none');
+                noPreview.classList.add('d-none');
+            };
+            reader.readAsDataURL(file);
+        } else if (file) {
+            preview.classList.add('d-none');
+            noPreview.textContent = '📄 ' + file.name;
+            noPreview.classList.remove('d-none');
+        }
+    }
+</script>
 }

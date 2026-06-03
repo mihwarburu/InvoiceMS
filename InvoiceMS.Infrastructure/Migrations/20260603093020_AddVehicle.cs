@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace InvoiceMS.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class AddVehicle : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -19,7 +19,6 @@ namespace InvoiceMS.Infrastructure.Migrations
                     Name = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
                     NationalId = table.Column<string>(type: "TEXT", maxLength: 50, nullable: false),
                     ContactInfo = table.Column<string>(type: "TEXT", nullable: false),
-                    VehicleNumber = table.Column<string>(type: "TEXT", nullable: false),
                     IsActive = table.Column<bool>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
@@ -60,19 +59,48 @@ namespace InvoiceMS.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Vehicles",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    PlateNumber = table.Column<string>(type: "TEXT", maxLength: 50, nullable: false),
+                    Notes = table.Column<string>(type: "TEXT", nullable: false),
+                    IsActive = table.Column<bool>(type: "INTEGER", nullable: false),
+                    CarrierId = table.Column<Guid>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Vehicles", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Vehicles_Carriers_CarrierId",
+                        column: x => x.CarrierId,
+                        principalTable: "Carriers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Invoices",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
                     InvoiceNumber = table.Column<string>(type: "TEXT", maxLength: 100, nullable: false),
                     InvoiceDate = table.Column<DateTime>(type: "TEXT", nullable: false),
-                    TotalAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Description = table.Column<string>(type: "TEXT", nullable: false),
+                    InvoiceType = table.Column<string>(type: "TEXT", nullable: false),
+                    MaterialType = table.Column<string>(type: "TEXT", nullable: false),
                     ImagePath = table.Column<string>(type: "TEXT", nullable: false),
                     Status = table.Column<string>(type: "TEXT", nullable: false),
+                    TotalPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Description = table.Column<string>(type: "TEXT", nullable: false),
+                    UnitPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
+                    TaxAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
+                    PriceAfterTax = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
+                    TransportPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
                     VendorId = table.Column<Guid>(type: "TEXT", nullable: false),
                     CarrierId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    CustomerId = table.Column<Guid>(type: "TEXT", nullable: false)
+                    VehicleId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CustomerId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    ParentInvoiceId = table.Column<Guid>(type: "TEXT", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -87,6 +115,18 @@ namespace InvoiceMS.Infrastructure.Migrations
                         name: "FK_Invoices_Customers_CustomerId",
                         column: x => x.CustomerId,
                         principalTable: "Customers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_Invoices_Invoices_ParentInvoiceId",
+                        column: x => x.ParentInvoiceId,
+                        principalTable: "Invoices",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_Invoices_Vehicles_VehicleId",
+                        column: x => x.VehicleId,
+                        principalTable: "Vehicles",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
@@ -142,12 +182,29 @@ namespace InvoiceMS.Infrastructure.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_Invoices_InvoiceNumber",
                 table: "Invoices",
-                column: "InvoiceNumber");
+                column: "InvoiceNumber",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Invoices_InvoiceType",
+                table: "Invoices",
+                column: "InvoiceType");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Invoices_ParentInvoiceId",
+                table: "Invoices",
+                column: "ParentInvoiceId",
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Invoices_Status",
                 table: "Invoices",
                 column: "Status");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Invoices_VehicleId",
+                table: "Invoices",
+                column: "VehicleId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Invoices_VendorId",
@@ -158,6 +215,17 @@ namespace InvoiceMS.Infrastructure.Migrations
                 name: "IX_MatchingLogs_InvoiceId",
                 table: "MatchingLogs",
                 column: "InvoiceId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Vehicles_CarrierId",
+                table: "Vehicles",
+                column: "CarrierId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Vehicles_PlateNumber",
+                table: "Vehicles",
+                column: "PlateNumber",
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -176,13 +244,16 @@ namespace InvoiceMS.Infrastructure.Migrations
                 name: "Invoices");
 
             migrationBuilder.DropTable(
-                name: "Carriers");
-
-            migrationBuilder.DropTable(
                 name: "Customers");
 
             migrationBuilder.DropTable(
+                name: "Vehicles");
+
+            migrationBuilder.DropTable(
                 name: "Vendors");
+
+            migrationBuilder.DropTable(
+                name: "Carriers");
         }
     }
 }

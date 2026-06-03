@@ -3,114 +3,72 @@
     ViewData["Title"] = "Carriers";
 }
 
-<div class="page-header">
-    <h1><i class="bi bi-truck me-2"></i>Carriers</h1>
-    <a asp-action="Create" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i>New Carrier
-    </a>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Carriers</h2>
+    <a asp-action="Create" class="btn btn-primary">+ New Carrier</a>
 </div>
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert alert-success d-flex align-items-center gap-2 mb-4">
-        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
-    </div>
+    <div class="alert alert-success">@TempData["Success"]</div>
 }
 
-<div class="card mb-4">
-    <div class="card-body py-3">
-        <form method="get" class="d-flex gap-2">
-            <div class="input-group" style="max-width:400px;">
-                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-                <input type="text" name="search" value="@ViewBag.Search"
-                       class="form-control border-start-0 ps-0" placeholder="Search by name or national ID…" />
-            </div>
-            <button type="submit" class="btn btn-primary">Search</button>
-            @if (!string.IsNullOrEmpty(ViewBag.Search as string))
-            {
-                <a asp-action="Index" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-lg me-1"></i>Clear
-                </a>
-            }
-        </form>
-    </div>
-</div>
+<form method="get" class="d-flex mb-3">
+    <input type="text" name="search" value="@ViewBag.Search"
+           class="form-control me-2" placeholder="Search by name or national ID..." />
+    <button type="submit" class="btn btn-outline-secondary">Search</button>
+    @if (!string.IsNullOrEmpty(ViewBag.Search as string))
+    {
+        <a asp-action="Index" class="btn btn-outline-danger ms-2">Clear</a>
+    }
+</form>
 
-<div class="card">
-    <div class="table-responsive">
-        <table class="table mb-0">
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>National ID</th>
-                    <th>Contact Info</th>
-                    <th>Vehicle Number</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var carrier in Model)
-                {
-                    <tr class="@(carrier.IsActive ? "" : "opacity-60")">
-                        <td>
-                            <div class="d-flex align-items-center gap-2">
-                                <div style="width:32px;height:32px;border-radius:8px;background:#f0fdf4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#059669;flex-shrink:0;">
-                                    @carrier.Name.Substring(0, 1).ToUpper()
-                                </div>
-                                <span class="fw-500">@carrier.Name</span>
-                            </div>
-                        </td>
-                        <td class="text-muted">@carrier.NationalId</td>
-                        <td>@carrier.ContactInfo</td>
-                        <td>
-                            @if (!string.IsNullOrEmpty(carrier.VehicleNumber))
-                            {
-                                <span class="badge" style="background:#f8fafc;color:#334155;font-family:monospace;font-size:12px;">
-                                    @carrier.VehicleNumber
-                                </span>
-                            }
-                        </td>
-                        <td>
-                            @if (carrier.IsActive)
-                            {
-                                <span class="badge" style="background:#d1fae5;color:#065f46;">
-                                    <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>Active
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="badge" style="background:#f1f5f9;color:#64748b;">
-                                    <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>Inactive
-                                </span>
-                            }
-                        </td>
-                        <td>
-                            <div class="d-flex gap-1">
-                                <a asp-action="Edit" asp-route-id="@carrier.Id" class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <form asp-action="ToggleActive" asp-route-id="@carrier.Id" method="post" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-sm @(carrier.IsActive ? "btn-outline-danger" : "btn-outline-success")"
-                                            title="@(carrier.IsActive ? "Deactivate" : "Activate")">
-                                        <i class="bi @(carrier.IsActive ? "bi-toggle-on" : "bi-toggle-off")"></i>
-                                    </button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                }
-                @if (!Model.Any())
-                {
-                    <tr>
-                        <td colspan="6" class="text-center py-5 text-muted">
-                            <i class="bi bi-truck" style="font-size:32px;opacity:.3;display:block;margin-bottom:8px;"></i>
-                            No carriers found.
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
+<table class="table table-bordered table-hover">
+    <thead class="table-dark">
+        <tr>
+            <th>Name</th>
+            <th>National ID</th>
+            <th>Contact Info</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var carrier in Model)
+        {
+            <tr class="@(carrier.IsActive ? "" : "table-secondary text-muted")">
+                <td>@carrier.Name</td>
+                <td>@carrier.NationalId</td>
+                <td>@carrier.ContactInfo</td>
+                <td>
+                    @if (carrier.IsActive)
+                    {
+                        <span class="badge bg-success">Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Inactive</span>
+                    }
+                </td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@carrier.Id"
+                       class="btn btn-sm btn-warning">Edit</a>
+                    <form asp-action="ToggleActive" asp-route-id="@carrier.Id"
+                          method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit"
+                                class="btn btn-sm @(carrier.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                            @(carrier.IsActive ? "Deactivate" : "Activate")
+                        </button>
+                    </form>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="5" class="text-center text-muted">No carriers found.</td>
+            </tr>
+        }
+    </tbody>
+</table>

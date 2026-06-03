@@ -16,6 +16,7 @@ builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 builder.Services.AddScoped<IMatchingService, MatchingService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IVehicleService, VehicleService>();
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())

@@ -30,7 +30,6 @@ public class CarrierService : ICarrierService
                 Name = c.Name,
                 NationalId = c.NationalId,
                 ContactInfo = c.ContactInfo,
-                VehicleNumber = c.VehicleNumber,
                 IsActive = c.IsActive
             }).ToListAsync();
     }
@@ -46,7 +45,6 @@ public class CarrierService : ICarrierService
             Name = c.Name,
             NationalId = c.NationalId,
             ContactInfo = c.ContactInfo,
-            VehicleNumber = c.VehicleNumber,
             IsActive = c.IsActive
         };
     }
@@ -59,7 +57,6 @@ public class CarrierService : ICarrierService
             Name = dto.Name,
             NationalId = dto.NationalId,
             ContactInfo = dto.ContactInfo,
-            VehicleNumber = dto.VehicleNumber,
             IsActive = true
         };
 
@@ -75,7 +72,6 @@ public class CarrierService : ICarrierService
         carrier.Name = dto.Name;
         carrier.NationalId = dto.NationalId;
         carrier.ContactInfo = dto.ContactInfo;
-        carrier.VehicleNumber = dto.VehicleNumber;
 
         await _db.SaveChangesAsync();
     }

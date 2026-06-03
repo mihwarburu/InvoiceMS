@@ -1,0 +1,136 @@
+using InvoiceMS.Application.DTOs.Vehicle;
+using InvoiceMS.Application.Interfaces;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
+namespace InvoiceMS.Web.Controllers;
+
+public class VehiclesController : Controller
+{
+    private readonly IVehicleService _vehicleService;
+    private readonly ICarrierService _carrierService;
+
+    public VehiclesController(IVehicleService vehicleService, ICarrierService carrierService)
+    {
+        _vehicleService = vehicleService;
+        _carrierService = carrierService;
+    }
+
+    public async Task<IActionResult> Index(string? search)
+    {
+        var vehicles = await _vehicleService.GetAllAsync(search);
+        ViewBag.Search = search;
+        return View(vehicles);
+    }
+
+    public async Task<IActionResult> Create()
+    {
+        await PopulateCarriersAsync();
+        return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(CreateVehicleDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            await PopulateCarriersAsync();
+            return View(dto);
+        }
+
+        await _vehicleService.CreateAsync(dto);
+        TempData["Success"] = "Vehicle added successfully.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    public async Task<IActionResult> Edit(Guid id)
+    {
+        var vehicle = await _vehicleService.GetByIdAsync(id);
+        if (vehicle == null) return NotFound();
+
+        var dto = new EditVehicleDto
+        {
+            Id = vehicle.Id,
+            PlateNumber = vehicle.PlateNumber,
+            Notes = vehicle.Notes,
+            CarrierId = vehicle.CarrierId
+        };
+
+        await PopulateCarriersAsync();
+        return View(dto);
+    }
+    [HttpGet]
+    public async Task<IActionResult> SearchPlate(string term)
+    {
+        var vehicles = await _vehicleService.GetAllAsync(term);
+        return Json(vehicles.Select(v => new
+        {
+            id = v.Id,
+            plateNumber = v.PlateNumber,
+            carrierId = v.CarrierId,
+            carrierName = v.CarrierName
+        }));
+    }
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(EditVehicleDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            await PopulateCarriersAsync();
+            return View(dto);
+        }
+
+        await _vehicleService.UpdateAsync(dto);
+        TempData["Success"] = "Vehicle updated successfully.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleActive(Guid id)
+    {
+        await _vehicleService.ToggleActiveAsync(id);
+        TempData["Success"] = "Vehicle status updated.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // API endpoint for invoice form — returns carrier info for a plate
+    [HttpGet]
+    public async Task<IActionResult> GetByPlate(string plate)
+    {
+        var vehicle = await _vehicleService.GetByPlateAsync(plate);
+        if (vehicle == null)
+            return Json(new { found = false });
+
+        return Json(new
+        {
+            found = true,
+            vehicleId = vehicle.Id,
+            carrierId = vehicle.CarrierId,
+            carrierName = vehicle.CarrierName,
+            plateNumber = vehicle.PlateNumber
+        });
+    }
+
+    // API endpoint — returns vehicles for a carrier
+    [HttpGet]
+    public async Task<IActionResult> GetByCarrier(Guid carrierId)
+    {
+        var vehicles = await _vehicleService.GetByCarrierAsync(carrierId);
+        return Json(vehicles.Select(v => new
+        {
+            id = v.Id,
+            plateNumber = v.PlateNumber,
+            carrierName = v.CarrierName
+        }));
+    }
+
+    private async Task PopulateCarriersAsync()
+    {
+        ViewBag.Carriers = new SelectList(
+            await _carrierService.GetAllAsync(), "Id", "Name");
+    }
+}
+// This line intentionally left blank

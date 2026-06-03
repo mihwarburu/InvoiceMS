@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace InvoiceMS.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260602103626_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20260603093020_AddVehicle")]
+    partial class AddVehicle
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -41,10 +41,6 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<string>("NationalId")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("VehicleNumber")
-                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -97,7 +93,7 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<Guid>("CarrierId")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid>("CustomerId")
+                    b.Property<Guid?>("CustomerId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Description")
@@ -116,12 +112,38 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("InvoiceType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MaterialType")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ParentInvoiceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("PriceAfterTax")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal>("TotalAmount")
+                    b.Property<decimal?>("TaxAmount")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("TransportPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("VehicleId")
+                        .HasColumnType("TEXT");
 
                     b.Property<Guid>("VendorId")
                         .HasColumnType("TEXT");
@@ -132,9 +154,17 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.HasIndex("CustomerId");
 
-                    b.HasIndex("InvoiceNumber");
+                    b.HasIndex("InvoiceNumber")
+                        .IsUnique();
+
+                    b.HasIndex("InvoiceType");
+
+                    b.HasIndex("ParentInvoiceId")
+                        .IsUnique();
 
                     b.HasIndex("Status");
+
+                    b.HasIndex("VehicleId");
 
                     b.HasIndex("VendorId");
 
@@ -170,6 +200,37 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("MatchingLogs");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.Vehicle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CarrierId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PlateNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CarrierId");
+
+                    b.HasIndex("PlateNumber")
+                        .IsUnique();
+
+                    b.ToTable("Vehicles");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Vendor", b =>
@@ -217,6 +278,16 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.HasOne("InvoiceMS.Domain.Entities.Customer", "Customer")
                         .WithMany("Invoices")
                         .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("InvoiceMS.Domain.Entities.Invoice", "ParentInvoice")
+                        .WithOne("CarrierInvoice")
+                        .HasForeignKey("InvoiceMS.Domain.Entities.Invoice", "ParentInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("InvoiceMS.Domain.Entities.Vehicle", "Vehicle")
+                        .WithMany("Invoices")
+                        .HasForeignKey("VehicleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -229,6 +300,10 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Navigation("Carrier");
 
                     b.Navigation("Customer");
+
+                    b.Navigation("ParentInvoice");
+
+                    b.Navigation("Vehicle");
 
                     b.Navigation("Vendor");
                 });
@@ -244,9 +319,22 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Navigation("Invoice");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.Vehicle", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.Carrier", "Carrier")
+                        .WithMany("Vehicles")
+                        .HasForeignKey("CarrierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Carrier");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Carrier", b =>
                 {
                     b.Navigation("Invoices");
+
+                    b.Navigation("Vehicles");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Customer", b =>
@@ -256,7 +344,14 @@ namespace InvoiceMS.Infrastructure.Migrations
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Invoice", b =>
                 {
+                    b.Navigation("CarrierInvoice");
+
                     b.Navigation("MatchingLog");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.Vehicle", b =>
+                {
+                    b.Navigation("Invoices");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Vendor", b =>

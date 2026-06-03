@@ -12,7 +12,7 @@ public class CarriersController : Controller
     {
         _carrierService = carrierService;
     }
-// get all carriers with optional search
+
     public async Task<IActionResult> Index(string? search)
     {
         var carriers = await _carrierService.GetAllAsync(search);
@@ -27,7 +27,6 @@ public class CarriersController : Controller
     public async Task<IActionResult> Create(CreateCarrierDto dto)
     {
         if (!ModelState.IsValid) return View(dto);
-
         await _carrierService.CreateAsync(dto);
         TempData["Success"] = "Carrier created successfully.";
         return RedirectToAction(nameof(Index));
@@ -43,8 +42,7 @@ public class CarriersController : Controller
             Id = carrier.Id,
             Name = carrier.Name,
             NationalId = carrier.NationalId,
-            ContactInfo = carrier.ContactInfo,
-            VehicleNumber = carrier.VehicleNumber
+            ContactInfo = carrier.ContactInfo
         };
 
         return View(dto);
@@ -55,7 +53,6 @@ public class CarriersController : Controller
     public async Task<IActionResult> Edit(EditCarrierDto dto)
     {
         if (!ModelState.IsValid) return View(dto);
-
         await _carrierService.UpdateAsync(dto);
         TempData["Success"] = "Carrier updated successfully.";
         return RedirectToAction(nameof(Index));
