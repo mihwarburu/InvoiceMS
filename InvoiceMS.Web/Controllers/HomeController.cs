@@ -1,9 +1,12 @@
 using InvoiceMS.Application.DTOs.Reports;
 using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceMS.Web.Controllers;
 
+[Authorize]
 public class HomeController : Controller
 {
     private readonly IReportService _reportService;
@@ -30,13 +33,31 @@ public class HomeController : Controller
         var carriers = await _carrierService.GetAllAsync();
         var customers = await _customerService.GetAllAsync();
 
+        var allInvoices = report.PendingInvoices.Concat(report.MatchedInvoices).ToList();
+
         ViewBag.PendingCount = report.PendingInvoices.Count;
         ViewBag.MatchedCount = report.MatchedInvoices.Count;
-        ViewBag.TotalAmount = report.PendingInvoices.Sum(i => i.TotalAfterTax)
-                            + report.MatchedInvoices.Sum(i => i.TotalAfterTax);
+        ViewBag.TotalAmount = allInvoices.Sum(i => i.TotalAfterTax);
+        ViewBag.TotalWeight = allInvoices.Sum(i => i.Weight);
         ViewBag.VendorCount = vendors.Count;
         ViewBag.CarrierCount = carriers.Count;
         ViewBag.CustomerCount = customers.Count;
+
+        // By invoice type
+        ViewBag.VendorInvoiceCount = allInvoices.Count(i => i.InvoiceType == InvoiceType.Vendor);
+        ViewBag.CustomerInvoiceCount = allInvoices.Count(i => i.InvoiceType == InvoiceType.Customer);
+        ViewBag.CarrierInvoiceCount = allInvoices.Count(i => i.InvoiceType == InvoiceType.Carrier);
+
+        ViewBag.VendorInvoiceTotal = allInvoices
+            .Where(i => i.InvoiceType == InvoiceType.Vendor)
+            .Sum(i => i.TotalAfterTax);
+        ViewBag.CustomerInvoiceTotal = allInvoices
+            .Where(i => i.InvoiceType == InvoiceType.Customer)
+            .Sum(i => i.TotalAfterTax);
+        ViewBag.CarrierInvoiceTotal = allInvoices
+            .Where(i => i.InvoiceType == InvoiceType.Carrier)
+            .Sum(i => i.TotalAfterTax);
+
         ViewBag.RecentPending = report.PendingInvoices.Take(5).ToList();
 
         return View();

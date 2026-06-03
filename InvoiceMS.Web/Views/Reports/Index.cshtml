@@ -10,15 +10,24 @@
     <div class="card-body">
         <form method="get">
             <div class="row g-2 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label small text-muted">Date From</label>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">من تاريخ</label>
                     <input type="date" name="DateFrom" class="form-control"
                            value="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")" />
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label small text-muted">Date To</label>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">إلى تاريخ</label>
                     <input type="date" name="DateTo" class="form-control"
                            value="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">نوع الفاتورة</label>
+                    <select name="InvoiceType" class="form-select">
+                        <option value="">كل الأنواع</option>
+                        <option value="Vendor">Vendor</option>
+                        <option value="Customer">Customer</option>
+                        <option value="Carrier">Carrier</option>
+                    </select>
                 </div>
                 <div class="col-md-2">
                     <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
@@ -35,11 +44,11 @@
     <a asp-action="ExportExcel"
        asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
        asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
-       class="btn btn-success">📊 Export Excel</a>
+       class="btn btn-success">📊 تصدير Excel</a>
     <a asp-action="ExportPdf"
        asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
        asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
-       class="btn btn-danger">📄 Export PDF</a>
+       class="btn btn-danger">📄 تصدير PDF</a>
 </div>
 
 @* Summary Cards *@
@@ -47,9 +56,10 @@
     <div class="col-md-3">
         <div class="card text-bg-warning">
             <div class="card-body">
-                <h6>Awaiting Original</h6>
+                <h6>في انتظار الأصل</h6>
                 <h2>@Model.PendingInvoices.Count</h2>
                 <p class="mb-0">@Model.PendingInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</p>
+                <small>Weight: @Model.PendingInvoices.Sum(i => i.Weight).ToString("N3")</small>
             </div>
         </div>
     </div>
@@ -59,18 +69,23 @@
                 <h6>Matched</h6>
                 <h2>@Model.MatchedInvoices.Count</h2>
                 <p class="mb-0">@Model.MatchedInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</p>
+                <small>Weight: @Model.MatchedInvoices.Sum(i => i.Weight).ToString("N3")</small>
             </div>
         </div>
     </div>
     <div class="col-md-3">
         <div class="card text-bg-primary">
             <div class="card-body">
-                <h6>Total Invoices</h6>
+                <h6>إجمالي الفواتير</h6>
                 <h2>@(Model.PendingInvoices.Count + Model.MatchedInvoices.Count)</h2>
                 <p class="mb-0">
                     @((Model.PendingInvoices.Sum(i => i.TotalAfterTax) +
                        Model.MatchedInvoices.Sum(i => i.TotalAfterTax)).ToString("N2"))
                 </p>
+                <small>
+                    Weight: @((Model.PendingInvoices.Sum(i => i.Weight) +
+                               Model.MatchedInvoices.Sum(i => i.Weight)).ToString("N3"))
+                </small>
             </div>
         </div>
     </div>
@@ -79,7 +94,7 @@
 @* Pending Invoices *@
 <div class="card mb-4">
     <div class="card-header bg-warning text-dark">
-        <strong>Awaiting Original (@Model.PendingInvoices.Count)</strong>
+        <strong>في انتظار الأصل (@Model.PendingInvoices.Count)</strong>
     </div>
     <div class="card-body p-0">
         <table class="table table-bordered mb-0">
@@ -88,6 +103,7 @@
                     <th>Invoice #</th>
                     <th>Type</th>
                     <th>Date</th>
+                    <th>Material</th>
                     <th>Vendor</th>
                     <th>Carrier</th>
                     <th>Customer</th>
@@ -110,6 +126,7 @@
                             { <span class="badge bg-warning text-dark">Carrier</span> }
                         </td>
                         <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                        <td>@inv.MaterialTypeDisplay</td>
                         <td>@inv.VendorName</td>
                         <td>@inv.CarrierName</td>
                         <td>@inv.CustomerName</td>
@@ -117,13 +134,18 @@
                         <td>@inv.TotalAfterTax.ToString("N2")</td>
                         <td>
                             <a asp-controller="Matching" asp-action="Match"
-                               asp-route-id="@inv.Id" class="btn btn-sm btn-success">Match</a>
+                               asp-route-id="@inv.Id"
+                               class="btn btn-sm btn-success">Match</a>
                         </td>
                     </tr>
                 }
                 @if (!Model.PendingInvoices.Any())
                 {
-                    <tr><td colspan="9" class="text-center text-muted">No pending invoices.</td></tr>
+                    <tr>
+                        <td colspan="10" class="text-center text-muted">
+                            No pending invoices.
+                        </td>
+                    </tr>
                 }
             </tbody>
         </table>
@@ -142,6 +164,7 @@
                     <th>Invoice #</th>
                     <th>Type</th>
                     <th>Date</th>
+                    <th>Material</th>
                     <th>Vendor</th>
                     <th>Carrier</th>
                     <th>Customer</th>
@@ -164,6 +187,7 @@
                             { <span class="badge bg-warning text-dark">Carrier</span> }
                         </td>
                         <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                        <td>@inv.MaterialTypeDisplay</td>
                         <td>@inv.VendorName</td>
                         <td>@inv.CarrierName</td>
                         <td>@inv.CustomerName</td>
@@ -171,13 +195,18 @@
                         <td>@inv.TotalAfterTax.ToString("N2")</td>
                         <td>
                             <a asp-controller="Invoices" asp-action="Details"
-                               asp-route-id="@inv.Id" class="btn btn-sm btn-info">Details</a>
+                               asp-route-id="@inv.Id"
+                               class="btn btn-sm btn-info">Details</a>
                         </td>
                     </tr>
                 }
                 @if (!Model.MatchedInvoices.Any())
                 {
-                    <tr><td colspan="9" class="text-center text-muted">No matched invoices.</td></tr>
+                    <tr>
+                        <td colspan="10" class="text-center text-muted">
+                            No matched invoices.
+                        </td>
+                    </tr>
                 }
             </tbody>
         </table>
@@ -188,11 +217,16 @@
 <div class="row">
     <div class="col-md-4">
         <div class="card mb-4">
-            <div class="card-header"><strong>By Vendor</strong></div>
+            <div class="card-header"><strong>حسب المورد</strong></div>
             <div class="card-body p-0">
                 <table class="table table-bordered mb-0">
                     <thead class="table-light">
-                        <tr><th>Vendor</th><th>Count</th><th>Total After Tax</th></tr>
+                        <tr>
+                            <th>Vendor</th>
+                            <th>Count</th>
+                            <th>Weight</th>
+                            <th>Total After Tax</th>
+                        </tr>
                     </thead>
                     <tbody>
                         @foreach (var row in Model.ByVendor)
@@ -200,12 +234,15 @@
                             <tr>
                                 <td>@row.Name</td>
                                 <td>@row.InvoiceCount</td>
+                                <td>@row.TotalWeight.ToString("N3")</td>
                                 <td>@row.TotalAmount.ToString("N2")</td>
                             </tr>
                         }
                         @if (!Model.ByVendor.Any())
                         {
-                            <tr><td colspan="3" class="text-center text-muted">No data.</td></tr>
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">No data.</td>
+                            </tr>
                         }
                     </tbody>
                 </table>
@@ -215,11 +252,16 @@
 
     <div class="col-md-4">
         <div class="card mb-4">
-            <div class="card-header"><strong>By Carrier</strong></div>
+            <div class="card-header"><strong>حسب الناقل</strong></div>
             <div class="card-body p-0">
                 <table class="table table-bordered mb-0">
                     <thead class="table-light">
-                        <tr><th>Carrier</th><th>Count</th><th>Total After Tax</th></tr>
+                        <tr>
+                            <th>Carrier</th>
+                            <th>Count</th>
+                            <th>Weight</th>
+                            <th>Total After Tax</th>
+                        </tr>
                     </thead>
                     <tbody>
                         @foreach (var row in Model.ByCarrier)
@@ -227,12 +269,15 @@
                             <tr>
                                 <td>@row.Name</td>
                                 <td>@row.InvoiceCount</td>
+                                <td>@row.TotalWeight.ToString("N3")</td>
                                 <td>@row.TotalAmount.ToString("N2")</td>
                             </tr>
                         }
                         @if (!Model.ByCarrier.Any())
                         {
-                            <tr><td colspan="3" class="text-center text-muted">No data.</td></tr>
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">No data.</td>
+                            </tr>
                         }
                     </tbody>
                 </table>
@@ -242,11 +287,16 @@
 
     <div class="col-md-4">
         <div class="card mb-4">
-            <div class="card-header"><strong>By Customer</strong></div>
+            <div class="card-header"><strong>حسب العميل</strong></div>
             <div class="card-body p-0">
                 <table class="table table-bordered mb-0">
                     <thead class="table-light">
-                        <tr><th>Customer</th><th>Count</th><th>Total After Tax</th></tr>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Count</th>
+                            <th>Weight</th>
+                            <th>Total After Tax</th>
+                        </tr>
                     </thead>
                     <tbody>
                         @foreach (var row in Model.ByCustomer)
@@ -254,12 +304,15 @@
                             <tr>
                                 <td>@row.Name</td>
                                 <td>@row.InvoiceCount</td>
+                                <td>@row.TotalWeight.ToString("N3")</td>
                                 <td>@row.TotalAmount.ToString("N2")</td>
                             </tr>
                         }
                         @if (!Model.ByCustomer.Any())
                         {
-                            <tr><td colspan="3" class="text-center text-muted">No data.</td></tr>
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">No data.</td>
+                            </tr>
                         }
                     </tbody>
                 </table>

@@ -1,109 +1,53 @@
 @model List<InvoiceMS.Application.DTOs.Vendor.VendorDto>
+@using InvoiceMS.Web.Helpers
 @{
-    ViewData["Title"] = "Vendors";
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    ViewData["Title"] = T.Get("Vendors", lang);
 }
-
-<div class="page-header">
-    <h1><i class="bi bi-building me-2"></i>Vendors</h1>
-    <a asp-action="Create" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i>New Vendor
-    </a>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@T.Get("Vendors", lang)</h2>
+    <a asp-action="Create" class="btn btn-primary">+ @T.Get("Vendors", lang)</a>
 </div>
-
 @if (TempData["Success"] != null)
-{
-    <div class="alert alert-success d-flex align-items-center gap-2 mb-4">
-        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
-    </div>
-}
-
-<div class="card mb-4">
-    <div class="card-body py-3">
-        <form method="get" class="d-flex gap-2">
-            <div class="input-group" style="max-width:400px;">
-                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-                <input type="text" name="search" value="@ViewBag.Search"
-                       class="form-control border-start-0 ps-0" placeholder="Search by name or tax ID…" />
-            </div>
-            <button type="submit" class="btn btn-primary">Search</button>
-            @if (!string.IsNullOrEmpty(ViewBag.Search as string))
-            {
-                <a asp-action="Index" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-lg me-1"></i>Clear
-                </a>
-            }
-        </form>
-    </div>
-</div>
-
-<div class="card">
-    <div class="table-responsive">
-        <table class="table mb-0">
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>Tax ID</th>
-                    <th>Contact Info</th>
-                    <th>Address</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var vendor in Model)
-                {
-                    <tr class="@(vendor.IsActive ? "" : "opacity-60")">
-                        <td>
-                            <div class="d-flex align-items-center gap-2">
-                                <div style="width:32px;height:32px;border-radius:8px;background:#eff6ff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#2563eb;flex-shrink:0;">
-                                    @vendor.Name.Substring(0, 1).ToUpper()
-                                </div>
-                                <span class="fw-500">@vendor.Name</span>
-                            </div>
-                        </td>
-                        <td class="text-muted">@vendor.TaxId</td>
-                        <td>@vendor.ContactInfo</td>
-                        <td class="text-muted" style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@vendor.Address</td>
-                        <td>
-                            @if (vendor.IsActive)
-                            {
-                                <span class="badge" style="background:#d1fae5;color:#065f46;">
-                                    <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>Active
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="badge" style="background:#f1f5f9;color:#64748b;">
-                                    <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>Inactive
-                                </span>
-                            }
-                        </td>
-                        <td>
-                            <div class="d-flex gap-1">
-                                <a asp-action="Edit" asp-route-id="@vendor.Id" class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <form asp-action="ToggleActive" asp-route-id="@vendor.Id" method="post" class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-sm @(vendor.IsActive ? "btn-outline-danger" : "btn-outline-success")"
-                                            title="@(vendor.IsActive ? "Deactivate" : "Activate")">
-                                        <i class="bi @(vendor.IsActive ? "bi-toggle-on" : "bi-toggle-off")"></i>
-                                    </button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                }
-                @if (!Model.Any())
-                {
-                    <tr>
-                        <td colspan="6" class="text-center py-5 text-muted">
-                            <i class="bi bi-building" style="font-size:32px;opacity:.3;display:block;margin-bottom:8px;"></i>
-                            No vendors found.
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
+{ <div class="alert alert-success">@TempData["Success"]</div> }
+<form method="get" class="d-flex mb-3">
+    <input type="text" name="search" value="@ViewBag.Search" class="form-control me-2"
+           placeholder="@T.Get("Search", lang)..." />
+    <button type="submit" class="btn btn-outline-secondary">@T.Get("Search", lang)</button>
+    @if (!string.IsNullOrEmpty(ViewBag.Search as string))
+    { <a asp-action="Index" class="btn btn-outline-danger ms-2">@T.Get("Clear", lang)</a> }
+</form>
+<table class="table table-bordered table-hover">
+    <thead class="table-dark">
+        <tr>
+            <th>@T.Get("Name", lang)</th>
+            <th>@T.Get("Tax ID", lang)</th>
+            <th>@T.Get("Contact Info", lang)</th>
+            <th>@T.Get("Address", lang)</th>
+            <th>@T.Get("Status", lang)</th>
+            <th>@T.Get("Actions", lang)</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var v in Model)
+        {
+            <tr class="@(v.IsActive ? "" : "table-secondary text-muted")">
+                <td>@v.Name</td><td>@v.TaxId</td><td>@v.ContactInfo</td><td>@v.Address</td>
+                <td>
+                    @if (v.IsActive) { <span class="badge bg-success">@T.Get("Active", lang)</span> }
+                    else { <span class="badge bg-secondary">@T.Get("Inactive", lang)</span> }
+                </td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
+                    <form asp-action="ToggleActive" asp-route-id="@v.Id" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm @(v.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                            @(v.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
+                        </button>
+                    </form>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="6" class="text-center text-muted">@T.Get("No data", lang)</td></tr> }
+    </tbody>
+</table>

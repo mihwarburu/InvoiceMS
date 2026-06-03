@@ -1,35 +1,24 @@
 @model InvoiceMS.Application.DTOs.Carrier.EditCarrierDto
-@{
-    ViewData["Title"] = "Edit Carrier";
-}
-
-<h2>Edit Carrier</h2>
-<hr />
-
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="Edit" method="post">
-            @Html.AntiForgeryToken()
-            <input asp-for="Id" type="hidden" />
-
-            <div class="mb-3">
-                <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name" class="form-control" />
-                <span asp-validation-for="Name" class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="NationalId" class="form-label">National ID</label>
-                <input asp-for="NationalId" class="form-control" />
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="ContactInfo" class="form-label">Contact Info</label>
-                <input asp-for="ContactInfo" class="form-control" />
-            </div>
-
-            <button type="submit" class="btn btn-primary">Update</button>
-            <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
-        </form>
-    </div>
-</div>
+@{ ViewData["Title"] = "تعديل الناقل"; }
+<h2>تعديل الناقل</h2><hr />
+<div class="row"><div class="col-md-6">
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+        <input asp-for="Id" type="hidden" />
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label">الاسم</label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="NationalId" class="form-label">رقم الهوية</label>
+            <input asp-for="NationalId" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="ContactInfo" class="form-label">معلومات الاتصال</label>
+            <input asp-for="ContactInfo" class="form-control" />
+        </div>
+        <button type="submit" class="btn btn-primary">تحديث</button>
+        <a asp-action="Index" class="btn btn-secondary ms-2">إلغاء</a>
+    </form>
+</div></div>

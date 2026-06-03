@@ -1,11 +1,13 @@
 using InvoiceMS.Application.DTOs.Invoice;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace InvoiceMS.Web.Controllers;
 
+[Authorize]
 public class InvoicesController : Controller
 {
     private readonly IInvoiceService _invoiceService;
@@ -185,4 +187,19 @@ public class InvoicesController : Controller
             new { Value = "OneEighth",   Text = "1/8" }
         }, "Value", "Text");
     }
+    public async Task<IActionResult> Print(Guid id)
+    {
+        var invoice = await _invoiceService.GetByIdAsync(id);
+        if (invoice == null) return NotFound();
+
+        if (invoice.InvoiceType == InvoiceType.Customer)
+        {
+            var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto());
+            ViewBag.CarrierInvoice = allInvoices
+                .FirstOrDefault(i => i.ParentInvoiceId == invoice.Id);
+        }
+
+        return View(invoice);
+    }
+    
 }

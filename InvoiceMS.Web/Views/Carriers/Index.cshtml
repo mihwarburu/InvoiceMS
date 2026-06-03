@@ -1,74 +1,52 @@
 @model List<InvoiceMS.Application.DTOs.Carrier.CarrierDto>
+@using InvoiceMS.Web.Helpers
 @{
-    ViewData["Title"] = "Carriers";
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    ViewData["Title"] = T.Get("Carriers", lang);
 }
-
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Carriers</h2>
-    <a asp-action="Create" class="btn btn-primary">+ New Carrier</a>
+    <h2>@T.Get("Carriers", lang)</h2>
+    <a asp-action="Create" class="btn btn-primary">+ @T.Get("Carriers", lang)</a>
 </div>
-
 @if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-
+{ <div class="alert alert-success">@TempData["Success"]</div> }
 <form method="get" class="d-flex mb-3">
-    <input type="text" name="search" value="@ViewBag.Search"
-           class="form-control me-2" placeholder="Search by name or national ID..." />
-    <button type="submit" class="btn btn-outline-secondary">Search</button>
+    <input type="text" name="search" value="@ViewBag.Search" class="form-control me-2"
+           placeholder="@T.Get("Search", lang)..." />
+    <button type="submit" class="btn btn-outline-secondary">@T.Get("Search", lang)</button>
     @if (!string.IsNullOrEmpty(ViewBag.Search as string))
-    {
-        <a asp-action="Index" class="btn btn-outline-danger ms-2">Clear</a>
-    }
+    { <a asp-action="Index" class="btn btn-outline-danger ms-2">@T.Get("Clear", lang)</a> }
 </form>
-
 <table class="table table-bordered table-hover">
     <thead class="table-dark">
         <tr>
-            <th>Name</th>
-            <th>National ID</th>
-            <th>Contact Info</th>
-            <th>Status</th>
-            <th>Actions</th>
+            <th>@T.Get("Name", lang)</th>
+            <th>@T.Get("National ID", lang)</th>
+            <th>@T.Get("Contact Info", lang)</th>
+            <th>@T.Get("Status", lang)</th>
+            <th>@T.Get("Actions", lang)</th>
         </tr>
     </thead>
     <tbody>
-        @foreach (var carrier in Model)
+        @foreach (var c in Model)
         {
-            <tr class="@(carrier.IsActive ? "" : "table-secondary text-muted")">
-                <td>@carrier.Name</td>
-                <td>@carrier.NationalId</td>
-                <td>@carrier.ContactInfo</td>
+            <tr class="@(c.IsActive ? "" : "table-secondary text-muted")">
+                <td>@c.Name</td><td>@c.NationalId</td><td>@c.ContactInfo</td>
                 <td>
-                    @if (carrier.IsActive)
-                    {
-                        <span class="badge bg-success">Active</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-secondary">Inactive</span>
-                    }
+                    @if (c.IsActive) { <span class="badge bg-success">@T.Get("Active", lang)</span> }
+                    else { <span class="badge bg-secondary">@T.Get("Inactive", lang)</span> }
                 </td>
                 <td>
-                    <a asp-action="Edit" asp-route-id="@carrier.Id"
-                       class="btn btn-sm btn-warning">Edit</a>
-                    <form asp-action="ToggleActive" asp-route-id="@carrier.Id"
-                          method="post" class="d-inline">
+                    <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
+                    <form asp-action="ToggleActive" asp-route-id="@c.Id" method="post" class="d-inline">
                         @Html.AntiForgeryToken()
-                        <button type="submit"
-                                class="btn btn-sm @(carrier.IsActive ? "btn-outline-danger" : "btn-outline-success")">
-                            @(carrier.IsActive ? "Deactivate" : "Activate")
+                        <button type="submit" class="btn btn-sm @(c.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                            @(c.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
                         </button>
                     </form>
                 </td>
             </tr>
         }
-        @if (!Model.Any())
-        {
-            <tr>
-                <td colspan="5" class="text-center text-muted">No carriers found.</td>
-            </tr>
-        }
+        @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted">@T.Get("No data", lang)</td></tr> }
     </tbody>
 </table>

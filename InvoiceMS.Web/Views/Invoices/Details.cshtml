@@ -1,23 +1,25 @@
 @model InvoiceMS.Application.DTOs.Invoice.InvoiceDto
 @using InvoiceMS.Domain.Enums
 @{
-    ViewData["Title"] = "Invoice Details";
+    ViewData["Title"] = "تفاصيل الفاتورة";
     var carrierInvoice = ViewBag.CarrierInvoice as InvoiceMS.Application.DTOs.Invoice.InvoiceDto;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Invoice Details</h2>
+    <h2>تفاصيل الفاتورة</h2>
     <div>
         @if (Model.InvoiceType != InvoiceType.Carrier)
         {
-            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">تعديل</a>
         }
         @if (Model.Status == InvoiceStatus.AwaitingOriginal)
         {
             <a asp-controller="Matching" asp-action="Match"
-               asp-route-id="@Model.Id" class="btn btn-success ms-2">Match Original</a>
+               asp-route-id="@Model.Id" class="btn btn-success ms-2">مطابقة الأصل</a>
         }
-        <a asp-action="Index" class="btn btn-secondary ms-2">Back</a>
+        <a asp-action="Print" asp-route-id="@Model.Id"
+           target="_blank" class="btn btn-dark ms-2">🖨️ طباعة</a>
+        <a asp-action="Index" class="btn btn-secondary ms-2">رجوع</a>
     </div>
 </div>
 
@@ -26,44 +28,34 @@
         <div class="card mb-3">
             <div class="card-header bg-dark text-white">
                 @if (Model.InvoiceType == InvoiceType.Vendor)
-                {
-                    <span class="badge bg-primary me-2">Vendor Invoice</span>
-                }
+                { <span class="badge bg-primary me-2">فاتورة مورد</span> }
                 else if (Model.InvoiceType == InvoiceType.Customer)
-                {
-                    <span class="badge bg-success me-2">Customer Invoice</span>
-                }
+                { <span class="badge bg-success me-2">فاتورة عميل</span> }
                 else
-                {
-                    <span class="badge bg-warning text-dark me-2">Carrier Invoice</span>
-                }
+                { <span class="badge bg-warning text-dark me-2">فاتورة ناقل</span> }
                 @Model.InvoiceNumber
             </div>
             <div class="card-body">
                 <table class="table table-bordered mb-0">
-                    <tr><th>Invoice Number</th><td>@Model.InvoiceNumber</td></tr>
-                    <tr><th>Date</th><td>@Model.InvoiceDate.ToString("yyyy-MM-dd")</td></tr>
-                    <tr><th>Material Type</th><td>@Model.MaterialTypeDisplay</td></tr>
-                    <tr><th>Vendor</th><td>@Model.VendorName</td></tr>
-                    <tr><th>Carrier</th><td>@Model.CarrierName</td></tr>
-                    <tr><th>Plate Number</th><td>@Model.CarrierVehicleNumber</td></tr>
+                    <tr><th>رقم الفاتورة</th><td>@Model.InvoiceNumber</td></tr>
+                    <tr><th>التاريخ</th><td>@Model.InvoiceDate.ToString("yyyy-MM-dd")</td></tr>
+                    <tr><th>نوع المادة</th><td>@Model.MaterialTypeDisplay</td></tr>
+                    <tr><th>المورد</th><td>@Model.VendorName</td></tr>
+                    <tr><th>الناقل</th><td>@Model.CarrierName</td></tr>
+                    <tr><th>رقم اللوحة</th><td>@Model.CarrierVehicleNumber</td></tr>
                     @if (Model.InvoiceType == InvoiceType.Customer ||
                          Model.InvoiceType == InvoiceType.Carrier)
                     {
-                        <tr><th>Customer</th><td>@Model.CustomerName</td></tr>
+                        <tr><th>العميل</th><td>@Model.CustomerName</td></tr>
                     }
-                    <tr><th>Description</th><td>@Model.Description</td></tr>
+                    <tr><th>الوصف</th><td>@Model.Description</td></tr>
                     <tr>
-                        <th>Status</th>
+                        <th>الحالة</th>
                         <td>
                             @if (Model.Status == InvoiceStatus.AwaitingOriginal)
-                            {
-                                <span class="badge bg-warning text-dark">Awaiting Original</span>
-                            }
+                            { <span class="badge bg-warning text-dark">في انتظار الأصل</span> }
                             else
-                            {
-                                <span class="badge bg-success">Matched</span>
-                            }
+                            { <span class="badge bg-success">مطابق</span> }
                         </td>
                     </tr>
                 </table>
@@ -71,27 +63,23 @@
         </div>
 
         <div class="card mb-3">
-            <div class="card-header"><strong>Pricing</strong></div>
+            <div class="card-header"><strong>التسعير</strong></div>
             <div class="card-body">
                 <table class="table table-bordered mb-0">
-                    <tr><th>Weight</th><td>@Model.Weight.ToString("N3")</td></tr>
+                    <tr><th>الوزن</th><td>@Model.Weight.ToString("N3")</td></tr>
                     @if (Model.InvoiceType == InvoiceType.Vendor)
-                    {
-                        <tr><th>Buying Price</th><td>@Model.UnitPrice.ToString("N2")</td></tr>
-                    }
+                    { <tr><th>سعر الشراء</th><td>@Model.UnitPrice.ToString("N2")</td></tr> }
                     else if (Model.InvoiceType == InvoiceType.Customer)
                     {
-                        <tr><th>Selling Price</th><td>@Model.UnitPrice.ToString("N2")</td></tr>
-                        <tr><th>Transport Price</th><td>@Model.TransportPrice.ToString("N2")</td></tr>
+                        <tr><th>سعر البيع</th><td>@Model.UnitPrice.ToString("N2")</td></tr>
+                        <tr><th>سعر النقل</th><td>@Model.TransportPrice.ToString("N2")</td></tr>
                     }
                     else
-                    {
-                        <tr><th>Transport Price</th><td>@Model.TransportPrice.ToString("N2")</td></tr>
-                    }
-                    <tr><th>Total (Price × Weight)</th><td>@Model.Total.ToString("N2")</td></tr>
-                    <tr><th>Tax (15%)</th><td>@Model.Tax.ToString("N2")</td></tr>
+                    { <tr><th>سعر النقل</th><td>@Model.TransportPrice.ToString("N2")</td></tr> }
+                    <tr><th>الإجمالي (السعر × الوزن)</th><td>@Model.Total.ToString("N2")</td></tr>
+                    <tr><th>الضريبة (15%)</th><td>@Model.Tax.ToString("N2")</td></tr>
                     <tr class="table-dark">
-                        <th>Total After Tax</th>
+                        <th>الإجمالي بعد الضريبة</th>
                         <td><strong>@Model.TotalAfterTax.ToString("N2")</strong></td>
                     </tr>
                 </table>
@@ -102,34 +90,30 @@
         {
             <div class="card border-warning">
                 <div class="card-header bg-warning text-dark">
-                    <strong>Auto-Generated Carrier Invoice</strong>
+                    <strong>فاتورة الناقل المُنشأة تلقائياً</strong>
                 </div>
                 <div class="card-body">
                     <table class="table table-bordered mb-0">
-                        <tr><th>Invoice #</th><td>@carrierInvoice.InvoiceNumber</td></tr>
-                        <tr><th>Carrier</th><td>@carrierInvoice.CarrierName</td></tr>
-                        <tr><th>Plate</th><td>@carrierInvoice.CarrierVehicleNumber</td></tr>
-                        <tr><th>Weight</th><td>@carrierInvoice.Weight.ToString("N3")</td></tr>
-                        <tr><th>Transport Price</th><td>@carrierInvoice.TransportPrice.ToString("N2")</td></tr>
-                        <tr><th>Total</th><td>@carrierInvoice.Total.ToString("N2")</td></tr>
-                        <tr><th>Tax (15%)</th><td>@carrierInvoice.Tax.ToString("N2")</td></tr>
-                        <tr><th>Total After Tax</th><td><strong>@carrierInvoice.TotalAfterTax.ToString("N2")</strong></td></tr>
+                        <tr><th>رقم الفاتورة</th><td>@carrierInvoice.InvoiceNumber</td></tr>
+                        <tr><th>الناقل</th><td>@carrierInvoice.CarrierName</td></tr>
+                        <tr><th>اللوحة</th><td>@carrierInvoice.CarrierVehicleNumber</td></tr>
+                        <tr><th>الوزن</th><td>@carrierInvoice.Weight.ToString("N3")</td></tr>
+                        <tr><th>سعر النقل</th><td>@carrierInvoice.TransportPrice.ToString("N2")</td></tr>
+                        <tr><th>الإجمالي</th><td>@carrierInvoice.Total.ToString("N2")</td></tr>
+                        <tr><th>الضريبة (15%)</th><td>@carrierInvoice.Tax.ToString("N2")</td></tr>
+                        <tr><th>الإجمالي بعد الضريبة</th><td><strong>@carrierInvoice.TotalAfterTax.ToString("N2")</strong></td></tr>
                         <tr>
-                            <th>Status</th>
+                            <th>الحالة</th>
                             <td>
                                 @if (carrierInvoice.Status == InvoiceStatus.AwaitingOriginal)
-                                {
-                                    <span class="badge bg-warning text-dark">Awaiting</span>
-                                }
+                                { <span class="badge bg-warning text-dark">في انتظار الأصل</span> }
                                 else
-                                {
-                                    <span class="badge bg-success">Matched</span>
-                                }
+                                { <span class="badge bg-success">مطابق</span> }
                             </td>
                         </tr>
                     </table>
                     <a asp-action="Details" asp-route-id="@carrierInvoice.Id"
-                       class="btn btn-sm btn-outline-warning mt-2">View Carrier Invoice</a>
+                       class="btn btn-sm btn-outline-warning mt-2">عرض فاتورة الناقل</a>
                 </div>
             </div>
         }
@@ -137,25 +121,17 @@
 
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header">Invoice Image</div>
+            <div class="card-header">صورة الفاتورة</div>
             <div class="card-body bg-light d-flex align-items-center justify-content-center">
                 @if (!string.IsNullOrEmpty(Model.ImagePath))
                 {
                     @if (Model.ImagePath.EndsWith(".pdf"))
-                    {
-                        <a href="@Model.ImagePath" target="_blank"
-                           class="btn btn-outline-primary">📄 View PDF</a>
-                    }
+                    { <a href="@Model.ImagePath" target="_blank" class="btn btn-outline-primary">📄 عرض PDF</a> }
                     else
-                    {
-                        <img src="@Model.ImagePath" class="img-fluid"
-                             style="max-height:400px;" />
-                    }
+                    { <img src="@Model.ImagePath" class="img-fluid" style="max-height:400px;" /> }
                 }
                 else
-                {
-                    <span class="text-muted">No image uploaded</span>
-                }
+                { <span class="text-muted">لا توجد صورة</span> }
             </div>
         </div>
     </div>

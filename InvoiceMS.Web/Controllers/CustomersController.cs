@@ -1,9 +1,11 @@
 using InvoiceMS.Application.DTOs.Customer;
 using InvoiceMS.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceMS.Web.Controllers;
 
+[Authorize]
 public class CustomersController : Controller
 {
     private readonly ICustomerService _customerService;

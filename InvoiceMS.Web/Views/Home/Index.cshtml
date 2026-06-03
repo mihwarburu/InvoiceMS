@@ -1,104 +1,161 @@
+@using InvoiceMS.Domain.Enums
+@using InvoiceMS.Web.Helpers
 @{
-    ViewData["Title"] = "Dashboard";
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    ViewData["Title"] = T.Get("Dashboard", lang);
 }
 
+<h2 class="mb-4">@T.Get("Dashboard", lang)</h2>
+
 <div class="row g-3 mb-4">
-    <div class="col-xl-2 col-md-4 col-6">
-        <div class="stat-card" style="background:linear-gradient(135deg,#d97706,#f59e0b)">
-            <div class="stat-value">@ViewBag.PendingCount</div>
-            <div class="stat-label">Awaiting Original</div>
-            <i class="bi bi-hourglass-split stat-icon"></i>
+    <div class="col-md-2">
+        <div class="card text-bg-warning h-100">
+            <div class="card-body text-center">
+                <div class="fs-1 fw-bold">@ViewBag.PendingCount</div>
+                <div class="small">@T.Get("Awaiting Original", lang)</div>
+            </div>
         </div>
     </div>
-    <div class="col-xl-2 col-md-4 col-6">
-        <div class="stat-card" style="background:linear-gradient(135deg,#059669,#10b981)">
-            <div class="stat-value">@ViewBag.MatchedCount</div>
-            <div class="stat-label">Matched</div>
-            <i class="bi bi-check-circle stat-icon"></i>
+    <div class="col-md-2">
+        <div class="card text-bg-success h-100">
+            <div class="card-body text-center">
+                <div class="fs-1 fw-bold">@ViewBag.MatchedCount</div>
+                <div class="small">@T.Get("Matched", lang)</div>
+            </div>
         </div>
     </div>
-    <div class="col-xl-2 col-md-4 col-6">
-        <div class="stat-card" style="background:linear-gradient(135deg,#2563eb,#3b82f6)">
-            <div class="stat-value">@((ViewBag.PendingCount + ViewBag.MatchedCount).ToString())</div>
-            <div class="stat-label">Total Invoices</div>
-            <i class="bi bi-file-earmark-text stat-icon"></i>
+    <div class="col-md-2">
+        <div class="card text-bg-primary h-100">
+            <div class="card-body text-center">
+                <div class="fs-1 fw-bold">@((ViewBag.PendingCount + ViewBag.MatchedCount).ToString())</div>
+                <div class="small">@T.Get("Invoices", lang)</div>
+            </div>
         </div>
     </div>
-    <div class="col-xl-2 col-md-4 col-6">
-        <div class="stat-card" style="background:linear-gradient(135deg,#0891b2,#06b6d4)">
-            <div class="stat-value">@ViewBag.VendorCount</div>
-            <div class="stat-label">Vendors</div>
-            <i class="bi bi-building stat-icon"></i>
+    <div class="col-md-2">
+        <div class="card text-bg-info h-100">
+            <div class="card-body text-center">
+                <div class="fs-1 fw-bold">@ViewBag.VendorCount</div>
+                <div class="small">@T.Get("Vendors", lang)</div>
+            </div>
         </div>
     </div>
-    <div class="col-xl-2 col-md-4 col-6">
-        <div class="stat-card" style="background:linear-gradient(135deg,#7c3aed,#8b5cf6)">
-            <div class="stat-value">@ViewBag.CarrierCount</div>
-            <div class="stat-label">Carriers</div>
-            <i class="bi bi-truck stat-icon"></i>
+    <div class="col-md-2">
+        <div class="card text-bg-secondary h-100">
+            <div class="card-body text-center">
+                <div class="fs-1 fw-bold">@ViewBag.CarrierCount</div>
+                <div class="small">@T.Get("Carriers", lang)</div>
+            </div>
         </div>
     </div>
-    <div class="col-xl-2 col-md-4 col-6">
-        <div class="stat-card" style="background:linear-gradient(135deg,#0f172a,#1e293b)">
-            <div class="stat-value">@ViewBag.CustomerCount</div>
-            <div class="stat-label">Customers</div>
-            <i class="bi bi-people stat-icon"></i>
+    <div class="col-md-2">
+        <div class="card text-bg-dark h-100">
+            <div class="card-body text-center">
+                <div class="fs-1 fw-bold">@ViewBag.CustomerCount</div>
+                <div class="small">@T.Get("Customers", lang)</div>
+            </div>
         </div>
     </div>
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-5">
-        <div class="card h-100">
-            <div class="card-body d-flex align-items-center gap-3">
-                <div style="background:#eff6ff;border-radius:10px;padding:14px;">
-                    <i class="bi bi-currency-dollar" style="font-size:28px;color:#2563eb;"></i>
-                </div>
-                <div>
-                    <div style="font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">Total Invoice Amount</div>
-                    <div style="font-size:26px;font-weight:700;color:#0f172a;">@ViewBag.TotalAmount.ToString("N2")</div>
-                </div>
+    <div class="col-md-6">
+        <div class="card border-primary">
+            <div class="card-body">
+                <h6 class="text-muted">@T.Get("Total After Tax", lang)</h6>
+                <h3 class="text-primary">@(((decimal)ViewBag.TotalAmount).ToString("N2"))</h3>
             </div>
         </div>
     </div>
-    <div class="col-md-7">
+    <div class="col-md-6">
+        <div class="card border-secondary">
+            <div class="card-body">
+                <h6 class="text-muted">@T.Get("Weight", lang)</h6>
+                <h3 class="text-secondary">@(((decimal)ViewBag.TotalWeight).ToString("N3")) @(lang.StartsWith("ar") ? "طن" : "tons")</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
         <div class="card h-100">
-            <div class="card-header">Quick Actions</div>
-            <div class="card-body d-flex gap-2 flex-wrap align-items-center">
-                <a asp-controller="Invoices" asp-action="Create" class="btn btn-primary">
-                    <i class="bi bi-plus-lg me-1"></i>New Invoice
-                </a>
-                <a asp-controller="Vendors" asp-action="Create" class="btn btn-outline-secondary">
-                    <i class="bi bi-building me-1"></i>New Vendor
-                </a>
-                <a asp-controller="Carriers" asp-action="Create" class="btn btn-outline-secondary">
-                    <i class="bi bi-truck me-1"></i>New Carrier
-                </a>
-                <a asp-controller="Customers" asp-action="Create" class="btn btn-outline-secondary">
-                    <i class="bi bi-person-plus me-1"></i>New Customer
-                </a>
-                <a asp-controller="Reports" asp-action="Index" class="btn btn-outline-info">
-                    <i class="bi bi-bar-chart-line me-1"></i>Reports
+            <div class="card-header bg-primary text-white">
+                <strong>@T.Get("Vendor Invoice", lang)</strong>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.VendorInvoiceCount</td></tr>
+                    <tr><th>@T.Get("Total After Tax", lang)</th><td>@(((decimal)ViewBag.VendorInvoiceTotal).ToString("N2"))</td></tr>
+                </table>
+                <a asp-controller="Invoices" asp-action="Create"
+                   asp-route-type="Vendor" class="btn btn-primary btn-sm mt-2">
+                    @T.Get("New Vendor Invoice", lang)
                 </a>
             </div>
         </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header bg-success text-white">
+                <strong>@T.Get("Customer Invoice", lang)</strong>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.CustomerInvoiceCount</td></tr>
+                    <tr><th>@T.Get("Total After Tax", lang)</th><td>@(((decimal)ViewBag.CustomerInvoiceTotal).ToString("N2"))</td></tr>
+                </table>
+                <a asp-controller="Invoices" asp-action="Create"
+                   asp-route-type="Customer" class="btn btn-success btn-sm mt-2">
+                    @T.Get("New Customer Invoice", lang)
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header bg-warning text-dark">
+                <strong>@T.Get("Carrier Invoice", lang)</strong>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.CarrierInvoiceCount</td></tr>
+                    <tr><th>@T.Get("Total After Tax", lang)</th><td>@(((decimal)ViewBag.CarrierInvoiceTotal).ToString("N2"))</td></tr>
+                </table>
+                <small class="text-muted d-block mt-2">@T.Get("Auto generated from customer", lang)</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><strong>@T.Get("Quick Actions", lang)</strong></div>
+    <div class="card-body d-flex gap-2 flex-wrap">
+        <a asp-controller="Invoices" asp-action="Create" asp-route-type="Vendor" class="btn btn-primary">@T.Get("New Vendor Invoice", lang)</a>
+        <a asp-controller="Invoices" asp-action="Create" asp-route-type="Customer" class="btn btn-success">@T.Get("New Customer Invoice", lang)</a>
+        <a asp-controller="Vendors" asp-action="Create" class="btn btn-outline-secondary">+ @T.Get("Vendors", lang)</a>
+        <a asp-controller="Carriers" asp-action="Create" class="btn btn-outline-secondary">+ @T.Get("Carriers", lang)</a>
+        <a asp-controller="Vehicles" asp-action="Create" class="btn btn-outline-secondary">+ @T.Get("Vehicles", lang)</a>
+        <a asp-controller="Customers" asp-action="Create" class="btn btn-outline-secondary">+ @T.Get("Customers", lang)</a>
+        <a asp-controller="Reports" asp-action="Index" class="btn btn-outline-info">@T.Get("View Reports", lang)</a>
     </div>
 </div>
 
 <div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-hourglass-split me-2 text-warning"></i>Invoices Awaiting Original</span>
-        <a asp-controller="Invoices" asp-action="Index" class="btn btn-sm btn-outline-secondary">View All</a>
+    <div class="card-header bg-warning text-dark">
+        <strong>@T.Get("Awaiting Original", lang)</strong>
     </div>
-    <div class="table-responsive">
-        <table class="table mb-0">
-            <thead>
+    <div class="card-body p-0">
+        <table class="table table-bordered mb-0">
+            <thead class="table-light">
                 <tr>
-                    <th>Invoice #</th>
-                    <th>Date</th>
-                    <th>Vendor</th>
-                    <th>Customer</th>
-                    <th>Amount</th>
+                    <th>@T.Get("Invoice Number", lang)</th>
+                    <th>@T.Get("Type", lang)</th>
+                    <th>@T.Get("Date", lang)</th>
+                    <th>@T.Get("Vendors", lang)</th>
+                    <th>@T.Get("Customers", lang)</th>
+                    <th>@T.Get("Weight", lang)</th>
+                    <th>@T.Get("Total After Tax", lang)</th>
                     <th></th>
                 </tr>
             </thead>
@@ -106,15 +163,24 @@
                 @foreach (var inv in ViewBag.RecentPending)
                 {
                     <tr>
-                        <td><span class="fw-600">@inv.InvoiceNumber</span></td>
-                        <td>@inv.InvoiceDate.ToString("dd MMM yyyy")</td>
+                        <td>@inv.InvoiceNumber</td>
+                        <td>
+                            @if (inv.InvoiceType == InvoiceType.Vendor)
+                            { <span class="badge bg-primary">@T.Get("Vendor", lang)</span> }
+                            else if (inv.InvoiceType == InvoiceType.Customer)
+                            { <span class="badge bg-success">@T.Get("Customer", lang)</span> }
+                            else
+                            { <span class="badge bg-warning text-dark">@T.Get("Carrier", lang)</span> }
+                        </td>
+                        <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
                         <td>@inv.VendorName</td>
                         <td>@inv.CustomerName</td>
-                        <td class="fw-500">@inv.TotalAmount.ToString("N2")</td>
+                        <td>@inv.Weight.ToString("N3")</td>
+                        <td>@inv.TotalAfterTax.ToString("N2")</td>
                         <td>
-                            <a asp-controller="Matching" asp-action="Match" asp-route-id="@inv.Id"
-                               class="btn btn-sm btn-success">
-                                <i class="bi bi-check2-circle me-1"></i>Match
+                            <a asp-controller="Matching" asp-action="Match"
+                               asp-route-id="@inv.Id" class="btn btn-sm btn-success">
+                                @T.Get("Match", lang)
                             </a>
                         </td>
                     </tr>
@@ -122,8 +188,8 @@
                 @if (((IEnumerable<dynamic>)ViewBag.RecentPending).Count() == 0)
                 {
                     <tr>
-                        <td colspan="6" class="text-center py-4 text-muted">
-                            <i class="bi bi-check-circle-fill text-success me-2"></i>All invoices are matched!
+                        <td colspan="8" class="text-center text-muted">
+                            @T.Get("No invoices found", lang) 🎉
                         </td>
                     </tr>
                 }

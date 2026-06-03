@@ -1,10 +1,12 @@
 using InvoiceMS.Application.DTOs.Vehicle;
 using InvoiceMS.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace InvoiceMS.Web.Controllers;
 
+[Authorize]
 public class VehiclesController : Controller
 {
     private readonly IVehicleService _vehicleService;

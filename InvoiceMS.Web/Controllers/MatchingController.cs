@@ -1,9 +1,11 @@
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Application.DTOs.Matching;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceMS.Web.Controllers;
 
+[Authorize]
 public class MatchingController : Controller
 {
     private readonly IMatchingService _matchingService;

@@ -31,6 +31,9 @@ public class ReportService : IReportService
         if (filter.DateTo.HasValue)
             query = query.Where(i => i.InvoiceDate <= filter.DateTo);
 
+        if (filter.InvoiceType.HasValue)
+            query = query.Where(i => i.InvoiceType == filter.InvoiceType);
+
         var allInvoices = await query
             .OrderByDescending(i => i.InvoiceDate)
             .Select(i => new InvoiceDto
@@ -57,35 +60,33 @@ public class ReportService : IReportService
                 CustomerName = i.Customer != null ? i.Customer.Name : string.Empty
             }).ToListAsync();
 
-        var result = new ReportResultDto
+        return new ReportResultDto
         {
             Filter = filter,
             PendingInvoices = allInvoices
-                .Where(i => i.Status == InvoiceStatus.AwaitingOriginal)
-                .ToList(),
+                .Where(i => i.Status == InvoiceStatus.AwaitingOriginal).ToList(),
             MatchedInvoices = allInvoices
-                .Where(i => i.Status == InvoiceStatus.Matched)
-                .ToList(),
+                .Where(i => i.Status == InvoiceStatus.Matched).ToList(),
             ByVendor = allInvoices
                 .GroupBy(i => i.VendorName)
                 .Select(g => new InvoiceSummaryDto
                 {
                     Name = g.Key,
                     InvoiceCount = g.Count(),
-                    TotalAmount = g.Sum(i => i.TotalAfterTax)
+                    TotalAmount = g.Sum(i => i.TotalAfterTax),
+                    TotalWeight = g.Sum(i => i.Weight)
                 })
-                .OrderByDescending(x => x.TotalAmount)
-                .ToList(),
+                .OrderByDescending(x => x.TotalAmount).ToList(),
             ByCarrier = allInvoices
                 .GroupBy(i => i.CarrierName)
                 .Select(g => new InvoiceSummaryDto
                 {
                     Name = g.Key,
                     InvoiceCount = g.Count(),
-                    TotalAmount = g.Sum(i => i.TotalAfterTax)
+                    TotalAmount = g.Sum(i => i.TotalAfterTax),
+                    TotalWeight = g.Sum(i => i.Weight)
                 })
-                .OrderByDescending(x => x.TotalAmount)
-                .ToList(),
+                .OrderByDescending(x => x.TotalAmount).ToList(),
             ByCustomer = allInvoices
                 .Where(i => !string.IsNullOrEmpty(i.CustomerName))
                 .GroupBy(i => i.CustomerName)
@@ -93,12 +94,10 @@ public class ReportService : IReportService
                 {
                     Name = g.Key,
                     InvoiceCount = g.Count(),
-                    TotalAmount = g.Sum(i => i.TotalAfterTax)
+                    TotalAmount = g.Sum(i => i.TotalAfterTax),
+                    TotalWeight = g.Sum(i => i.Weight)
                 })
-                .OrderByDescending(x => x.TotalAmount)
-                .ToList()
+                .OrderByDescending(x => x.TotalAmount).ToList()
         };
-
-        return result;
     }
 }

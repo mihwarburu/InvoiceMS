@@ -1,9 +1,11 @@
 using InvoiceMS.Application.DTOs.Vendor;
 using InvoiceMS.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceMS.Web.Controllers;
 
+[Authorize]
 public class VendorsController : Controller
 {
     private readonly IVendorService _vendorService;

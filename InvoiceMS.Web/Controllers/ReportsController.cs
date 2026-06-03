@@ -1,6 +1,7 @@
 using ClosedXML.Excel;
 using InvoiceMS.Application.DTOs.Reports;
 using InvoiceMS.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -8,6 +9,7 @@ using QuestPDF.Infrastructure;
 
 namespace InvoiceMS.Web.Controllers;
 
+[Authorize]
 public class ReportsController : Controller
 {
     private readonly IReportService _reportService;

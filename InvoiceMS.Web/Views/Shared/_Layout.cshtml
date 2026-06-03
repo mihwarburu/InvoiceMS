@@ -1,12 +1,26 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar") ? "ar" : "en")"
+      dir="@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar") ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] — Invoice MS</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+  
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet" />
+
+    @{
+        var isRtl = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    }
+    @if (isRtl)
+    {
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" />
+    }
+    else
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    }
     <style>
         :root {
             --sidebar-width: 240px;
@@ -24,7 +38,7 @@
         * { box-sizing: border-box; }
 
         body {
-            font-family: 'Inter', sans-serif;
+                font-family: 'Tajawal', sans-serif;
             background: var(--body-bg);
             margin: 0;
             min-height: 100vh;
@@ -33,7 +47,7 @@
         /* ── Sidebar ── */
         #sidebar {
             position: fixed;
-            top: 0; left: 0;
+            top: 0;
             width: var(--sidebar-width);
             height: 100vh;
             background: var(--sidebar-bg);
@@ -42,6 +56,8 @@
             z-index: 1000;
             transition: transform .25s ease;
         }
+        [dir="rtl"] #sidebar { right: 0; left: auto; }
+        [dir="ltr"] #sidebar { left: 0; right: auto; }
 
         .sidebar-brand {
             display: flex;
@@ -97,8 +113,9 @@
         }
 
         /* ── Main wrapper ── */
+        [dir="rtl"] #main-wrapper { margin-right: var(--sidebar-width); margin-left: 0; }
+        [dir="ltr"] #main-wrapper { margin-left: var(--sidebar-width); margin-right: 0; }
         #main-wrapper {
-            margin-left: var(--sidebar-width);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
@@ -279,37 +296,42 @@
             <div class="sidebar-brand-sub">Management System</div>
         </div>
     </a>
-
-    <div class="sidebar-nav">
-        <div class="sidebar-section-label">Main</div>
-        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")"
-           asp-controller="Home" asp-action="Index">
-            <i class="bi bi-grid-1x2"></i> Dashboard
-        </a>
-        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" ? "active" : "")"
-           asp-controller="Invoices" asp-action="Index">
-            <i class="bi bi-file-earmark-text"></i> Invoices
-        </a>
-        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" ? "active" : "")"
-           asp-controller="Reports" asp-action="Index">
-            <i class="bi bi-bar-chart-line"></i> Reports
-        </a>
-
-        <div class="sidebar-section-label">Master Data</div>
-        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vendors" ? "active" : "")"
-           asp-controller="Vendors" asp-action="Index">
-            <i class="bi bi-building"></i> Vendors
-        </a>
-        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Carriers" ? "active" : "")"
-           asp-controller="Carriers" asp-action="Index">
-            <i class="bi bi-truck"></i> Carriers
-        </a>
-        <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")"
-           asp-controller="Customers" asp-action="Index">
-            <i class="bi bi-people"></i> Customers
-        </a>
-            <a class="dropdown-item" asp-controller="Vehicles" asp-action="Index">Vehicles</a>
-    </div>
+        <div class="sidebar-nav">
+            @{
+                var _lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+                var _isAr = _lang.StartsWith("ar");
+            }
+            <div class="sidebar-section-label">@(_isAr ? "الرئيسية" : "Main")</div>
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")"
+               asp-controller="Home" asp-action="Index">
+                <i class="bi bi-grid-1x2"></i> @(_isAr ? "لوحة التحكم" : "Dashboard")
+            </a>
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" ? "active" : "")"
+               asp-controller="Invoices" asp-action="Index">
+                <i class="bi bi-file-earmark-text"></i> @(_isAr ? "الفواتير" : "Invoices")
+            </a>
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" ? "active" : "")"
+               asp-controller="Reports" asp-action="Index">
+                <i class="bi bi-bar-chart-line"></i> @(_isAr ? "التقارير" : "Reports")
+            </a>
+            <div class="sidebar-section-label">@(_isAr ? "البيانات الأساسية" : "Master Data")</div>
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vendors" ? "active" : "")"
+               asp-controller="Vendors" asp-action="Index">
+                <i class="bi bi-building"></i> @(_isAr ? "الموردون" : "Vendors")
+            </a>
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Carriers" ? "active" : "")"
+               asp-controller="Carriers" asp-action="Index">
+                <i class="bi bi-truck"></i> @(_isAr ? "الناقلون" : "Carriers")
+            </a>
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")"
+               asp-controller="Customers" asp-action="Index">
+                <i class="bi bi-people"></i> @(_isAr ? "العملاء" : "Customers")
+            </a>
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vehicles" ? "active" : "")"
+               asp-controller="Vehicles" asp-action="Index">
+                <i class="bi bi-car-front"></i> @(_isAr ? "المركبات" : "Vehicles")
+            </a>
+        </div>
 
     <div class="sidebar-footer">
         &copy; @DateTime.Now.Year Invoice MS
@@ -320,14 +342,39 @@
 <div id="main-wrapper">
 
     <!-- Top bar -->
-    <div id="topbar">
-        <button class="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
-            <i class="bi bi-list"></i>
-        </button>
-        <div class="flex-grow-1">
-            <div class="page-title">@ViewData["Title"]</div>
-        </div>
-    </div>
+            <div id="topbar">
+                <button class="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+                    <i class="bi bi-list"></i>
+                </button>
+                <div class="flex-grow-1">
+                    <div class="page-title">@ViewData["Title"]</div>
+                </div>
+
+                @{
+                    var currentCulture = System.Globalization.CultureInfo.CurrentCulture.Name;
+                    var isArabic = currentCulture.StartsWith("ar");
+                }
+
+                <form asp-controller="Language" asp-action="Switch" method="post" class="d-inline me-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="culture" value="@(isArabic ? "en" : "ar")" />
+                    <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                        @(isArabic ? "🇬🇧 English" : "🇸🇦 عربي")
+                    </button>
+                </form>
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-box-arrow-right"></i>
+                            @(isArabic ? "تسجيل الخروج" : "Logout")
+                        </button>
+                    </form>
+                }
+            </div>
 
     <!-- Content -->
     <div id="content">

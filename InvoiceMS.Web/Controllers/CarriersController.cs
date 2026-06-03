@@ -1,9 +1,11 @@
 using InvoiceMS.Application.DTOs.Carrier;
 using InvoiceMS.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceMS.Web.Controllers;
 
+[Authorize]
 public class CarriersController : Controller
 {
     private readonly ICarrierService _carrierService;

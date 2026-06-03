@@ -1,23 +1,23 @@
 @model List<InvoiceMS.Application.DTOs.Invoice.InvoiceDto>
 @using InvoiceMS.Domain.Enums
+@using InvoiceMS.Web.Helpers
 @{
-    ViewData["Title"] = "Invoices";
+    ViewData["Title"] = T.Get("Invoices", System.Globalization.CultureInfo.CurrentCulture.Name);
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
     var filter = ViewBag.Filter as InvoiceMS.Application.DTOs.Invoice.InvoiceFilterDto
                  ?? new InvoiceMS.Application.DTOs.Invoice.InvoiceFilterDto();
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Invoices</h2>
+    <h2>@T.Get("Invoices", lang)</h2>
     <div class="d-flex gap-2">
-        <a asp-action="Create" asp-route-type="Vendor" class="btn btn-primary">+ Vendor Invoice</a>
-        <a asp-action="Create" asp-route-type="Customer" class="btn btn-success">+ Customer Invoice</a>
+        <a asp-action="Create" asp-route-type="Vendor" class="btn btn-primary">@T.Get("New Vendor Invoice", lang)</a>
+        <a asp-action="Create" asp-route-type="Customer" class="btn btn-success">@T.Get("New Customer Invoice", lang)</a>
     </div>
 </div>
 
 @if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
+{ <div class="alert alert-success">@TempData["Success"]</div> }
 
 <div class="card mb-4">
     <div class="card-body">
@@ -25,45 +25,45 @@
             <div class="row g-2">
                 <div class="col-md-2">
                     <input type="text" name="InvoiceNumber" value="@filter.InvoiceNumber"
-                           class="form-control" placeholder="Invoice #" />
+                           class="form-control" placeholder="@T.Get("Invoice Number", lang)" />
                 </div>
                 <div class="col-md-2">
                     <select name="VendorId" class="form-select" asp-items="ViewBag.Vendors">
-                        <option value="">All Vendors</option>
+                        <option value="">@T.Get("All Vendors", lang)</option>
                     </select>
                 </div>
                 <div class="col-md-2">
                     <select name="CarrierId" class="form-select" asp-items="ViewBag.Carriers">
-                        <option value="">All Carriers</option>
+                        <option value="">@T.Get("All Carriers", lang)</option>
                     </select>
                 </div>
                 <div class="col-md-2">
                     <select name="CustomerId" class="form-select" asp-items="ViewBag.Customers">
-                        <option value="">All Customers</option>
+                        <option value="">@T.Get("All Customers", lang)</option>
                     </select>
                 </div>
                 <div class="col-md-2">
                     <select name="Status" class="form-select">
-                        <option value="">All Statuses</option>
-                        <option value="AwaitingOriginal">Awaiting Original</option>
-                        <option value="Matched">Matched</option>
+                        <option value="">@T.Get("All Statuses", lang)</option>
+                        <option value="AwaitingOriginal">@T.Get("Awaiting Original", lang)</option>
+                        <option value="Matched">@T.Get("Matched", lang)</option>
                     </select>
                 </div>
                 <div class="col-md-1">
-                    <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
+                    <button type="submit" class="btn btn-outline-secondary w-100">@T.Get("Filter", lang)</button>
                 </div>
                 <div class="col-md-1">
-                    <a asp-action="Index" class="btn btn-outline-danger w-100">Clear</a>
+                    <a asp-action="Index" class="btn btn-outline-danger w-100">@T.Get("Clear", lang)</a>
                 </div>
             </div>
             <div class="row g-2 mt-1">
                 <div class="col-md-2">
-                    <label class="form-label small text-muted">Date From</label>
+                    <label class="form-label small text-muted">@T.Get("Date From", lang)</label>
                     <input type="date" name="DateFrom" class="form-control"
                            value="@filter.DateFrom?.ToString("yyyy-MM-dd")" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small text-muted">Date To</label>
+                    <label class="form-label small text-muted">@T.Get("Date To", lang)</label>
                     <input type="date" name="DateTo" class="form-control"
                            value="@filter.DateTo?.ToString("yyyy-MM-dd")" />
                 </div>
@@ -75,18 +75,18 @@
 <table class="table table-bordered table-hover">
     <thead class="table-dark">
         <tr>
-            <th>Invoice #</th>
-            <th>Type</th>
-            <th>Date</th>
-            <th>Material</th>
-            <th>Vendor</th>
-            <th>Carrier</th>
-            <th>Plate</th>
-            <th>Customer</th>
-            <th>Weight</th>
-            <th>Total After Tax</th>
-            <th>Status</th>
-            <th>Actions</th>
+            <th>@T.Get("Invoice Number", lang)</th>
+            <th>@T.Get("Type", lang)</th>
+            <th>@T.Get("Date", lang)</th>
+            <th>@T.Get("Material", lang)</th>
+            <th>@T.Get("Vendors", lang)</th>
+            <th>@T.Get("Carriers", lang)</th>
+            <th>@T.Get("Plate", lang)</th>
+            <th>@T.Get("Customers", lang)</th>
+            <th>@T.Get("Weight", lang)</th>
+            <th>@T.Get("Total After Tax", lang)</th>
+            <th>@T.Get("Status", lang)</th>
+            <th>@T.Get("Actions", lang)</th>
         </tr>
     </thead>
     <tbody>
@@ -96,17 +96,11 @@
                 <td>@inv.InvoiceNumber</td>
                 <td>
                     @if (inv.InvoiceType == InvoiceType.Vendor)
-                    {
-                        <span class="badge bg-primary">Vendor</span>
-                    }
+                    { <span class="badge bg-primary">@T.Get("Vendor", lang)</span> }
                     else if (inv.InvoiceType == InvoiceType.Customer)
-                    {
-                        <span class="badge bg-success">Customer</span>
-                    }
+                    { <span class="badge bg-success">@T.Get("Customer", lang)</span> }
                     else
-                    {
-                        <span class="badge bg-warning text-dark">Carrier</span>
-                    }
+                    { <span class="badge bg-warning text-dark">@T.Get("Carrier", lang)</span> }
                 </td>
                 <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
                 <td>@inv.MaterialTypeDisplay</td>
@@ -118,33 +112,23 @@
                 <td>@inv.TotalAfterTax.ToString("N2")</td>
                 <td>
                     @if (inv.Status == InvoiceStatus.AwaitingOriginal)
-                    {
-                        <span class="badge bg-warning text-dark">Awaiting</span>
-                    }
+                    { <span class="badge bg-warning text-dark">@T.Get("Awaiting Original", lang)</span> }
                     else
-                    {
-                        <span class="badge bg-success">Matched</span>
-                    }
+                    { <span class="badge bg-success">@T.Get("Matched", lang)</span> }
                 </td>
                 <td>
-                    <a asp-action="Details" asp-route-id="@inv.Id" class="btn btn-sm btn-info">Details</a>
+                    <a asp-action="Details" asp-route-id="@inv.Id" class="btn btn-sm btn-info">@T.Get("Details", lang)</a>
                     @if (inv.InvoiceType != InvoiceType.Carrier)
-                    {
-                        <a asp-action="Edit" asp-route-id="@inv.Id" class="btn btn-sm btn-warning">Edit</a>
-                    }
+                    { <a asp-action="Edit" asp-route-id="@inv.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a> }
                     @if (inv.Status == InvoiceStatus.AwaitingOriginal)
                     {
                         <a asp-controller="Matching" asp-action="Match"
-                           asp-route-id="@inv.Id" class="btn btn-sm btn-success">Match</a>
+                           asp-route-id="@inv.Id" class="btn btn-sm btn-success">@T.Get("Match", lang)</a>
                     }
                 </td>
             </tr>
         }
         @if (!Model.Any())
-        {
-            <tr>
-                <td colspan="12" class="text-center text-muted">No invoices found.</td>
-            </tr>
-        }
+        { <tr><td colspan="12" class="text-center text-muted">@T.Get("No invoices found", lang)</td></tr> }
     </tbody>
 </table>

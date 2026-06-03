@@ -2,15 +2,14 @@
 @using InvoiceMS.Domain.Enums
 @{
     ViewData["Title"] = Model.InvoiceType == InvoiceType.Customer
-        ? "New Customer Invoice" : "New Vendor Invoice";
+        ? "فاتورة عميل جديدة" : "فاتورة مورد جديدة";
 }
 
 <h2>@ViewData["Title"]</h2>
 @if (Model.InvoiceType == InvoiceType.Customer)
 {
     <div class="alert alert-info">
-        Submitting a customer invoice will
-        <strong>automatically create a carrier invoice</strong>.
+        عند حفظ فاتورة العميل سيتم <strong>إنشاء فاتورة ناقل تلقائياً</strong>.
     </div>
 }
 <hr />
@@ -23,39 +22,39 @@
             <input asp-for="CarrierId" type="hidden" id="carrierId" />
 
             <div class="mb-3">
-                <label asp-for="InvoiceNumber" class="form-label">Invoice Number</label>
+                <label asp-for="InvoiceNumber" class="form-label">رقم الفاتورة</label>
                 <input asp-for="InvoiceNumber" class="form-control" />
                 <span asp-validation-for="InvoiceNumber" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
-                <label asp-for="InvoiceDate" class="form-label">Invoice Date</label>
+                <label asp-for="InvoiceDate" class="form-label">تاريخ الفاتورة</label>
                 <input asp-for="InvoiceDate" type="date" class="form-control" />
                 <span asp-validation-for="InvoiceDate" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
-                <label asp-for="MaterialType" class="form-label">Material Type</label>
+                <label asp-for="MaterialType" class="form-label">نوع المادة</label>
                 <select asp-for="MaterialType" asp-items="ViewBag.MaterialTypes" class="form-select">
-                    <option value="">-- Select Material --</option>
+                    <option value="">-- اختر نوع المادة --</option>
                 </select>
                 <span asp-validation-for="MaterialType" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
-                <label asp-for="VendorId" class="form-label">Vendor</label>
+                <label asp-for="VendorId" class="form-label">المورد</label>
                 <select asp-for="VendorId" asp-items="ViewBag.Vendors" class="form-select">
-                    <option value="">-- Select Vendor --</option>
+                    <option value="">-- اختر المورد --</option>
                 </select>
                 <span asp-validation-for="VendorId" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Plate Number</label>
+                <label class="form-label">رقم اللوحة</label>
                 <div class="input-group">
                     <input type="text" id="plateInput" class="form-control"
-                           placeholder="Type plate number..." autocomplete="off" />
-                    <span class="input-group-text" id="carrierDisplay">Carrier: —</span>
+                           placeholder="اكتب رقم اللوحة..." autocomplete="off" />
+                    <span class="input-group-text" id="carrierDisplay">الناقل: —</span>
                 </div>
                 <input asp-for="VehicleId" type="hidden" id="vehicleId" />
                 <div id="plateError" class="text-danger small"></div>
@@ -67,18 +66,18 @@
             @if (Model.InvoiceType == InvoiceType.Customer)
             {
                 <div class="mb-3">
-                    <label asp-for="CustomerId" class="form-label">Customer</label>
+                    <label asp-for="CustomerId" class="form-label">العميل</label>
                     <select asp-for="CustomerId" asp-items="ViewBag.Customers" class="form-select">
-                        <option value="">-- Select Customer --</option>
+                        <option value="">-- اختر العميل --</option>
                     </select>
                 </div>
             }
 
             <hr />
-            <h6 class="text-muted">Pricing</h6>
+            <h6 class="text-muted">التسعير</h6>
 
             <div class="mb-3">
-                <label asp-for="Weight" class="form-label">Weight</label>
+                <label asp-for="Weight" class="form-label">الوزن</label>
                 <input asp-for="Weight" type="number" step="0.001"
                        class="form-control" id="weight" oninput="calcTotal()" />
                 <span asp-validation-for="Weight" class="text-danger"></span>
@@ -87,7 +86,7 @@
             @if (Model.InvoiceType == InvoiceType.Vendor)
             {
                 <div class="mb-3">
-                    <label asp-for="UnitPrice" class="form-label">Buying Price</label>
+                    <label asp-for="UnitPrice" class="form-label">سعر الشراء</label>
                     <input asp-for="UnitPrice" type="number" step="0.01"
                            class="form-control" id="unitPrice" oninput="calcTotal()" />
                     <span asp-validation-for="UnitPrice" class="text-danger"></span>
@@ -96,63 +95,62 @@
             else
             {
                 <div class="mb-3">
-                    <label asp-for="UnitPrice" class="form-label">Selling Price</label>
+                    <label asp-for="UnitPrice" class="form-label">سعر البيع</label>
                     <input asp-for="UnitPrice" type="number" step="0.01"
                            class="form-control" id="unitPrice" oninput="calcTotal()" />
                     <span asp-validation-for="UnitPrice" class="text-danger"></span>
                 </div>
                 <div class="mb-3">
-                    <label asp-for="TransportPrice" class="form-label">Transport Price</label>
-                    <input asp-for="TransportPrice" type="number" step="0.01"
-                           class="form-control" />
+                    <label asp-for="TransportPrice" class="form-label">سعر النقل</label>
+                    <input asp-for="TransportPrice" type="number" step="0.01" class="form-control" />
                 </div>
             }
 
             <div class="mb-3">
-                <label class="form-label">Total (Price × Weight)</label>
+                <label class="form-label">الإجمالي (السعر × الوزن)</label>
                 <input type="text" id="totalDisplay" class="form-control bg-light"
-                       readonly placeholder="Auto-calculated" />
+                       readonly placeholder="يحسب تلقائياً" />
                 <input asp-for="Total" type="hidden" id="totalHidden" />
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Tax (15%)</label>
+                <label class="form-label">الضريبة (15%)</label>
                 <input type="text" id="taxDisplay" class="form-control bg-light"
-                       readonly placeholder="Auto-calculated" />
+                       readonly placeholder="يحسب تلقائياً" />
                 <input asp-for="Tax" type="hidden" id="taxHidden" />
             </div>
 
             <div class="mb-3">
-                <label class="form-label fw-bold">Total After Tax</label>
+                <label class="form-label fw-bold">الإجمالي بعد الضريبة</label>
                 <input type="text" id="totalAfterTaxDisplay"
                        class="form-control bg-light fw-bold"
-                       readonly placeholder="Auto-calculated" />
+                       readonly placeholder="يحسب تلقائياً" />
                 <input asp-for="TotalAfterTax" type="hidden" id="totalAfterTaxHidden" />
             </div>
 
             <div class="mb-3">
-                <label asp-for="Description" class="form-label">Description</label>
+                <label asp-for="Description" class="form-label">الوصف</label>
                 <textarea asp-for="Description" class="form-control" rows="2"></textarea>
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Invoice Image (JPG, PNG, PDF)</label>
+                <label class="form-label">صورة الفاتورة (JPG, PNG, PDF)</label>
                 <input type="file" name="imageFile" class="form-control"
                        accept=".jpg,.jpeg,.png,.pdf" onchange="previewImage(event)" />
             </div>
 
-            <button type="submit" class="btn btn-primary">Save Invoice</button>
-            <a asp-action="Index" class="btn btn-secondary ms-2">Cancel</a>
+            <button type="submit" class="btn btn-primary">حفظ الفاتورة</button>
+            <a asp-action="Index" class="btn btn-secondary ms-2">إلغاء</a>
         </form>
     </div>
 
     <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header">Image Preview</div>
+            <div class="card-header">معاينة الصورة</div>
             <div class="card-body d-flex align-items-center justify-content-center bg-light">
-                <img id="imagePreview" src="#" alt="Preview"
+                <img id="imagePreview" src="#" alt="معاينة"
                      class="img-fluid d-none" style="max-height:500px;" />
-                <span id="noPreview" class="text-muted">No image selected</span>
+                <span id="noPreview" class="text-muted">لم يتم اختيار صورة</span>
             </div>
         </div>
     </div>
@@ -173,17 +171,17 @@
         if (val.length < 1) {
             vehicleIdInput.value = '';
             carrierIdInput.value = '';
-            carrierDisplay.textContent = 'Carrier: —';
+            carrierDisplay.textContent = 'الناقل: —';
             return;
         }
         const res = await fetch(`/Vehicles/SearchPlate?term=${encodeURIComponent(val)}`);
         if (!res.ok) return;
         const data = await res.json();
         if (data.length === 0) {
-            plateError.textContent = 'No vehicle found with this plate number.';
+            plateError.textContent = 'لا توجد مركبة بهذا الرقم.';
             vehicleIdInput.value = '';
             carrierIdInput.value = '';
-            carrierDisplay.textContent = 'Carrier: —';
+            carrierDisplay.textContent = 'الناقل: —';
             return;
         }
         plateError.textContent = '';
@@ -197,7 +195,7 @@
                 plateInput.value = v.plateNumber;
                 vehicleIdInput.value = v.id;
                 carrierIdInput.value = v.carrierId;
-                carrierDisplay.textContent = `Carrier: ${v.carrierName}`;
+                carrierDisplay.textContent = `الناقل: ${v.carrierName}`;
                 plateError.textContent = '';
                 suggestions.innerHTML = '';
             });
@@ -216,7 +214,6 @@
         const total = weight * price;
         const tax = Math.round(total * 0.15 * 100) / 100;
         const totalAfterTax = total + tax;
-
         document.getElementById('totalDisplay').value = total.toFixed(2);
         document.getElementById('taxDisplay').value = tax.toFixed(2);
         document.getElementById('totalAfterTaxDisplay').value = totalAfterTax.toFixed(2);
