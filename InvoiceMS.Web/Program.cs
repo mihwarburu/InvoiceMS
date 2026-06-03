@@ -83,10 +83,28 @@ using (var scope = app.Services.CreateScope())
     }
 }
 // Ensure DB directory exists and migrate
+// Ensure DB directory exists and migrate
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    Directory.CreateDirectory("/app/data");
+    var dbPath = "/app/data";
+    if (!Directory.Exists(dbPath))
+        Directory.CreateDirectory(dbPath);
     db.Database.Migrate();
+
+    // Create default admin user
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+    var adminEmail = "admin@invoicems.com";
+    var adminPassword = "Admin@123";
+    if (await userManager.FindByEmailAsync(adminEmail) == null)
+    {
+        var admin = new IdentityUser
+        {
+            UserName = adminEmail,
+            Email = adminEmail,
+            EmailConfirmed = true
+        };
+        await userManager.CreateAsync(admin, adminPassword);
+    }
 }
 app.Run();
