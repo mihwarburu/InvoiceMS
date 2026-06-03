@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
@@ -17,10 +18,10 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
     options.RequestCultureProviders.Insert(0,
         new Microsoft.AspNetCore.Localization.CookieRequestCultureProvider());
 });
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Identity
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
     options.Password.RequireDigit = true;
@@ -54,7 +55,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseStaticFiles(); 
+app.UseStaticFiles();
 app.UseRequestLocalization();
 app.UseRouting();
 app.UseAuthentication();
@@ -64,41 +65,22 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
-// Create default admin user on startup
-using (var scope = app.Services.CreateScope())
-{
-    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
-    var adminEmail = "admin@invoicems.com";
-    var adminPassword = "Admin@123";
-
-    if (await userManager.FindByEmailAsync(adminEmail) == null)
-    {
-        var admin = new IdentityUser
-        {
-            UserName = adminEmail,
-            Email = adminEmail,
-            EmailConfirmed = true
-        };
-        await userManager.CreateAsync(admin, adminPassword);
-    }
-}
-// Ensure DB directory exists and migrate
-// Ensure DB directory exists and migrate
-
-// Ensure DB directory exists
+// ── Startup: migrate DB and seed admin user ──
 var dataPath = "/app/data";
 if (!Directory.Exists(dataPath))
     Directory.CreateDirectory(dataPath);
 
-// Migrate and seed
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
 
-    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+    var userManager = scope.ServiceProvider
+        .GetRequiredService<UserManager<IdentityUser>>();
+
     var adminEmail = "admin@invoicems.com";
     var adminPassword = "Admin@123";
+
     if (await userManager.FindByEmailAsync(adminEmail) == null)
     {
         var admin = new IdentityUser
@@ -110,4 +92,5 @@ using (var scope = app.Services.CreateScope())
         await userManager.CreateAsync(admin, adminPassword);
     }
 }
+
 app.Run();
