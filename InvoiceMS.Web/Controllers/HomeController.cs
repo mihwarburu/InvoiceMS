@@ -32,8 +32,8 @@ public class HomeController : Controller
 
         ViewBag.PendingCount = report.PendingInvoices.Count;
         ViewBag.MatchedCount = report.MatchedInvoices.Count;
-        ViewBag.TotalAmount = report.PendingInvoices.Sum(i => i.TotalAmount)
-                            + report.MatchedInvoices.Sum(i => i.TotalAmount);
+        ViewBag.TotalAmount = report.PendingInvoices.Sum(i => i.TotalAfterTax)
+                            + report.MatchedInvoices.Sum(i => i.TotalAfterTax);
         ViewBag.VendorCount = vendors.Count;
         ViewBag.CarrierCount = carriers.Count;
         ViewBag.CustomerCount = customers.Count;

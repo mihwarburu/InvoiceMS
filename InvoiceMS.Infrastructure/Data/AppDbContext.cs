@@ -57,10 +57,11 @@ public class AppDbContext : DbContext
         {
             e.HasKey(i => i.Id);
             e.Property(i => i.InvoiceNumber).IsRequired().HasMaxLength(100);
-            e.Property(i => i.TotalPrice).HasColumnType("decimal(18,2)");
+            e.Property(i => i.Weight).HasColumnType("decimal(18,3)");
             e.Property(i => i.UnitPrice).HasColumnType("decimal(18,2)");
-            e.Property(i => i.TaxAmount).HasColumnType("decimal(18,2)");
-            e.Property(i => i.PriceAfterTax).HasColumnType("decimal(18,2)");
+            e.Property(i => i.Total).HasColumnType("decimal(18,2)");
+            e.Property(i => i.Tax).HasColumnType("decimal(18,2)");
+            e.Property(i => i.TotalAfterTax).HasColumnType("decimal(18,2)");
             e.Property(i => i.TransportPrice).HasColumnType("decimal(18,2)");
             e.Property(i => i.Status).HasConversion<string>();
             e.Property(i => i.InvoiceType).HasConversion<string>();

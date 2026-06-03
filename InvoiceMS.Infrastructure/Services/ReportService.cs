@@ -38,7 +38,14 @@ public class ReportService : IReportService
                 Id = i.Id,
                 InvoiceNumber = i.InvoiceNumber,
                 InvoiceDate = i.InvoiceDate,
-                TotalAmount = i.TotalPrice,
+                InvoiceType = i.InvoiceType,
+                MaterialType = i.MaterialType,
+                Weight = i.Weight,
+                UnitPrice = i.UnitPrice,
+                Total = i.Total,
+                Tax = i.Tax,
+                TotalAfterTax = i.TotalAfterTax,
+                TransportPrice = i.TransportPrice,
                 Description = i.Description,
                 ImagePath = i.ImagePath,
                 Status = i.Status,
@@ -65,7 +72,7 @@ public class ReportService : IReportService
                 {
                     Name = g.Key,
                     InvoiceCount = g.Count(),
-                    TotalAmount = g.Sum(i => i.TotalAmount)
+                    TotalAmount = g.Sum(i => i.TotalAfterTax)
                 })
                 .OrderByDescending(x => x.TotalAmount)
                 .ToList(),
@@ -75,7 +82,7 @@ public class ReportService : IReportService
                 {
                     Name = g.Key,
                     InvoiceCount = g.Count(),
-                    TotalAmount = g.Sum(i => i.TotalAmount)
+                    TotalAmount = g.Sum(i => i.TotalAfterTax)
                 })
                 .OrderByDescending(x => x.TotalAmount)
                 .ToList(),
@@ -86,7 +93,7 @@ public class ReportService : IReportService
                 {
                     Name = g.Key,
                     InvoiceCount = g.Count(),
-                    TotalAmount = g.Sum(i => i.TotalAmount)
+                    TotalAmount = g.Sum(i => i.TotalAfterTax)
                 })
                 .OrderByDescending(x => x.TotalAmount)
                 .ToList()

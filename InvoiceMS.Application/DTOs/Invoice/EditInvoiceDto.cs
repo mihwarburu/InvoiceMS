@@ -17,14 +17,18 @@ public class EditInvoiceDto
     public InvoiceType InvoiceType { get; set; }
     public MaterialType MaterialType { get; set; }
 
-    public decimal? UnitPrice { get; set; }
-    public decimal? TaxAmount { get; set; }
-    public decimal? PriceAfterTax { get; set; }
-    public decimal? TransportPrice { get; set; }
+    [Required(ErrorMessage = "Weight is required")]
+    [Range(0.01, double.MaxValue, ErrorMessage = "Weight must be greater than 0")]
+    public decimal Weight { get; set; }
 
-    [Required(ErrorMessage = "Total price is required")]
-    [Range(0.01, double.MaxValue, ErrorMessage = "Total must be greater than 0")]
-    public decimal TotalAmount { get; set; }
+    [Required(ErrorMessage = "Price is required")]
+    [Range(0.01, double.MaxValue, ErrorMessage = "Price must be greater than 0")]
+    public decimal UnitPrice { get; set; }
+
+    public decimal Total { get; set; }
+    public decimal Tax { get; set; }
+    public decimal TotalAfterTax { get; set; }
+    public decimal TransportPrice { get; set; }
 
     public string Description { get; set; } = string.Empty;
     public string ImagePath { get; set; } = string.Empty;
@@ -36,6 +40,5 @@ public class EditInvoiceDto
     public Guid VehicleId { get; set; }
 
     public Guid CarrierId { get; set; }
-
     public Guid? CustomerId { get; set; }
 }

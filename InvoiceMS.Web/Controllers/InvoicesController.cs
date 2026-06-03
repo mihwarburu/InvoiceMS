@@ -98,7 +98,6 @@ public class InvoicesController : Controller
         var invoice = await _invoiceService.GetByIdAsync(id);
         if (invoice == null) return NotFound();
 
-        // Load carrier invoice if this is a customer invoice
         if (invoice.InvoiceType == InvoiceType.Customer)
         {
             var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto());
@@ -121,15 +120,17 @@ public class InvoicesController : Controller
             InvoiceDate = invoice.InvoiceDate,
             InvoiceType = invoice.InvoiceType,
             MaterialType = invoice.MaterialType,
-            TotalAmount = invoice.TotalAmount,
+            Weight = invoice.Weight,
             UnitPrice = invoice.UnitPrice,
-            TaxAmount = invoice.TaxAmount,
-            PriceAfterTax = invoice.PriceAfterTax,
+            Total = invoice.Total,
+            Tax = invoice.Tax,
+            TotalAfterTax = invoice.TotalAfterTax,
             TransportPrice = invoice.TransportPrice,
             Description = invoice.Description,
             ImagePath = invoice.ImagePath,
             VendorId = invoice.VendorId,
             CarrierId = invoice.CarrierId,
+            VehicleId = invoice.VehicleId,
             CustomerId = invoice.CustomerId
         };
 

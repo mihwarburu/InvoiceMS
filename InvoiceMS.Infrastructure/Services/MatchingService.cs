@@ -32,7 +32,7 @@ public class MatchingService : IMatchingService
             InvoiceId = invoice.Id,
             InvoiceNumber = invoice.InvoiceNumber,
             InvoiceDate = invoice.InvoiceDate,
-            TotalAmount = invoice.TotalPrice,
+            TotalAmount = invoice.TotalAfterTax,
             Description = invoice.Description,
             InvoiceImagePath = invoice.ImagePath,
             VendorName = invoice.Vendor.Name,
@@ -49,7 +49,6 @@ public class MatchingService : IMatchingService
             .ExecuteUpdateAsync(s => s
                 .SetProperty(i => i.InvoiceNumber, dto.InvoiceNumber)
                 .SetProperty(i => i.InvoiceDate, dto.InvoiceDate)
-                .SetProperty(i => i.TotalPrice, dto.TotalAmount)
                 .SetProperty(i => i.Description, dto.Description)
                 .SetProperty(i => i.Status, InvoiceStatus.Matched)
             );

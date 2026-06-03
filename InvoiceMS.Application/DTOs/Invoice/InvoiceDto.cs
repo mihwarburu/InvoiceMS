@@ -16,14 +16,16 @@ public class InvoiceDto
         MaterialType.OneEighth => "1/8",
         _ => string.Empty
     };
-    public decimal TotalAmount { get; set; }
-    public decimal? UnitPrice { get; set; }
-    public decimal? TaxAmount { get; set; }
-    public decimal? PriceAfterTax { get; set; }
-    public decimal? TransportPrice { get; set; }
     public string Description { get; set; } = string.Empty;
     public string ImagePath { get; set; } = string.Empty;
     public InvoiceStatus Status { get; set; }
+
+    public decimal Weight { get; set; }
+    public decimal UnitPrice { get; set; }
+    public decimal Total { get; set; }
+    public decimal Tax { get; set; }
+    public decimal TotalAfterTax { get; set; }
+    public decimal TransportPrice { get; set; }
 
     public Guid VendorId { get; set; }
     public string VendorName { get; set; } = string.Empty;

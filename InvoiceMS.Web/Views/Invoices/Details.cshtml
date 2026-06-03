@@ -25,17 +25,17 @@
     <div class="col-md-6">
         <div class="card mb-3">
             <div class="card-header bg-dark text-white">
-                @switch (Model.InvoiceType)
+                @if (Model.InvoiceType == InvoiceType.Vendor)
                 {
-                    case InvoiceType.Vendor:
-                        <span class="badge bg-primary me-2">Vendor Invoice</span>
-                        break;
-                    case InvoiceType.Customer:
-                        <span class="badge bg-success me-2">Customer Invoice</span>
-                        break;
-                    case InvoiceType.Carrier:
-                        <span class="badge bg-warning text-dark me-2">Carrier Invoice</span>
-                        break;
+                    <span class="badge bg-primary me-2">Vendor Invoice</span>
+                }
+                else if (Model.InvoiceType == InvoiceType.Customer)
+                {
+                    <span class="badge bg-success me-2">Customer Invoice</span>
+                }
+                else
+                {
+                    <span class="badge bg-warning text-dark me-2">Carrier Invoice</span>
                 }
                 @Model.InvoiceNumber
             </div>
@@ -46,8 +46,9 @@
                     <tr><th>Material Type</th><td>@Model.MaterialTypeDisplay</td></tr>
                     <tr><th>Vendor</th><td>@Model.VendorName</td></tr>
                     <tr><th>Carrier</th><td>@Model.CarrierName</td></tr>
-                    <tr><th>Carrier Plate</th><td>@Model.CarrierVehicleNumber</td></tr>
-                    @if (Model.InvoiceType == InvoiceType.Customer || Model.InvoiceType == InvoiceType.Carrier)
+                    <tr><th>Plate Number</th><td>@Model.CarrierVehicleNumber</td></tr>
+                    @if (Model.InvoiceType == InvoiceType.Customer ||
+                         Model.InvoiceType == InvoiceType.Carrier)
                     {
                         <tr><th>Customer</th><td>@Model.CustomerName</td></tr>
                     }
@@ -73,27 +74,25 @@
             <div class="card-header"><strong>Pricing</strong></div>
             <div class="card-body">
                 <table class="table table-bordered mb-0">
+                    <tr><th>Weight</th><td>@Model.Weight.ToString("N3")</td></tr>
                     @if (Model.InvoiceType == InvoiceType.Vendor)
                     {
-                        <tr><th>Buying Price</th><td>@Model.UnitPrice?.ToString("N2")</td></tr>
+                        <tr><th>Buying Price</th><td>@Model.UnitPrice.ToString("N2")</td></tr>
                     }
-                    @if (Model.InvoiceType == InvoiceType.Customer)
+                    else if (Model.InvoiceType == InvoiceType.Customer)
                     {
-                        <tr><th>Selling Price</th><td>@Model.UnitPrice?.ToString("N2")</td></tr>
-                        <tr><th>Transport Price</th><td>@Model.TransportPrice?.ToString("N2")</td></tr>
+                        <tr><th>Selling Price</th><td>@Model.UnitPrice.ToString("N2")</td></tr>
+                        <tr><th>Transport Price</th><td>@Model.TransportPrice.ToString("N2")</td></tr>
                     }
-                    @if (Model.InvoiceType == InvoiceType.Carrier)
+                    else
                     {
-                        <tr><th>Transport Price</th><td>@Model.TransportPrice?.ToString("N2")</td></tr>
+                        <tr><th>Transport Price</th><td>@Model.TransportPrice.ToString("N2")</td></tr>
                     }
-                    @if (Model.InvoiceType != InvoiceType.Carrier)
-                    {
-                        <tr><th>Tax Amount</th><td>@Model.TaxAmount?.ToString("N2")</td></tr>
-                        <tr><th>Price After Tax</th><td>@Model.PriceAfterTax?.ToString("N2")</td></tr>
-                    }
+                    <tr><th>Total (Price × Weight)</th><td>@Model.Total.ToString("N2")</td></tr>
+                    <tr><th>Tax (15%)</th><td>@Model.Tax.ToString("N2")</td></tr>
                     <tr class="table-dark">
-                        <th>Total Price</th>
-                        <td><strong>@Model.TotalAmount.ToString("N2")</strong></td>
+                        <th>Total After Tax</th>
+                        <td><strong>@Model.TotalAfterTax.ToString("N2")</strong></td>
                     </tr>
                 </table>
             </div>
@@ -110,8 +109,13 @@
                         <tr><th>Invoice #</th><td>@carrierInvoice.InvoiceNumber</td></tr>
                         <tr><th>Carrier</th><td>@carrierInvoice.CarrierName</td></tr>
                         <tr><th>Plate</th><td>@carrierInvoice.CarrierVehicleNumber</td></tr>
-                        <tr><th>Transport Price</th><td>@carrierInvoice.TransportPrice?.ToString("N2")</td></tr>
-                        <tr><th>Status</th>
+                        <tr><th>Weight</th><td>@carrierInvoice.Weight.ToString("N3")</td></tr>
+                        <tr><th>Transport Price</th><td>@carrierInvoice.TransportPrice.ToString("N2")</td></tr>
+                        <tr><th>Total</th><td>@carrierInvoice.Total.ToString("N2")</td></tr>
+                        <tr><th>Tax (15%)</th><td>@carrierInvoice.Tax.ToString("N2")</td></tr>
+                        <tr><th>Total After Tax</th><td><strong>@carrierInvoice.TotalAfterTax.ToString("N2")</strong></td></tr>
+                        <tr>
+                            <th>Status</th>
                             <td>
                                 @if (carrierInvoice.Status == InvoiceStatus.AwaitingOriginal)
                                 {

@@ -47,7 +47,7 @@ public class ReportsController : Controller
             ws1.Cell(row, 3).Value = inv.VendorName;
             ws1.Cell(row, 4).Value = inv.CarrierName;
             ws1.Cell(row, 5).Value = inv.CustomerName;
-            ws1.Cell(row, 6).Value = inv.TotalAmount;
+            ws1.Cell(row, 6).Value = inv.TotalAfterTax;
             row++;
         }
         ws1.Columns().AdjustToContents();
@@ -70,7 +70,7 @@ public class ReportsController : Controller
             ws2.Cell(row, 3).Value = inv.VendorName;
             ws2.Cell(row, 4).Value = inv.CarrierName;
             ws2.Cell(row, 5).Value = inv.CustomerName;
-            ws2.Cell(row, 6).Value = inv.TotalAmount;
+            ws2.Cell(row, 6).Value = inv.TotalAfterTax;
             row++;
         }
         ws2.Columns().AdjustToContents();
@@ -198,7 +198,7 @@ public class ReportsController : Controller
                                 table.Cell().Padding(3).Text(inv.VendorName).FontSize(8);
                                 table.Cell().Padding(3).Text(inv.CarrierName).FontSize(8);
                                 table.Cell().Padding(3).Text(inv.CustomerName).FontSize(8);
-                                table.Cell().Padding(3).Text(inv.TotalAmount.ToString("N2")).FontSize(8);
+                                table.Cell().Padding(3).Text(inv.TotalAfterTax.ToString("N2")).FontSize(8);
                             }
                         });
                     }
@@ -239,7 +239,7 @@ public class ReportsController : Controller
                                 table.Cell().Padding(3).Text(inv.VendorName).FontSize(8);
                                 table.Cell().Padding(3).Text(inv.CarrierName).FontSize(8);
                                 table.Cell().Padding(3).Text(inv.CustomerName).FontSize(8);
-                                table.Cell().Padding(3).Text(inv.TotalAmount.ToString("N2")).FontSize(8);
+                                table.Cell().Padding(3).Text(inv.TotalAfterTax.ToString("N2")).FontSize(8);
                             }
                         });
                     }

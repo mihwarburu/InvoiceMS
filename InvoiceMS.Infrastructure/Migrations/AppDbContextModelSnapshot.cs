@@ -120,23 +120,23 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<Guid?>("ParentInvoiceId")
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal?>("PriceAfterTax")
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<decimal?>("TaxAmount")
+                    b.Property<decimal>("Tax")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal>("TotalPrice")
+                    b.Property<decimal>("Total")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal?>("TransportPrice")
+                    b.Property<decimal>("TotalAfterTax")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal?>("UnitPrice")
+                    b.Property<decimal>("TransportPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<Guid>("VehicleId")
@@ -144,6 +144,9 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.Property<Guid>("VendorId")
                         .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Weight")
+                        .HasColumnType("decimal(18,3)");
 
                     b.HasKey("Id");
 

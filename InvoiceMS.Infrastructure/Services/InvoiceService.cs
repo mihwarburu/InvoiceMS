@@ -10,6 +10,7 @@ namespace InvoiceMS.Infrastructure.Services;
 public class InvoiceService : IInvoiceService
 {
     private readonly AppDbContext _db;
+    private const decimal TaxRate = 0.15m;
 
     public InvoiceService(AppDbContext db)
     {
@@ -55,10 +56,11 @@ public class InvoiceService : IInvoiceService
                 InvoiceDate = i.InvoiceDate,
                 InvoiceType = i.InvoiceType,
                 MaterialType = i.MaterialType,
-                TotalAmount = i.TotalPrice,
+                Weight = i.Weight,
                 UnitPrice = i.UnitPrice,
-                TaxAmount = i.TaxAmount,
-                PriceAfterTax = i.PriceAfterTax,
+                Total = i.Total,
+                Tax = i.Tax,
+                TotalAfterTax = i.TotalAfterTax,
                 TransportPrice = i.TransportPrice,
                 Description = i.Description,
                 ImagePath = i.ImagePath,
@@ -94,10 +96,11 @@ public class InvoiceService : IInvoiceService
             InvoiceDate = i.InvoiceDate,
             InvoiceType = i.InvoiceType,
             MaterialType = i.MaterialType,
-            TotalAmount = i.TotalPrice,
+            Weight = i.Weight,
             UnitPrice = i.UnitPrice,
-            TaxAmount = i.TaxAmount,
-            PriceAfterTax = i.PriceAfterTax,
+            Total = i.Total,
+            Tax = i.Tax,
+            TotalAfterTax = i.TotalAfterTax,
             TransportPrice = i.TransportPrice,
             Description = i.Description,
             ImagePath = i.ImagePath,
@@ -122,6 +125,11 @@ public class InvoiceService : IInvoiceService
             throw new InvalidOperationException(
                 $"Invoice number '{dto.InvoiceNumber}' already exists.");
 
+        // Calculate prices server-side
+        var total = dto.UnitPrice * dto.Weight;
+        var tax = Math.Round(total * TaxRate, 2);
+        var totalAfterTax = total + tax;
+
         var invoice = new Invoice
         {
             Id = Guid.NewGuid(),
@@ -129,10 +137,11 @@ public class InvoiceService : IInvoiceService
             InvoiceDate = dto.InvoiceDate,
             InvoiceType = dto.InvoiceType,
             MaterialType = dto.MaterialType,
-            TotalPrice = dto.TotalAmount,
+            Weight = dto.Weight,
             UnitPrice = dto.UnitPrice,
-            TaxAmount = dto.TaxAmount,
-            PriceAfterTax = dto.PriceAfterTax,
+            Total = total,
+            Tax = tax,
+            TotalAfterTax = totalAfterTax,
             TransportPrice = dto.TransportPrice,
             Description = dto.Description,
             ImagePath = dto.ImagePath,
@@ -146,8 +155,11 @@ public class InvoiceService : IInvoiceService
         _db.Invoices.Add(invoice);
         await _db.SaveChangesAsync();
 
+        // Auto-create carrier invoice for customer invoices
         if (dto.InvoiceType == InvoiceType.Customer)
         {
+            var carrierTotal = dto.TransportPrice * dto.Weight;
+            var carrierTax = Math.Round(carrierTotal * TaxRate, 2);
             var carrierInvoice = new Invoice
             {
                 Id = Guid.NewGuid(),
@@ -155,7 +167,11 @@ public class InvoiceService : IInvoiceService
                 InvoiceDate = dto.InvoiceDate,
                 InvoiceType = InvoiceType.Carrier,
                 MaterialType = dto.MaterialType,
-                TotalPrice = dto.TransportPrice ?? 0,
+                Weight = dto.Weight,
+                UnitPrice = dto.TransportPrice,
+                Total = carrierTotal,
+                Tax = carrierTax,
+                TotalAfterTax = carrierTotal + carrierTax,
                 TransportPrice = dto.TransportPrice,
                 Description = dto.Description,
                 ImagePath = dto.ImagePath,
@@ -179,13 +195,18 @@ public class InvoiceService : IInvoiceService
         var invoice = await _db.Invoices.FindAsync(dto.Id);
         if (invoice == null) return;
 
+        var total = dto.UnitPrice * dto.Weight;
+        var tax = Math.Round(total * TaxRate, 2);
+        var totalAfterTax = total + tax;
+
         invoice.InvoiceNumber = dto.InvoiceNumber;
         invoice.InvoiceDate = dto.InvoiceDate;
         invoice.MaterialType = dto.MaterialType;
-        invoice.TotalPrice = dto.TotalAmount;
+        invoice.Weight = dto.Weight;
         invoice.UnitPrice = dto.UnitPrice;
-        invoice.TaxAmount = dto.TaxAmount;
-        invoice.PriceAfterTax = dto.PriceAfterTax;
+        invoice.Total = total;
+        invoice.Tax = tax;
+        invoice.TotalAfterTax = totalAfterTax;
         invoice.TransportPrice = dto.TransportPrice;
         invoice.Description = dto.Description;
         invoice.VendorId = dto.VendorId;

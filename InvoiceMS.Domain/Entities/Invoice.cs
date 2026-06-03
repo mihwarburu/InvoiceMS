@@ -11,14 +11,19 @@ public class Invoice
     public MaterialType MaterialType { get; set; }
     public string ImagePath { get; set; } = string.Empty;
     public InvoiceStatus Status { get; set; } = InvoiceStatus.AwaitingOriginal;
-
-    public decimal TotalPrice { get; set; }
     public string Description { get; set; } = string.Empty;
 
-    public decimal? UnitPrice { get; set; }
-    public decimal? TaxAmount { get; set; }
-    public decimal? PriceAfterTax { get; set; }
-    public decimal? TransportPrice { get; set; }
+    // Weight
+    public decimal Weight { get; set; }
+
+    // Pricing
+    public decimal UnitPrice { get; set; }
+    public decimal Total { get; set; }          // Price x Weight
+    public decimal Tax { get; set; }            // Total x 15%
+    public decimal TotalAfterTax { get; set; }  // Total + Tax
+
+    // Carrier invoice only
+    public decimal TransportPrice { get; set; }
 
     public Guid VendorId { get; set; }
     public Vendor Vendor { get; set; } = null!;

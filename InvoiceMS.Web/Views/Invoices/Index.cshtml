@@ -9,12 +9,8 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Invoices</h2>
     <div class="d-flex gap-2">
-        <a asp-action="Create" asp-route-type="Vendor" class="btn btn-primary">
-            + Vendor Invoice
-        </a>
-        <a asp-action="Create" asp-route-type="Customer" class="btn btn-success">
-            + Customer Invoice
-        </a>
+        <a asp-action="Create" asp-route-type="Vendor" class="btn btn-primary">+ Vendor Invoice</a>
+        <a asp-action="Create" asp-route-type="Customer" class="btn btn-success">+ Customer Invoice</a>
     </div>
 </div>
 
@@ -32,20 +28,17 @@
                            class="form-control" placeholder="Invoice #" />
                 </div>
                 <div class="col-md-2">
-                    <select name="VendorId" class="form-select"
-                            asp-items="ViewBag.Vendors">
+                    <select name="VendorId" class="form-select" asp-items="ViewBag.Vendors">
                         <option value="">All Vendors</option>
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <select name="CarrierId" class="form-select"
-                            asp-items="ViewBag.Carriers">
+                    <select name="CarrierId" class="form-select" asp-items="ViewBag.Carriers">
                         <option value="">All Carriers</option>
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <select name="CustomerId" class="form-select"
-                            asp-items="ViewBag.Customers">
+                    <select name="CustomerId" class="form-select" asp-items="ViewBag.Customers">
                         <option value="">All Customers</option>
                     </select>
                 </div>
@@ -88,8 +81,10 @@
             <th>Material</th>
             <th>Vendor</th>
             <th>Carrier</th>
+            <th>Plate</th>
             <th>Customer</th>
-            <th>Total</th>
+            <th>Weight</th>
+            <th>Total After Tax</th>
             <th>Status</th>
             <th>Actions</th>
         </tr>
@@ -117,8 +112,10 @@
                 <td>@inv.MaterialTypeDisplay</td>
                 <td>@inv.VendorName</td>
                 <td>@inv.CarrierName</td>
+                <td>@inv.CarrierVehicleNumber</td>
                 <td>@inv.CustomerName</td>
-                <td>@inv.TotalAmount.ToString("N2")</td>
+                <td>@inv.Weight.ToString("N3")</td>
+                <td>@inv.TotalAfterTax.ToString("N2")</td>
                 <td>
                     @if (inv.Status == InvoiceStatus.AwaitingOriginal)
                     {
@@ -130,18 +127,15 @@
                     }
                 </td>
                 <td>
-                    <a asp-action="Details" asp-route-id="@inv.Id"
-                       class="btn btn-sm btn-info">Details</a>
+                    <a asp-action="Details" asp-route-id="@inv.Id" class="btn btn-sm btn-info">Details</a>
                     @if (inv.InvoiceType != InvoiceType.Carrier)
                     {
-                        <a asp-action="Edit" asp-route-id="@inv.Id"
-                           class="btn btn-sm btn-warning">Edit</a>
+                        <a asp-action="Edit" asp-route-id="@inv.Id" class="btn btn-sm btn-warning">Edit</a>
                     }
                     @if (inv.Status == InvoiceStatus.AwaitingOriginal)
                     {
                         <a asp-controller="Matching" asp-action="Match"
-                           asp-route-id="@inv.Id"
-                           class="btn btn-sm btn-success">Match</a>
+                           asp-route-id="@inv.Id" class="btn btn-sm btn-success">Match</a>
                     }
                 </td>
             </tr>
@@ -149,7 +143,7 @@
         @if (!Model.Any())
         {
             <tr>
-                <td colspan="10" class="text-center text-muted">No invoices found.</td>
+                <td colspan="12" class="text-center text-muted">No invoices found.</td>
             </tr>
         }
     </tbody>

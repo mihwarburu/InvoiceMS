@@ -4,97 +4,95 @@
     ViewData["Title"] = "Reports";
 }
 
-<div class="page-header">
-    <h1><i class="bi bi-bar-chart-line me-2"></i>Reports</h1>
-    <div class="d-flex gap-2">
-        <a asp-action="ExportExcel"
-           asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
-           asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
-           class="btn btn-success">
-            <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export Excel
-        </a>
-        <a asp-action="ExportPdf"
-           asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
-           asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
-           class="btn btn-danger">
-            <i class="bi bi-file-earmark-pdf me-1"></i>Export PDF
-        </a>
-    </div>
-</div>
+<h2>Reports</h2>
 
 <div class="card mb-4">
-    <div class="card-header"><i class="bi bi-funnel me-2"></i>Date Filter</div>
     <div class="card-body">
         <form method="get">
             <div class="row g-2 align-items-end">
                 <div class="col-md-3">
-                    <label class="form-label"><i class="bi bi-calendar me-1 text-muted"></i>Date From</label>
+                    <label class="form-label small text-muted">Date From</label>
                     <input type="date" name="DateFrom" class="form-control"
                            value="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label"><i class="bi bi-calendar me-1 text-muted"></i>Date To</label>
+                    <label class="form-label small text-muted">Date To</label>
                     <input type="date" name="DateTo" class="form-control"
                            value="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")" />
                 </div>
-                <div class="col-auto">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-search me-1"></i>Apply
-                    </button>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
                 </div>
-                <div class="col-auto">
-                    <a asp-action="Index" class="btn btn-outline-secondary">
-                        <i class="bi bi-x-lg me-1"></i>Clear
-                    </a>
+                <div class="col-md-2">
+                    <a asp-action="Index" class="btn btn-outline-danger w-100">Clear</a>
                 </div>
             </div>
         </form>
     </div>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="stat-card" style="background:linear-gradient(135deg,#d97706,#f59e0b)">
-            <div class="stat-value">@Model.PendingInvoices.Count</div>
-            <div class="stat-label">Awaiting Original</div>
-            <div style="font-size:13px;margin-top:4px;opacity:.85;">@Model.PendingInvoices.Sum(i => i.TotalAmount).ToString("N2")</div>
-            <i class="bi bi-hourglass-split stat-icon"></i>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="stat-card" style="background:linear-gradient(135deg,#059669,#10b981)">
-            <div class="stat-value">@Model.MatchedInvoices.Count</div>
-            <div class="stat-label">Matched</div>
-            <div style="font-size:13px;margin-top:4px;opacity:.85;">@Model.MatchedInvoices.Sum(i => i.TotalAmount).ToString("N2")</div>
-            <i class="bi bi-check-circle stat-icon"></i>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="stat-card" style="background:linear-gradient(135deg,#2563eb,#3b82f6)">
-            <div class="stat-value">@(Model.PendingInvoices.Count + Model.MatchedInvoices.Count)</div>
-            <div class="stat-label">Total Invoices</div>
-            <div style="font-size:13px;margin-top:4px;opacity:.85;">
-                @((Model.PendingInvoices.Sum(i => i.TotalAmount) + Model.MatchedInvoices.Sum(i => i.TotalAmount)).ToString("N2"))
+<div class="d-flex gap-2 mb-4">
+    <a asp-action="ExportExcel"
+       asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
+       asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
+       class="btn btn-success">📊 Export Excel</a>
+    <a asp-action="ExportPdf"
+       asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
+       asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
+       class="btn btn-danger">📄 Export PDF</a>
+</div>
+
+@* Summary Cards *@
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-bg-warning">
+            <div class="card-body">
+                <h6>Awaiting Original</h6>
+                <h2>@Model.PendingInvoices.Count</h2>
+                <p class="mb-0">@Model.PendingInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</p>
             </div>
-            <i class="bi bi-file-earmark-text stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-success">
+            <div class="card-body">
+                <h6>Matched</h6>
+                <h2>@Model.MatchedInvoices.Count</h2>
+                <p class="mb-0">@Model.MatchedInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-primary">
+            <div class="card-body">
+                <h6>Total Invoices</h6>
+                <h2>@(Model.PendingInvoices.Count + Model.MatchedInvoices.Count)</h2>
+                <p class="mb-0">
+                    @((Model.PendingInvoices.Sum(i => i.TotalAfterTax) +
+                       Model.MatchedInvoices.Sum(i => i.TotalAfterTax)).ToString("N2"))
+                </p>
+            </div>
         </div>
     </div>
 </div>
 
+@* Pending Invoices *@
 <div class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-hourglass-split me-2 text-warning"></i>Awaiting Original (@Model.PendingInvoices.Count)</span>
+    <div class="card-header bg-warning text-dark">
+        <strong>Awaiting Original (@Model.PendingInvoices.Count)</strong>
     </div>
-    <div class="table-responsive">
-        <table class="table mb-0">
-            <thead>
+    <div class="card-body p-0">
+        <table class="table table-bordered mb-0">
+            <thead class="table-light">
                 <tr>
                     <th>Invoice #</th>
+                    <th>Type</th>
                     <th>Date</th>
                     <th>Vendor</th>
                     <th>Carrier</th>
                     <th>Customer</th>
-                    <th>Amount</th>
+                    <th>Weight</th>
+                    <th>Total After Tax</th>
                     <th></th>
                 </tr>
             </thead>
@@ -102,47 +100,53 @@
                 @foreach (var inv in Model.PendingInvoices)
                 {
                     <tr>
-                        <td style="font-family:monospace;font-weight:600;">@inv.InvoiceNumber</td>
-                        <td class="text-muted">@inv.InvoiceDate.ToString("dd MMM yyyy")</td>
+                        <td>@inv.InvoiceNumber</td>
+                        <td>
+                            @if (inv.InvoiceType == InvoiceType.Vendor)
+                            { <span class="badge bg-primary">Vendor</span> }
+                            else if (inv.InvoiceType == InvoiceType.Customer)
+                            { <span class="badge bg-success">Customer</span> }
+                            else
+                            { <span class="badge bg-warning text-dark">Carrier</span> }
+                        </td>
+                        <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
                         <td>@inv.VendorName</td>
                         <td>@inv.CarrierName</td>
                         <td>@inv.CustomerName</td>
-                        <td class="fw-500">@inv.TotalAmount.ToString("N2")</td>
+                        <td>@inv.Weight.ToString("N3")</td>
+                        <td>@inv.TotalAfterTax.ToString("N2")</td>
                         <td>
-                            <a asp-controller="Matching" asp-action="Match" asp-route-id="@inv.Id"
-                               class="btn btn-sm btn-success">
-                                <i class="bi bi-check2-circle me-1"></i>Match
-                            </a>
+                            <a asp-controller="Matching" asp-action="Match"
+                               asp-route-id="@inv.Id" class="btn btn-sm btn-success">Match</a>
                         </td>
                     </tr>
                 }
                 @if (!Model.PendingInvoices.Any())
                 {
-                    <tr>
-                        <td colspan="7" class="text-center py-4 text-muted">
-                            <i class="bi bi-check-circle-fill text-success me-2"></i>No pending invoices.
-                        </td>
-                    </tr>
+                    <tr><td colspan="9" class="text-center text-muted">No pending invoices.</td></tr>
                 }
             </tbody>
         </table>
     </div>
 </div>
 
+@* Matched Invoices *@
 <div class="card mb-4">
-    <div class="card-header">
-        <i class="bi bi-check-circle me-2 text-success"></i>Matched Invoices (@Model.MatchedInvoices.Count)
+    <div class="card-header bg-success text-white">
+        <strong>Matched Invoices (@Model.MatchedInvoices.Count)</strong>
     </div>
-    <div class="table-responsive">
-        <table class="table mb-0">
-            <thead>
+    <div class="card-body p-0">
+        <table class="table table-bordered mb-0">
+            <thead class="table-light">
                 <tr>
                     <th>Invoice #</th>
+                    <th>Type</th>
                     <th>Date</th>
                     <th>Vendor</th>
                     <th>Carrier</th>
                     <th>Customer</th>
-                    <th>Amount</th>
+                    <th>Weight</th>
+                    <th>Total After Tax</th>
                     <th></th>
                 </tr>
             </thead>
@@ -150,56 +154,58 @@
                 @foreach (var inv in Model.MatchedInvoices)
                 {
                     <tr>
-                        <td style="font-family:monospace;font-weight:600;">@inv.InvoiceNumber</td>
-                        <td class="text-muted">@inv.InvoiceDate.ToString("dd MMM yyyy")</td>
+                        <td>@inv.InvoiceNumber</td>
+                        <td>
+                            @if (inv.InvoiceType == InvoiceType.Vendor)
+                            { <span class="badge bg-primary">Vendor</span> }
+                            else if (inv.InvoiceType == InvoiceType.Customer)
+                            { <span class="badge bg-success">Customer</span> }
+                            else
+                            { <span class="badge bg-warning text-dark">Carrier</span> }
+                        </td>
+                        <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
                         <td>@inv.VendorName</td>
                         <td>@inv.CarrierName</td>
                         <td>@inv.CustomerName</td>
-                        <td class="fw-500">@inv.TotalAmount.ToString("N2")</td>
+                        <td>@inv.Weight.ToString("N3")</td>
+                        <td>@inv.TotalAfterTax.ToString("N2")</td>
                         <td>
-                            <a asp-controller="Invoices" asp-action="Details" asp-route-id="@inv.Id"
-                               class="btn btn-sm btn-outline-info">
-                                <i class="bi bi-eye me-1"></i>Details
-                            </a>
+                            <a asp-controller="Invoices" asp-action="Details"
+                               asp-route-id="@inv.Id" class="btn btn-sm btn-info">Details</a>
                         </td>
                     </tr>
                 }
                 @if (!Model.MatchedInvoices.Any())
                 {
-                    <tr>
-                        <td colspan="7" class="text-center py-4 text-muted">No matched invoices.</td>
-                    </tr>
+                    <tr><td colspan="9" class="text-center text-muted">No matched invoices.</td></tr>
                 }
             </tbody>
         </table>
     </div>
 </div>
 
-<div class="row g-3">
+@* Summary Tables *@
+<div class="row">
     <div class="col-md-4">
-        <div class="card">
-            <div class="card-header"><i class="bi bi-building me-2"></i>By Vendor</div>
-            <div class="table-responsive">
-                <table class="table mb-0">
-                    <thead>
-                        <tr>
-                            <th>Vendor</th>
-                            <th>Count</th>
-                            <th>Total</th>
-                        </tr>
+        <div class="card mb-4">
+            <div class="card-header"><strong>By Vendor</strong></div>
+            <div class="card-body p-0">
+                <table class="table table-bordered mb-0">
+                    <thead class="table-light">
+                        <tr><th>Vendor</th><th>Count</th><th>Total After Tax</th></tr>
                     </thead>
                     <tbody>
                         @foreach (var row in Model.ByVendor)
                         {
                             <tr>
                                 <td>@row.Name</td>
-                                <td><span class="badge bg-secondary">@row.InvoiceCount</span></td>
-                                <td class="fw-500">@row.TotalAmount.ToString("N2")</td>
+                                <td>@row.InvoiceCount</td>
+                                <td>@row.TotalAmount.ToString("N2")</td>
                             </tr>
                         }
                         @if (!Model.ByVendor.Any())
                         {
-                            <tr><td colspan="3" class="text-center py-3 text-muted">No data.</td></tr>
+                            <tr><td colspan="3" class="text-center text-muted">No data.</td></tr>
                         }
                     </tbody>
                 </table>
@@ -208,29 +214,25 @@
     </div>
 
     <div class="col-md-4">
-        <div class="card">
-            <div class="card-header"><i class="bi bi-truck me-2"></i>By Carrier</div>
-            <div class="table-responsive">
-                <table class="table mb-0">
-                    <thead>
-                        <tr>
-                            <th>Carrier</th>
-                            <th>Count</th>
-                            <th>Total</th>
-                        </tr>
+        <div class="card mb-4">
+            <div class="card-header"><strong>By Carrier</strong></div>
+            <div class="card-body p-0">
+                <table class="table table-bordered mb-0">
+                    <thead class="table-light">
+                        <tr><th>Carrier</th><th>Count</th><th>Total After Tax</th></tr>
                     </thead>
                     <tbody>
                         @foreach (var row in Model.ByCarrier)
                         {
                             <tr>
                                 <td>@row.Name</td>
-                                <td><span class="badge bg-secondary">@row.InvoiceCount</span></td>
-                                <td class="fw-500">@row.TotalAmount.ToString("N2")</td>
+                                <td>@row.InvoiceCount</td>
+                                <td>@row.TotalAmount.ToString("N2")</td>
                             </tr>
                         }
                         @if (!Model.ByCarrier.Any())
                         {
-                            <tr><td colspan="3" class="text-center py-3 text-muted">No data.</td></tr>
+                            <tr><td colspan="3" class="text-center text-muted">No data.</td></tr>
                         }
                     </tbody>
                 </table>
@@ -239,29 +241,25 @@
     </div>
 
     <div class="col-md-4">
-        <div class="card">
-            <div class="card-header"><i class="bi bi-people me-2"></i>By Customer</div>
-            <div class="table-responsive">
-                <table class="table mb-0">
-                    <thead>
-                        <tr>
-                            <th>Customer</th>
-                            <th>Count</th>
-                            <th>Total</th>
-                        </tr>
+        <div class="card mb-4">
+            <div class="card-header"><strong>By Customer</strong></div>
+            <div class="card-body p-0">
+                <table class="table table-bordered mb-0">
+                    <thead class="table-light">
+                        <tr><th>Customer</th><th>Count</th><th>Total After Tax</th></tr>
                     </thead>
                     <tbody>
                         @foreach (var row in Model.ByCustomer)
                         {
                             <tr>
                                 <td>@row.Name</td>
-                                <td><span class="badge bg-secondary">@row.InvoiceCount</span></td>
-                                <td class="fw-500">@row.TotalAmount.ToString("N2")</td>
+                                <td>@row.InvoiceCount</td>
+                                <td>@row.TotalAmount.ToString("N2")</td>
                             </tr>
                         }
                         @if (!Model.ByCustomer.Any())
                         {
-                            <tr><td colspan="3" class="text-center py-3 text-muted">No data.</td></tr>
+                            <tr><td colspan="3" class="text-center text-muted">No data.</td></tr>
                         }
                     </tbody>
                 </table>

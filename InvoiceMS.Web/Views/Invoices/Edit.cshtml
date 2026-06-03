@@ -14,6 +14,7 @@
             <input asp-for="Id" type="hidden" />
             <input asp-for="InvoiceType" type="hidden" />
             <input asp-for="ImagePath" type="hidden" />
+            <input asp-for="CarrierId" type="hidden" id="carrierId" />
 
             <div class="mb-3">
                 <label asp-for="InvoiceNumber" class="form-label">Invoice Number</label>
@@ -28,46 +29,56 @@
 
             <div class="mb-3">
                 <label asp-for="MaterialType" class="form-label">Material Type</label>
-                <select asp-for="MaterialType" asp-items="ViewBag.MaterialTypes"
-                        class="form-select"></select>
+                <select asp-for="MaterialType" asp-items="ViewBag.MaterialTypes" class="form-select"></select>
             </div>
 
             <div class="mb-3">
                 <label asp-for="VendorId" class="form-label">Vendor</label>
-                <select asp-for="VendorId" asp-items="ViewBag.Vendors"
-                        class="form-select"></select>
+                <select asp-for="VendorId" asp-items="ViewBag.Vendors" class="form-select"></select>
             </div>
 
             <div class="mb-3">
-                <label asp-for="CarrierId" class="form-label">Carrier</label>
-                <select asp-for="CarrierId" asp-items="ViewBag.Carriers"
-                        class="form-select"></select>
+                <label class="form-label">Plate Number</label>
+                <div class="input-group">
+                    <input type="text" id="plateInput" class="form-control" autocomplete="off" />
+                    <span class="input-group-text" id="carrierDisplay">Carrier: —</span>
+                </div>
+                <input asp-for="VehicleId" type="hidden" id="vehicleId" />
+                <div id="plateSuggestions" class="list-group position-absolute"
+                     style="z-index:1000; max-height:200px; overflow-y:auto;"></div>
             </div>
 
             @if (Model.InvoiceType == InvoiceType.Customer)
             {
                 <div class="mb-3">
                     <label asp-for="CustomerId" class="form-label">Customer</label>
-                    <select asp-for="CustomerId" asp-items="ViewBag.Customers"
-                            class="form-select"></select>
+                    <select asp-for="CustomerId" asp-items="ViewBag.Customers" class="form-select"></select>
                 </div>
             }
 
             <hr />
             <h6 class="text-muted">Pricing</h6>
 
+            <div class="mb-3">
+                <label asp-for="Weight" class="form-label">Weight</label>
+                <input asp-for="Weight" type="number" step="0.001"
+                       class="form-control" id="weight" oninput="calcTotal()" />
+            </div>
+
             @if (Model.InvoiceType == InvoiceType.Vendor)
             {
                 <div class="mb-3">
                     <label asp-for="UnitPrice" class="form-label">Buying Price</label>
-                    <input asp-for="UnitPrice" type="number" step="0.01" class="form-control" />
+                    <input asp-for="UnitPrice" type="number" step="0.01"
+                           class="form-control" id="unitPrice" oninput="calcTotal()" />
                 </div>
             }
             else if (Model.InvoiceType == InvoiceType.Customer)
             {
                 <div class="mb-3">
                     <label asp-for="UnitPrice" class="form-label">Selling Price</label>
-                    <input asp-for="UnitPrice" type="number" step="0.01" class="form-control" />
+                    <input asp-for="UnitPrice" type="number" step="0.01"
+                           class="form-control" id="unitPrice" oninput="calcTotal()" />
                 </div>
                 <div class="mb-3">
                     <label asp-for="TransportPrice" class="form-label">Transport Price</label>
@@ -75,23 +86,25 @@
                 </div>
             }
 
-            @if (Model.InvoiceType != InvoiceType.Carrier)
-            {
-                <div class="mb-3">
-                    <label asp-for="TaxAmount" class="form-label">Tax Amount</label>
-                    <input asp-for="TaxAmount" type="number" step="0.01" class="form-control" />
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="PriceAfterTax" class="form-label">Price After Tax</label>
-                    <input asp-for="PriceAfterTax" type="number" step="0.01" class="form-control" />
-                </div>
-            }
+            <div class="mb-3">
+                <label class="form-label">Total (Price × Weight)</label>
+                <input type="text" id="totalDisplay" class="form-control bg-light"
+                       readonly value="@Model.Total.ToString("N2")" />
+                <input asp-for="Total" type="hidden" id="totalHidden" />
+            </div>
 
             <div class="mb-3">
-                <label asp-for="TotalAmount" class="form-label fw-bold">Total Price</label>
-                <input asp-for="TotalAmount" type="number" step="0.01" class="form-control fw-bold" />
-                <span asp-validation-for="TotalAmount" class="text-danger"></span>
+                <label class="form-label">Tax (15%)</label>
+                <input type="text" id="taxDisplay" class="form-control bg-light"
+                       readonly value="@Model.Tax.ToString("N2")" />
+                <input asp-for="Tax" type="hidden" id="taxHidden" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-bold">Total After Tax</label>
+                <input type="text" id="totalAfterTaxDisplay" class="form-control bg-light fw-bold"
+                       readonly value="@Model.TotalAfterTax.ToString("N2")" />
+                <input asp-for="TotalAfterTax" type="hidden" id="totalAfterTaxHidden" />
             </div>
 
             <div class="mb-3">
@@ -123,8 +136,7 @@
                     }
                     else
                     {
-                        <img src="@Model.ImagePath" class="img-fluid"
-                             style="max-height:400px;" />
+                        <img src="@Model.ImagePath" class="img-fluid" style="max-height:400px;" />
                     }
                 }
                 else
@@ -135,3 +147,56 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+<script>
+    const plateInput = document.getElementById('plateInput');
+    const vehicleIdInput = document.getElementById('vehicleId');
+    const carrierIdInput = document.getElementById('carrierId');
+    const carrierDisplay = document.getElementById('carrierDisplay');
+    const suggestions = document.getElementById('plateSuggestions');
+
+    plateInput.addEventListener('input', async function () {
+        const val = this.value.trim();
+        suggestions.innerHTML = '';
+        if (val.length < 1) return;
+        const res = await fetch(`/Vehicles/SearchPlate?term=${encodeURIComponent(val)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        data.forEach(v => {
+            const item = document.createElement('a');
+            item.className = 'list-group-item list-group-item-action';
+            item.textContent = `${v.plateNumber} — ${v.carrierName}`;
+            item.href = '#';
+            item.addEventListener('click', e => {
+                e.preventDefault();
+                plateInput.value = v.plateNumber;
+                vehicleIdInput.value = v.id;
+                carrierIdInput.value = v.carrierId;
+                carrierDisplay.textContent = `Carrier: ${v.carrierName}`;
+                suggestions.innerHTML = '';
+            });
+            suggestions.appendChild(item);
+        });
+    });
+
+    document.addEventListener('click', e => {
+        if (!suggestions.contains(e.target) && e.target !== plateInput)
+            suggestions.innerHTML = '';
+    });
+
+    function calcTotal() {
+        const weight = parseFloat(document.getElementById('weight')?.value) || 0;
+        const price = parseFloat(document.getElementById('unitPrice')?.value) || 0;
+        const total = weight * price;
+        const tax = Math.round(total * 0.15 * 100) / 100;
+        const totalAfterTax = total + tax;
+        document.getElementById('totalDisplay').value = total.toFixed(2);
+        document.getElementById('taxDisplay').value = tax.toFixed(2);
+        document.getElementById('totalAfterTaxDisplay').value = totalAfterTax.toFixed(2);
+        document.getElementById('totalHidden').value = total.toFixed(2);
+        document.getElementById('taxHidden').value = tax.toFixed(2);
+        document.getElementById('totalAfterTaxHidden').value = totalAfterTax.toFixed(2);
+    }
+</script>
+}
