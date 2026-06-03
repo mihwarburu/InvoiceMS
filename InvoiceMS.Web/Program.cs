@@ -82,5 +82,11 @@ using (var scope = app.Services.CreateScope())
         await userManager.CreateAsync(admin, adminPassword);
     }
 }
-
+// Ensure DB directory exists and migrate
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    Directory.CreateDirectory("/app/data");
+    db.Database.Migrate();
+}
 app.Run();
