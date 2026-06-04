@@ -1,24 +1,28 @@
 @model InvoiceMS.Application.DTOs.Carrier.EditCarrierDto
-@{ ViewData["Title"] = "تعديل الناقل"; }
-<h2>تعديل الناقل</h2><hr />
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    ViewData["Title"] = T.Get("Edit Carrier", lang);
+}
+<h2>@T.Get("Edit Carrier", lang)</h2><hr />
 <div class="row"><div class="col-md-6">
     <form asp-action="Edit" method="post">
         @Html.AntiForgeryToken()
         <input asp-for="Id" type="hidden" />
         <div class="mb-3">
-            <label asp-for="Name" class="form-label">الاسم</label>
+            <label asp-for="Name" class="form-label">@T.Get("Name", lang)</label>
             <input asp-for="Name" class="form-control" />
             <span asp-validation-for="Name" class="text-danger"></span>
         </div>
         <div class="mb-3">
-            <label asp-for="NationalId" class="form-label">رقم الهوية</label>
+            <label asp-for="NationalId" class="form-label">@T.Get("National ID", lang)</label>
             <input asp-for="NationalId" class="form-control" />
         </div>
         <div class="mb-3">
-            <label asp-for="ContactInfo" class="form-label">معلومات الاتصال</label>
+            <label asp-for="ContactInfo" class="form-label">@T.Get("Contact Info", lang)</label>
             <input asp-for="ContactInfo" class="form-control" />
         </div>
-        <button type="submit" class="btn btn-primary">تحديث</button>
-        <a asp-action="Index" class="btn btn-secondary ms-2">إلغاء</a>
+        <button type="submit" class="btn btn-primary">@T.Get("Update", lang)</button>
+        <a asp-action="Index" class="btn btn-secondary ms-2">@T.Get("Cancel", lang)</a>
     </form>
 </div></div>

@@ -1,18 +1,22 @@
 @model InvoiceMS.Application.DTOs.Invoice.InvoiceDto
 @using InvoiceMS.Domain.Enums
+@using InvoiceMS.Web.Helpers
 @{
-    ViewData["Title"] = "Print Invoice";
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = T.Get("Print", lang);
     Layout = null;
     var carrierInvoice = ViewBag.CarrierInvoice as InvoiceMS.Application.DTOs.Invoice.InvoiceDto;
 }
 <!DOCTYPE html>
-<html>
+<html lang="@(isAr ? "ar" : "en")" dir="@(isAr ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
-    <title>Invoice @Model.InvoiceNumber</title>
+    <title>@T.Get("Invoice Number", lang) @Model.InvoiceNumber</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet" />
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; font-size: 13px; color: #000; padding: 30px; }
+        body { font-family: 'Tajawal', Arial, sans-serif; font-size: 13px; color: #000; padding: 30px; }
         .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
         .header h1 { font-size: 22px; }
         .header h2 { font-size: 16px; color: #555; }
@@ -21,9 +25,9 @@
         .badge-customer { background: #198754; color: white; }
         .badge-carrier { background: #ffc107; color: black; }
         .section { margin-bottom: 20px; }
-        .section-title { font-size: 14px; font-weight: bold; background: #f0f0f0; padding: 5px 10px; border-left: 4px solid #333; margin-bottom: 8px; }
+        .section-title { font-size: 14px; font-weight: bold; background: #f0f0f0; padding: 5px 10px; border-inline-start: 4px solid #333; margin-bottom: 8px; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-        table th, table td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+        table th, table td { border: 1px solid #ccc; padding: 6px 10px; text-align: start; }
         table th { background: #f5f5f5; font-weight: bold; width: 35%; }
         .total-row { background: #333; color: white; font-weight: bold; }
         .total-row th, .total-row td { background: #333; color: white; }
@@ -31,7 +35,7 @@
         .signature-box { text-align: center; width: 200px; }
         .signature-line { border-top: 1px solid #000; margin-top: 50px; padding-top: 5px; font-size: 11px; }
         .carrier-section { border: 2px solid #ffc107; padding: 15px; margin-top: 20px; }
-        .carrier-section .section-title { background: #fff3cd; border-left-color: #ffc107; }
+        .carrier-section .section-title { background: #fff3cd; border-inline-start-color: #ffc107; }
         @@media print {
             .no-print { display: none !important; }
             body { padding: 10px; }
@@ -42,83 +46,83 @@
 
 <div class="no-print" style="margin-bottom:20px;">
     <button onclick="window.print()" style="padding:8px 20px; background:#0d6efd; color:white; border:none; border-radius:4px; cursor:pointer; font-size:14px;">
-        🖨️ Print
+        🖨️ @T.Get("Print", lang)
     </button>
     <a href="/Invoices/Details/@Model.Id"
-       style="margin-left:10px; padding:8px 20px; background:#6c757d; color:white; border:none; border-radius:4px; cursor:pointer; font-size:14px; text-decoration:none;">
-        ← Back
+       style="margin-inline-start:10px; padding:8px 20px; background:#6c757d; color:white; border:none; border-radius:4px; cursor:pointer; font-size:14px; text-decoration:none;">
+        ← @T.Get("Back", lang)
     </a>
 </div>
 
 <div class="header">
-    <h1>Invoice Management System</h1>
+    <h1>@T.Get("Invoice Management System", lang)</h1>
     <h2>
         @if (Model.InvoiceType == InvoiceType.Vendor)
         {
-            <span class="badge badge-vendor">Vendor Invoice</span>
+            <span class="badge badge-vendor">@T.Get("Vendor Invoice", lang)</span>
         }
         else if (Model.InvoiceType == InvoiceType.Customer)
         {
-            <span class="badge badge-customer">Customer Invoice</span>
+            <span class="badge badge-customer">@T.Get("Customer Invoice", lang)</span>
         }
         else
         {
-            <span class="badge badge-carrier">Carrier Invoice</span>
+            <span class="badge badge-carrier">@T.Get("Carrier Invoice", lang)</span>
         }
         &nbsp; @Model.InvoiceNumber
     </h2>
-    <p style="margin-top:5px; color:#555;">Date: @Model.InvoiceDate.ToString("yyyy-MM-dd")</p>
+    <p style="margin-top:5px; color:#555;">@T.Get("Date", lang): @Model.InvoiceDate.ToString("yyyy-MM-dd")</p>
 </div>
 
 <div class="section">
-    <div class="section-title">Invoice Details</div>
+    <div class="section-title">@T.Get("Invoice Data", lang)</div>
     <table>
-        <tr><th>Invoice Number</th><td>@Model.InvoiceNumber</td></tr>
-        <tr><th>Date</th><td>@Model.InvoiceDate.ToString("yyyy-MM-dd")</td></tr>
-        <tr><th>Material Type</th><td>@Model.MaterialTypeDisplay</td></tr>
-        <tr><th>Vendor</th><td>@Model.VendorName</td></tr>
-        <tr><th>Carrier</th><td>@Model.CarrierName</td></tr>
-        <tr><th>Plate Number</th><td>@Model.CarrierVehicleNumber</td></tr>
+        <tr><th>@T.Get("Invoice Number", lang)</th><td>@Model.InvoiceNumber</td></tr>
+        <tr><th>@T.Get("Date", lang)</th><td>@Model.InvoiceDate.ToString("yyyy-MM-dd")</td></tr>
+        <tr><th>@T.Get("Material Type", lang)</th><td>@Model.MaterialTypeDisplay</td></tr>
+        <tr><th>@T.Get("Vendor", lang)</th><td>@Model.VendorName</td></tr>
+        <tr><th>@T.Get("Carrier", lang)</th><td>@Model.CarrierName</td></tr>
+        <tr><th>@T.Get("Plate Number", lang)</th><td>@Model.CarrierVehicleNumber</td></tr>
         @if (Model.InvoiceType == InvoiceType.Customer ||
              Model.InvoiceType == InvoiceType.Carrier)
         {
-            <tr><th>Customer</th><td>@Model.CustomerName</td></tr>
+            <tr><th>@T.Get("Customer", lang)</th><td>@Model.CustomerName</td></tr>
         }
         @if (!string.IsNullOrEmpty(Model.Description))
         {
-            <tr><th>Description</th><td>@Model.Description</td></tr>
+            <tr><th>@T.Get("Description", lang)</th><td>@Model.Description</td></tr>
         }
         <tr>
-            <th>Status</th>
+            <th>@T.Get("Status", lang)</th>
             <td>
                 @(Model.Status == InvoiceStatus.AwaitingOriginal
-                    ? "Awaiting Original" : "Matched")
+                    ? T.Get("Awaiting Original", lang) : T.Get("Matched", lang))
             </td>
         </tr>
     </table>
 </div>
 
 <div class="section">
-    <div class="section-title">Pricing</div>
+    <div class="section-title">@T.Get("Pricing", lang)</div>
     <table>
-        <tr><th>Weight</th><td>@Model.Weight.ToString("N3")</td></tr>
+        <tr><th>@T.Get("Weight", lang)</th><td>@Model.Weight.ToString("N3")</td></tr>
         @if (Model.InvoiceType == InvoiceType.Vendor)
         {
-            <tr><th>Buying Price</th><td>@Model.UnitPrice.ToString("N2")</td></tr>
+            <tr><th>@T.Get("Buying Price", lang)</th><td>@Model.UnitPrice.ToString("N2")</td></tr>
         }
         else if (Model.InvoiceType == InvoiceType.Customer)
         {
-            <tr><th>Selling Price</th><td>@Model.UnitPrice.ToString("N2")</td></tr>
-            <tr><th>Transport Price</th><td>@Model.TransportPrice.ToString("N2")</td></tr>
+            <tr><th>@T.Get("Selling Price", lang)</th><td>@Model.UnitPrice.ToString("N2")</td></tr>
+            <tr><th>@T.Get("Transport Price", lang)</th><td>@Model.TransportPrice.ToString("N2")</td></tr>
         }
         else
         {
-            <tr><th>Transport Price</th><td>@Model.TransportPrice.ToString("N2")</td></tr>
+            <tr><th>@T.Get("Transport Price", lang)</th><td>@Model.TransportPrice.ToString("N2")</td></tr>
         }
-        <tr><th>Total (Price × Weight)</th><td>@Model.Total.ToString("N2")</td></tr>
-        <tr><th>Tax (15%)</th><td>@Model.Tax.ToString("N2")</td></tr>
+        <tr><th>@T.Get("Price x Weight", lang)</th><td>@Model.Total.ToString("N2")</td></tr>
+        <tr><th>@T.Get("Tax", lang)</th><td>@Model.Tax.ToString("N2")</td></tr>
         <tr class="total-row">
-            <th>Total After Tax</th>
+            <th>@T.Get("Total After Tax", lang)</th>
             <td>@Model.TotalAfterTax.ToString("N2")</td>
         </tr>
     </table>
@@ -127,16 +131,16 @@
 @if (carrierInvoice != null)
 {
     <div class="carrier-section">
-        <div class="section-title">Auto-Generated Carrier Invoice — @carrierInvoice.InvoiceNumber</div>
+        <div class="section-title">@T.Get("Auto Generated Carrier Invoice", lang) — @carrierInvoice.InvoiceNumber</div>
         <table>
-            <tr><th>Carrier</th><td>@carrierInvoice.CarrierName</td></tr>
-            <tr><th>Plate Number</th><td>@carrierInvoice.CarrierVehicleNumber</td></tr>
-            <tr><th>Weight</th><td>@carrierInvoice.Weight.ToString("N3")</td></tr>
-            <tr><th>Transport Price</th><td>@carrierInvoice.TransportPrice.ToString("N2")</td></tr>
-            <tr><th>Total</th><td>@carrierInvoice.Total.ToString("N2")</td></tr>
-            <tr><th>Tax (15%)</th><td>@carrierInvoice.Tax.ToString("N2")</td></tr>
+            <tr><th>@T.Get("Carrier", lang)</th><td>@carrierInvoice.CarrierName</td></tr>
+            <tr><th>@T.Get("Plate Number", lang)</th><td>@carrierInvoice.CarrierVehicleNumber</td></tr>
+            <tr><th>@T.Get("Weight", lang)</th><td>@carrierInvoice.Weight.ToString("N3")</td></tr>
+            <tr><th>@T.Get("Transport Price", lang)</th><td>@carrierInvoice.TransportPrice.ToString("N2")</td></tr>
+            <tr><th>@T.Get("Total", lang)</th><td>@carrierInvoice.Total.ToString("N2")</td></tr>
+            <tr><th>@T.Get("Tax", lang)</th><td>@carrierInvoice.Tax.ToString("N2")</td></tr>
             <tr class="total-row">
-                <th>Total After Tax</th>
+                <th>@T.Get("Total After Tax", lang)</th>
                 <td>@carrierInvoice.TotalAfterTax.ToString("N2")</td>
             </tr>
         </table>
@@ -145,13 +149,13 @@
 
 <div class="footer">
     <div class="signature-box">
-        <div class="signature-line">Prepared By</div>
+        <div class="signature-line">@T.Get("Prepared By", lang)</div>
     </div>
     <div style="text-align:center; color:#888; font-size:11px;">
-        Printed: @DateTime.Now.ToString("yyyy-MM-dd HH:mm")
+        @T.Get("Printed", lang): @DateTime.Now.ToString("yyyy-MM-dd HH:mm")
     </div>
     <div class="signature-box">
-        <div class="signature-line">Approved By</div>
+        <div class="signature-line">@T.Get("Approved By", lang)</div>
     </div>
 </div>
 

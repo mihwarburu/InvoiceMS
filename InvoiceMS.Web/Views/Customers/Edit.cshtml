@@ -1,28 +1,32 @@
 @model InvoiceMS.Application.DTOs.Customer.EditCustomerDto
-@{ ViewData["Title"] = "تعديل العميل"; }
-<h2>تعديل العميل</h2><hr />
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    ViewData["Title"] = T.Get("Edit Customer", lang);
+}
+<h2>@T.Get("Edit Customer", lang)</h2><hr />
 <div class="row"><div class="col-md-6">
     <form asp-action="Edit" method="post">
         @Html.AntiForgeryToken()
         <input asp-for="Id" type="hidden" />
         <div class="mb-3">
-            <label asp-for="Name" class="form-label">الاسم</label>
+            <label asp-for="Name" class="form-label">@T.Get("Name", lang)</label>
             <input asp-for="Name" class="form-control" />
             <span asp-validation-for="Name" class="text-danger"></span>
         </div>
         <div class="mb-3">
-            <label asp-for="TaxId" class="form-label">الرقم الضريبي</label>
+            <label asp-for="TaxId" class="form-label">@T.Get("Tax ID", lang)</label>
             <input asp-for="TaxId" class="form-control" />
         </div>
         <div class="mb-3">
-            <label asp-for="ContactInfo" class="form-label">معلومات الاتصال</label>
+            <label asp-for="ContactInfo" class="form-label">@T.Get("Contact Info", lang)</label>
             <input asp-for="ContactInfo" class="form-control" />
         </div>
         <div class="mb-3">
-            <label asp-for="Address" class="form-label">العنوان</label>
+            <label asp-for="Address" class="form-label">@T.Get("Address", lang)</label>
             <textarea asp-for="Address" class="form-control" rows="2"></textarea>
         </div>
-        <button type="submit" class="btn btn-primary">تحديث</button>
-        <a asp-action="Index" class="btn btn-secondary ms-2">إلغاء</a>
+        <button type="submit" class="btn btn-primary">@T.Get("Update", lang)</button>
+        <a asp-action="Index" class="btn btn-secondary ms-2">@T.Get("Cancel", lang)</a>
     </form>
 </div></div>

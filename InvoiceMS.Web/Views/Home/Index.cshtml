@@ -71,7 +71,7 @@
         <div class="card border-secondary">
             <div class="card-body">
                 <h6 class="text-muted">@T.Get("Weight", lang)</h6>
-                <h3 class="text-secondary">@(((decimal)ViewBag.TotalWeight).ToString("N3")) @(lang.StartsWith("ar") ? "طن" : "tons")</h3>
+                <h3 class="text-secondary">@(((decimal)ViewBag.TotalWeight).ToString("N3")) @T.Get("Tons", lang)</h3>
             </div>
         </div>
     </div>

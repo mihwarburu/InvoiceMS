@@ -66,9 +66,13 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 // ── Startup: migrate DB and seed admin user ──
-var dataPath = "/app/data";
-if (!Directory.Exists(dataPath))
-    Directory.CreateDirectory(dataPath);
+// Only attempt to create the Docker data directory in production
+if (!app.Environment.IsDevelopment())
+{
+    var dataPath = "/app/data";
+    if (!Directory.Exists(dataPath))
+        Directory.CreateDirectory(dataPath);
+}
 
 using (var scope = app.Services.CreateScope())
 {

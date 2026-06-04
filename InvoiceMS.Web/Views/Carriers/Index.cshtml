@@ -6,7 +6,7 @@
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>@T.Get("Carriers", lang)</h2>
-    <a asp-action="Create" class="btn btn-primary">+ @T.Get("Carriers", lang)</a>
+    <a asp-action="Create" class="btn btn-primary">+ @T.Get("New Carrier", lang)</a>
 </div>
 @if (TempData["Success"] != null)
 { <div class="alert alert-success">@TempData["Success"]</div> }

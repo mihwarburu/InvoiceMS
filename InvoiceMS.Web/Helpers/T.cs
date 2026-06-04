@@ -106,6 +106,64 @@ public static class T
         ["Scanned Invoice Image"] = new() { ["ar"] = "صورة الفاتورة الممسوحة", ["en"] = "Scanned Invoice Image" },
         ["Invoice Data"] = new() { ["ar"] = "بيانات الفاتورة", ["en"] = "Invoice Data" },
         ["Auto Generated Carrier Invoice"] = new() { ["ar"] = "فاتورة الناقل المُنشأة تلقائياً", ["en"] = "Auto-Generated Carrier Invoice" },
+
+        // Page titles — CRUD
+        ["New Vendor"] = new() { ["ar"] = "مورد جديد", ["en"] = "New Vendor" },
+        ["Edit Vendor"] = new() { ["ar"] = "تعديل المورد", ["en"] = "Edit Vendor" },
+        ["New Carrier"] = new() { ["ar"] = "ناقل جديد", ["en"] = "New Carrier" },
+        ["Edit Carrier"] = new() { ["ar"] = "تعديل الناقل", ["en"] = "Edit Carrier" },
+        ["New Customer"] = new() { ["ar"] = "عميل جديد", ["en"] = "New Customer" },
+        ["Edit Customer"] = new() { ["ar"] = "تعديل العميل", ["en"] = "Edit Customer" },
+        ["New Vehicle"] = new() { ["ar"] = "مركبة جديدة", ["en"] = "New Vehicle" },
+        ["Edit Vehicle"] = new() { ["ar"] = "تعديل المركبة", ["en"] = "Edit Vehicle" },
+        ["Invoice Details"] = new() { ["ar"] = "تفاصيل الفاتورة", ["en"] = "Invoice Details" },
+        ["Edit Invoice"] = new() { ["ar"] = "تعديل الفاتورة", ["en"] = "Edit Invoice" },
+        ["Match Invoice"] = new() { ["ar"] = "مطابقة الفاتورة", ["en"] = "Match Invoice" },
+        ["New Vendor Invoice Title"] = new() { ["ar"] = "فاتورة مورد جديدة", ["en"] = "New Vendor Invoice" },
+        ["New Customer Invoice Title"] = new() { ["ar"] = "فاتورة عميل جديدة", ["en"] = "New Customer Invoice" },
+
+        // Form elements
+        ["Current Image"] = new() { ["ar"] = "الصورة الحالية", ["en"] = "Current Image" },
+        ["Replace Image"] = new() { ["ar"] = "استبدال الصورة (اختياري)", ["en"] = "Replace Image (optional)" },
+        ["View PDF"] = new() { ["ar"] = "عرض PDF", ["en"] = "View PDF" },
+        ["Open PDF"] = new() { ["ar"] = "فتح PDF", ["en"] = "Open PDF" },
+        ["Select Material Type"] = new() { ["ar"] = "-- اختر نوع المادة --", ["en"] = "-- Select Material Type --" },
+        ["Select Vendor"] = new() { ["ar"] = "-- اختر المورد --", ["en"] = "-- Select Vendor --" },
+        ["Select Customer"] = new() { ["ar"] = "-- اختر العميل --", ["en"] = "-- Select Customer --" },
+        ["Select Carrier"] = new() { ["ar"] = "-- اختر الناقل --", ["en"] = "-- Select Carrier --" },
+        ["Auto Calculated"] = new() { ["ar"] = "يحسب تلقائياً", ["en"] = "Auto calculated" },
+        ["Save Invoice"] = new() { ["ar"] = "حفظ الفاتورة", ["en"] = "Save Invoice" },
+        ["Type Plate Number"] = new() { ["ar"] = "اكتب رقم اللوحة...", ["en"] = "Type plate number..." },
+        ["No vehicle with this plate"] = new() { ["ar"] = "لا توجد مركبة بهذا الرقم.", ["en"] = "No vehicle with this plate." },
+        ["Describe Discrepancies"] = new() { ["ar"] = "اذكر أي اختلافات وجدتها...", ["en"] = "Describe any discrepancies found..." },
+        ["Original Received Paper"] = new() { ["ar"] = "تم استلام الأصل الورقي", ["en"] = "Paper original received" },
+        ["View Carrier Invoice"] = new() { ["ar"] = "عرض فاتورة الناقل", ["en"] = "View Carrier Invoice" },
+        ["Invoice Image Label"] = new() { ["ar"] = "صورة الفاتورة (JPG, PNG, PDF)", ["en"] = "Invoice Image (JPG, PNG, PDF)" },
+
+        // Alerts / info messages
+        ["Customer Invoice Alert"] = new() { ["ar"] = "عند حفظ فاتورة العميل سيتم إنشاء فاتورة ناقل تلقائياً.", ["en"] = "When saving the customer invoice, a carrier invoice will be automatically created." },
+        ["Match Instructions"] = new() { ["ar"] = "راجع الصورة الممسوحة مع بيانات الفاتورة. صحح أي اختلافات ثم اضغط على تأكيد المطابقة.", ["en"] = "Review the scanned image against the invoice data. Correct any discrepancies then click Confirm Match." },
+
+        // Print page
+        ["Invoice Management System"] = new() { ["ar"] = "نظام إدارة الفواتير", ["en"] = "Invoice Management System" },
+        ["Prepared By"] = new() { ["ar"] = "أعده", ["en"] = "Prepared By" },
+        ["Approved By"] = new() { ["ar"] = "اعتمده", ["en"] = "Approved By" },
+        ["Printed"] = new() { ["ar"] = "طُبع", ["en"] = "Printed" },
+
+        // Reports
+        ["Total Invoices"] = new() { ["ar"] = "إجمالي الفواتير", ["en"] = "Total Invoices" },
+        ["No pending invoices"] = new() { ["ar"] = "لا توجد فواتير معلقة.", ["en"] = "No pending invoices." },
+        ["No matched invoices"] = new() { ["ar"] = "لا توجد فواتير مطابقة.", ["en"] = "No matched invoices." },
+        ["Matched Invoices Header"] = new() { ["ar"] = "فواتير مطابقة", ["en"] = "Matched Invoices" },
+
+        // Login
+        ["Email"] = new() { ["ar"] = "البريد الإلكتروني", ["en"] = "Email" },
+        ["Password"] = new() { ["ar"] = "كلمة المرور", ["en"] = "Password" },
+        ["Remember Me"] = new() { ["ar"] = "تذكرني", ["en"] = "Remember Me" },
+        ["Login"] = new() { ["ar"] = "تسجيل الدخول", ["en"] = "Login" },
+
+        // Units
+        ["Tons"] = new() { ["ar"] = "طن", ["en"] = "Tons" },
     };
 
     public static string Get(string key, string culture)

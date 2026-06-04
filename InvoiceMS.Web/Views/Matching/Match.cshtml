@@ -1,21 +1,24 @@
 @model InvoiceMS.Application.DTOs.Matching.MatchInvoiceDto
-@{ ViewData["Title"] = "مطابقة الفاتورة"; }
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    ViewData["Title"] = T.Get("Match Invoice", lang);
+}
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>مطابقة الفاتورة</h2>
+    <h2>@T.Get("Match Invoice", lang)</h2>
     <a asp-controller="Invoices" asp-action="Details"
-       asp-route-id="@Model.InvoiceId" class="btn btn-secondary">إلغاء</a>
+       asp-route-id="@Model.InvoiceId" class="btn btn-secondary">@T.Get("Cancel", lang)</a>
 </div>
 
 <div class="alert alert-info">
-    راجع الصورة الممسوحة على اليمين مع البيانات على اليسار.
-    صحح أي اختلافات ثم اضغط <strong>تأكيد المطابقة</strong>.
+    @T.Get("Match Instructions", lang)
 </div>
 
 <div class="row">
     <div class="col-md-5">
         <div class="card">
-            <div class="card-header bg-primary text-white">بيانات الفاتورة</div>
+            <div class="card-header bg-primary text-white">@T.Get("Invoice Data", lang)</div>
             <div class="card-body">
                 <form asp-action="Match" asp-route-id="@Model.InvoiceId" method="post">
                     @Html.AntiForgeryToken()
@@ -26,52 +29,52 @@
                     <input asp-for="CustomerName" type="hidden" />
 
                     <div class="mb-2">
-                        <label class="form-label fw-bold">المورد</label>
+                        <label class="form-label fw-bold">@T.Get("Vendor", lang)</label>
                         <input type="text" value="@Model.VendorName" class="form-control" readonly />
                     </div>
                     <div class="mb-2">
-                        <label class="form-label fw-bold">الناقل</label>
+                        <label class="form-label fw-bold">@T.Get("Carrier", lang)</label>
                         <input type="text" value="@Model.CarrierName" class="form-control" readonly />
                     </div>
                     <div class="mb-2">
-                        <label class="form-label fw-bold">العميل</label>
+                        <label class="form-label fw-bold">@T.Get("Customer", lang)</label>
                         <input type="text" value="@Model.CustomerName" class="form-control" readonly />
                     </div>
                     <hr />
                     <div class="mb-2">
-                        <label asp-for="InvoiceNumber" class="form-label fw-bold">رقم الفاتورة</label>
+                        <label asp-for="InvoiceNumber" class="form-label fw-bold">@T.Get("Invoice Number", lang)</label>
                         <input asp-for="InvoiceNumber" class="form-control" />
                         <span asp-validation-for="InvoiceNumber" class="text-danger"></span>
                     </div>
                     <div class="mb-2">
-                        <label asp-for="InvoiceDate" class="form-label fw-bold">التاريخ</label>
+                        <label asp-for="InvoiceDate" class="form-label fw-bold">@T.Get("Date", lang)</label>
                         <input asp-for="InvoiceDate" type="date" class="form-control" />
                     </div>
                     <div class="mb-2">
-                        <label asp-for="TotalAmount" class="form-label fw-bold">الإجمالي</label>
+                        <label asp-for="TotalAmount" class="form-label fw-bold">@T.Get("Total", lang)</label>
                         <input asp-for="TotalAmount" type="number" step="0.01" class="form-control" />
                     </div>
                     <div class="mb-2">
-                        <label asp-for="Description" class="form-label fw-bold">الوصف</label>
+                        <label asp-for="Description" class="form-label fw-bold">@T.Get("Description", lang)</label>
                         <textarea asp-for="Description" class="form-control" rows="2"></textarea>
                     </div>
                     <hr />
                     <div class="mb-2">
-                        <label asp-for="Discrepancies" class="form-label fw-bold text-danger">الاختلافات</label>
+                        <label asp-for="Discrepancies" class="form-label fw-bold text-danger">@T.Get("Discrepancies", lang)</label>
                         <textarea asp-for="Discrepancies" class="form-control" rows="2"
-                                  placeholder="اذكر أي اختلافات وجدتها..."></textarea>
+                                  placeholder="@T.Get("Describe Discrepancies", lang)"></textarea>
                     </div>
                     <div class="mb-2">
-                        <label asp-for="Notes" class="form-label fw-bold">ملاحظات</label>
+                        <label asp-for="Notes" class="form-label fw-bold">@T.Get("Notes", lang)</label>
                         <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
                     </div>
                     <div class="mb-3 form-check">
                         <input asp-for="OriginalReceived" type="checkbox" class="form-check-input" />
                         <label asp-for="OriginalReceived" class="form-check-label">
-                            تم استلام الأصل الورقي
+                            @T.Get("Original Received Paper", lang)
                         </label>
                     </div>
-                    <button type="submit" class="btn btn-success w-100">✅ تأكيد المطابقة</button>
+                    <button type="submit" class="btn btn-success w-100">✅ @T.Get("Confirm Match", lang)</button>
                 </form>
             </div>
         </div>
@@ -79,14 +82,14 @@
 
     <div class="col-md-7">
         <div class="card h-100">
-            <div class="card-header bg-secondary text-white">صورة الفاتورة الممسوحة</div>
+            <div class="card-header bg-secondary text-white">@T.Get("Scanned Invoice Image", lang)</div>
             <div class="card-body bg-light d-flex align-items-center justify-content-center">
                 @if (!string.IsNullOrEmpty(Model.InvoiceImagePath))
                 {
                     @if (Model.InvoiceImagePath.EndsWith(".pdf"))
                     {
                         <a href="@Model.InvoiceImagePath" target="_blank"
-                           class="btn btn-outline-primary">📄 فتح PDF</a>
+                           class="btn btn-outline-primary">📄 @T.Get("Open PDF", lang)</a>
                     }
                     else
                     {
@@ -96,7 +99,7 @@
                     }
                 }
                 else
-                { <span class="text-muted">لا توجد صورة</span> }
+                { <span class="text-muted">@T.Get("No image", lang)</span> }
             </div>
         </div>
     </div>

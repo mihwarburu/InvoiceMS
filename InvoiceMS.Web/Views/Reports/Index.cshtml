@@ -1,39 +1,41 @@
 @model InvoiceMS.Application.DTOs.Reports.ReportResultDto
 @using InvoiceMS.Domain.Enums
+@using InvoiceMS.Web.Helpers
 @{
-    ViewData["Title"] = "Reports";
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    ViewData["Title"] = T.Get("Reports", lang);
 }
 
-<h2>Reports</h2>
+<h2>@T.Get("Reports", lang)</h2>
 
 <div class="card mb-4">
     <div class="card-body">
         <form method="get">
             <div class="row g-2 align-items-end">
                 <div class="col-md-2">
-                    <label class="form-label small text-muted">من تاريخ</label>
+                    <label class="form-label small text-muted">@T.Get("Date From", lang)</label>
                     <input type="date" name="DateFrom" class="form-control"
                            value="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small text-muted">إلى تاريخ</label>
+                    <label class="form-label small text-muted">@T.Get("Date To", lang)</label>
                     <input type="date" name="DateTo" class="form-control"
                            value="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small text-muted">نوع الفاتورة</label>
+                    <label class="form-label small text-muted">@T.Get("Invoice Type", lang)</label>
                     <select name="InvoiceType" class="form-select">
-                        <option value="">كل الأنواع</option>
-                        <option value="Vendor">Vendor</option>
-                        <option value="Customer">Customer</option>
-                        <option value="Carrier">Carrier</option>
+                        <option value="">@T.Get("All Types", lang)</option>
+                        <option value="Vendor">@T.Get("Vendor", lang)</option>
+                        <option value="Customer">@T.Get("Customer", lang)</option>
+                        <option value="Carrier">@T.Get("Carrier", lang)</option>
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
+                    <button type="submit" class="btn btn-outline-secondary w-100">@T.Get("Filter", lang)</button>
                 </div>
                 <div class="col-md-2">
-                    <a asp-action="Index" class="btn btn-outline-danger w-100">Clear</a>
+                    <a asp-action="Index" class="btn btn-outline-danger w-100">@T.Get("Clear", lang)</a>
                 </div>
             </div>
         </form>
@@ -44,11 +46,11 @@
     <a asp-action="ExportExcel"
        asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
        asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
-       class="btn btn-success">📊 تصدير Excel</a>
+       class="btn btn-success">📊 @T.Get("Export Excel", lang)</a>
     <a asp-action="ExportPdf"
        asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
        asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
-       class="btn btn-danger">📄 تصدير PDF</a>
+       class="btn btn-danger">📄 @T.Get("Export PDF", lang)</a>
 </div>
 
 @* Summary Cards *@
@@ -56,34 +58,34 @@
     <div class="col-md-3">
         <div class="card text-bg-warning">
             <div class="card-body">
-                <h6>في انتظار الأصل</h6>
+                <h6>@T.Get("Awaiting Original", lang)</h6>
                 <h2>@Model.PendingInvoices.Count</h2>
                 <p class="mb-0">@Model.PendingInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</p>
-                <small>Weight: @Model.PendingInvoices.Sum(i => i.Weight).ToString("N3")</small>
+                <small>@T.Get("Weight", lang): @Model.PendingInvoices.Sum(i => i.Weight).ToString("N3")</small>
             </div>
         </div>
     </div>
     <div class="col-md-3">
         <div class="card text-bg-success">
             <div class="card-body">
-                <h6>Matched</h6>
+                <h6>@T.Get("Matched", lang)</h6>
                 <h2>@Model.MatchedInvoices.Count</h2>
                 <p class="mb-0">@Model.MatchedInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</p>
-                <small>Weight: @Model.MatchedInvoices.Sum(i => i.Weight).ToString("N3")</small>
+                <small>@T.Get("Weight", lang): @Model.MatchedInvoices.Sum(i => i.Weight).ToString("N3")</small>
             </div>
         </div>
     </div>
     <div class="col-md-3">
         <div class="card text-bg-primary">
             <div class="card-body">
-                <h6>إجمالي الفواتير</h6>
+                <h6>@T.Get("Total Invoices", lang)</h6>
                 <h2>@(Model.PendingInvoices.Count + Model.MatchedInvoices.Count)</h2>
                 <p class="mb-0">
                     @((Model.PendingInvoices.Sum(i => i.TotalAfterTax) +
                        Model.MatchedInvoices.Sum(i => i.TotalAfterTax)).ToString("N2"))
                 </p>
                 <small>
-                    Weight: @((Model.PendingInvoices.Sum(i => i.Weight) +
+                    @T.Get("Weight", lang): @((Model.PendingInvoices.Sum(i => i.Weight) +
                                Model.MatchedInvoices.Sum(i => i.Weight)).ToString("N3"))
                 </small>
             </div>
@@ -94,21 +96,21 @@
 @* Pending Invoices *@
 <div class="card mb-4">
     <div class="card-header bg-warning text-dark">
-        <strong>في انتظار الأصل (@Model.PendingInvoices.Count)</strong>
+        <strong>@T.Get("Awaiting Original", lang) (@Model.PendingInvoices.Count)</strong>
     </div>
     <div class="card-body p-0">
         <table class="table table-bordered mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Invoice #</th>
-                    <th>Type</th>
-                    <th>Date</th>
-                    <th>Material</th>
-                    <th>Vendor</th>
-                    <th>Carrier</th>
-                    <th>Customer</th>
-                    <th>Weight</th>
-                    <th>Total After Tax</th>
+                    <th>@T.Get("Invoice Number", lang)</th>
+                    <th>@T.Get("Type", lang)</th>
+                    <th>@T.Get("Date", lang)</th>
+                    <th>@T.Get("Material", lang)</th>
+                    <th>@T.Get("Vendor", lang)</th>
+                    <th>@T.Get("Carrier", lang)</th>
+                    <th>@T.Get("Customer", lang)</th>
+                    <th>@T.Get("Weight", lang)</th>
+                    <th>@T.Get("Total After Tax", lang)</th>
                     <th></th>
                 </tr>
             </thead>
@@ -119,11 +121,11 @@
                         <td>@inv.InvoiceNumber</td>
                         <td>
                             @if (inv.InvoiceType == InvoiceType.Vendor)
-                            { <span class="badge bg-primary">Vendor</span> }
+                            { <span class="badge bg-primary">@T.Get("Vendor", lang)</span> }
                             else if (inv.InvoiceType == InvoiceType.Customer)
-                            { <span class="badge bg-success">Customer</span> }
+                            { <span class="badge bg-success">@T.Get("Customer", lang)</span> }
                             else
-                            { <span class="badge bg-warning text-dark">Carrier</span> }
+                            { <span class="badge bg-warning text-dark">@T.Get("Carrier", lang)</span> }
                         </td>
                         <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
                         <td>@inv.MaterialTypeDisplay</td>
@@ -135,7 +137,7 @@
                         <td>
                             <a asp-controller="Matching" asp-action="Match"
                                asp-route-id="@inv.Id"
-                               class="btn btn-sm btn-success">Match</a>
+                               class="btn btn-sm btn-success">@T.Get("Match", lang)</a>
                         </td>
                     </tr>
                 }
@@ -143,7 +145,7 @@
                 {
                     <tr>
                         <td colspan="10" class="text-center text-muted">
-                            No pending invoices.
+                            @T.Get("No pending invoices", lang)
                         </td>
                     </tr>
                 }
@@ -155,21 +157,21 @@
 @* Matched Invoices *@
 <div class="card mb-4">
     <div class="card-header bg-success text-white">
-        <strong>Matched Invoices (@Model.MatchedInvoices.Count)</strong>
+        <strong>@T.Get("Matched Invoices Header", lang) (@Model.MatchedInvoices.Count)</strong>
     </div>
     <div class="card-body p-0">
         <table class="table table-bordered mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Invoice #</th>
-                    <th>Type</th>
-                    <th>Date</th>
-                    <th>Material</th>
-                    <th>Vendor</th>
-                    <th>Carrier</th>
-                    <th>Customer</th>
-                    <th>Weight</th>
-                    <th>Total After Tax</th>
+                    <th>@T.Get("Invoice Number", lang)</th>
+                    <th>@T.Get("Type", lang)</th>
+                    <th>@T.Get("Date", lang)</th>
+                    <th>@T.Get("Material", lang)</th>
+                    <th>@T.Get("Vendor", lang)</th>
+                    <th>@T.Get("Carrier", lang)</th>
+                    <th>@T.Get("Customer", lang)</th>
+                    <th>@T.Get("Weight", lang)</th>
+                    <th>@T.Get("Total After Tax", lang)</th>
                     <th></th>
                 </tr>
             </thead>
@@ -180,11 +182,11 @@
                         <td>@inv.InvoiceNumber</td>
                         <td>
                             @if (inv.InvoiceType == InvoiceType.Vendor)
-                            { <span class="badge bg-primary">Vendor</span> }
+                            { <span class="badge bg-primary">@T.Get("Vendor", lang)</span> }
                             else if (inv.InvoiceType == InvoiceType.Customer)
-                            { <span class="badge bg-success">Customer</span> }
+                            { <span class="badge bg-success">@T.Get("Customer", lang)</span> }
                             else
-                            { <span class="badge bg-warning text-dark">Carrier</span> }
+                            { <span class="badge bg-warning text-dark">@T.Get("Carrier", lang)</span> }
                         </td>
                         <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
                         <td>@inv.MaterialTypeDisplay</td>
@@ -196,7 +198,7 @@
                         <td>
                             <a asp-controller="Invoices" asp-action="Details"
                                asp-route-id="@inv.Id"
-                               class="btn btn-sm btn-info">Details</a>
+                               class="btn btn-sm btn-info">@T.Get("Details", lang)</a>
                         </td>
                     </tr>
                 }
@@ -204,7 +206,7 @@
                 {
                     <tr>
                         <td colspan="10" class="text-center text-muted">
-                            No matched invoices.
+                            @T.Get("No matched invoices", lang)
                         </td>
                     </tr>
                 }
@@ -217,15 +219,15 @@
 <div class="row">
     <div class="col-md-4">
         <div class="card mb-4">
-            <div class="card-header"><strong>حسب المورد</strong></div>
+            <div class="card-header"><strong>@T.Get("By Vendor", lang)</strong></div>
             <div class="card-body p-0">
                 <table class="table table-bordered mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>Vendor</th>
-                            <th>Count</th>
-                            <th>Weight</th>
-                            <th>Total After Tax</th>
+                            <th>@T.Get("Vendor", lang)</th>
+                            <th>@T.Get("Count", lang)</th>
+                            <th>@T.Get("Weight", lang)</th>
+                            <th>@T.Get("Total After Tax", lang)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -241,7 +243,7 @@
                         @if (!Model.ByVendor.Any())
                         {
                             <tr>
-                                <td colspan="4" class="text-center text-muted">No data.</td>
+                                <td colspan="4" class="text-center text-muted">@T.Get("No data", lang)</td>
                             </tr>
                         }
                     </tbody>
@@ -252,15 +254,15 @@
 
     <div class="col-md-4">
         <div class="card mb-4">
-            <div class="card-header"><strong>حسب الناقل</strong></div>
+            <div class="card-header"><strong>@T.Get("By Carrier", lang)</strong></div>
             <div class="card-body p-0">
                 <table class="table table-bordered mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>Carrier</th>
-                            <th>Count</th>
-                            <th>Weight</th>
-                            <th>Total After Tax</th>
+                            <th>@T.Get("Carrier", lang)</th>
+                            <th>@T.Get("Count", lang)</th>
+                            <th>@T.Get("Weight", lang)</th>
+                            <th>@T.Get("Total After Tax", lang)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -276,7 +278,7 @@
                         @if (!Model.ByCarrier.Any())
                         {
                             <tr>
-                                <td colspan="4" class="text-center text-muted">No data.</td>
+                                <td colspan="4" class="text-center text-muted">@T.Get("No data", lang)</td>
                             </tr>
                         }
                     </tbody>
@@ -287,15 +289,15 @@
 
     <div class="col-md-4">
         <div class="card mb-4">
-            <div class="card-header"><strong>حسب العميل</strong></div>
+            <div class="card-header"><strong>@T.Get("By Customer", lang)</strong></div>
             <div class="card-body p-0">
                 <table class="table table-bordered mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>Customer</th>
-                            <th>Count</th>
-                            <th>Weight</th>
-                            <th>Total After Tax</th>
+                            <th>@T.Get("Customer", lang)</th>
+                            <th>@T.Get("Count", lang)</th>
+                            <th>@T.Get("Weight", lang)</th>
+                            <th>@T.Get("Total After Tax", lang)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -311,7 +313,7 @@
                         @if (!Model.ByCustomer.Any())
                         {
                             <tr>
-                                <td colspan="4" class="text-center text-muted">No data.</td>
+                                <td colspan="4" class="text-center text-muted">@T.Get("No data", lang)</td>
                             </tr>
                         }
                     </tbody>
