@@ -86,6 +86,7 @@ public class AccountController : Controller
             if (!string.IsNullOrWhiteSpace(fullName))
                 await _userManager.AddClaimAsync(user, new Claim(ClaimTypes.GivenName, fullName.Trim()));
 
+            await _userManager.AddToRoleAsync(user, "User");
             await _signInManager.SignInAsync(user, isPersistent: false);
             return RedirectToAction("Index", "Home");
         }
