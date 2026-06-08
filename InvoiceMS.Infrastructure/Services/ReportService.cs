@@ -4,6 +4,7 @@ using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Enums;
 using InvoiceMS.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using InvoiceMS.Domain.Entities;
 
 namespace InvoiceMS.Infrastructure.Services;
 
@@ -98,6 +99,144 @@ public class ReportService : IReportService
                     TotalWeight = g.Sum(i => i.Weight)
                 })
                 .OrderByDescending(x => x.TotalAmount).ToList()
+        };
+    }
+
+    public async Task<MaterialReportResultDto> GetMaterialReportAsync(MaterialReportFilterDto filter)
+    {
+        var (dateFrom, dateTo) = filter.GetDateRange();
+
+        var query = _db.Invoices
+            .Include(i => i.Vendor)
+            .Include(i => i.Carrier)
+            .Include(i => i.Customer)
+            .AsNoTracking()
+            .Where(i => i.InvoiceDate >= dateFrom && i.InvoiceDate <= dateTo);
+
+        if (filter.MaterialType.HasValue)
+            query = query.Where(i => i.MaterialType == filter.MaterialType.Value);
+
+        if (filter.CustomerId.HasValue)
+            query = query.Where(i => i.CustomerId == filter.CustomerId.Value);
+
+        if (filter.VendorId.HasValue)
+            query = query.Where(i => i.VendorId == filter.VendorId.Value);
+
+        if (filter.CarrierId.HasValue)
+            query = query.Where(i => i.CarrierId == filter.CarrierId.Value);
+
+        var invoices = await query.ToListAsync();
+
+        return new MaterialReportResultDto
+        {
+            Filter = filter,
+            DateFrom = dateFrom,
+            DateTo = dateTo,
+            ByCustomer = BuildRows(
+                invoices.Where(i => i.InvoiceType == InvoiceType.Customer),
+                i => i.Customer?.Name ?? string.Empty),
+            ByVendor = BuildRows(
+                invoices.Where(i => i.InvoiceType == InvoiceType.Vendor),
+                i => i.Vendor?.Name ?? string.Empty),
+            ByCarrier = BuildRows(
+                invoices.Where(i => i.InvoiceType == InvoiceType.Carrier),
+                i => i.Carrier?.Name ?? string.Empty)
+        };
+    }
+
+    private static List<MaterialReportRowDto> BuildRows(
+        IEnumerable<Invoice> invoices,
+        Func<Invoice, string> nameSelector)
+    {
+        return invoices
+            .GroupBy(nameSelector)
+            .Where(g => !string.IsNullOrEmpty(g.Key))
+            .Select(g => new MaterialReportRowDto
+            {
+                EntityName = g.Key,
+                ThreeEighthsWeight = g.Where(i => i.MaterialType == MaterialType.ThreeEighths).Sum(i => i.Weight),
+                ThreeEighthsTotal  = g.Where(i => i.MaterialType == MaterialType.ThreeEighths).Sum(i => i.TotalAfterTax),
+                FourEighthsWeight  = g.Where(i => i.MaterialType == MaterialType.FourEighths).Sum(i => i.Weight),
+                FourEighthsTotal   = g.Where(i => i.MaterialType == MaterialType.FourEighths).Sum(i => i.TotalAfterTax),
+                OneEighthWeight    = g.Where(i => i.MaterialType == MaterialType.OneEighth).Sum(i => i.Weight),
+                OneEighthTotal     = g.Where(i => i.MaterialType == MaterialType.OneEighth).Sum(i => i.TotalAfterTax),
+            })
+            .OrderBy(r => r.EntityName)
+            .ToList();
+    }
+
+    public async Task<EntityReportResultDto> GetEntityReportAsync(EntityReportFilterDto filter)
+    {
+        var (dateFrom, dateTo) = filter.GetDateRange();
+
+        var query = _db.Invoices
+            .Include(i => i.Vendor)
+            .Include(i => i.Carrier)
+            .Include(i => i.Customer)
+            .AsNoTracking()
+            .AsQueryable();
+
+        if (dateFrom != DateTime.MinValue)
+            query = query.Where(i => i.InvoiceDate >= dateFrom);
+        query = query.Where(i => i.InvoiceDate <= dateTo);
+
+        string entityName = string.Empty;
+
+        if (filter.EntityType == InvoiceType.Customer && filter.EntityId.HasValue)
+        {
+            query = query.Where(i => i.InvoiceType == InvoiceType.Customer && i.CustomerId == filter.EntityId);
+            var entity = await _db.Customers.FindAsync(filter.EntityId);
+            entityName = entity?.Name ?? string.Empty;
+        }
+        else if (filter.EntityType == InvoiceType.Vendor && filter.EntityId.HasValue)
+        {
+            query = query.Where(i => i.InvoiceType == InvoiceType.Vendor && i.VendorId == filter.EntityId);
+            var entity = await _db.Vendors.FindAsync(filter.EntityId);
+            entityName = entity?.Name ?? string.Empty;
+        }
+        else if (filter.EntityType == InvoiceType.Carrier && filter.EntityId.HasValue)
+        {
+            query = query.Where(i => i.InvoiceType == InvoiceType.Carrier && i.CarrierId == filter.EntityId);
+            var entity = await _db.Carriers.FindAsync(filter.EntityId);
+            entityName = entity?.Name ?? string.Empty;
+        }
+        else
+        {
+            return new EntityReportResultDto { Filter = filter, DateFrom = dateFrom, DateTo = dateTo };
+        }
+
+        var invoices = await query.ToListAsync();
+
+        var materialGroups = new[]
+        {
+            (MaterialType.ThreeEighths, "3/8"),
+            (MaterialType.FourEighths,  "4/8"),
+            (MaterialType.OneEighth,    "1/8"),
+        };
+
+        var rows = materialGroups
+            .Select(mg =>
+            {
+                var group = invoices.Where(i => i.MaterialType == mg.Item1).ToList();
+                return new EntityReportRowDto
+                {
+                    MaterialLabel = mg.Item2,
+                    InvoiceCount  = group.Count,
+                    Weight        = group.Sum(i => i.Weight),
+                    Total         = group.Sum(i => i.Total),
+                    Tax           = group.Sum(i => i.Tax),
+                    TotalAfterTax = group.Sum(i => i.TotalAfterTax),
+                };
+            })
+            .ToList();
+
+        return new EntityReportResultDto
+        {
+            Filter = filter,
+            EntityName = entityName,
+            DateFrom = dateFrom,
+            DateTo = dateTo,
+            Rows = rows,
         };
     }
 }

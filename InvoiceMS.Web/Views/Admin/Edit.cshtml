@@ -1,0 +1,140 @@
+@model InvoiceMS.Web.Controllers.UserEditViewModel
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    ViewData["Title"] = T.Get("Edit User", lang);
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var isSelf = Model.Id == currentUserId;
+}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+    <a asp-action="Users" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i> @T.Get("Back", lang)
+    </a>
+    <h2 class="mb-0">@T.Get("Edit User", lang)</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger">
+                        @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        { <div>@err.ErrorMessage</div> }
+                    </div>
+                }
+
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Id" value="@Model.Id" />
+
+                    @* Avatar initials *@
+                    <div class="text-center mb-4">
+                        @{
+                            var initials = !string.IsNullOrEmpty(Model.FullName)
+                                ? Model.FullName[0].ToString().ToUpper()
+                                : Model.Email[0].ToString().ToUpper();
+                        }
+                        <div style="width:64px;height:64px;border-radius:50%;
+                                    background:@(Model.IsAdmin ? "#7c3aed" : "#1e40af");
+                                    display:inline-flex;align-items:center;justify-content:center;
+                                    color:white;font-weight:700;font-size:24px;margin-bottom:8px">
+                            @initials
+                        </div>
+                        <div class="text-muted small">@Model.Email</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@T.Get("Full Name", lang)</label>
+                        <input type="text" name="FullName" value="@Model.FullName"
+                               class="form-control" placeholder="@T.Get("Full Name", lang)" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@T.Get("Email", lang)</label>
+                        <input type="email" name="Email" value="@Model.Email"
+                               class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            @T.Get("New Password", lang)
+                            <span class="text-muted small">(@T.Get("Leave blank to keep current", lang))</span>
+                        </label>
+                        <input type="password" name="NewPassword" class="form-control"
+                               placeholder="••••••••" autocomplete="new-password" />
+                    </div>
+
+                    <hr class="my-3" />
+
+                    @* Role *@
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@T.Get("Role", lang)</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="IsAdmin"
+                                       id="roleUser" value="false"
+                                       @(!Model.IsAdmin || isSelf ? "checked" : "")
+                                       @(isSelf ? "disabled" : "") />
+                                <label class="form-check-label" for="roleUser">
+                                    <span class="badge bg-secondary">@T.Get("User", lang)</span>
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="IsAdmin"
+                                       id="roleAdmin" value="true"
+                                       @(Model.IsAdmin ? "checked" : "")
+                                       @(isSelf ? "disabled" : "") />
+                                <label class="form-check-label" for="roleAdmin">
+                                    <span class="badge" style="background:#7c3aed">@T.Get("Admin", lang)</span>
+                                </label>
+                            </div>
+                        </div>
+                        @if (isSelf)
+                        {
+                            <input type="hidden" name="IsAdmin" value="@Model.IsAdmin.ToString().ToLower()" />
+                            <div class="form-text text-muted">@T.Get("Cannot change own role", lang)</div>
+                        }
+                    </div>
+
+                    @* Active / Inactive *@
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">@T.Get("Status", lang)</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="IsActive"
+                                       id="statusActive" value="true"
+                                       @(Model.IsActive ? "checked" : "")
+                                       @(isSelf ? "disabled" : "") />
+                                <label class="form-check-label" for="statusActive">
+                                    <span class="badge bg-success">@T.Get("Active", lang)</span>
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="IsActive"
+                                       id="statusInactive" value="false"
+                                       @(!Model.IsActive ? "checked" : "")
+                                       @(isSelf ? "disabled" : "") />
+                                <label class="form-check-label" for="statusInactive">
+                                    <span class="badge bg-danger">@T.Get("Inactive", lang)</span>
+                                </label>
+                            </div>
+                        </div>
+                        @if (isSelf)
+                        {
+                            <input type="hidden" name="IsActive" value="true" />
+                            <div class="form-text text-muted">@T.Get("Cannot deactivate own account", lang)</div>
+                        }
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-floppy me-1"></i> @T.Get("Save", lang)
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

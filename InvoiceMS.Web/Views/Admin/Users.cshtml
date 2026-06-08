@@ -1,0 +1,138 @@
+@model List<InvoiceMS.Web.Controllers.UserRowViewModel>
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    ViewData["Title"] = T.Get("User Management", lang);
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>@T.Get("User Management", lang)</h2>
+    <span class="badge bg-secondary fs-6">@Model.Count @T.Get("Users", lang)</span>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width:40px"></th>
+                    <th>@T.Get("Full Name", lang)</th>
+                    <th>@T.Get("Email", lang)</th>
+                    <th class="text-center">@T.Get("Role", lang)</th>
+                    <th class="text-center">@T.Get("Status", lang)</th>
+                    <th class="text-center">@T.Get("Actions", lang)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    var isSelf = user.Id == currentUserId;
+                    var initials = !string.IsNullOrEmpty(user.FullName)
+                        ? user.FullName[0].ToString().ToUpper()
+                        : user.Email[0].ToString().ToUpper();
+                    <tr class="@(!user.IsActive ? "table-secondary text-muted" : "")">
+                        <td>
+                            <div style="width:36px;height:36px;border-radius:50%;
+                                        background:@(user.IsAdmin ? "#7c3aed" : "#1e40af");
+                                        display:flex;align-items:center;justify-content:center;
+                                        color:white;font-weight:700;font-size:14px">
+                                @initials
+                            </div>
+                        </td>
+                        <td>
+                            <span class="fw-semibold">
+                                @(string.IsNullOrEmpty(user.FullName) ? "—" : user.FullName)
+                            </span>
+                            @if (isSelf)
+                            { <span class="badge bg-info ms-1" style="font-size:10px">@T.Get("You", lang)</span> }
+                        </td>
+                        <td class="text-muted" style="font-size:13px">@user.Email</td>
+                        <td class="text-center">
+                            @if (user.IsAdmin)
+                            { <span class="badge bg-purple" style="background:#7c3aed">@T.Get("Admin", lang)</span> }
+                            else
+                            { <span class="badge bg-secondary">@T.Get("User", lang)</span> }
+                        </td>
+                        <td class="text-center">
+                            @if (user.IsActive)
+                            { <span class="badge bg-success">@T.Get("Active", lang)</span> }
+                            else
+                            { <span class="badge bg-danger">@T.Get("Inactive", lang)</span> }
+                        </td>
+                        <td class="text-center">
+                            <div class="d-flex gap-1 justify-content-center">
+                                <a asp-action="Edit" asp-route-id="@user.Id"
+                                   class="btn btn-sm btn-warning">
+                                    <i class="bi bi-pencil"></i> @T.Get("Edit", lang)
+                                </a>
+                                @if (!isSelf)
+                                {
+                                    <form asp-action="ToggleActive" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@user.Id" />
+                                        <button type="submit"
+                                                class="btn btn-sm @(user.IsActive ? "btn-outline-secondary" : "btn-outline-success")">
+                                            @if (user.IsActive)
+                                            { <text><i class="bi bi-lock"></i> @T.Get("Deactivate", lang)</text> }
+                                            else
+                                            { <text><i class="bi bi-unlock"></i> @T.Get("Activate", lang)</text> }
+                                        </button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-danger"
+                                            onclick="confirmDelete('@user.Id', '@(user.FullName.Length > 0 ? user.FullName : user.Email)')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@* Delete confirmation modal *@
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:380px">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-body text-center py-4 px-4">
+                <div style="font-size:48px;margin-bottom:12px">🗑️</div>
+                <h5 class="fw-bold mb-1">@T.Get("Delete User", lang)</h5>
+                <p class="text-muted mb-1" style="font-size:14px">@T.Get("Delete User Confirm", lang)</p>
+                <p class="fw-semibold mb-4" id="deleteUserName"></p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">
+                        @T.Get("Cancel", lang)
+                    </button>
+                    <form id="deleteForm" asp-action="Delete" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="deleteUserId" name="id" />
+                        <button type="submit" class="btn btn-danger px-4">
+                            <i class="bi bi-trash me-1"></i> @T.Get("Delete", lang)
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function confirmDelete(id, name) {
+        document.getElementById('deleteUserId').value = id;
+        document.getElementById('deleteUserName').textContent = name;
+        new bootstrap.Modal(document.getElementById('deleteModal')).show();
+    }
+</script>
+}

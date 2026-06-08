@@ -10,12 +10,14 @@
 </div>
 @if (TempData["Success"] != null)
 { <div class="alert alert-success">@TempData["Success"]</div> }
-<form method="get" class="d-flex mb-3">
-    <input type="text" name="search" value="@ViewBag.Search" class="form-control me-2"
-           placeholder="@T.Get("Search", lang)..." />
-    <button type="submit" class="btn btn-outline-secondary">@T.Get("Search", lang)</button>
-    @if (!string.IsNullOrEmpty(ViewBag.Search as string))
-    { <a asp-action="Index" class="btn btn-outline-danger ms-2">@T.Get("Clear", lang)</a> }
+<form method="get" class="mb-3" style="max-width:380px">
+    <div class="input-group">
+        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+        <input type="text" name="search" value="@ViewBag.Search" class="form-control border-start-0"
+               placeholder="@T.Get("Search", lang)..." autocomplete="off" />
+        @if (!string.IsNullOrEmpty(ViewBag.Search as string))
+        { <a asp-action="Index" class="btn btn-outline-secondary">✕</a> }
+    </div>
 </form>
 <table class="table table-bordered table-hover">
     <thead class="table-dark">

@@ -1,0 +1,239 @@
+@model InvoiceMS.Application.DTOs.Reports.EntityReportResultDto
+@using InvoiceMS.Web.Helpers
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using InvoiceMS.Domain.Enums
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    ViewData["Title"] = T.Get("Entity Report", lang);
+    var months = new[] {
+        (1,"Jan"),(2,"Feb"),(3,"Mar"),(4,"Apr"),(5,"May"),(6,"Jun"),
+        (7,"Jul"),(8,"Aug"),(9,"Sep"),(10,"Oct"),(11,"Nov"),(12,"Dec")
+    };
+    var currentYear = DateTime.Today.Year;
+    var useMonthMode = Model.Filter.Year.HasValue && Model.Filter.Month.HasValue;
+    var customers = ViewBag.Customers as List<SelectListItem> ?? new();
+    var vendors   = ViewBag.Vendors   as List<SelectListItem> ?? new();
+    var carriers  = ViewBag.Carriers  as List<SelectListItem> ?? new();
+    var selectedType = Model.Filter.EntityType?.ToString() ?? "";
+}
+
+<h2>@T.Get("Entity Report", lang)</h2>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" id="entityFilterForm">
+            <div class="row g-3 align-items-end">
+
+                @* Entity Type *@
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">@T.Get("Entity Type", lang)</label>
+                    <select name="EntityType" id="entityTypeSelect" class="form-select" onchange="onTypeChange()">
+                        <option value="">@T.Get("Select Entity Type", lang)</option>
+                        <option value="Customer" selected="@(selectedType == "Customer")">@T.Get("Customer", lang)</option>
+                        <option value="Vendor"   selected="@(selectedType == "Vendor")">@T.Get("Vendor", lang)</option>
+                        <option value="Carrier"  selected="@(selectedType == "Carrier")">@T.Get("Carrier", lang)</option>
+                    </select>
+                </div>
+
+                @* Entity dropdowns — shown/hidden by JS *@
+                <div class="col-md-3" id="customerWrap" style="display:@(selectedType == "Customer" ? "block" : "none")">
+                    <label class="form-label small text-muted">@T.Get("Customer", lang)</label>
+                    <select name="EntityId" id="customerSelect" class="form-select">
+                        <option value="">@T.Get("Select Entity", lang)</option>
+                        @foreach (var item in customers)
+                        {
+                            <option value="@item.Value"
+                                    selected="@(selectedType == "Customer" && Model.Filter.EntityId?.ToString() == item.Value)">
+                                @item.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-3" id="vendorWrap" style="display:@(selectedType == "Vendor" ? "block" : "none")">
+                    <label class="form-label small text-muted">@T.Get("Vendor", lang)</label>
+                    <select name="EntityId" id="vendorSelect" class="form-select">
+                        <option value="">@T.Get("Select Entity", lang)</option>
+                        @foreach (var item in vendors)
+                        {
+                            <option value="@item.Value"
+                                    selected="@(selectedType == "Vendor" && Model.Filter.EntityId?.ToString() == item.Value)">
+                                @item.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-3" id="carrierWrap" style="display:@(selectedType == "Carrier" ? "block" : "none")">
+                    <label class="form-label small text-muted">@T.Get("Carrier", lang)</label>
+                    <select name="EntityId" id="carrierSelect" class="form-select">
+                        <option value="">@T.Get("Select Entity", lang)</option>
+                        @foreach (var item in carriers)
+                        {
+                            <option value="@item.Value"
+                                    selected="@(selectedType == "Carrier" && Model.Filter.EntityId?.ToString() == item.Value)">
+                                @item.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                @* Period — Year / Month *@
+                <div class="col-auto">
+                    <label class="form-label small text-muted">@T.Get("Year", lang)</label>
+                    <select name="Year" class="form-select" style="width:100px">
+                        <option value="">@T.Get("All", lang)</option>
+                        @for (int y = currentYear; y >= currentYear - 4; y--)
+                        {
+                            <option value="@y" selected="@(Model.Filter.Year == y)">@y</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <label class="form-label small text-muted">@T.Get("Month", lang)</label>
+                    <select name="Month" class="form-select" style="width:130px">
+                        <option value="">@T.Get("All", lang)</option>
+                        @foreach (var (num, key) in months)
+                        {
+                            <option value="@num" selected="@(Model.Filter.Month == num)">@T.Get(key, lang)</option>
+                        }
+                    </select>
+                </div>
+
+                @* OR custom date range *@
+                <div class="col-auto">
+                    <label class="form-label small text-muted">@T.Get("Date From", lang)</label>
+                    <input type="date" name="DateFrom" class="form-control"
+                           value="@(useMonthMode ? "" : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))" />
+                </div>
+                <div class="col-auto">
+                    <label class="form-label small text-muted">@T.Get("Date To", lang)</label>
+                    <input type="date" name="DateTo" class="form-control"
+                           value="@(useMonthMode ? "" : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))" />
+                </div>
+
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">@T.Get("Filter", lang)</button>
+                </div>
+                <div class="col-auto">
+                    <a asp-action="EntityReport" class="btn btn-outline-danger">@T.Get("Clear", lang)</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.EntityName))
+{
+    @* Header banner *@
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <h4 class="mb-0">@Model.EntityName</h4>
+        <span class="badge bg-secondary">
+            @(useMonthMode
+                ? $"{Model.DateFrom:MMMM yyyy}"
+                : $"{Model.DateFrom:yyyy-MM-dd} → {Model.DateTo:yyyy-MM-dd}")
+        </span>
+        <span class="badge bg-primary">@Model.TotalInvoices @T.Get("Invoice Count", lang)</span>
+    </div>
+
+    @* Summary cards *@
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 bg-light text-center py-3">
+                <div class="small text-muted">@T.Get("Weight", lang)</div>
+                <div class="fs-4 fw-bold">@Model.TotalWeight.ToString("N3")</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 bg-light text-center py-3">
+                <div class="small text-muted">@T.Get("Total Before Tax", lang)</div>
+                <div class="fs-4 fw-bold">@Model.TotalBeforeTax.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 bg-light text-center py-3">
+                <div class="small text-muted">@T.Get("Tax", lang)</div>
+                <div class="fs-4 fw-bold">@Model.TotalTax.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 bg-primary text-white text-center py-3">
+                <div class="small opacity-75">@T.Get("Total After Tax", lang)</div>
+                <div class="fs-4 fw-bold">@Model.TotalAfterTax.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+
+    @* Detail table *@
+    <div class="card">
+        <div class="card-header fw-bold">@T.Get("Material Type", lang)</div>
+        <div class="card-body p-0">
+            <table class="table table-bordered table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>@T.Get("Material Type", lang)</th>
+                        <th class="text-center">@T.Get("Invoice Count", lang)</th>
+                        <th class="text-end">@T.Get("Weight", lang)</th>
+                        <th class="text-end">@T.Get("Total Before Tax", lang)</th>
+                        <th class="text-end">@T.Get("Tax", lang)</th>
+                        <th class="text-end">@T.Get("Total After Tax", lang)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr class="@(row.InvoiceCount == 0 ? "text-muted" : "")">
+                            <td><strong>@row.MaterialLabel</strong></td>
+                            <td class="text-center">@row.InvoiceCount</td>
+                            <td class="text-end">@row.Weight.ToString("N3")</td>
+                            <td class="text-end">@row.Total.ToString("N2")</td>
+                            <td class="text-end">@row.Tax.ToString("N2")</td>
+                            <td class="text-end">@row.TotalAfterTax.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-dark fw-bold">
+                    <tr>
+                        <td>@T.Get("Grand Total", lang)</td>
+                        <td class="text-center">@Model.TotalInvoices</td>
+                        <td class="text-end">@Model.TotalWeight.ToString("N3")</td>
+                        <td class="text-end">@Model.TotalBeforeTax.ToString("N2")</td>
+                        <td class="text-end">@Model.TotalTax.ToString("N2")</td>
+                        <td class="text-end">@Model.TotalAfterTax.ToString("N2")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+}
+else if (Model.Filter.EntityType.HasValue)
+{
+    <div class="alert alert-info">@T.Get("Select entity type and entity to view report", lang)</div>
+}
+else
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-person-lines-fill fs-1 d-block mb-2"></i>
+        @T.Get("Select entity type and entity to view report", lang)
+    </div>
+}
+
+@section Scripts {
+<script>
+    var entityTypeSelect = document.getElementById('entityTypeSelect');
+    var customerWrap = document.getElementById('customerWrap');
+    var vendorWrap   = document.getElementById('vendorWrap');
+    var carrierWrap  = document.getElementById('carrierWrap');
+
+    function onTypeChange() {
+        var val = entityTypeSelect.value;
+        customerWrap.style.display = val === 'Customer' ? 'block' : 'none';
+        vendorWrap.style.display   = val === 'Vendor'   ? 'block' : 'none';
+        carrierWrap.style.display  = val === 'Carrier'  ? 'block' : 'none';
+        // reset entity selections that are now hidden
+        if (val !== 'Customer') document.getElementById('customerSelect').value = '';
+        if (val !== 'Vendor')   document.getElementById('vendorSelect').value   = '';
+        if (val !== 'Carrier')  document.getElementById('carrierSelect').value  = '';
+    }
+</script>
+}

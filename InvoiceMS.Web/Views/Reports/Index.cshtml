@@ -31,11 +31,8 @@
                         <option value="Carrier">@T.Get("Carrier", lang)</option>
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-outline-secondary w-100">@T.Get("Filter", lang)</button>
-                </div>
-                <div class="col-md-2">
-                    <a asp-action="Index" class="btn btn-outline-danger w-100">@T.Get("Clear", lang)</a>
+                <div class="col-auto align-self-end">
+                    <a asp-action="Index" class="btn btn-outline-danger">@T.Get("Clear", lang)</a>
                 </div>
             </div>
         </form>

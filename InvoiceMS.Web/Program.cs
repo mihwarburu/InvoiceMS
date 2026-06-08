@@ -79,22 +79,32 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
 
-    var userManager = scope.ServiceProvider
-        .GetRequiredService<UserManager<IdentityUser>>();
+    var userManager  = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+    var roleManager  = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
-    var adminEmail = "admin@invoicems.com";
+    if (!await roleManager.RoleExistsAsync("Admin"))
+        await roleManager.CreateAsync(new IdentityRole("Admin"));
+
+    if (!await roleManager.RoleExistsAsync("User"))
+        await roleManager.CreateAsync(new IdentityRole("User"));
+
+    var adminEmail    = "admin@invoicems.com";
     var adminPassword = "Admin@123";
 
-    if (await userManager.FindByEmailAsync(adminEmail) == null)
+    var adminUser = await userManager.FindByEmailAsync(adminEmail);
+    if (adminUser == null)
     {
-        var admin = new IdentityUser
+        adminUser = new IdentityUser
         {
             UserName = adminEmail,
             Email = adminEmail,
             EmailConfirmed = true
         };
-        await userManager.CreateAsync(admin, adminPassword);
+        await userManager.CreateAsync(adminUser, adminPassword);
     }
+
+    if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
+        await userManager.AddToRoleAsync(adminUser, "Admin");
 }
 
 app.Run();

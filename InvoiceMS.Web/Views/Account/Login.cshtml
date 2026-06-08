@@ -76,7 +76,12 @@
                 <label class="form-check-label" for="rememberMe">@T.Get("Remember Me", lang)</label>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100">@T.Get("Login", lang)</button>
+            <button type="submit" class="btn btn-primary w-100 mb-3">@T.Get("Login", lang)</button>
+
+            <p class="text-center mb-0 small text-muted">
+                @T.Get("Don't have an account", lang)
+                <a asp-action="Register" class="text-decoration-none fw-semibold">@T.Get("Register", lang)</a>
+            </p>
         </form>
     </div>
 </body>

@@ -3,9 +3,11 @@ using InvoiceMS.Application.DTOs.Reports;
 using InvoiceMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using InvoiceMS.Domain.Enums;
 
 namespace InvoiceMS.Web.Controllers;
 
@@ -13,10 +15,40 @@ namespace InvoiceMS.Web.Controllers;
 public class ReportsController : Controller
 {
     private readonly IReportService _reportService;
+    private readonly ICustomerService _customerService;
+    private readonly IVendorService _vendorService;
+    private readonly ICarrierService _carrierService;
 
-    public ReportsController(IReportService reportService)
+    public ReportsController(
+        IReportService reportService,
+        ICustomerService customerService,
+        IVendorService vendorService,
+        ICarrierService carrierService)
     {
         _reportService = reportService;
+        _customerService = customerService;
+        _vendorService = vendorService;
+        _carrierService = carrierService;
+    }
+
+    private async Task PopulateMaterialReportDropdownsAsync()
+    {
+        var customers = await _customerService.GetAllAsync();
+        var vendors = await _vendorService.GetAllAsync();
+        var carriers = await _carrierService.GetAllAsync();
+
+        ViewBag.Customers = customers
+            .Select(c => new SelectListItem(c.Name, c.Id.ToString())).ToList();
+        ViewBag.Vendors = vendors
+            .Select(v => new SelectListItem(v.Name, v.Id.ToString())).ToList();
+        ViewBag.Carriers = carriers
+            .Select(c => new SelectListItem(c.Name, c.Id.ToString())).ToList();
+        ViewBag.MaterialTypes = new List<SelectListItem>
+        {
+            new("3/8", "ThreeEighths"),
+            new("4/8", "FourEighths"),
+            new("1/8", "OneEighth"),
+        };
     }
 
     public async Task<IActionResult> Index(ReportFilterDto filter)
@@ -134,6 +166,82 @@ public class ReportsController : Controller
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             fileName);
     }
+    public async Task<IActionResult> EntityReport(EntityReportFilterDto filter)
+    {
+        await PopulateMaterialReportDropdownsAsync();
+        var result = await _reportService.GetEntityReportAsync(filter);
+        return View(result);
+    }
+
+    public async Task<IActionResult> MaterialReport(MaterialReportFilterDto filter)
+    {
+        if (!filter.Year.HasValue && !filter.Month.HasValue && !filter.DateFrom.HasValue)
+        {
+            filter.Year = DateTime.Today.Year;
+            filter.Month = DateTime.Today.Month;
+        }
+        await PopulateMaterialReportDropdownsAsync();
+        var result = await _reportService.GetMaterialReportAsync(filter);
+        return View(result);
+    }
+
+    public async Task<IActionResult> ExportMaterialExcel(MaterialReportFilterDto filter)
+    {
+        if (!filter.Year.HasValue && !filter.Month.HasValue && !filter.DateFrom.HasValue)
+        {
+            filter.Year = DateTime.Today.Year;
+            filter.Month = DateTime.Today.Month;
+        }
+        var result = await _reportService.GetMaterialReportAsync(filter);
+
+        using var workbook = new XLWorkbook();
+
+        AddMaterialSheet(workbook, "By Customer", result.ByCustomer);
+        AddMaterialSheet(workbook, "By Vendor", result.ByVendor);
+        AddMaterialSheet(workbook, "By Carrier", result.ByCarrier);
+
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        stream.Position = 0;
+
+        var fileName = $"MaterialReport_{result.DateFrom:yyyy-MM-dd}_to_{result.DateTo:yyyy-MM-dd}.xlsx";
+        return File(stream.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            fileName);
+    }
+
+    private static void AddMaterialSheet(XLWorkbook workbook, string sheetName,
+        List<InvoiceMS.Application.DTOs.Reports.MaterialReportRowDto> rows)
+    {
+        var ws = workbook.Worksheets.Add(sheetName);
+        ws.Cell(1, 1).Value = "Name";
+        ws.Cell(1, 2).Value = "3/8 Weight";
+        ws.Cell(1, 3).Value = "3/8 Total";
+        ws.Cell(1, 4).Value = "4/8 Weight";
+        ws.Cell(1, 5).Value = "4/8 Total";
+        ws.Cell(1, 6).Value = "1/8 Weight";
+        ws.Cell(1, 7).Value = "1/8 Total";
+        ws.Cell(1, 8).Value = "Total Weight";
+        ws.Cell(1, 9).Value = "Total Amount";
+        ws.Row(1).Style.Font.Bold = true;
+
+        int row = 2;
+        foreach (var r in rows)
+        {
+            ws.Cell(row, 1).Value = r.EntityName;
+            ws.Cell(row, 2).Value = r.ThreeEighthsWeight;
+            ws.Cell(row, 3).Value = r.ThreeEighthsTotal;
+            ws.Cell(row, 4).Value = r.FourEighthsWeight;
+            ws.Cell(row, 5).Value = r.FourEighthsTotal;
+            ws.Cell(row, 6).Value = r.OneEighthWeight;
+            ws.Cell(row, 7).Value = r.OneEighthTotal;
+            ws.Cell(row, 8).Value = r.TotalWeight;
+            ws.Cell(row, 9).Value = r.TotalAmount;
+            row++;
+        }
+        ws.Columns().AdjustToContents();
+    }
+
     public async Task<IActionResult> ExportPdf(ReportFilterDto filter)
     {
         QuestPDF.Settings.License = LicenseType.Community;

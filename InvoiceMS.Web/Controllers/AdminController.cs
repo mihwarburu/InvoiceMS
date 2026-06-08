@@ -1,0 +1,199 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace InvoiceMS.Web.Controllers;
+
+[Authorize(Roles = "Admin")]
+public class AdminController : Controller
+{
+    private readonly UserManager<IdentityUser> _userManager;
+    private readonly RoleManager<IdentityRole> _roleManager;
+
+    public AdminController(UserManager<IdentityUser> userManager, RoleManager<IdentityRole> roleManager)
+    {
+        _userManager = userManager;
+        _roleManager = roleManager;
+    }
+
+    public async Task<IActionResult> Users()
+    {
+        var users = await _userManager.Users.ToListAsync();
+        var models = new List<UserRowViewModel>();
+
+        foreach (var u in users)
+        {
+            var claims = await _userManager.GetClaimsAsync(u);
+            var fullName = claims.FirstOrDefault(c => c.Type == ClaimTypes.GivenName)?.Value ?? string.Empty;
+            var isAdmin = await _userManager.IsInRoleAsync(u, "Admin");
+            models.Add(new UserRowViewModel
+            {
+                Id       = u.Id,
+                Email    = u.Email ?? string.Empty,
+                FullName = fullName,
+                IsAdmin  = isAdmin,
+                IsActive = u.LockoutEnd == null || u.LockoutEnd <= DateTimeOffset.UtcNow,
+            });
+        }
+
+        return View(models);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(string id)
+    {
+        var user = await _userManager.FindByIdAsync(id);
+        if (user == null) return NotFound();
+
+        var claims   = await _userManager.GetClaimsAsync(user);
+        var fullName = claims.FirstOrDefault(c => c.Type == ClaimTypes.GivenName)?.Value ?? string.Empty;
+        var isAdmin  = await _userManager.IsInRoleAsync(user, "Admin");
+
+        return View(new UserEditViewModel
+        {
+            Id       = user.Id,
+            Email    = user.Email ?? string.Empty,
+            FullName = fullName,
+            IsAdmin  = isAdmin,
+            IsActive = user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(UserEditViewModel model)
+    {
+        var user = await _userManager.FindByIdAsync(model.Id);
+        if (user == null) return NotFound();
+
+        // Prevent editing own account via this page
+        var currentUserId = _userManager.GetUserId(User);
+
+        // Email
+        if (user.Email != model.Email)
+        {
+            user.Email    = model.Email;
+            user.UserName = model.Email;
+            user.NormalizedEmail    = model.Email.ToUpperInvariant();
+            user.NormalizedUserName = model.Email.ToUpperInvariant();
+            await _userManager.UpdateAsync(user);
+        }
+
+        // Full name claim
+        var claims      = await _userManager.GetClaimsAsync(user);
+        var nameClaim   = claims.FirstOrDefault(c => c.Type == ClaimTypes.GivenName);
+        var newName     = model.FullName?.Trim() ?? string.Empty;
+        if (nameClaim != null)
+        {
+            if (string.IsNullOrEmpty(newName))
+                await _userManager.RemoveClaimAsync(user, nameClaim);
+            else if (nameClaim.Value != newName)
+                await _userManager.ReplaceClaimAsync(user, nameClaim, new Claim(ClaimTypes.GivenName, newName));
+        }
+        else if (!string.IsNullOrEmpty(newName))
+        {
+            await _userManager.AddClaimAsync(user, new Claim(ClaimTypes.GivenName, newName));
+        }
+
+        // Password reset (optional)
+        if (!string.IsNullOrWhiteSpace(model.NewPassword))
+        {
+            var token  = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var result = await _userManager.ResetPasswordAsync(user, token, model.NewPassword);
+            if (!result.Succeeded)
+            {
+                ModelState.AddModelError("NewPassword",
+                    string.Join(" ", result.Errors.Select(e => e.Description)));
+                return View(model);
+            }
+        }
+
+        // Active / Inactive (don't lock out yourself)
+        if (user.Id != currentUserId)
+        {
+            if (!model.IsActive)
+            {
+                await _userManager.SetLockoutEnabledAsync(user, true);
+                await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+            }
+            else
+            {
+                await _userManager.SetLockoutEndDateAsync(user, null);
+            }
+        }
+
+        // Admin role (don't remove own admin)
+        if (user.Id != currentUserId)
+        {
+            var isAdmin = await _userManager.IsInRoleAsync(user, "Admin");
+            if (model.IsAdmin && !isAdmin)
+                await _userManager.AddToRoleAsync(user, "Admin");
+            else if (!model.IsAdmin && isAdmin)
+                await _userManager.RemoveFromRoleAsync(user, "Admin");
+        }
+
+        TempData["Success"] = "User updated successfully.";
+        return RedirectToAction(nameof(Users));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleActive(string id)
+    {
+        var currentUserId = _userManager.GetUserId(User);
+        if (id == currentUserId)
+            return RedirectToAction(nameof(Users));
+
+        var user = await _userManager.FindByIdAsync(id);
+        if (user == null) return NotFound();
+
+        var isActive = user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow;
+        if (isActive)
+        {
+            await _userManager.SetLockoutEnabledAsync(user, true);
+            await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+        }
+        else
+        {
+            await _userManager.SetLockoutEndDateAsync(user, null);
+        }
+
+        return RedirectToAction(nameof(Users));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(string id)
+    {
+        var currentUserId = _userManager.GetUserId(User);
+        if (id == currentUserId)
+            return RedirectToAction(nameof(Users));
+
+        var user = await _userManager.FindByIdAsync(id);
+        if (user != null)
+            await _userManager.DeleteAsync(user);
+
+        return RedirectToAction(nameof(Users));
+    }
+}
+
+public class UserRowViewModel
+{
+    public string Id       { get; set; } = string.Empty;
+    public string Email    { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public bool   IsAdmin  { get; set; }
+    public bool   IsActive { get; set; }
+}
+
+public class UserEditViewModel
+{
+    public string  Id          { get; set; } = string.Empty;
+    public string  Email       { get; set; } = string.Empty;
+    public string? FullName    { get; set; }
+    public string? NewPassword { get; set; }
+    public bool    IsAdmin     { get; set; }
+    public bool    IsActive    { get; set; }
+}

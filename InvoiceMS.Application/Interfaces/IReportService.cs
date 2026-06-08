@@ -5,4 +5,6 @@ namespace InvoiceMS.Application.Interfaces;
 public interface IReportService
 {
     Task<ReportResultDto> GetReportAsync(ReportFilterDto filter);
+    Task<MaterialReportResultDto> GetMaterialReportAsync(MaterialReportFilterDto filter);
+    Task<EntityReportResultDto> GetEntityReportAsync(EntityReportFilterDto filter);
 }

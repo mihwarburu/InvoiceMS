@@ -1,0 +1,364 @@
+@model InvoiceMS.Application.DTOs.Reports.MaterialReportResultDto
+@using InvoiceMS.Web.Helpers
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    ViewData["Title"] = T.Get("Material Report", lang);
+    var months = new[] {
+        (1,"Jan"),(2,"Feb"),(3,"Mar"),(4,"Apr"),(5,"May"),(6,"Jun"),
+        (7,"Jul"),(8,"Aug"),(9,"Sep"),(10,"Oct"),(11,"Nov"),(12,"Dec")
+    };
+    var currentYear = DateTime.Today.Year;
+    var useMonthMode = Model.Filter.Year.HasValue || Model.Filter.Month.HasValue;
+    var customers = ViewBag.Customers as List<SelectListItem> ?? new();
+    var vendors   = ViewBag.Vendors   as List<SelectListItem> ?? new();
+    var carriers  = ViewBag.Carriers  as List<SelectListItem> ?? new();
+    var matTypes  = ViewBag.MaterialTypes as List<SelectListItem> ?? new();
+}
+
+<h2>@T.Get("Material Report", lang)</h2>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" id="filterForm">
+
+            @* Row 1 — Period *@
+            <div class="row g-2 align-items-end mb-3">
+                <div class="col-auto">
+                    <label class="form-label small text-muted">@T.Get("Year", lang)</label>
+                    <select name="Year" class="form-select" style="width:100px" onchange="clearCustomRange()">
+                        <option value="">—</option>
+                        @for (int y = currentYear; y >= currentYear - 4; y--)
+                        {
+                            <option value="@y" selected="@(Model.Filter.Year == y)">@y</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <label class="form-label small text-muted">@T.Get("Month", lang)</label>
+                    <select name="Month" class="form-select" style="width:140px" onchange="clearCustomRange()">
+                        <option value="">—</option>
+                        @foreach (var (num, key) in months)
+                        {
+                            <option value="@num" selected="@(Model.Filter.Month == num)">@T.Get(key, lang)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-auto pt-4">
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                            onclick="setThisMonth()">@T.Get("This Month", lang)</button>
+                </div>
+                <div class="col-auto pt-4">
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                            onclick="setLastMonth()">@T.Get("Last Month", lang)</button>
+                </div>
+                <div class="col-auto pt-4">
+                    <span class="text-muted small">— @T.Get("or", lang) —</span>
+                </div>
+                <div class="col-auto">
+                    <label class="form-label small text-muted">@T.Get("Date From", lang)</label>
+                    <input type="date" name="DateFrom" class="form-control"
+                           value="@(useMonthMode ? "" : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
+                           onchange="clearMonthYear()" />
+                </div>
+                <div class="col-auto">
+                    <label class="form-label small text-muted">@T.Get("Date To", lang)</label>
+                    <input type="date" name="DateTo" class="form-control"
+                           value="@(useMonthMode ? "" : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
+                           onchange="clearMonthYear()" />
+                </div>
+            </div>
+
+            @* Row 2 — Entity & Material dropdowns *@
+            <div class="row g-2 align-items-end mb-3">
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">@T.Get("Customer", lang)</label>
+                    <select name="CustomerId" class="form-select">
+                        <option value="">@T.Get("All Customers", lang)</option>
+                        @foreach (var item in customers)
+                        {
+                            <option value="@item.Value"
+                                    selected="@(Model.Filter.CustomerId?.ToString() == item.Value)">
+                                @item.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">@T.Get("Vendor", lang)</label>
+                    <select name="VendorId" class="form-select">
+                        <option value="">@T.Get("All Vendors", lang)</option>
+                        @foreach (var item in vendors)
+                        {
+                            <option value="@item.Value"
+                                    selected="@(Model.Filter.VendorId?.ToString() == item.Value)">
+                                @item.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">@T.Get("Carrier", lang)</label>
+                    <select name="CarrierId" class="form-select">
+                        <option value="">@T.Get("All Carriers", lang)</option>
+                        @foreach (var item in carriers)
+                        {
+                            <option value="@item.Value"
+                                    selected="@(Model.Filter.CarrierId?.ToString() == item.Value)">
+                                @item.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted">@T.Get("Material Type", lang)</label>
+                    <select name="MaterialType" class="form-select">
+                        <option value="">@T.Get("All Types", lang)</option>
+                        @foreach (var item in matTypes)
+                        {
+                            <option value="@item.Value"
+                                    selected="@(Model.Filter.MaterialType?.ToString() == item.Value)">
+                                @item.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-auto pt-4">
+                    <a asp-action="MaterialReport" class="btn btn-outline-danger">@T.Get("Clear", lang)</a>
+                </div>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+@* Period badge + export *@
+<div class="d-flex align-items-center gap-3 mb-4">
+    <span class="badge bg-secondary fs-6">
+        @T.Get("Period", lang): @Model.DateFrom.ToString("yyyy-MM-dd") → @Model.DateTo.ToString("yyyy-MM-dd")
+    </span>
+    <a asp-action="ExportMaterialExcel"
+       asp-route-Year="@Model.Filter.Year"
+       asp-route-Month="@Model.Filter.Month"
+       asp-route-DateFrom="@(useMonthMode ? null : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
+       asp-route-DateTo="@(useMonthMode ? null : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
+       asp-route-CustomerId="@Model.Filter.CustomerId"
+       asp-route-VendorId="@Model.Filter.VendorId"
+       asp-route-CarrierId="@Model.Filter.CarrierId"
+       asp-route-MaterialType="@Model.Filter.MaterialType"
+       class="btn btn-success btn-sm">📊 @T.Get("Export Excel", lang)</a>
+</div>
+
+@* ── By Customer ── *@
+<div class="card mb-4">
+    <div class="card-header bg-success text-white">
+        <strong>@T.Get("By Customer", lang)</strong>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th rowspan="2">@T.Get("Customer", lang)</th>
+                        <th colspan="2" class="text-center">3/8</th>
+                        <th colspan="2" class="text-center">4/8</th>
+                        <th colspan="2" class="text-center">1/8</th>
+                        <th rowspan="2" class="text-center">@T.Get("Total Weight", lang)</th>
+                        <th rowspan="2" class="text-center">@T.Get("Total Amount", lang)</th>
+                    </tr>
+                    <tr>
+                        <th>@T.Get("Weight", lang)</th><th>@T.Get("Total", lang)</th>
+                        <th>@T.Get("Weight", lang)</th><th>@T.Get("Total", lang)</th>
+                        <th>@T.Get("Weight", lang)</th><th>@T.Get("Total", lang)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.ByCustomer.Any())
+                    {
+                        @foreach (var row in Model.ByCustomer)
+                        {
+                            <tr>
+                                <td>@row.EntityName</td>
+                                <td>@row.ThreeEighthsWeight.ToString("N3")</td>
+                                <td>@row.ThreeEighthsTotal.ToString("N2")</td>
+                                <td>@row.FourEighthsWeight.ToString("N3")</td>
+                                <td>@row.FourEighthsTotal.ToString("N2")</td>
+                                <td>@row.OneEighthWeight.ToString("N3")</td>
+                                <td>@row.OneEighthTotal.ToString("N2")</td>
+                                <td><strong>@row.TotalWeight.ToString("N3")</strong></td>
+                                <td><strong>@row.TotalAmount.ToString("N2")</strong></td>
+                            </tr>
+                        }
+                        <tr class="table-success fw-bold">
+                            <td>@T.Get("Total", lang)</td>
+                            <td>@Model.ByCustomer.Sum(r => r.ThreeEighthsWeight).ToString("N3")</td>
+                            <td>@Model.ByCustomer.Sum(r => r.ThreeEighthsTotal).ToString("N2")</td>
+                            <td>@Model.ByCustomer.Sum(r => r.FourEighthsWeight).ToString("N3")</td>
+                            <td>@Model.ByCustomer.Sum(r => r.FourEighthsTotal).ToString("N2")</td>
+                            <td>@Model.ByCustomer.Sum(r => r.OneEighthWeight).ToString("N3")</td>
+                            <td>@Model.ByCustomer.Sum(r => r.OneEighthTotal).ToString("N2")</td>
+                            <td>@Model.ByCustomer.Sum(r => r.TotalWeight).ToString("N3")</td>
+                            <td>@Model.ByCustomer.Sum(r => r.TotalAmount).ToString("N2")</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr><td colspan="9" class="text-center text-muted">@T.Get("No customer data", lang)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@* ── By Vendor ── *@
+<div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+        <strong>@T.Get("By Vendor", lang)</strong>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th rowspan="2">@T.Get("Vendor", lang)</th>
+                        <th colspan="2" class="text-center">3/8</th>
+                        <th colspan="2" class="text-center">4/8</th>
+                        <th colspan="2" class="text-center">1/8</th>
+                        <th rowspan="2" class="text-center">@T.Get("Total Weight", lang)</th>
+                        <th rowspan="2" class="text-center">@T.Get("Total Amount", lang)</th>
+                    </tr>
+                    <tr>
+                        <th>@T.Get("Weight", lang)</th><th>@T.Get("Total", lang)</th>
+                        <th>@T.Get("Weight", lang)</th><th>@T.Get("Total", lang)</th>
+                        <th>@T.Get("Weight", lang)</th><th>@T.Get("Total", lang)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.ByVendor.Any())
+                    {
+                        @foreach (var row in Model.ByVendor)
+                        {
+                            <tr>
+                                <td>@row.EntityName</td>
+                                <td>@row.ThreeEighthsWeight.ToString("N3")</td>
+                                <td>@row.ThreeEighthsTotal.ToString("N2")</td>
+                                <td>@row.FourEighthsWeight.ToString("N3")</td>
+                                <td>@row.FourEighthsTotal.ToString("N2")</td>
+                                <td>@row.OneEighthWeight.ToString("N3")</td>
+                                <td>@row.OneEighthTotal.ToString("N2")</td>
+                                <td><strong>@row.TotalWeight.ToString("N3")</strong></td>
+                                <td><strong>@row.TotalAmount.ToString("N2")</strong></td>
+                            </tr>
+                        }
+                        <tr class="table-primary fw-bold">
+                            <td>@T.Get("Total", lang)</td>
+                            <td>@Model.ByVendor.Sum(r => r.ThreeEighthsWeight).ToString("N3")</td>
+                            <td>@Model.ByVendor.Sum(r => r.ThreeEighthsTotal).ToString("N2")</td>
+                            <td>@Model.ByVendor.Sum(r => r.FourEighthsWeight).ToString("N3")</td>
+                            <td>@Model.ByVendor.Sum(r => r.FourEighthsTotal).ToString("N2")</td>
+                            <td>@Model.ByVendor.Sum(r => r.OneEighthWeight).ToString("N3")</td>
+                            <td>@Model.ByVendor.Sum(r => r.OneEighthTotal).ToString("N2")</td>
+                            <td>@Model.ByVendor.Sum(r => r.TotalWeight).ToString("N3")</td>
+                            <td>@Model.ByVendor.Sum(r => r.TotalAmount).ToString("N2")</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr><td colspan="9" class="text-center text-muted">@T.Get("No vendor data", lang)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@* ── By Carrier ── *@
+<div class="card mb-4">
+    <div class="card-header bg-warning text-dark">
+        <strong>@T.Get("By Carrier", lang)</strong>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th rowspan="2">@T.Get("Carrier", lang)</th>
+                        <th colspan="2" class="text-center">3/8</th>
+                        <th colspan="2" class="text-center">4/8</th>
+                        <th colspan="2" class="text-center">1/8</th>
+                        <th rowspan="2" class="text-center">@T.Get("Total Weight", lang)</th>
+                        <th rowspan="2" class="text-center">@T.Get("Total Amount", lang)</th>
+                    </tr>
+                    <tr>
+                        <th>@T.Get("Weight", lang)</th><th>@T.Get("Total", lang)</th>
+                        <th>@T.Get("Weight", lang)</th><th>@T.Get("Total", lang)</th>
+                        <th>@T.Get("Weight", lang)</th><th>@T.Get("Total", lang)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.ByCarrier.Any())
+                    {
+                        @foreach (var row in Model.ByCarrier)
+                        {
+                            <tr>
+                                <td>@row.EntityName</td>
+                                <td>@row.ThreeEighthsWeight.ToString("N3")</td>
+                                <td>@row.ThreeEighthsTotal.ToString("N2")</td>
+                                <td>@row.FourEighthsWeight.ToString("N3")</td>
+                                <td>@row.FourEighthsTotal.ToString("N2")</td>
+                                <td>@row.OneEighthWeight.ToString("N3")</td>
+                                <td>@row.OneEighthTotal.ToString("N2")</td>
+                                <td><strong>@row.TotalWeight.ToString("N3")</strong></td>
+                                <td><strong>@row.TotalAmount.ToString("N2")</strong></td>
+                            </tr>
+                        }
+                        <tr class="table-warning fw-bold">
+                            <td>@T.Get("Total", lang)</td>
+                            <td>@Model.ByCarrier.Sum(r => r.ThreeEighthsWeight).ToString("N3")</td>
+                            <td>@Model.ByCarrier.Sum(r => r.ThreeEighthsTotal).ToString("N2")</td>
+                            <td>@Model.ByCarrier.Sum(r => r.FourEighthsWeight).ToString("N3")</td>
+                            <td>@Model.ByCarrier.Sum(r => r.FourEighthsTotal).ToString("N2")</td>
+                            <td>@Model.ByCarrier.Sum(r => r.OneEighthWeight).ToString("N3")</td>
+                            <td>@Model.ByCarrier.Sum(r => r.OneEighthTotal).ToString("N2")</td>
+                            <td>@Model.ByCarrier.Sum(r => r.TotalWeight).ToString("N3")</td>
+                            <td>@Model.ByCarrier.Sum(r => r.TotalAmount).ToString("N2")</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr><td colspan="9" class="text-center text-muted">@T.Get("No carrier data", lang)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function setThisMonth() {
+        const now = new Date();
+        document.querySelector('[name=Year]').value = now.getFullYear();
+        document.querySelector('[name=Month]').value = now.getMonth() + 1;
+        clearCustomRange();
+        document.getElementById('filterForm').submit();
+    }
+    function setLastMonth() {
+        const now = new Date();
+        const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        document.querySelector('[name=Year]').value = d.getFullYear();
+        document.querySelector('[name=Month]').value = d.getMonth() + 1;
+        clearCustomRange();
+        document.getElementById('filterForm').submit();
+    }
+    function clearCustomRange() {
+        document.querySelector('[name=DateFrom]').value = '';
+        document.querySelector('[name=DateTo]').value = '';
+    }
+    function clearMonthYear() {
+        document.querySelector('[name=Year]').value = '';
+        document.querySelector('[name=Month]').value = '';
+    }
+</script>
+}
