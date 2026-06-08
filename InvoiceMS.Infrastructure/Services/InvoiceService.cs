@@ -217,6 +217,36 @@ public class InvoiceService : IInvoiceService
         if (!string.IsNullOrEmpty(dto.ImagePath))
             invoice.ImagePath = dto.ImagePath;
 
+        if (invoice.InvoiceType == InvoiceType.Customer)
+        {
+            var carrierInvoice = await _db.Invoices
+                .FirstOrDefaultAsync(i => i.ParentInvoiceId == invoice.Id && i.InvoiceType == InvoiceType.Carrier);
+
+            if (carrierInvoice != null)
+            {
+                var carrierTotal = dto.TransportPrice * dto.Weight;
+                var carrierTax = Math.Round(carrierTotal * TaxRate, 2);
+
+                carrierInvoice.InvoiceNumber = dto.InvoiceNumber + "-T";
+                carrierInvoice.InvoiceDate = dto.InvoiceDate;
+                carrierInvoice.MaterialType = dto.MaterialType;
+                carrierInvoice.Weight = dto.Weight;
+                carrierInvoice.UnitPrice = dto.TransportPrice;
+                carrierInvoice.Total = carrierTotal;
+                carrierInvoice.Tax = carrierTax;
+                carrierInvoice.TotalAfterTax = carrierTotal + carrierTax;
+                carrierInvoice.TransportPrice = dto.TransportPrice;
+                carrierInvoice.Description = dto.Description;
+                carrierInvoice.VendorId = dto.VendorId;
+                carrierInvoice.CarrierId = dto.CarrierId;
+                carrierInvoice.VehicleId = dto.VehicleId;
+                carrierInvoice.CustomerId = dto.CustomerId == Guid.Empty ? null : dto.CustomerId;
+
+                if (!string.IsNullOrEmpty(dto.ImagePath))
+                    carrierInvoice.ImagePath = dto.ImagePath;
+            }
+        }
+
         await _db.SaveChangesAsync();
     }
 }
