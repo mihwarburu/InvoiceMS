@@ -4,10 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceMS.Web.Controllers;
 
-[Authorize]
 public class LanguageController : Controller
 {
     [HttpPost]
+    [AllowAnonymous]
     public IActionResult Switch(string culture, string returnUrl = "/")
     {
         Response.Cookies.Append(
