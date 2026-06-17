@@ -4,6 +4,15 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("invoicems-theme");
+                var theme = saved || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+                document.documentElement.setAttribute("data-theme", theme);
+            } catch (e) {}
+        })();
+    </script>
     <title>@ViewData["Title"] — Invoice MS</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
@@ -23,6 +32,7 @@
     }
     <style>
         :root {
+            /* layout (constant across themes) */
             --sidebar-width: 240px;
             --sidebar-bg: #0f172a;
             --sidebar-text: #94a3b8;
@@ -30,18 +40,55 @@
             --sidebar-active-text: #ffffff;
             --sidebar-hover-bg: #1e293b;
             --topbar-height: 60px;
-            --body-bg: #f1f5f9;
-            --card-shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
             --card-radius: 10px;
+
+            /* surfaces & text — light theme (default) */
+            --bg-page: #f1f5f9;
+            --bg-surface: #ffffff;
+            --bg-surface-alt: #f8fafc;
+            --bg-surface-muted: #eef2f6;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted-c: #64748b;
+            --border-color: #e2e8f0;
+            --border-soft: #f1f5f9;
+            --card-shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+
+            /* brand / semantic colors — same hues in both themes */
+            --clr-primary: #2563eb;   --clr-primary-hover: #1d4ed8;
+            --clr-success: #059669;   --clr-success-hover: #047857;
+            --clr-warning: #d97706;   --clr-warning-hover: #b45309;
+            --clr-danger: #dc2626;    --clr-danger-hover: #b91c1c;
+            --clr-info: #0891b2;      --clr-info-hover: #0e7490;
+            --clr-secondary: #64748b; --clr-secondary-hover: #475569;
+        }
+
+        [data-theme="dark"] {
+            --bg-page: #0f172a;
+            --bg-surface: #1e293b;
+            --bg-surface-alt: #25324a;
+            --bg-surface-muted: #2b3a52;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted-c: #94a3b8;
+            --border-color: #334155;
+            --border-soft: #293548;
+            --card-shadow: 0 1px 3px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.35);
+
+            /* a touch brighter so accents stay legible on dark surfaces */
+            --clr-primary: #3b82f6; --clr-primary-hover: #60a5fa;
+            --clr-info: #22b8d4;    --clr-info-hover: #38bdf8;
         }
 
         * { box-sizing: border-box; }
 
         body {
-                font-family: 'Tajawal', sans-serif;
-            background: var(--body-bg);
+            font-family: 'Tajawal', sans-serif;
+            background: var(--bg-page);
+            color: var(--text-primary);
             margin: 0;
             min-height: 100vh;
+            transition: background .2s ease, color .2s ease;
         }
 
         /* ── Sidebar ── */
@@ -124,8 +171,8 @@
         /* ── Top bar ── */
         #topbar {
             height: var(--topbar-height);
-            background: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-color);
             display: flex;
             align-items: center;
             padding: 0 28px;
@@ -133,12 +180,13 @@
             position: sticky;
             top: 0;
             z-index: 900;
+            transition: background .2s ease, border-color .2s ease;
         }
 
         #topbar .page-title {
             font-size: 16px;
             font-weight: 600;
-            color: #0f172a;
+            color: var(--text-primary);
             margin: 0;
         }
 
@@ -154,9 +202,18 @@
             background: none;
             border: none;
             font-size: 20px;
-            color: #475569;
+            color: var(--text-secondary);
             cursor: pointer;
             padding: 4px 8px;
+        }
+
+        #themeToggleBtn {
+            color: var(--text-secondary);
+            border-color: var(--border-color);
+        }
+        #themeToggleBtn:hover {
+            background: var(--bg-surface-alt);
+            color: var(--text-primary);
         }
 
         /* ── Content ── */
@@ -167,18 +224,21 @@
 
         /* ── Cards ── */
         .card {
+            background: var(--bg-surface);
+            color: var(--text-primary);
             border: none !important;
             border-radius: var(--card-radius) !important;
             box-shadow: var(--card-shadow) !important;
+            transition: background .2s ease, color .2s ease;
         }
         .card-header {
-            background: #ffffff !important;
-            border-bottom: 1px solid #f1f5f9 !important;
+            background: var(--bg-surface) !important;
+            border-bottom: 1px solid var(--border-soft) !important;
             border-radius: var(--card-radius) var(--card-radius) 0 0 !important;
             padding: 14px 20px !important;
             font-weight: 600;
             font-size: 14px;
-            color: #0f172a;
+            color: var(--text-primary);
         }
         .card-header.dark {
             background: #0f172a !important;
@@ -205,54 +265,59 @@
         .stat-card .stat-label { font-size: 12px; margin-top: 4px; opacity: .85; }
 
         /* ── Tables ── */
-        .table { font-size: 13.5px; }
+        .table { font-size: 13.5px; color: var(--text-secondary); }
         .table thead th {
             font-weight: 600;
             font-size: 12px;
             letter-spacing: .04em;
             text-transform: uppercase;
-            color: #64748b;
-            background: #f8fafc !important;
-            border-bottom: 1px solid #e2e8f0 !important;
+            color: var(--text-muted-c);
+            background: var(--bg-surface-alt) !important;
+            border-bottom: 1px solid var(--border-color) !important;
             border-top: none !important;
             padding: 10px 14px;
         }
-        .table td { padding: 11px 14px; vertical-align: middle; color: #334155; border-color: #f1f5f9; }
-        .table tbody tr:hover { background: #f8fafc; }
+        .table td { padding: 11px 14px; vertical-align: middle; color: var(--text-secondary); border-color: var(--border-soft); }
+        .table tbody tr:hover { background: var(--bg-surface-alt); }
         .table-flush { border-radius: 0 !important; }
 
         /* ── Badges ── */
         .badge { font-size: 11px; font-weight: 500; padding: 4px 8px; border-radius: 20px; }
 
-        /* ── Buttons ── */
+        /* ── Buttons (unified — all driven by the semantic color variables above) ── */
         .btn { font-size: 13px; font-weight: 500; border-radius: 7px; padding: 6px 14px; }
         .btn-sm { padding: 4px 10px; font-size: 12px; }
-        .btn-primary   { background: #2563eb; border-color: #2563eb; }
-        .btn-primary:hover { background: #1d4ed8; border-color: #1d4ed8; }
-        .btn-success   { background: #059669; border-color: #059669; }
-        .btn-success:hover { background: #047857; border-color: #047857; }
-        .btn-warning   { background: #d97706; border-color: #d97706; color: #fff; }
-        .btn-warning:hover { background: #b45309; border-color: #b45309; color: #fff; }
-        .btn-danger    { background: #dc2626; border-color: #dc2626; }
-        .btn-danger:hover { background: #b91c1c; border-color: #b91c1c; }
-        .btn-info      { background: #0891b2; border-color: #0891b2; }
-        .btn-info:hover { background: #0e7490; border-color: #0e7490; }
-        .btn-secondary { background: #64748b; border-color: #64748b; }
-        .btn-secondary:hover { background: #475569; border-color: #475569; }
+        .btn-primary   { background: var(--clr-primary); border-color: var(--clr-primary); }
+        .btn-primary:hover { background: var(--clr-primary-hover); border-color: var(--clr-primary-hover); }
+        .btn-success   { background: var(--clr-success); border-color: var(--clr-success); }
+        .btn-success:hover { background: var(--clr-success-hover); border-color: var(--clr-success-hover); }
+        .btn-warning   { background: var(--clr-warning); border-color: var(--clr-warning); color: #fff; }
+        .btn-warning:hover { background: var(--clr-warning-hover); border-color: var(--clr-warning-hover); color: #fff; }
+        .btn-danger    { background: var(--clr-danger); border-color: var(--clr-danger); }
+        .btn-danger:hover { background: var(--clr-danger-hover); border-color: var(--clr-danger-hover); }
+        .btn-info      { background: var(--clr-info); border-color: var(--clr-info); }
+        .btn-info:hover { background: var(--clr-info-hover); border-color: var(--clr-info-hover); }
+        .btn-secondary { background: var(--clr-secondary); border-color: var(--clr-secondary); }
+        .btn-secondary:hover { background: var(--clr-secondary-hover); border-color: var(--clr-secondary-hover); }
+        .btn-outline-secondary { color: var(--text-secondary); border-color: var(--border-color); }
+        .btn-outline-secondary:hover { background: var(--bg-surface-alt); color: var(--text-primary); border-color: var(--border-color); }
 
         /* ── Forms ── */
         .form-control, .form-select {
             font-size: 13.5px;
             border-radius: 7px;
-            border-color: #e2e8f0;
-            color: #0f172a;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface);
+            color: var(--text-primary);
             padding: 8px 12px;
         }
         .form-control:focus, .form-select:focus {
-            border-color: #2563eb;
+            border-color: var(--clr-primary);
             box-shadow: 0 0 0 3px rgba(37,99,235,.12);
         }
-        .form-label { font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 5px; }
+        .form-control::placeholder { color: var(--text-muted-c); }
+        .form-label { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 5px; }
+        .input-group-text { background: var(--bg-surface-alt); border-color: var(--border-color); color: var(--text-muted-c); }
 
         /* ── Alerts ── */
         .alert { border: none; border-radius: 9px; font-size: 13.5px; padding: 12px 16px; }
@@ -260,6 +325,10 @@
         .alert-info    { background: #e0f2fe; color: #0c4a6e; }
         .alert-warning { background: #fef9c3; color: #713f12; }
         .alert-danger  { background: #fee2e2; color: #7f1d1d; }
+        [data-theme="dark"] .alert-success { background: rgba(16,185,129,.15); color: #6ee7b7; }
+        [data-theme="dark"] .alert-info    { background: rgba(56,189,248,.15); color: #7dd3fc; }
+        [data-theme="dark"] .alert-warning { background: rgba(250,204,21,.15); color: #fde047; }
+        [data-theme="dark"] .alert-danger  { background: rgba(248,113,113,.15); color: #fca5a5; }
 
         /* ── Page header ── */
         .page-header {
@@ -271,8 +340,23 @@
         .page-header h1 {
             font-size: 20px;
             font-weight: 700;
-            color: #0f172a;
+            color: var(--text-primary);
             margin: 0;
+        }
+
+        /* ── Dark-mode overrides for plain Bootstrap utility classes used across views ── */
+        [data-theme="dark"] .bg-white { background-color: var(--bg-surface) !important; }
+        [data-theme="dark"] .bg-light { background-color: var(--bg-surface-muted) !important; color: var(--text-primary); }
+        [data-theme="dark"] .text-muted { color: var(--text-muted-c) !important; }
+        [data-theme="dark"] .table-light,
+        [data-theme="dark"] .table-light > * { --bs-table-bg: var(--bg-surface-alt); --bs-table-color: var(--text-primary); }
+        [data-theme="dark"] .table-secondary,
+        [data-theme="dark"] .table-secondary > * { --bs-table-bg: var(--bg-surface-muted); --bs-table-color: var(--text-muted-c); }
+        [data-theme="dark"] .modal-content { background: var(--bg-surface); color: var(--text-primary); }
+        [data-theme="dark"] .btn-close { filter: invert(1) grayscale(100%) brightness(1.6); }
+        [data-theme="dark"] hr { border-color: var(--border-color); }
+        [data-theme="dark"] .form-select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
         }
 
         /* ── Responsive ── */
@@ -390,6 +474,11 @@
                     var isArabic = currentCulture.StartsWith("ar");
                 }
 
+                <button type="button" id="themeToggleBtn" class="btn btn-sm btn-outline-secondary me-2"
+                        title="@(isArabic ? "تبديل المظهر" : "Toggle theme")" onclick="window.__toggleTheme()">
+                    <i class="bi bi-moon-stars-fill" id="themeToggleIcon"></i>
+                </button>
+
                 <form asp-controller="Language" asp-action="Switch" method="post" class="d-inline me-2">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="culture" value="@(isArabic ? "en" : "ar")" />
@@ -404,7 +493,7 @@
                     var _displayName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value
                                        ?? User.Identity.Name;
                     <span class="d-none d-md-inline-flex align-items-center gap-2 me-2"
-                          style="color:#475569; font-size:14px">
+                          style="color: var(--text-secondary); font-size:14px">
                         <i class="bi bi-person-circle" style="font-size:18px"></i>
                         @_displayName
                     </span>
@@ -456,6 +545,24 @@
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
+<script>
+(function () {
+    var root = document.documentElement;
+    var icon = document.getElementById('themeToggleIcon');
+    function syncIcon() {
+        if (!icon) return;
+        var isDark = root.getAttribute('data-theme') === 'dark';
+        icon.className = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+    }
+    window.__toggleTheme = function () {
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('invoicems-theme', next); } catch (e) {}
+        syncIcon();
+    };
+    syncIcon();
+})();
+</script>
 @await RenderSectionAsync("Scripts", required: false)
 <script>
 (function () {
