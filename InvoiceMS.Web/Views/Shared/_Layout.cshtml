@@ -33,12 +33,9 @@
     <style>
         :root {
             /* layout (constant across themes) */
-            --sidebar-width: 240px;
-            --sidebar-bg: #0f172a;
-            --sidebar-text: #94a3b8;
-            --sidebar-active-bg: #1e40af;
+            --sidebar-width: 210px;
+            --sidebar-active-bg: #a0a0a0;
             --sidebar-active-text: #ffffff;
-            --sidebar-hover-bg: #1e293b;
             --topbar-height: 60px;
             --card-radius: 10px;
 
@@ -54,6 +51,14 @@
             --border-soft: #f1f5f9;
             --card-shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
 
+            /* sidebar — follows the same surfaces so it blends with the page
+               and pops against cards, mirroring the dark theme's look */
+            --sidebar-bg: var(--bg-page);
+            --sidebar-text: var(--text-muted-c);
+            --sidebar-text-strong: var(--text-primary);
+            --sidebar-border: var(--border-color);
+            --sidebar-hover-bg: var(--bg-surface);
+
             /* brand / semantic colors — same hues in both themes */
             --clr-primary: #2563eb;   --clr-primary-hover: #1d4ed8;
             --clr-success: #059669;   --clr-success-hover: #047857;
@@ -61,6 +66,7 @@
             --clr-danger: #dc2626;    --clr-danger-hover: #b91c1c;
             --clr-info: #0891b2;      --clr-info-hover: #0e7490;
             --clr-secondary: #64748b; --clr-secondary-hover: #475569;
+            --clr-admin: #7c3aed;
         }
 
         [data-theme="dark"] {
@@ -101,7 +107,7 @@
             display: flex;
             flex-direction: column;
             z-index: 1000;
-            transition: transform .25s ease;
+            transition: transform .25s ease, background .2s ease;
         }
         [dir="rtl"] #sidebar { right: 0; left: auto; }
         [dir="ltr"] #sidebar { left: 0; right: auto; }
@@ -111,19 +117,19 @@
             align-items: center;
             gap: 10px;
             padding: 20px 20px 16px;
-            border-bottom: 1px solid #1e293b;
+            border-bottom: 1px solid var(--sidebar-border);
             text-decoration: none;
         }
         .sidebar-brand-icon {
             width: 36px; height: 36px;
-            background: #1e40af;
+            background: var(--sidebar-active-bg);
             border-radius: 8px;
             display: flex; align-items: center; justify-content: center;
             font-size: 18px; color: #fff;
             flex-shrink: 0;
         }
-        .sidebar-brand-text { color: #f1f5f9; font-weight: 700; font-size: 15px; line-height: 1.2; }
-        .sidebar-brand-sub  { color: #64748b; font-size: 11px; }
+        .sidebar-brand-text { color: var(--sidebar-text-strong); font-weight: 700; font-size: 15px; line-height: 1.2; }
+        .sidebar-brand-sub  { color: var(--sidebar-text); font-size: 11px; }
 
         .sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
 
@@ -133,29 +139,30 @@
             font-weight: 600;
             letter-spacing: .08em;
             text-transform: uppercase;
-            color: #475569;
+            color: var(--sidebar-text);
         }
 
         .sidebar-link {
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 9px 20px;
+            margin: 2px 20px;
+            padding: 9px 14px;
             color: var(--sidebar-text);
             text-decoration: none;
             font-size: 13.5px;
             font-weight: 450;
-            border-radius: 0;
+            border-radius: 8px;
             transition: background .15s, color .15s;
         }
-        .sidebar-link:hover { background: var(--sidebar-hover-bg); color: #e2e8f0; }
+        .sidebar-link:hover { background: var(--sidebar-hover-bg); color: var(--sidebar-text-strong); }
         .sidebar-link.active { background: var(--sidebar-active-bg); color: var(--sidebar-active-text); font-weight: 600; }
         .sidebar-link i { width: 18px; text-align: center; font-size: 15px; }
 
         .sidebar-footer {
             padding: 14px 20px;
-            border-top: 1px solid #1e293b;
-            color: #475569;
+            border-top: 1px solid var(--sidebar-border);
+            color: var(--sidebar-text);
             font-size: 11.5px;
         }
 
@@ -283,6 +290,39 @@
 
         /* ── Badges ── */
         .badge { font-size: 11px; font-weight: 500; padding: 4px 8px; border-radius: 20px; }
+        .bg-admin { background-color: var(--clr-admin) !important; color: #fff; }
+
+        /* ── Unify Bootstrap's bg-/text-/border-/text-bg- utilities with the theme palette.
+           The vendored Bootstrap 5.1 bakes these in as static hex (and has no text-bg-* at
+           all), so without this they ignore dark mode and clash with our .btn-*/.card colors. ── */
+        .bg-primary   { background-color: var(--clr-primary)   !important; }
+        .bg-success   { background-color: var(--clr-success)   !important; }
+        .bg-warning   { background-color: var(--clr-warning)   !important; }
+        .bg-danger    { background-color: var(--clr-danger)    !important; }
+        .bg-info      { background-color: var(--clr-info)      !important; }
+        .bg-secondary { background-color: var(--clr-secondary) !important; }
+
+        .text-primary   { color: var(--clr-primary)   !important; }
+        .text-success   { color: var(--clr-success)   !important; }
+        .text-warning   { color: var(--clr-warning)   !important; }
+        .text-danger    { color: var(--clr-danger)    !important; }
+        .text-info      { color: var(--clr-info)      !important; }
+        .text-secondary { color: var(--clr-secondary) !important; }
+
+        .border-primary   { border-color: var(--clr-primary)   !important; }
+        .border-success   { border-color: var(--clr-success)   !important; }
+        .border-warning   { border-color: var(--clr-warning)   !important; }
+        .border-danger    { border-color: var(--clr-danger)    !important; }
+        .border-info      { border-color: var(--clr-info)      !important; }
+        .border-secondary { border-color: var(--clr-secondary) !important; }
+
+        .text-bg-primary   { background-color: var(--clr-primary)   !important; color: #fff !important; }
+        .text-bg-success   { background-color: var(--clr-success)   !important; color: #fff !important; }
+        .text-bg-warning   { background-color: var(--clr-warning)   !important; color: #fff !important; }
+        .text-bg-danger    { background-color: var(--clr-danger)    !important; color: #fff !important; }
+        .text-bg-info      { background-color: var(--clr-info)      !important; color: #fff !important; }
+        .text-bg-secondary { background-color: var(--clr-secondary) !important; color: #fff !important; }
+        .bg-dark, .text-bg-dark { background-color: #0f172a !important; color: #f1f5f9 !important; }
 
         /* ── Buttons (unified — all driven by the semantic color variables above) ── */
         .btn { font-size: 13px; font-weight: 500; border-radius: 7px; padding: 6px 14px; }
@@ -372,19 +412,19 @@
 <body>
 
 <!-- Sidebar -->
+@{
+    var _lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var _isAr = _lang.StartsWith("ar");
+}
 <nav id="sidebar">
     <a class="sidebar-brand" asp-controller="Home" asp-action="Index">
         <div class="sidebar-brand-icon"><i class="bi bi-receipt"></i></div>
-        <div>
-            <div class="sidebar-brand-text">Invoice MS</div>
-            <div class="sidebar-brand-sub">Management System</div>
-        </div>
+            <div>
+                <div class="sidebar-brand-text font-weight-bold" style="font-size: 0.75rem;">نظام طابق </div>
+                <div class="sidebar-brand-sub">@T.Get("Invoice Management System", _lang)</div>
+            </div>
     </a>
         <div class="sidebar-nav">
-            @{
-                var _lang = System.Globalization.CultureInfo.CurrentCulture.Name;
-                var _isAr = _lang.StartsWith("ar");
-            }
             <div class="sidebar-section-label">@(_isAr ? "الرئيسية" : "Main")</div>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")"
                asp-controller="Home" asp-action="Index">
@@ -437,18 +477,18 @@
     {
         var _sidebarName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value
                            ?? User.Identity.Name;
-        <div style="padding: 12px 16px; border-top: 1px solid #1e293b; display:flex; align-items:center; gap:10px;">
-            <div style="width:34px; height:34px; border-radius:50%; background:#1e40af;
+        <div style="padding: 12px 16px; border-top: 1px solid var(--sidebar-border); display:flex; align-items:center; gap:10px;">
+            <div style="width:30px; height:34px; border-radius:20%; background:var(--sidebar-active-bg);
                         display:flex; align-items:center; justify-content:center;
                         color:white; font-weight:700; font-size:14px; flex-shrink:0">
                 @(_sidebarName?.Length > 0 ? _sidebarName[0].ToString().ToUpper() : "?")
             </div>
             <div style="overflow:hidden">
-                <div style="color:#e2e8f0; font-size:13px; font-weight:600;
+                <div style="color:var(--sidebar-text-strong); font-size:13px; font-weight:600;
                             white-space:nowrap; overflow:hidden; text-overflow:ellipsis">
                     @_sidebarName
                 </div>
-                <div style="color:#64748b; font-size:11px">@(_isAr ? "مستخدم" : "User")</div>
+                <div style="color:var(--sidebar-text); font-size:11px">@(_isAr ? "مستخدم" : "User")</div>
             </div>
         </div>
     }

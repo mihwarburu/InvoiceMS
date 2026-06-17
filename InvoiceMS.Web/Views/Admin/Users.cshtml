@@ -42,7 +42,7 @@
                     <tr class="@(!user.IsActive ? "table-secondary text-muted" : "")">
                         <td>
                             <div style="width:36px;height:36px;border-radius:50%;
-                                        background:@(user.IsAdmin ? "#7c3aed" : "#1e40af");
+                                        background:@(user.IsAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
                                         display:flex;align-items:center;justify-content:center;
                                         color:white;font-weight:700;font-size:14px">
                                 @initials
@@ -58,7 +58,7 @@
                         <td class="text-muted" style="font-size:13px">@user.Email</td>
                         <td class="text-center">
                             @if (user.IsAdmin)
-                            { <span class="badge bg-purple" style="background:#7c3aed">@T.Get("Admin", lang)</span> }
+                            { <span class="badge bg-admin">@T.Get("Admin", lang)</span> }
                             else
                             { <span class="badge bg-secondary">@T.Get("User", lang)</span> }
                         </td>

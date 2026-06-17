@@ -39,7 +39,7 @@
                                 : Model.Email[0].ToString().ToUpper();
                         }
                         <div style="width:64px;height:64px;border-radius:50%;
-                                    background:@(Model.IsAdmin ? "#7c3aed" : "#1e40af");
+                                    background:@(Model.IsAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
                                     display:inline-flex;align-items:center;justify-content:center;
                                     color:white;font-weight:700;font-size:24px;margin-bottom:8px">
                             @initials
@@ -89,7 +89,7 @@
                                        @(Model.IsAdmin ? "checked" : "")
                                        @(isSelf ? "disabled" : "") />
                                 <label class="form-check-label" for="roleAdmin">
-                                    <span class="badge" style="background:#7c3aed">@T.Get("Admin", lang)</span>
+                                    <span class="badge bg-admin">@T.Get("Admin", lang)</span>
                                 </label>
                             </div>
                         </div>
