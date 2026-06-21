@@ -18,10 +18,11 @@ public class VehiclesController : Controller
         _carrierService = carrierService;
     }
 
-    public async Task<IActionResult> Index(string? search)
+    public async Task<IActionResult> Index(string? search, string? sort)
     {
-        var vehicles = await _vehicleService.GetAllAsync(search);
+        var vehicles = await _vehicleService.GetAllAsync(search, sort);
         ViewBag.Search = search;
+        ViewBag.Sort = sort;
         return View(vehicles);
     }
 

@@ -4,7 +4,7 @@ namespace InvoiceMS.Application.Interfaces;
 
 public interface IVehicleService
 {
-    Task<List<VehicleDto>> GetAllAsync(string? search = null);
+    Task<List<VehicleDto>> GetAllAsync(string? search = null, string? sort = null);
     Task<VehicleDto?> GetByIdAsync(Guid id);
     Task<List<VehicleDto>> GetByCarrierAsync(Guid carrierId);
     Task<VehicleDto?> GetByPlateAsync(string plate);

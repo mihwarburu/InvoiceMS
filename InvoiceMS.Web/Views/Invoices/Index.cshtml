@@ -70,63 +70,71 @@
     </div>
 </div>
 
-<table class="table table-bordered table-hover">
-    <thead class="table-dark">
-        <tr>
-            <th>@T.Get("Invoice Number", lang)</th>
-            <th>@T.Get("Type", lang)</th>
-            <th>@T.Get("Date", lang)</th>
-            <th>@T.Get("Material", lang)</th>
-            <th>@T.Get("Vendors", lang)</th>
-            <th>@T.Get("Carriers", lang)</th>
-            <th>@T.Get("Plate", lang)</th>
-            <th>@T.Get("Customers", lang)</th>
-            <th>@T.Get("Weight", lang)</th>
-            <th>@T.Get("Total After Tax", lang)</th>
-            <th>@T.Get("Status", lang)</th>
-            <th>@T.Get("Actions", lang)</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var inv in Model)
-        {
-            <tr>
-                <td>@inv.InvoiceNumber</td>
-                <td>
-                    @if (inv.InvoiceType == InvoiceType.Vendor)
-                    { <span class="badge bg-primary">@T.Get("Vendor", lang)</span> }
-                    else if (inv.InvoiceType == InvoiceType.Customer)
-                    { <span class="badge bg-success">@T.Get("Customer", lang)</span> }
-                    else
-                    { <span class="badge bg-warning text-dark">@T.Get("Carrier", lang)</span> }
-                </td>
-                <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
-                <td>@inv.MaterialTypeDisplay</td>
-                <td>@inv.VendorName</td>
-                <td>@inv.CarrierName</td>
-                <td>@inv.CarrierVehicleNumber</td>
-                <td>@inv.CustomerName</td>
-                <td>@inv.Weight.ToString("N3")</td>
-                <td>@inv.TotalAfterTax.ToString("N2")</td>
-                <td>
-                    @if (inv.Status == InvoiceStatus.AwaitingOriginal)
-                    { <span class="badge bg-warning text-dark">@T.Get("Awaiting Original", lang)</span> }
-                    else
-                    { <span class="badge bg-success">@T.Get("Matched", lang)</span> }
-                </td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@inv.Id" class="btn btn-sm btn-info">@T.Get("Details", lang)</a>
-                    @if (inv.InvoiceType != InvoiceType.Carrier)
-                    { <a asp-action="Edit" asp-route-id="@inv.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a> }
-                    @if (inv.Status == InvoiceStatus.AwaitingOriginal)
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>@T.Get("Invoice Number", lang)</th>
+                        <th>@T.Get("Type", lang)</th>
+                        <th>@T.Get("Date", lang)</th>
+                        <th>@T.Get("Material", lang)</th>
+                        <th>@T.Get("Vendors", lang)</th>
+                        <th>@T.Get("Carriers", lang)</th>
+                        <th>@T.Get("Plate", lang)</th>
+                        <th>@T.Get("Customers", lang)</th>
+                        <th class="text-end">@T.Get("Weight", lang)</th>
+                        <th class="text-end">@T.Get("Total After Tax", lang)</th>
+                        <th class="text-center">@T.Get("Status", lang)</th>
+                        <th class="text-center">@T.Get("Actions", lang)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var inv in Model)
                     {
-                        <a asp-controller="Matching" asp-action="Match"
-                           asp-route-id="@inv.Id" class="btn btn-sm btn-success">@T.Get("Match", lang)</a>
+                        <tr>
+                            <td>@inv.InvoiceNumber</td>
+                            <td>
+                                @if (inv.InvoiceType == InvoiceType.Vendor)
+                                { <span class="badge bg-primary">@T.Get("Vendor", lang)</span> }
+                                else if (inv.InvoiceType == InvoiceType.Customer)
+                                { <span class="badge bg-success">@T.Get("Customer", lang)</span> }
+                                else
+                                { <span class="badge bg-warning text-dark">@T.Get("Carrier", lang)</span> }
+                            </td>
+                            <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                            <td>@inv.MaterialTypeDisplay</td>
+                            <td>@inv.VendorName</td>
+                            <td>@inv.CarrierName</td>
+                            <td>@inv.CarrierVehicleNumber</td>
+                            <td>@inv.CustomerName</td>
+                            <td class="text-end">@inv.Weight.ToString("N3")</td>
+                            <td class="text-end">@inv.TotalAfterTax.ToString("N2")</td>
+                            <td class="text-center">
+                                @if (inv.Status == InvoiceStatus.AwaitingOriginal)
+                                { <span class="badge bg-warning text-dark">@T.Get("Awaiting Original", lang)</span> }
+                                else
+                                { <span class="badge bg-success">@T.Get("Matched", lang)</span> }
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <a asp-action="Details" asp-route-id="@inv.Id" class="btn btn-sm btn-info">@T.Get("Details", lang)</a>
+                                    @if (inv.InvoiceType != InvoiceType.Carrier)
+                                    { <a asp-action="Edit" asp-route-id="@inv.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a> }
+                                    @if (inv.Status == InvoiceStatus.AwaitingOriginal)
+                                    {
+                                        <a asp-controller="Matching" asp-action="Match"
+                                           asp-route-id="@inv.Id" class="btn btn-sm btn-success">@T.Get("Match", lang)</a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
                     }
-                </td>
-            </tr>
-        }
-        @if (!Model.Any())
-        { <tr><td colspan="12" class="text-center text-muted">@T.Get("No invoices found", lang)</td></tr> }
-    </tbody>
-</table>
+                    @if (!Model.Any())
+                    { <tr><td colspan="12" class="text-center text-muted py-4">@T.Get("No invoices found", lang)</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

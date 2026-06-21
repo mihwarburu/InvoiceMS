@@ -38,7 +38,7 @@
                 @Model.InvoiceNumber
             </div>
             <div class="card-body">
-                <table class="table table-bordered mb-0">
+                <table class="table table-kv mb-0">
                     <tr><th>@T.Get("Invoice Number", lang)</th><td>@Model.InvoiceNumber</td></tr>
                     <tr><th>@T.Get("Date", lang)</th><td>@Model.InvoiceDate.ToString("yyyy-MM-dd")</td></tr>
                     <tr><th>@T.Get("Material Type", lang)</th><td>@Model.MaterialTypeDisplay</td></tr>
@@ -67,7 +67,7 @@
         <div class="card mb-3">
             <div class="card-header"><strong>@T.Get("Pricing", lang)</strong></div>
             <div class="card-body">
-                <table class="table table-bordered mb-0">
+                <table class="table table-kv mb-0">
                     <tr><th>@T.Get("Weight", lang)</th><td>@Model.Weight.ToString("N3")</td></tr>
                     @if (Model.InvoiceType == InvoiceType.Vendor)
                     { <tr><th>@T.Get("Buying Price", lang)</th><td>@Model.UnitPrice.ToString("N2")</td></tr> }
@@ -80,7 +80,7 @@
                     { <tr><th>@T.Get("Transport Price", lang)</th><td>@Model.TransportPrice.ToString("N2")</td></tr> }
                     <tr><th>@T.Get("Price x Weight", lang)</th><td>@Model.Total.ToString("N2")</td></tr>
                     <tr><th>@T.Get("Tax", lang)</th><td>@Model.Tax.ToString("N2")</td></tr>
-                    <tr class="table-dark">
+                    <tr class="row-total">
                         <th>@T.Get("Total After Tax", lang)</th>
                         <td><strong>@Model.TotalAfterTax.ToString("N2")</strong></td>
                     </tr>
@@ -95,7 +95,7 @@
                     <strong>@T.Get("Auto Generated Carrier Invoice", lang)</strong>
                 </div>
                 <div class="card-body">
-                    <table class="table table-bordered mb-0">
+                    <table class="table table-kv mb-0">
                         <tr><th>@T.Get("Invoice Number", lang)</th><td>@carrierInvoice.InvoiceNumber</td></tr>
                         <tr><th>@T.Get("Carrier", lang)</th><td>@carrierInvoice.CarrierName</td></tr>
                         <tr><th>@T.Get("Plate", lang)</th><td>@carrierInvoice.CarrierVehicleNumber</td></tr>
@@ -103,7 +103,7 @@
                         <tr><th>@T.Get("Transport Price", lang)</th><td>@carrierInvoice.TransportPrice.ToString("N2")</td></tr>
                         <tr><th>@T.Get("Total", lang)</th><td>@carrierInvoice.Total.ToString("N2")</td></tr>
                         <tr><th>@T.Get("Tax", lang)</th><td>@carrierInvoice.Tax.ToString("N2")</td></tr>
-                        <tr><th>@T.Get("Total After Tax", lang)</th><td><strong>@carrierInvoice.TotalAfterTax.ToString("N2")</strong></td></tr>
+                        <tr class="row-total"><th>@T.Get("Total After Tax", lang)</th><td><strong>@carrierInvoice.TotalAfterTax.ToString("N2")</strong></td></tr>
                         <tr>
                             <th>@T.Get("Status", lang)</th>
                             <td>

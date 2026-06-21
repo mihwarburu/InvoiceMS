@@ -17,36 +17,44 @@
         { <a asp-action="Index" class="btn btn-outline-secondary">✕</a> }
     </div>
 </form>
-<table class="table table-bordered table-hover">
-    <thead class="table-dark">
-        <tr>
-            <th>@T.Get("Name", lang)</th>
-            <th>@T.Get("National ID", lang)</th>
-            <th>@T.Get("Contact Info", lang)</th>
-            <th>@T.Get("Status", lang)</th>
-            <th>@T.Get("Actions", lang)</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var c in Model)
-        {
-            <tr class="@(c.IsActive ? "" : "table-secondary text-muted")">
-                <td>@c.Name</td><td>@c.NationalId</td><td>@c.ContactInfo</td>
-                <td>
-                    @if (c.IsActive) { <span class="badge bg-success">@T.Get("Active", lang)</span> }
-                    else { <span class="badge bg-secondary">@T.Get("Inactive", lang)</span> }
-                </td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
-                    <form asp-action="ToggleActive" asp-route-id="@c.Id" method="post" class="d-inline">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-sm @(c.IsActive ? "btn-outline-danger" : "btn-outline-success")">
-                            @(c.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
-                        </button>
-                    </form>
-                </td>
-            </tr>
-        }
-        @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted">@T.Get("No data", lang)</td></tr> }
-    </tbody>
-</table>
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>@T.Get("Name", lang)</th>
+                        <th>@T.Get("National ID", lang)</th>
+                        <th>@T.Get("Contact Info", lang)</th>
+                        <th class="text-center">@T.Get("Status", lang)</th>
+                        <th class="text-center">@T.Get("Actions", lang)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr class="@(c.IsActive ? "" : "table-secondary text-muted")">
+                            <td>@c.Name</td><td>@c.NationalId</td><td>@c.ContactInfo</td>
+                            <td class="text-center">
+                                @if (c.IsActive) { <span class="badge bg-success">@T.Get("Active", lang)</span> }
+                                else { <span class="badge bg-secondary">@T.Get("Inactive", lang)</span> }
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
+                                    <form asp-action="ToggleActive" asp-route-id="@c.Id" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm @(c.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                            @(c.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">@T.Get("No data", lang)</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

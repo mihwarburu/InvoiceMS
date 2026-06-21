@@ -12,6 +12,27 @@ html {
   box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
+.btn-primary, .btn-check:disabled + .btn-primary, .btn-primary:disabled, .btn-primary.disabled {
+  color: #4a3a14;
+  background-color: #fae3ac;
+  border-color: #fae3ac;
+}
+.btn-primary:hover {
+  color: #4a3a14;
+  background-color: #e6d19e;
+  border-color: #e6d19e;
+}
+.btn-check:focus + .btn-primary, .btn-primary:focus {
+  color: #4a3a14;
+  background-color: #e6d19e;
+  border-color: #e6d19e;
+  box-shadow: 0 0 0 0.25rem rgba(250, 227, 172, 0.5);
+}
+.btn-check:checked + .btn-primary, .btn-check:active + .btn-primary, .btn-primary:active, .btn-primary.active, .show > .btn-primary.dropdown-toggle {
+  color: #4a3a14;
+  background-color: #d4c192;
+  border-color: #d4c192;
+}
 html {
   position: relative;
   min-height: 100%;

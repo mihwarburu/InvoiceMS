@@ -3,52 +3,127 @@
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
     ViewData["Title"] = T.Get("Vehicles", lang);
+    string? sort = ViewBag.Sort;
+    var groupByCarrier = sort == "carrier";
+    var groups = groupByCarrier
+        ? Model.GroupBy(v => v.CarrierName).ToList()
+        : null;
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="mb-3">
     <h2>@T.Get("Vehicles", lang)</h2>
+</div>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div class="d-flex align-items-center flex-wrap gap-2">
+        <form method="get" class="mb-0" style="max-width:380px">
+            <input type="hidden" name="sort" value="@sort" />
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control border-start-0"
+                       placeholder="@T.Get("Search", lang)..." autocomplete="off" />
+                @if (!string.IsNullOrEmpty(ViewBag.Search as string))
+                { <a asp-action="Index" asp-route-sort="@sort" class="btn btn-outline-secondary">✕</a> }
+            </div>
+        </form>
+        <div class="btn-group btn-group-sm" role="group">
+            <a asp-action="Index" asp-route-search="@ViewBag.Search"
+               class="btn @(groupByCarrier ? "btn-outline-secondary" : "btn-primary")">
+                <i class="bi bi-sort-alpha-down"></i> @T.Get("Plate Number", lang)
+            </a>
+            <a asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-sort="carrier"
+               class="btn @(groupByCarrier ? "btn-primary" : "btn-outline-secondary")">
+                <i class="bi bi-truck"></i> @T.Get("By Carrier", lang)
+            </a>
+        </div>
+    </div>
     <a asp-action="Create" class="btn btn-primary">+ @T.Get("New Vehicle", lang)</a>
 </div>
-<form method="get" class="mb-3" style="max-width:380px">
-    <div class="input-group">
-        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-        <input type="text" name="search" value="@ViewBag.Search" class="form-control border-start-0"
-               placeholder="@T.Get("Search", lang)..." autocomplete="off" />
-        @if (!string.IsNullOrEmpty(ViewBag.Search as string))
-        { <a asp-action="Index" class="btn btn-outline-secondary">✕</a> }
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>@T.Get("Plate Number", lang)</th>
+                        @if (!groupByCarrier)
+                        {
+                            <th>@T.Get("Carriers", lang)</th>
+                        }
+                        <th>@T.Get("Notes", lang)</th>
+                        <th class="text-center">@T.Get("Status", lang)</th>
+                        <th class="text-center">@T.Get("Actions", lang)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (groupByCarrier)
+                    {
+                        @foreach (var group in groups!)
+                        {
+                            <tr class="group-row">
+                                <td colspan="4">
+                                    <i class="bi bi-truck me-1"></i>@group.Key
+                                    <span class="badge bg-secondary ms-2">@group.Count()</span>
+                                </td>
+                            </tr>
+                            @foreach (var v in group)
+                            {
+                                <tr class="@(v.IsActive ? "" : "table-secondary text-muted")">
+                                    <td><strong>@v.PlateNumber</strong></td>
+                                    <td>@v.Notes</td>
+                                    <td class="text-center">
+                                        @if (v.IsActive)
+                                        {
+                                            <span class="badge bg-success">@T.Get("Active", lang)</span>
+                                        }
+                                        else { <span class="badge bg-secondary">@T.Get("Inactive", lang)</span> }
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="d-flex gap-1 justify-content-center">
+                                            <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
+                                            <form asp-action="ToggleActive" asp-route-id="@v.Id" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-sm @(v.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                                    @(v.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        @if (!Model.Any()) { <tr><td colspan="4" class="text-center text-muted py-4">@T.Get("No data", lang)</td></tr> }
+                    }
+                    else
+                    {
+                        @foreach (var v in Model)
+                        {
+                            <tr class="@(v.IsActive ? "" : "table-secondary text-muted")">
+                                <td><strong>@v.PlateNumber</strong></td>
+                                <td>@v.CarrierName</td>
+                                <td>@v.Notes</td>
+                                <td class="text-center">
+                                    @if (v.IsActive)
+                                    {
+                                        <span class="badge bg-success">@T.Get("Active", lang)</span>
+                                    }
+                                    else { <span class="badge bg-secondary">@T.Get("Inactive", lang)</span> }
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex gap-1 justify-content-center">
+                                        <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
+                                        <form asp-action="ToggleActive" asp-route-id="@v.Id" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm @(v.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                                @(v.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">@T.Get("No data", lang)</td></tr> }
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
-</form>
-<table class="table table-bordered table-hover">
-    <thead class="table-dark">
-        <tr>
-            <th>@T.Get("Plate Number", lang)</th>
-            <th>@T.Get("Carriers", lang)</th>
-            <th>@T.Get("Notes", lang)</th>
-            <th>@T.Get("Status", lang)</th>
-            <th>@T.Get("Actions", lang)</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var v in Model)
-        {
-            <tr class="@(v.IsActive ? "" : "table-secondary text-muted")">
-                <td><strong>@v.PlateNumber</strong></td>
-                <td>@v.CarrierName</td>
-                <td>@v.Notes</td>
-                <td>
-                    @if (v.IsActive) { <span class="badge bg-success">@T.Get("Active", lang)</span> }
-                    else { <span class="badge bg-secondary">@T.Get("Inactive", lang)</span> }
-                </td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
-                    <form asp-action="ToggleActive" asp-route-id="@v.Id" method="post" class="d-inline">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-sm @(v.IsActive ? "btn-outline-danger" : "btn-outline-success")">
-                            @(v.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
-                        </button>
-                    </form>
-                </td>
-            </tr>
-        }
-        @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted">@T.Get("No data", lang)</td></tr> }
-    </tbody>
-</table>
+</div>

@@ -15,7 +15,7 @@ public class VehicleService : IVehicleService
         _db = db;
     }
 
-    public async Task<List<VehicleDto>> GetAllAsync(string? search = null)
+    public async Task<List<VehicleDto>> GetAllAsync(string? search = null, string? sort = null)
     {
         var query = _db.Vehicles.Include(v => v.Carrier).AsQueryable();
 
@@ -23,7 +23,11 @@ public class VehicleService : IVehicleService
             query = query.Where(v => v.PlateNumber.Contains(search)
                                   || v.Carrier.Name.Contains(search));
 
-        return await query.OrderBy(v => v.PlateNumber)
+        query = sort == "carrier"
+            ? query.OrderBy(v => v.Carrier.Name).ThenBy(v => v.PlateNumber)
+            : query.OrderBy(v => v.PlateNumber);
+
+        return await query
             .Select(v => new VehicleDto
             {
                 Id = v.Id,
