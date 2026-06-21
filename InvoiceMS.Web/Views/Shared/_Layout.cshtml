@@ -384,6 +384,45 @@
             margin: 0;
         }
 
+        /* ── Shimmer / skeleton placeholders ──
+           Used for the global page-loading overlay (shown on navigation/AJAX)
+           and for in-place async lists (e.g. the plate-number autocomplete). */
+        .skeleton-card, .skeleton-line, .skeleton-circle {
+            background: linear-gradient(100deg, var(--bg-surface-alt) 30%, var(--bg-surface-muted) 50%, var(--bg-surface-alt) 70%);
+            background-size: 200% 100%;
+            animation: skeleton-shimmer 1.4s ease-in-out infinite;
+            border-radius: 6px;
+        }
+        @@keyframes skeleton-shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .skeleton-card { height: 84px; border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+        .skeleton-circle { border-radius: 50%; }
+        .skeleton-line { height: 13px; }
+        .skeleton-line.lg { height: 20px; }
+        .skeleton-line.w-25 { width: 25%; }
+        .skeleton-line.w-50 { width: 50%; }
+        .skeleton-line.w-75 { width: 75%; }
+        .skeleton-line.w-100 { width: 100%; }
+        @@media (prefers-reduced-motion: reduce) {
+            .skeleton-card, .skeleton-line, .skeleton-circle { animation: none; }
+        }
+
+        #page-loader { display: none; }
+        body.is-navigating #page-loader { display: block; }
+        body.is-navigating #page-body { display: none; }
+        .page-loader-row { display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+        .page-loader-row .skeleton-card { flex: 1; min-width: 140px; }
+        .page-loader-panel {
+            background: var(--bg-surface);
+            border-radius: var(--card-radius);
+            box-shadow: var(--card-shadow);
+            padding: 20px;
+        }
+        .page-loader-panel .skeleton-line { margin-bottom: 14px; }
+        .page-loader-panel .skeleton-line:last-child { margin-bottom: 0; }
+
         /* ── Dark-mode overrides for plain Bootstrap utility classes used across views ── */
         [data-theme="dark"] .bg-white { background-color: var(--bg-surface) !important; }
         [data-theme="dark"] .bg-light { background-color: var(--bg-surface-muted) !important; color: var(--text-primary); }
@@ -417,7 +456,9 @@
     var _isAr = _lang.StartsWith("ar");
 }
 <nav id="sidebar">
-    <a class="sidebar-brand" asp-controller="Home" asp-action="Index">
+    <a class="sidebar-brand" >
+        
+        @* asp-controller="Home" asp-action="Index" *@
         <div class="sidebar-brand-icon"><i class="bi bi-receipt"></i></div>
             <div>
                 <div class="sidebar-brand-text font-weight-bold" style="font-size: 0.75rem;">نظام طابق </div>
@@ -431,40 +472,46 @@
                 <i class="bi bi-grid-1x2"></i> @(_isAr ? "لوحة التحكم" : "Dashboard")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" ? "active" : "")"
-               asp-controller="Invoices" asp-action="Index">
+        >      
+         @* asp-controller="Invoices" asp-action="Index" *@
                 <i class="bi bi-file-earmark-text"></i> @(_isAr ? "الفواتير" : "Invoices")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")"
-               asp-controller="Reports" asp-action="Index">
+              >
+               @* asp-controller="Reports" asp-action="Index" *@
                 <i class="bi bi-bar-chart-line"></i> @(_isAr ? "التقارير" : "Reports")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" ? "active" : "")"
-               asp-controller="Reports" asp-action="MaterialReport">
+              >
+               @* asp-controller="Reports" asp-action="MaterialReport" *@
                 <i class="bi bi-grid-3x3"></i> @(_isAr ? "تقرير المواد" : "Material Report")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" ? "active" : "")"
-               asp-controller="Reports" asp-action="EntityReport">
+           >
+               @* asp-controller="Reports" asp-action="EntityReport" *@
                 <i class="bi bi-person-lines-fill"></i> @(_isAr ? "تقرير الجهة" : "Entity Report")
             </a>
             @if (User.IsInRole("Admin"))
             {
                 <div class="sidebar-section-label">@(_isAr ? "الإدارة" : "Administration")</div>
                 <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")"
-                   asp-controller="Admin" asp-action="Users">
+                   >
+                   @* asp-controller="Admin" asp-action="Users" *@
                     <i class="bi bi-people-fill"></i> @(_isAr ? "إدارة المستخدمين" : "User Management")
                 </a>
             }
             <div class="sidebar-section-label">@(_isAr ? "البيانات الأساسية" : "Master Data")</div>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vendors" ? "active" : "")"
-               asp-controller="Vendors" asp-action="Index">
+           >   
+            @* asp-controller="Vendors" asp-action="Index" *@
                 <i class="bi bi-building"></i> @(_isAr ? "الموردون" : "Vendors")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Carriers" ? "active" : "")"
-               asp-controller="Carriers" asp-action="Index">
+               @* asp-controller="Carriers" asp-action="Index" *@>
                 <i class="bi bi-truck"></i> @(_isAr ? "الناقلون" : "Carriers")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")"
-               asp-controller="Customers" asp-action="Index">
+               @* asp-controller="Customers" asp-action="Index" *@>
                 <i class="bi bi-people"></i> @(_isAr ? "العملاء" : "Customers")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vehicles" ? "active" : "")"
@@ -550,7 +597,31 @@
 
     <!-- Content -->
     <div id="content">
-        @RenderBody()
+        <div id="page-loader" aria-hidden="true">
+            <div class="page-loader-row">
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+            </div>
+            <div class="page-loader-panel">
+                <div class="skeleton-line lg w-25 mb-3"></div>
+                <div class="skeleton-line w-100 mb-2"></div>
+                <div class="skeleton-line w-100 mb-2"></div>
+                <div class="skeleton-line w-100 mb-2"></div>
+                <div class="skeleton-line w-75"></div>
+            </div>
+        </div>
+        <div id="page-body">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show toast-message" role="alert">
+                    @TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @RenderBody()
+        </div>
     </div>
 </div>
 
@@ -572,7 +643,7 @@
                             @(_isArModal ? "إلغاء" : "Cancel")
                         </button>
                         <button type="button" class="btn btn-danger px-4"
-                                onclick="document.getElementById('logoutForm').submit()">
+                                onclick="window.__showPageLoader(); document.getElementById('logoutForm').submit()">
                             <i class="bi bi-box-arrow-right me-1"></i>
                             @(_isArModal ? "تسجيل الخروج" : "Sign Out")
                         </button>
@@ -603,13 +674,63 @@
     syncIcon();
 })();
 </script>
+<script>
+(function () {
+    document.querySelectorAll('.toast-message').forEach(function (el) {
+        setTimeout(function () {
+            bootstrap.Alert.getOrCreateInstance(el).close();
+        }, 1500);
+    });
+})();
+</script>
+<script>
+(function () {
+    var loaderTimeout;
+
+    // Shows the page-loading shimmer immediately; called right before any
+    // navigation/form submit so there's no dead time waiting on the server.
+    window.__showPageLoader = function () {
+        document.body.classList.add('is-navigating');
+        clearTimeout(loaderTimeout);
+        loaderTimeout = setTimeout(function () {
+            document.body.classList.remove('is-navigating');
+        }, 10000);
+    };
+
+    // Covers both fresh loads and back/forward-cache restores, so the
+    // shimmer never stays stuck on after navigation actually completes.
+    window.addEventListener('pageshow', function () {
+        clearTimeout(loaderTimeout);
+        document.body.classList.remove('is-navigating');
+    });
+
+    document.addEventListener('click', function (e) {
+        var link = e.target.closest('a[href]');
+        if (!link || e.defaultPrevented) return;
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        if (link.target && link.target !== '_self') return;
+        if (link.hasAttribute('download') || link.hasAttribute('data-bs-toggle') || link.classList.contains('no-loader')) return;
+        var href = link.getAttribute('href');
+        if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0 || href.indexOf('mailto:') === 0 || href.indexOf('tel:') === 0) return;
+        if (link.origin !== window.location.origin) return;
+        window.__showPageLoader();
+    });
+
+    document.addEventListener('submit', function (e) {
+        if (e.defaultPrevented) return;
+        var form = e.target;
+        if (form.classList && form.classList.contains('no-loader')) return;
+        window.__showPageLoader();
+    });
+})();
+</script>
 @await RenderSectionAsync("Scripts", required: false)
 <script>
 (function () {
     var timers = {};
 
     document.querySelectorAll('form[method="get"]').forEach(function (form) {
-        function submit() { form.submit(); }
+        function submit() { window.__showPageLoader(); form.submit(); }
 
         // Selects and date inputs: submit immediately on change
         form.querySelectorAll('select, input[type="date"]').forEach(function (el) {

@@ -163,7 +163,9 @@
         const val = this.value.trim();
         suggestions.innerHTML = '';
         if (val.length < 1) return;
+        suggestions.innerHTML = '<div class="list-group-item"><div class="skeleton-line w-75"></div></div><div class="list-group-item"><div class="skeleton-line w-50"></div></div>';
         const res = await fetch(`/Vehicles/SearchPlate?term=${encodeURIComponent(val)}`);
+        suggestions.innerHTML = '';
         if (!res.ok) return;
         const data = await res.json();
         data.forEach(v => {

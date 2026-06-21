@@ -229,6 +229,7 @@ public static class T
         ["Cannot change own role"] = new() { ["ar"] = "لا يمكن تغيير صلاحيتك الخاصة", ["en"] = "Cannot change your own role" },
         ["Cannot deactivate own account"] = new() { ["ar"] = "لا يمكن تعطيل حسابك الخاص", ["en"] = "Cannot deactivate your own account" },
         ["Password Hint"] = new() { ["ar"] = "٦ أحرف على الأقل، تشمل حرفاً كبيراً ورقماً ورمزاً.", ["en"] = "Min 6 characters, include uppercase, number & symbol." },
+        ["Dashboard Disabled"] = new() { ["ar"] = "لوحة التحكم غير متاحة حالياً.", ["en"] = "The dashboard is currently unavailable." },
     };
 
     public static string Get(string key, string culture)
