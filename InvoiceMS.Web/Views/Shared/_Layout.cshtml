@@ -60,7 +60,7 @@
             --sidebar-hover-bg: var(--bg-surface);
 
             /* brand / semantic colors — same hues in both themes */
-            --clr-primary: #2563eb;   --clr-primary-hover: #1d4ed8;
+            --clr-primary: #0a2947;   --clr-primary-hover: #0d3560;
             --clr-success: #059669;   --clr-success-hover: #047857;
             --clr-warning: #d97706;   --clr-warning-hover: #b45309;
             --clr-danger: #dc2626;    --clr-danger-hover: #b91c1c;
@@ -405,7 +405,7 @@
         }
         .form-control:focus, .form-select:focus {
             border-color: var(--clr-primary);
-            box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+            box-shadow: 0 0 0 3px rgba(10,41,71,.12);
         }
         .form-control::placeholder { color: var(--text-muted-c); }
         .form-label { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 5px; }
@@ -553,17 +553,17 @@
                 </a>
             }
             <div class="sidebar-section-label">@(_isAr ? "البيانات الأساسية" : "Master Data")</div>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vendors" ? "active" : "")"
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vendors" ? "active" : "")" asp-controller="Vendors" asp-action="Index"
            >   
-            @* asp-controller="Vendors" asp-action="Index" *@
+          
                 <i class="bi bi-building"></i> @(_isAr ? "الموردون" : "Vendors")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Carriers" ? "active" : "")"
-               @* asp-controller="Carriers" asp-action="Index" *@>
+               asp-controller="Carriers" asp-action="Index" >
                 <i class="bi bi-truck"></i> @(_isAr ? "الناقلون" : "Carriers")
             </a>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")"
-               @* asp-controller="Customers" asp-action="Index" *@>
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")" asp-controller="Customers" asp-action="Index" 
+             >
                 <i class="bi bi-people"></i> @(_isAr ? "العملاء" : "Customers")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vehicles" ? "active" : "")"
