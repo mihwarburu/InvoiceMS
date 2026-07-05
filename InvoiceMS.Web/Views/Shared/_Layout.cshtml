@@ -647,9 +647,9 @@
     var _isAr = _lang.StartsWith("ar");
 }
 <nav id="sidebar">
-    <a class="sidebar-brand" >
+    <a class="sidebar-brand"        asp-controller="Home" asp-action="Index">
         
-        @* asp-controller="Home" asp-action="Index" *@
+ 
         <div class="sidebar-brand-icon"><img src="/uploads/LOGO.png" alt="Logo" /></div>
             <div>
                 <div class="sidebar-brand-text font-weight-bold" style="font-size: 0.75rem;">نظام طابق </div>
@@ -663,31 +663,31 @@
                 <i class="bi bi-grid-1x2"></i> @(_isAr ? "لوحة التحكم" : "Dashboard")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" ? "active" : "")"
-        >      
-         @* asp-controller="Invoices" asp-action="Index" *@
+         asp-controller="Invoices" asp-action="Index">      
+        
                 <i class="bi bi-file-earmark-text"></i> @(_isAr ? "الفواتير" : "Invoices")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")"
-              >
-               @* asp-controller="Reports" asp-action="Index" *@
+                asp-controller="Reports" asp-action="Index" >
+             
                 <i class="bi bi-bar-chart-line"></i> @(_isAr ? "التقارير" : "Reports")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" ? "active" : "")"
-              >
-               @* asp-controller="Reports" asp-action="MaterialReport" *@
+             asp-controller="Reports" asp-action="MaterialReport"  >
+
                 <i class="bi bi-grid-3x3"></i> @(_isAr ? "تقرير المواد" : "Material Report")
             </a>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" ? "active" : "")"
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" ? "active" : "")" asp-controller="Reports" asp-action="EntityReport" 
            >
-               @* asp-controller="Reports" asp-action="EntityReport" *@
+
                 <i class="bi bi-person-lines-fill"></i> @(_isAr ? "تقرير الجهة" : "Entity Report")
             </a>
             @if (User.IsInRole("Admin"))
             {
                 <div class="sidebar-section-label">@(_isAr ? "الإدارة" : "Administration")</div>
-                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")"
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")"    asp-controller="Admin" asp-action="Users" 
                    >
-                   @* asp-controller="Admin" asp-action="Users" *@
+           
                     <i class="bi bi-people-fill"></i> @(_isAr ? "إدارة المستخدمين" : "User Management")
                 </a>
             }
