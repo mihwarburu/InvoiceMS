@@ -663,22 +663,22 @@
                 <i class="bi bi-grid-1x2"></i> @(_isAr ? "لوحة التحكم" : "Dashboard")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" ? "active" : "")"
-         asp-controller="Invoices" asp-action="Index">      
-        
+      asp-controller="Invoices" asp-action="Index"   >      
+         
                 <i class="bi bi-file-earmark-text"></i> @(_isAr ? "الفواتير" : "Invoices")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")"
-                asp-controller="Reports" asp-action="Index" >
-             
+                asp-controller="Reports" asp-action="Index"  >
+           
                 <i class="bi bi-bar-chart-line"></i> @(_isAr ? "التقارير" : "Reports")
             </a>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" ? "active" : "")"
-             asp-controller="Reports" asp-action="MaterialReport"  >
-
+    asp-controller="Reports" asp-action="MaterialReport" >
+          
                 <i class="bi bi-grid-3x3"></i> @(_isAr ? "تقرير المواد" : "Material Report")
             </a>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" ? "active" : "")" asp-controller="Reports" asp-action="EntityReport" 
-           >
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" ? "active" : "")"  
+     asp-controller="Reports" asp-action="EntityReport"       >
 
                 <i class="bi bi-person-lines-fill"></i> @(_isAr ? "تقرير الجهة" : "Entity Report")
             </a>
