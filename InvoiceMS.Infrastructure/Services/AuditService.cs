@@ -1,0 +1,51 @@
+using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Domain.Entities;
+using InvoiceMS.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace InvoiceMS.Infrastructure.Services;
+
+public class AuditService : IAuditService
+{
+    private readonly AppDbContext _db;
+
+    public AuditService(AppDbContext db) => _db = db;
+
+    public async Task LogAsync(string userId, string userEmail, string userName,
+                               string action, string entityType, string entityId, string entityName)
+    {
+        _db.AuditLogs.Add(new AuditLog
+        {
+            Id         = Guid.NewGuid(),
+            UserId     = userId,
+            UserEmail  = userEmail,
+            UserName   = userName,
+            Action     = action,
+            EntityType = entityType,
+            EntityId   = entityId,
+            EntityName = entityName,
+            Timestamp  = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task<List<AuditLog>> GetLogsAsync(string? userId = null, string? entityType = null,
+                                                    DateTime? from = null, DateTime? to = null, int take = 500)
+    {
+        var q = _db.AuditLogs.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrEmpty(userId))
+            q = q.Where(a => a.UserId == userId);
+
+        if (!string.IsNullOrEmpty(entityType))
+            q = q.Where(a => a.EntityType == entityType);
+
+        if (from.HasValue)
+            q = q.Where(a => a.Timestamp >= from.Value);
+
+        if (to.HasValue)
+            q = q.Where(a => a.Timestamp <= to.Value.AddDays(1));
+
+        return await q.OrderByDescending(a => a.Timestamp).Take(take).ToListAsync();
+    }
+}

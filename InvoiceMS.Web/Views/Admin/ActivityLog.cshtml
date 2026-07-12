@@ -1,0 +1,132 @@
+@model List<InvoiceMS.Domain.Entities.AuditLog>
+@using InvoiceMS.Web.Controllers
+@using InvoiceMS.Web.Helpers
+@{
+    var lang   = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr   = lang.StartsWith("ar");
+    var filter = ViewBag.Filter as ActivityLogFilter ?? new ActivityLogFilter();
+    ViewData["Title"] = isAr ? "سجل النشاط" : "Activity Log";
+
+    var actionColors = new Dictionary<string, string>
+    {
+        ["Created"] = "success",
+        ["Updated"] = "warning",
+        ["Deleted"] = "danger",
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-journal-text me-2"></i>@(isAr ? "سجل النشاط" : "Activity Log")</h2>
+    <span class="badge bg-secondary fs-6">@Model.Count @(isAr ? "إجراء" : "entries")</span>
+</div>
+
+@* Filter form *@
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" asp-action="ActivityLog" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "المستخدم" : "User")</label>
+                <select name="userId" class="form-select form-select-sm">
+                    <option value="">@(isAr ? "— الكل —" : "— All users —")</option>
+                    @foreach (var u in (ViewBag.Users as IEnumerable<dynamic> ?? []))
+                    {
+                        <option value="@u.Id" selected="@(filter.UserId == u.Id ? "selected" : null)">@u.Email</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "نوع الكيان" : "Entity Type")</label>
+                <select name="entityType" class="form-select form-select-sm">
+                    <option value="">@(isAr ? "— الكل —" : "— All types —")</option>
+                    @foreach (var et in (ViewBag.EntityTypes as IEnumerable<string> ?? []))
+                    {
+                        <option value="@et" selected="@(filter.EntityType == et ? "selected" : null)">@et</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "من تاريخ" : "From")</label>
+                <input type="date" name="from" class="form-control form-control-sm"
+                       value="@(filter.From?.ToString("yyyy-MM-dd") ?? "")" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "إلى تاريخ" : "To")</label>
+                <input type="date" name="to" class="form-control form-control-sm"
+                       value="@(filter.To?.ToString("yyyy-MM-dd") ?? "")" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "الحد الأقصى" : "Limit")</label>
+                <select name="take" class="form-select form-select-sm">
+                    @foreach (var n in new[] { 50, 100, 200, 500 })
+                    {
+                        <option value="@n" selected="@(filter.Take == n ? "selected" : null)">@n</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm px-3">
+                    <i class="bi bi-filter"></i> @(isAr ? "تصفية" : "Filter")
+                </button>
+                <a asp-action="ActivityLog" class="btn btn-outline-secondary btn-sm px-3">
+                    <i class="bi bi-x-circle"></i> @(isAr ? "مسح" : "Clear")
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* Log table *@
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size:13.5px">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:155px">@(isAr ? "الوقت" : "Time")</th>
+                        <th>@(isAr ? "المستخدم" : "User")</th>
+                        <th style="width:90px" class="text-center">@(isAr ? "الإجراء" : "Action")</th>
+                        <th style="width:100px" class="text-center">@(isAr ? "الكيان" : "Entity")</th>
+                        <th>@(isAr ? "الاسم / الرقم" : "Name / Number")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-5">
+                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                @(isAr ? "لا توجد سجلات" : "No activity records found")
+                            </td>
+                        </tr>
+                    }
+                    @foreach (var log in Model)
+                    {
+                        var localTime = log.Timestamp.ToLocalTime();
+                        var color = actionColors.TryGetValue(log.Action, out var c) ? c : "secondary";
+                        var displayName = !string.IsNullOrEmpty(log.UserName) ? log.UserName : log.UserEmail;
+                        <tr>
+                            <td class="text-muted" style="font-size:12px;white-space:nowrap">
+                                <div>@localTime.ToString("yyyy-MM-dd")</div>
+                                <div>@localTime.ToString("HH:mm:ss")</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@displayName</div>
+                                @if (displayName != log.UserEmail)
+                                {
+                                    <div class="text-muted" style="font-size:11px">@log.UserEmail</div>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-@color">@log.Action</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-light text-dark border">@log.EntityType</span>
+                            </td>
+                            <td class="fw-semibold">@log.EntityName</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

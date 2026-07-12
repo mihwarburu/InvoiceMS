@@ -803,10 +803,11 @@
             @if (User.IsInRole("Admin"))
             {
                 <div class="sidebar-section-label">@(_isAr ? "الإدارة" : "Administration")</div>
-                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")"    asp-controller="Admin" asp-action="Users"
-                   >
-
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" && ViewContext.RouteData.Values["action"]?.ToString() == "Users" ? "active" : "")" asp-controller="Admin" asp-action="Users">
                     <i class="bi bi-people-fill"></i> @(_isAr ? "إدارة المستخدمين" : "User Management")
+                </a>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" && ViewContext.RouteData.Values["action"]?.ToString() == "ActivityLog" ? "active" : "")" asp-controller="Admin" asp-action="ActivityLog">
+                    <i class="bi bi-journal-text"></i> @(_isAr ? "سجل النشاط" : "Activity Log")
                 </a>
             }
             <div class="sidebar-section-label">@(_isAr ? "البيانات الأساسية" : "Master Data")</div>

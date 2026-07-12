@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using InvoiceMS.Application.DTOs.Carrier;
 using InvoiceMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -9,10 +10,12 @@ namespace InvoiceMS.Web.Controllers;
 public class CarriersController : Controller
 {
     private readonly ICarrierService _carrierService;
+    private readonly IAuditService   _audit;
 
-    public CarriersController(ICarrierService carrierService)
+    public CarriersController(ICarrierService carrierService, IAuditService audit)
     {
         _carrierService = carrierService;
+        _audit = audit;
     }
 
     public async Task<IActionResult> Index(string? search)
@@ -30,6 +33,11 @@ public class CarriersController : Controller
     {
         if (!ModelState.IsValid) return View(dto);
         await _carrierService.CreateAsync(dto);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Created", "Carrier", "", dto.Name);
         TempData["Success"] = "Carrier created successfully.";
         return RedirectToAction(nameof(Index));
     }
@@ -38,16 +46,11 @@ public class CarriersController : Controller
     {
         var carrier = await _carrierService.GetByIdAsync(id);
         if (carrier == null) return NotFound();
-
-        var dto = new EditCarrierDto
+        return View(new EditCarrierDto
         {
-            Id = carrier.Id,
-            Name = carrier.Name,
-            NationalId = carrier.NationalId,
-            ContactInfo = carrier.ContactInfo
-        };
-
-        return View(dto);
+            Id = carrier.Id, Name = carrier.Name,
+            NationalId = carrier.NationalId, ContactInfo = carrier.ContactInfo
+        });
     }
 
     [HttpPost]
@@ -56,6 +59,11 @@ public class CarriersController : Controller
     {
         if (!ModelState.IsValid) return View(dto);
         await _carrierService.UpdateAsync(dto);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Updated", "Carrier", dto.Id.ToString(), dto.Name);
         TempData["Success"] = "Carrier updated successfully.";
         return RedirectToAction(nameof(Index));
     }
@@ -77,6 +85,11 @@ public class CarriersController : Controller
         try
         {
             await _carrierService.DeleteAsync(id);
+            await _audit.LogAsync(
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+                User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+                User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+                "Deleted", "Carrier", id.ToString(), id.ToString());
             TempData["Success"] = "Carrier deleted successfully.";
         }
         catch (Microsoft.EntityFrameworkCore.DbUpdateException)

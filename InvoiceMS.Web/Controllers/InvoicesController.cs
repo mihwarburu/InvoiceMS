@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using InvoiceMS.Application.DTOs.Invoice;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Enums;
@@ -16,6 +17,7 @@ public class InvoicesController : Controller
     private readonly ICustomerService _customerService;
     private readonly IWebHostEnvironment _env;
     private readonly ILogger<InvoicesController> _logger;
+    private readonly IAuditService _audit;
 
     public InvoicesController(
         IInvoiceService invoiceService,
@@ -23,7 +25,8 @@ public class InvoicesController : Controller
         ICarrierService carrierService,
         ICustomerService customerService,
         IWebHostEnvironment env,
-        ILogger<InvoicesController> logger)
+        ILogger<InvoicesController> logger,
+        IAuditService audit)
     {
         _invoiceService = invoiceService;
         _vendorService = vendorService;
@@ -31,6 +34,7 @@ public class InvoicesController : Controller
         _customerService = customerService;
         _env = env;
         _logger = logger;
+        _audit = audit;
     }
 
     public async Task<IActionResult> Index(InvoiceFilterDto filter)
@@ -98,6 +102,11 @@ public class InvoicesController : Controller
         {
             var id = await _invoiceService.CreateAsync(dto);
             _logger.LogInformation("Invoice created successfully: Id={Id}", id);
+            await _audit.LogAsync(
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+                User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+                User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+                "Created", "Invoice", id.ToString(), dto.InvoiceNumber);
             TempData["Success"] = dto.InvoiceType == InvoiceType.Customer
                 ? "Customer invoice created successfully. Carrier invoice auto-generated."
                 : "Invoice created successfully.";
@@ -203,6 +212,11 @@ public class InvoicesController : Controller
     public async Task<IActionResult> Delete(Guid id)
     {
         await _invoiceService.DeleteAsync(id);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Deleted", "Invoice", id.ToString(), id.ToString());
         TempData["Success"] = "Invoice deleted successfully.";
         return RedirectToAction(nameof(Index));
     }

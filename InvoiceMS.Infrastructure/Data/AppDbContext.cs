@@ -18,6 +18,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<Customer> Customers { get; set; }
     public DbSet<Invoice> Invoices { get; set; }
     public DbSet<MatchingLog> MatchingLogs { get; set; }
+    public DbSet<AuditLog>   AuditLogs    { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -113,6 +114,20 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .WithOne(i => i.MatchingLog)
              .HasForeignKey<MatchingLog>(m => m.InvoiceId)
              .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<AuditLog>(e =>
+        {
+            e.HasKey(a => a.Id);
+            e.Property(a => a.UserId).HasMaxLength(450);
+            e.Property(a => a.UserEmail).HasMaxLength(256);
+            e.Property(a => a.UserName).HasMaxLength(256);
+            e.Property(a => a.Action).HasMaxLength(50);
+            e.Property(a => a.EntityType).HasMaxLength(100);
+            e.Property(a => a.EntityId).HasMaxLength(100);
+            e.Property(a => a.EntityName).HasMaxLength(256);
+            e.HasIndex(a => a.Timestamp);
+            e.HasIndex(a => a.UserId);
         });
     }
 }

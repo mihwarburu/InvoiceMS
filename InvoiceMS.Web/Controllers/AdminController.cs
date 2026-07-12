@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using InvoiceMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -12,13 +13,15 @@ public class AdminController : Controller
     private readonly UserManager<IdentityUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
     private readonly IWebHostEnvironment _env;
+    private readonly IAuditService _audit;
 
     public AdminController(UserManager<IdentityUser> userManager, RoleManager<IdentityRole> roleManager,
-        IWebHostEnvironment env)
+        IWebHostEnvironment env, IAuditService audit)
     {
         _userManager = userManager;
         _roleManager = roleManager;
         _env = env;
+        _audit = audit;
     }
 
     public async Task<IActionResult> Users()
@@ -210,6 +213,28 @@ public class AdminController : Controller
 
         return RedirectToAction(nameof(Users));
     }
+
+    [HttpGet]
+    public async Task<IActionResult> ActivityLog(
+        string? userId, string? entityType,
+        DateTime? from, DateTime? to, int take = 200)
+    {
+        var logs = await _audit.GetLogsAsync(userId, entityType, from, to, take);
+
+        var users = await _userManager.Users.ToListAsync();
+        ViewBag.Users      = users.Select(u => new { u.Id, u.Email }).ToList();
+        ViewBag.EntityTypes = new[] { "Invoice", "Vendor", "Carrier", "Customer", "Vehicle" };
+        ViewBag.Filter = new ActivityLogFilter
+        {
+            UserId     = userId,
+            EntityType = entityType,
+            From       = from,
+            To         = to,
+            Take       = take
+        };
+
+        return View(logs);
+    }
 }
 
 public class UserRowViewModel
@@ -231,4 +256,13 @@ public class UserEditViewModel
     public string? AvatarPath  { get; set; }
     public bool    IsAdmin     { get; set; }
     public bool    IsActive    { get; set; }
+}
+
+public class ActivityLogFilter
+{
+    public string?   UserId     { get; set; }
+    public string?   EntityType { get; set; }
+    public DateTime? From       { get; set; }
+    public DateTime? To         { get; set; }
+    public int       Take       { get; set; } = 200;
 }

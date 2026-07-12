@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using InvoiceMS.Application.DTOs.Vendor;
 using InvoiceMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -9,13 +10,14 @@ namespace InvoiceMS.Web.Controllers;
 public class VendorsController : Controller
 {
     private readonly IVendorService _vendorService;
+    private readonly IAuditService  _audit;
 
-    public VendorsController(IVendorService vendorService)
+    public VendorsController(IVendorService vendorService, IAuditService audit)
     {
         _vendorService = vendorService;
+        _audit = audit;
     }
 
-    // GET: /Vendors
     public async Task<IActionResult> Index(string? search)
     {
         var vendors = await _vendorService.GetAllAsync(search);
@@ -23,13 +25,8 @@ public class VendorsController : Controller
         return View(vendors);
     }
 
-    // GET: /Vendors/Create
-    public IActionResult Create()
-    {
-        return View();
-    }
+    public IActionResult Create() => View();
 
-    // POST: /Vendors/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateVendorDto dto)
@@ -38,29 +35,26 @@ public class VendorsController : Controller
             return View(dto);
 
         await _vendorService.CreateAsync(dto);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Created", "Vendor", "", dto.Name);
         TempData["Success"] = "Vendor created successfully.";
         return RedirectToAction(nameof(Index));
     }
 
-    // GET: /Vendors/Edit/id
     public async Task<IActionResult> Edit(Guid id)
     {
         var vendor = await _vendorService.GetByIdAsync(id);
         if (vendor == null) return NotFound();
-
-        var dto = new EditVendorDto
+        return View(new EditVendorDto
         {
-            Id = vendor.Id,
-            Name = vendor.Name,
-            TaxId = vendor.TaxId,
-            ContactInfo = vendor.ContactInfo,
-            Address = vendor.Address
-        };
-
-        return View(dto);
+            Id = vendor.Id, Name = vendor.Name,
+            TaxId = vendor.TaxId, ContactInfo = vendor.ContactInfo, Address = vendor.Address
+        });
     }
 
-    // POST: /Vendors/Edit/id
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditVendorDto dto)
@@ -69,11 +63,15 @@ public class VendorsController : Controller
             return View(dto);
 
         await _vendorService.UpdateAsync(dto);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Updated", "Vendor", dto.Id.ToString(), dto.Name);
         TempData["Success"] = "Vendor updated successfully.";
         return RedirectToAction(nameof(Index));
     }
 
-    // POST: /Vendors/ToggleActive/id
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleActive(Guid id)
@@ -91,6 +89,11 @@ public class VendorsController : Controller
         try
         {
             await _vendorService.DeleteAsync(id);
+            await _audit.LogAsync(
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+                User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+                User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+                "Deleted", "Vendor", id.ToString(), id.ToString());
             TempData["Success"] = "Vendor deleted successfully.";
         }
         catch (Microsoft.EntityFrameworkCore.DbUpdateException)

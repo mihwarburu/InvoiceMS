@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using InvoiceMS.Application.DTOs.Vehicle;
 using InvoiceMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -11,11 +12,13 @@ public class VehiclesController : Controller
 {
     private readonly IVehicleService _vehicleService;
     private readonly ICarrierService _carrierService;
+    private readonly IAuditService   _audit;
 
-    public VehiclesController(IVehicleService vehicleService, ICarrierService carrierService)
+    public VehiclesController(IVehicleService vehicleService, ICarrierService carrierService, IAuditService audit)
     {
         _vehicleService = vehicleService;
         _carrierService = carrierService;
+        _audit = audit;
     }
 
     public async Task<IActionResult> Index(string? search, string? sort)
@@ -43,6 +46,11 @@ public class VehiclesController : Controller
         }
 
         await _vehicleService.CreateAsync(dto);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Created", "Vehicle", "", dto.PlateNumber);
         TempData["Success"] = "Vehicle added successfully.";
         return RedirectToAction(nameof(Index));
     }
@@ -86,6 +94,11 @@ public class VehiclesController : Controller
         }
 
         await _vehicleService.UpdateAsync(dto);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Updated", "Vehicle", dto.Id.ToString(), dto.PlateNumber);
         TempData["Success"] = "Vehicle updated successfully.";
         return RedirectToAction(nameof(Index));
     }
@@ -107,6 +120,11 @@ public class VehiclesController : Controller
         try
         {
             await _vehicleService.DeleteAsync(id);
+            await _audit.LogAsync(
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+                User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+                User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+                "Deleted", "Vehicle", id.ToString(), id.ToString());
             TempData["Success"] = "Vehicle deleted successfully.";
         }
         catch (Microsoft.EntityFrameworkCore.DbUpdateException)
