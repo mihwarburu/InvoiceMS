@@ -474,6 +474,28 @@
             .skeleton-card, .skeleton-line, .skeleton-circle { animation: none; }
         }
 
+        /* ── Circular spinner overlay (form submissions) ── */
+        #spinner-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            background: rgba(15, 23, 42, 0.5);
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px);
+        }
+        body.is-submitting #spinner-overlay { display: flex; }
+        .spinner-ring {
+            width: 58px; height: 58px;
+            border: 5px solid rgba(255,255,255,0.2);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin-ring 0.7s linear infinite;
+        }
+        @@keyframes spin-ring { to { transform: rotate(360deg); } }
+
         /* ── Full-page shimmer overlay ── */
         #page-loader {
             display: none;
@@ -578,6 +600,11 @@
     </style>
 </head>
 <body>
+
+<!-- Circular spinner overlay (shown during form submissions) -->
+<div id="spinner-overlay" aria-hidden="true">
+    <div class="spinner-ring"></div>
+</div>
 
 <!-- Full-page shimmer overlay (shown during page navigation) -->
 <div id="page-loader" aria-hidden="true">
@@ -925,11 +952,35 @@
         window.__showPageLoader();
     });
 
+    window.__showSpinner = function () {
+        document.body.classList.add('is-submitting');
+    };
+    window.__hideSpinner = function () {
+        document.body.classList.remove('is-submitting');
+    };
+
     document.addEventListener('submit', function (e) {
         if (e.defaultPrevented) return;
         var form = e.target;
         if (form.classList && form.classList.contains('no-loader')) return;
-        window.__showPageLoader();
+        var method = (form.getAttribute('method') || 'get').toLowerCase();
+        if (method === 'post') {
+            window.__showSpinner();
+            // Disable submit button to prevent double-submit
+            var btn = form.querySelector('[type="submit"]');
+            if (btn) {
+                btn.disabled = true;
+                btn.dataset.originalHtml = btn.innerHTML;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span>' + btn.innerHTML;
+            }
+        } else {
+            window.__showPageLoader();
+        }
+    });
+
+    // Hide spinner on back/forward navigation
+    window.addEventListener('pageshow', function () {
+        window.__hideSpinner();
     });
 })();
 </script>
