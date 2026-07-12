@@ -47,7 +47,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     if (connectionString.StartsWith("Data Source", StringComparison.OrdinalIgnoreCase))
         options.UseSqlite(connectionString);
     else
-        options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
+        options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0)));
 });
 
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
