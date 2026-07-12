@@ -162,6 +162,11 @@
         .sidebar-link:hover { background: var(--sidebar-hover-bg); color: var(--sidebar-text-strong); }
         .sidebar-link.active { background: var(--sidebar-active-bg); color: var(--sidebar-active-text); font-weight: 600; }
         .sidebar-link i { width: 18px; text-align: center; font-size: 15px; }
+        .sidebar-chevron { margin-inline-start: auto; font-size: 11px !important; width: auto !important; transition: transform .2s ease; }
+        .sidebar-dropdown.open > .has-submenu .sidebar-chevron { transform: rotate(-180deg); }
+        .sidebar-submenu { display: none; }
+        .sidebar-dropdown.open > .sidebar-submenu { display: block; }
+        .sidebar-sublink { font-size: 13px !important; margin-inline-start: 18px; padding-top: 7px !important; padding-bottom: 7px !important; }
 
         .sidebar-footer {
             padding: 14px 20px;
@@ -672,6 +677,7 @@
 @{
     var _lang = System.Globalization.CultureInfo.CurrentCulture.Name;
     var _isAr = _lang.StartsWith("ar");
+    var _invoiceTypeQuery = Context.Request.Query["InvoiceType"].ToString();
 }
 <nav id="sidebar">
     <a class="sidebar-brand"        asp-controller="Home" asp-action="Index">
@@ -689,11 +695,31 @@
                asp-controller="Home" asp-action="Index">
                 <i class="bi bi-grid-1x2"></i> @(_isAr ? "لوحة التحكم" : "Dashboard")
             </a>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" ? "active" : "")"
-      asp-controller="Invoices" asp-action="Index"   >      
-         
-                <i class="bi bi-file-earmark-text"></i> @(_isAr ? "الفواتير" : "Invoices")
-            </a>
+            <div class="sidebar-dropdown @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" ? "open" : "")">
+                <a class="sidebar-link has-submenu @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" ? "active" : "")"
+                   href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
+                    <i class="bi bi-file-earmark-text"></i>
+                    @(_isAr ? "الفواتير" : "Invoices")
+                    <i class="bi bi-chevron-down sidebar-chevron"></i>
+                </a>
+                <div class="sidebar-submenu">
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" && _invoiceTypeQuery == "Customer" ? "active" : "")"
+                       asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Customer">
+                        <i class="bi bi-people"></i>
+                        @(_isAr ? "العملاء" : "Client")
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" && _invoiceTypeQuery == "Vendor" ? "active" : "")"
+                       asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Vendor">
+                        <i class="bi bi-building"></i>
+                        @(_isAr ? "الموردون" : "Vendor")
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" && _invoiceTypeQuery == "Carrier" ? "active" : "")"
+                       asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Carrier">
+                        <i class="bi bi-truck"></i>
+                        @(_isAr ? "الناقلون" : "Carrier")
+                    </a>
+                </div>
+            </div>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")"
                 asp-controller="Reports" asp-action="Index"  >
            
@@ -951,6 +977,10 @@
         if (link.origin !== window.location.origin) return;
         window.__showPageLoader();
     });
+
+    window.toggleSidebarDropdown = function (el) {
+        el.closest('.sidebar-dropdown').classList.toggle('open');
+    };
 
     window.__showSpinner = function () {
         document.body.classList.add('is-submitting');

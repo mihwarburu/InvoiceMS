@@ -36,9 +36,6 @@ public class InvoicesController : Controller
     public async Task<IActionResult> Index(InvoiceFilterDto filter)
     {
         var invoices = await _invoiceService.GetAllAsync(filter);
-        ViewBag.Vendors = new SelectList(await _vendorService.GetAllAsync(), "Id", "Name", filter.VendorId);
-        ViewBag.Carriers = new SelectList(await _carrierService.GetAllAsync(), "Id", "Name", filter.CarrierId);
-        ViewBag.Customers = new SelectList(await _customerService.GetAllAsync(), "Id", "Name", filter.CustomerId);
         ViewBag.Filter = filter;
         return View(invoices);
     }

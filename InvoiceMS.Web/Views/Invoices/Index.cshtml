@@ -19,32 +19,18 @@
 <div class="card mb-4">
     <div class="card-body">
         <form method="get">
+            @if (filter.InvoiceType.HasValue)
+            {
+                <input type="hidden" name="InvoiceType" value="@filter.InvoiceType" />
+            }
             <div class="row g-2 align-items-end">
-                <div class="col-md-2">
+                <div class="col-md-4">
                     <label class="form-label small text-muted">@T.Get("Invoice Number", lang)</label>
                     <input type="text" name="InvoiceNumber" value="@filter.InvoiceNumber"
                            class="form-control" placeholder="@T.Get("Invoice Number", lang)"
                            autocomplete="off" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small text-muted">@T.Get("Vendor", lang)</label>
-                    <select name="VendorId" class="form-select" asp-items="ViewBag.Vendors">
-                        <option value="">@T.Get("All Vendors", lang)</option>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small text-muted">@T.Get("Carrier", lang)</label>
-                    <select name="CarrierId" class="form-select" asp-items="ViewBag.Carriers">
-                        <option value="">@T.Get("All Carriers", lang)</option>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small text-muted">@T.Get("Customer", lang)</label>
-                    <select name="CustomerId" class="form-select" asp-items="ViewBag.Customers">
-                        <option value="">@T.Get("All Customers", lang)</option>
-                    </select>
-                </div>
-                <div class="col-md-1">
                     <label class="form-label small text-muted">@T.Get("Status", lang)</label>
                     <select name="Status" class="form-select">
                         <option value="">@T.Get("All Statuses", lang)</option>
@@ -52,18 +38,28 @@
                         <option value="Matched" selected="@(filter.Status?.ToString() == "Matched")">@T.Get("Matched", lang)</option>
                     </select>
                 </div>
-                <div class="col-md-1">
+                <div class="col-md-2">
                     <label class="form-label small text-muted">@T.Get("Date From", lang)</label>
                     <input type="date" name="DateFrom" class="form-control"
                            value="@filter.DateFrom?.ToString("yyyy-MM-dd")" />
                 </div>
-                <div class="col-md-1">
+                <div class="col-md-2">
                     <label class="form-label small text-muted">@T.Get("Date To", lang)</label>
                     <input type="date" name="DateTo" class="form-control"
                            value="@filter.DateTo?.ToString("yyyy-MM-dd")" />
                 </div>
                 <div class="col-md-1">
-                    <a asp-action="Index" class="btn btn-outline-danger w-100">@T.Get("Clear", lang)</a>
+                    <button type="submit" class="btn btn-outline-primary w-100">@T.Get("Search", lang)</button>
+                </div>
+                <div class="col-md-1">
+                    @if (filter.InvoiceType.HasValue)
+                    {
+                        <a asp-action="Index" asp-route-InvoiceType="@filter.InvoiceType" class="btn btn-outline-danger w-100">@T.Get("Clear", lang)</a>
+                    }
+                    else
+                    {
+                        <a asp-action="Index" class="btn btn-outline-danger w-100">@T.Get("Clear", lang)</a>
+                    }
                 </div>
             </div>
         </form>

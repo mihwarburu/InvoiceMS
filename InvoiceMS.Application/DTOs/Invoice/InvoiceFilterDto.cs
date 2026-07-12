@@ -9,6 +9,7 @@ public class InvoiceFilterDto
     public Guid? CarrierId { get; set; }
     public Guid? CustomerId { get; set; }
     public InvoiceStatus? Status { get; set; }
+    public InvoiceType? InvoiceType { get; set; }
     public DateTime? DateFrom { get; set; }
     public DateTime? DateTo { get; set; }
 }
