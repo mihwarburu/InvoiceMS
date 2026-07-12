@@ -41,8 +41,14 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
         new Microsoft.AspNetCore.Localization.CookieRequestCultureProvider());
 });
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")!;
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+{
+    if (connectionString.StartsWith("Data Source", StringComparison.OrdinalIgnoreCase))
+        options.UseSqlite(connectionString);
+    else
+        options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
+});
 
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 {
