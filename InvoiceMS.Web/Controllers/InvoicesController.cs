@@ -197,6 +197,16 @@ public class InvoicesController : Controller
         return RedirectToAction(nameof(Details), new { dto.Id });
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        await _invoiceService.DeleteAsync(id);
+        TempData["Success"] = "Invoice deleted successfully.";
+        return RedirectToAction(nameof(Index));
+    }
+
     private async Task PopulateDropdownsAsync()
     {
         ViewBag.Vendors = new SelectList(

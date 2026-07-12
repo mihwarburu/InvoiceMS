@@ -88,4 +88,12 @@ public class VendorService : IVendorService
         vendor.IsActive = !vendor.IsActive;
         await _db.SaveChangesAsync();
     }
+
+    public async Task DeleteAsync(Guid id)
+    {
+        var vendor = await _db.Vendors.FindAsync(id);
+        if (vendor == null) return;
+        _db.Vendors.Remove(vendor);
+        await _db.SaveChangesAsync();
+    }
 }

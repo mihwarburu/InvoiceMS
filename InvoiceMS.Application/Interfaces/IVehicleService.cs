@@ -11,4 +11,5 @@ public interface IVehicleService
     Task CreateAsync(CreateVehicleDto dto);
     Task UpdateAsync(EditVehicleDto dto);
     Task ToggleActiveAsync(Guid id);
+    Task DeleteAsync(Guid id);
 }

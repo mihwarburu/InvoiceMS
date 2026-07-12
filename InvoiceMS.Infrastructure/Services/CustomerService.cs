@@ -89,4 +89,12 @@ public class CustomerService : ICustomerService
         customer.IsActive = !customer.IsActive;
         await _db.SaveChangesAsync();
     }
+
+    public async Task DeleteAsync(Guid id)
+    {
+        var customer = await _db.Customers.FindAsync(id);
+        if (customer == null) return;
+        _db.Customers.Remove(customer);
+        await _db.SaveChangesAsync();
+    }
 }

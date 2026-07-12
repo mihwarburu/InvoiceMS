@@ -125,4 +125,12 @@ public class VehicleService : IVehicleService
         vehicle.IsActive = !vehicle.IsActive;
         await _db.SaveChangesAsync();
     }
+
+    public async Task DeleteAsync(Guid id)
+    {
+        var vehicle = await _db.Vehicles.FindAsync(id);
+        if (vehicle == null) return;
+        _db.Vehicles.Remove(vehicle);
+        await _db.SaveChangesAsync();
+    }
 }

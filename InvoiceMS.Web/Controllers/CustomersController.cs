@@ -71,4 +71,21 @@ public class CustomersController : Controller
         TempData["Success"] = "Customer status updated.";
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        try
+        {
+            await _customerService.DeleteAsync(id);
+            TempData["Success"] = "Customer deleted successfully.";
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            TempData["Error"] = "Cannot delete this customer because it has linked invoices.";
+        }
+        return RedirectToAction(nameof(Index));
+    }
 }

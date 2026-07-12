@@ -8,4 +8,5 @@ public interface IInvoiceService
     Task<InvoiceDto?> GetByIdAsync(Guid id);
     Task<Guid> CreateAsync(CreateInvoiceDto dto);
     Task UpdateAsync(EditInvoiceDto dto);
+    Task DeleteAsync(Guid id);
 }

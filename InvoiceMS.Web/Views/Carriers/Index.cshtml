@@ -48,6 +48,14 @@
                                             @(c.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
                                         </button>
                                     </form>
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline no-loader"
+                                              onsubmit="return confirm('Delete carrier @c.Name?')">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    }
                                 </div>
                             </td>
                         </tr>

@@ -123,6 +123,16 @@
                                         <a asp-controller="Matching" asp-action="Match"
                                            asp-route-id="@inv.Id" class="btn btn-sm btn-success">@T.Get("Match", lang)</a>
                                     }
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <form asp-action="Delete" asp-route-id="@inv.Id" method="post" class="no-loader"
+                                              onsubmit="return confirm('@T.Get("Delete Invoice", lang) @inv.InvoiceNumber?')">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-danger">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
                                 </div>
                             </td>
                         </tr>

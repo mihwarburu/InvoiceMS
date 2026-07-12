@@ -99,6 +99,23 @@ public class VehiclesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        try
+        {
+            await _vehicleService.DeleteAsync(id);
+            TempData["Success"] = "Vehicle deleted successfully.";
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            TempData["Error"] = "Cannot delete this vehicle because it has linked invoices.";
+        }
+        return RedirectToAction(nameof(Index));
+    }
+
     // API endpoint for invoice form — returns carrier info for a plate
     [HttpGet]
     public async Task<IActionResult> GetByPlate(string plate)

@@ -9,4 +9,5 @@ public interface ICustomerService
     Task CreateAsync(CreateCustomerDto dto);
     Task UpdateAsync(EditCustomerDto dto);
     Task ToggleActiveAsync(Guid id);
+    Task DeleteAsync(Guid id);
 }

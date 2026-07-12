@@ -68,4 +68,21 @@ public class CarriersController : Controller
         TempData["Success"] = "Carrier status updated.";
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        try
+        {
+            await _carrierService.DeleteAsync(id);
+            TempData["Success"] = "Carrier deleted successfully.";
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            TempData["Error"] = "Cannot delete this carrier because it has linked invoices or vehicles.";
+        }
+        return RedirectToAction(nameof(Index));
+    }
 }

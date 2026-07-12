@@ -84,4 +84,12 @@ public class CarrierService : ICarrierService
         carrier.IsActive = !carrier.IsActive;
         await _db.SaveChangesAsync();
     }
+
+    public async Task DeleteAsync(Guid id)
+    {
+        var carrier = await _db.Carriers.FindAsync(id);
+        if (carrier == null) return;
+        _db.Carriers.Remove(carrier);
+        await _db.SaveChangesAsync();
+    }
 }

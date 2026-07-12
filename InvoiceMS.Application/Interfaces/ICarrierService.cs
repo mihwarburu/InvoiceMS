@@ -9,4 +9,5 @@ public interface ICarrierService
     Task CreateAsync(CreateCarrierDto dto);
     Task UpdateAsync(EditCarrierDto dto);
     Task ToggleActiveAsync(Guid id);
+    Task DeleteAsync(Guid id);
 }

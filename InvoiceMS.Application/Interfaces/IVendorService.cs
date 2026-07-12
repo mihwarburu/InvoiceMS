@@ -9,4 +9,5 @@ public interface IVendorService
     Task CreateAsync(CreateVendorDto dto);
     Task UpdateAsync(EditVendorDto dto);
     Task ToggleActiveAsync(Guid id);
+    Task DeleteAsync(Guid id);
 }

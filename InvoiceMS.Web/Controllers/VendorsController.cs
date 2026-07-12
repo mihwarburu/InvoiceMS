@@ -82,4 +82,21 @@ public class VendorsController : Controller
         TempData["Success"] = "Vendor status updated.";
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        try
+        {
+            await _vendorService.DeleteAsync(id);
+            TempData["Success"] = "Vendor deleted successfully.";
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            TempData["Error"] = "Cannot delete this vendor because it has linked invoices.";
+        }
+        return RedirectToAction(nameof(Index));
+    }
 }

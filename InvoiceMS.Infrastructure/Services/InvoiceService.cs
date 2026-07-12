@@ -252,4 +252,20 @@ public class InvoiceService : IInvoiceService
 
         await _db.SaveChangesAsync();
     }
+
+    public async Task DeleteAsync(Guid id)
+    {
+        var invoice = await _db.Invoices
+            .Include(i => i.CarrierInvoice)
+            .FirstOrDefaultAsync(i => i.Id == id);
+
+        if (invoice == null) return;
+
+        // If this is a Customer invoice, delete the auto-generated Carrier invoice first
+        if (invoice.CarrierInvoice != null)
+            _db.Invoices.Remove(invoice.CarrierInvoice);
+
+        _db.Invoices.Remove(invoice);
+        await _db.SaveChangesAsync();
+    }
 }
