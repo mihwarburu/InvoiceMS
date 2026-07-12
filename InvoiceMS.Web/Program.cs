@@ -1,10 +1,28 @@
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Infrastructure.Data;
 using InvoiceMS.Infrastructure.Services;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Persist Data Protection keys so antiforgery tokens survive container restarts
+var keysPath = builder.Environment.IsDevelopment()
+    ? Path.Combine(builder.Environment.ContentRootPath, "keys")
+    : "/app/data/keys";
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+    .SetApplicationName("InvoiceMS");
+
+// Trust the reverse proxy headers from Digital Ocean
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 var mvcBuilder = builder.Services.AddControllersWithViews();
 if (builder.Environment.IsDevelopment())
@@ -51,6 +69,8 @@ builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 if (!app.Environment.IsDevelopment())
 {
