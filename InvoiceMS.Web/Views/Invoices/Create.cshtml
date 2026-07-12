@@ -24,6 +24,18 @@
             <input asp-for="InvoiceType" type="hidden" />
             <input asp-for="CarrierId" type="hidden" id="carrierId" />
 
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger">
+                    <ul class="mb-0">
+                        @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <li>@err.ErrorMessage</li>
+                        }
+                    </ul>
+                </div>
+            }
+
             <div class="mb-3">
                 <label asp-for="InvoiceNumber" class="form-label">@T.Get("Invoice Number", lang)</label>
                 <input asp-for="InvoiceNumber" class="form-control" />

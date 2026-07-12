@@ -15,19 +15,22 @@ public class InvoicesController : Controller
     private readonly ICarrierService _carrierService;
     private readonly ICustomerService _customerService;
     private readonly IWebHostEnvironment _env;
+    private readonly ILogger<InvoicesController> _logger;
 
     public InvoicesController(
         IInvoiceService invoiceService,
         IVendorService vendorService,
         ICarrierService carrierService,
         ICustomerService customerService,
-        IWebHostEnvironment env)
+        IWebHostEnvironment env,
+        ILogger<InvoicesController> logger)
     {
         _invoiceService = invoiceService;
         _vendorService = vendorService;
         _carrierService = carrierService;
         _customerService = customerService;
         _env = env;
+        _logger = logger;
     }
 
     public async Task<IActionResult> Index(InvoiceFilterDto filter)
@@ -56,6 +59,9 @@ public class InvoicesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateInvoiceDto dto, IFormFile? imageFile)
     {
+        _logger.LogInformation("Invoice Create POST: InvoiceNumber={Number}, VendorId={VendorId}, VehicleId={VehicleId}, CarrierId={CarrierId}, Type={Type}",
+            dto.InvoiceNumber, dto.VendorId, dto.VehicleId, dto.CarrierId, dto.InvoiceType);
+
         if (dto.VendorId == Guid.Empty)
             ModelState.AddModelError("VendorId", "Vendor is required.");
         if (dto.VehicleId == Guid.Empty)
@@ -65,6 +71,8 @@ public class InvoicesController : Controller
 
         if (!ModelState.IsValid)
         {
+            var errors = string.Join("; ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            _logger.LogWarning("Invoice Create validation failed: {Errors}", errors);
             await PopulateDropdownsAsync();
             return View(dto);
         }
@@ -91,6 +99,7 @@ public class InvoicesController : Controller
         try
         {
             var id = await _invoiceService.CreateAsync(dto);
+            _logger.LogInformation("Invoice created successfully: Id={Id}", id);
             TempData["Success"] = dto.InvoiceType == InvoiceType.Customer
                 ? "Customer invoice created successfully. Carrier invoice auto-generated."
                 : "Invoice created successfully.";
@@ -98,14 +107,15 @@ public class InvoicesController : Controller
         }
         catch (InvalidOperationException ex)
         {
+            _logger.LogWarning(ex, "Invoice Create duplicate number: {Message}", ex.Message);
             ModelState.AddModelError("InvoiceNumber", ex.Message);
             await PopulateDropdownsAsync();
             return View(dto);
         }
-        catch (Microsoft.EntityFrameworkCore.DbUpdateException ex)
+        catch (Exception ex)
         {
-            var inner = ex.InnerException?.Message ?? ex.Message;
-            ModelState.AddModelError(string.Empty, $"Failed to save invoice: {inner}");
+            _logger.LogError(ex, "Invoice Create failed unexpectedly");
+            ModelState.AddModelError(string.Empty, $"Save failed: {ex.InnerException?.Message ?? ex.Message}");
             await PopulateDropdownsAsync();
             return View(dto);
         }
