@@ -125,14 +125,12 @@
                 <label class="form-label">@T.Get("Price x Weight", lang)</label>
                 <input type="text" id="totalDisplay" class="form-control bg-light"
                        readonly placeholder="@T.Get("Auto Calculated", lang)" />
-                <input asp-for="Total" type="hidden" id="totalHidden" />
             </div>
 
             <div class="mb-3">
                 <label class="form-label">@T.Get("Tax", lang)</label>
                 <input type="text" id="taxDisplay" class="form-control bg-light"
                        readonly placeholder="@T.Get("Auto Calculated", lang)" />
-                <input asp-for="Tax" type="hidden" id="taxHidden" />
             </div>
 
             <div class="mb-3">
@@ -140,7 +138,6 @@
                 <input type="text" id="totalAfterTaxDisplay"
                        class="form-control bg-light fw-bold"
                        readonly placeholder="@T.Get("Auto Calculated", lang)" />
-                <input asp-for="TotalAfterTax" type="hidden" id="totalAfterTaxHidden" />
             </div>
 
             <div class="mb-3">

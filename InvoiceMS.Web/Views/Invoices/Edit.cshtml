@@ -91,22 +91,19 @@
             <div class="mb-3">
                 <label class="form-label">@T.Get("Price x Weight", lang)</label>
                 <input type="text" id="totalDisplay" class="form-control bg-light"
-                       readonly value="@Model.Total.ToString("N2")" />
-                <input asp-for="Total" type="hidden" id="totalHidden" />
+                       readonly value="@Model.Total.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)" />
             </div>
 
             <div class="mb-3">
                 <label class="form-label">@T.Get("Tax", lang)</label>
                 <input type="text" id="taxDisplay" class="form-control bg-light"
-                       readonly value="@Model.Tax.ToString("N2")" />
-                <input asp-for="Tax" type="hidden" id="taxHidden" />
+                       readonly value="@Model.Tax.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)" />
             </div>
 
             <div class="mb-3">
                 <label class="form-label fw-bold">@T.Get("Total After Tax", lang)</label>
                 <input type="text" id="totalAfterTaxDisplay" class="form-control bg-light fw-bold"
-                       readonly value="@Model.TotalAfterTax.ToString("N2")" />
-                <input asp-for="TotalAfterTax" type="hidden" id="totalAfterTaxHidden" />
+                       readonly value="@Model.TotalAfterTax.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)" />
             </div>
 
             <div class="mb-3">
@@ -199,9 +196,6 @@
         document.getElementById('totalDisplay').value = total.toFixed(2);
         document.getElementById('taxDisplay').value = tax.toFixed(2);
         document.getElementById('totalAfterTaxDisplay').value = totalAfterTax.toFixed(2);
-        document.getElementById('totalHidden').value = total.toFixed(2);
-        document.getElementById('taxHidden').value = tax.toFixed(2);
-        document.getElementById('totalAfterTaxHidden').value = totalAfterTax.toFixed(2);
     }
 </script>
 }
