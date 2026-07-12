@@ -56,6 +56,13 @@ public class InvoicesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateInvoiceDto dto, IFormFile? imageFile)
     {
+        if (dto.VendorId == Guid.Empty)
+            ModelState.AddModelError("VendorId", "Vendor is required.");
+        if (dto.VehicleId == Guid.Empty)
+            ModelState.AddModelError("VehicleId", "Vehicle is required.");
+        if (dto.CarrierId == Guid.Empty)
+            ModelState.AddModelError("CarrierId", "Carrier is required (select a vehicle from the list).");
+
         if (!ModelState.IsValid)
         {
             await PopulateDropdownsAsync();
@@ -73,7 +80,9 @@ public class InvoicesController : Controller
                 return View(dto);
             }
             var fileName = $"{Guid.NewGuid()}{ext}";
-            var uploadPath = Path.Combine(_env.WebRootPath, "uploads", fileName);
+            var uploadDir = Path.Combine(_env.WebRootPath, "uploads");
+            Directory.CreateDirectory(uploadDir);
+            var uploadPath = Path.Combine(uploadDir, fileName);
             using var stream = new FileStream(uploadPath, FileMode.Create);
             await imageFile.CopyToAsync(stream);
             dto.ImagePath = "/uploads/" + fileName;
@@ -90,6 +99,13 @@ public class InvoicesController : Controller
         catch (InvalidOperationException ex)
         {
             ModelState.AddModelError("InvoiceNumber", ex.Message);
+            await PopulateDropdownsAsync();
+            return View(dto);
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException ex)
+        {
+            var inner = ex.InnerException?.Message ?? ex.Message;
+            ModelState.AddModelError(string.Empty, $"Failed to save invoice: {inner}");
             await PopulateDropdownsAsync();
             return View(dto);
         }

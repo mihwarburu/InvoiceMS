@@ -2,6 +2,7 @@ using InvoiceMS.Application.DTOs.Reports;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceMS.Web.Controllers;
@@ -60,6 +61,16 @@ public class HomeController : Controller
 
         ViewBag.RecentPending = report.PendingInvoices.Take(5).ToList();
 
+        return View();
+    }
+
+    [AllowAnonymous]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Error()
+    {
+        var feature = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
+        ViewBag.ErrorMessage = feature?.Error?.Message;
+        ViewBag.Path = feature?.Path;
         return View();
     }
 }
