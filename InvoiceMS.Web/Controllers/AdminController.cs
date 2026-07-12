@@ -11,11 +11,14 @@ public class AdminController : Controller
 {
     private readonly UserManager<IdentityUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly IWebHostEnvironment _env;
 
-    public AdminController(UserManager<IdentityUser> userManager, RoleManager<IdentityRole> roleManager)
+    public AdminController(UserManager<IdentityUser> userManager, RoleManager<IdentityRole> roleManager,
+        IWebHostEnvironment env)
     {
         _userManager = userManager;
         _roleManager = roleManager;
+        _env = env;
     }
 
     public async Task<IActionResult> Users()
@@ -27,14 +30,16 @@ public class AdminController : Controller
         {
             var claims = await _userManager.GetClaimsAsync(u);
             var fullName = claims.FirstOrDefault(c => c.Type == ClaimTypes.GivenName)?.Value ?? string.Empty;
+            var avatar   = claims.FirstOrDefault(c => c.Type == "avatar")?.Value;
             var isAdmin = await _userManager.IsInRoleAsync(u, "Admin");
             models.Add(new UserRowViewModel
             {
-                Id       = u.Id,
-                Email    = u.Email ?? string.Empty,
-                FullName = fullName,
-                IsAdmin  = isAdmin,
-                IsActive = u.LockoutEnd == null || u.LockoutEnd <= DateTimeOffset.UtcNow,
+                Id         = u.Id,
+                Email      = u.Email ?? string.Empty,
+                FullName   = fullName,
+                AvatarPath = avatar,
+                IsAdmin    = isAdmin,
+                IsActive   = u.LockoutEnd == null || u.LockoutEnd <= DateTimeOffset.UtcNow,
             });
         }
 
@@ -49,21 +54,23 @@ public class AdminController : Controller
 
         var claims   = await _userManager.GetClaimsAsync(user);
         var fullName = claims.FirstOrDefault(c => c.Type == ClaimTypes.GivenName)?.Value ?? string.Empty;
+        var avatar   = claims.FirstOrDefault(c => c.Type == "avatar")?.Value;
         var isAdmin  = await _userManager.IsInRoleAsync(user, "Admin");
 
         return View(new UserEditViewModel
         {
-            Id       = user.Id,
-            Email    = user.Email ?? string.Empty,
-            FullName = fullName,
-            IsAdmin  = isAdmin,
-            IsActive = user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
+            Id         = user.Id,
+            Email      = user.Email ?? string.Empty,
+            FullName   = fullName,
+            AvatarPath = avatar,
+            IsAdmin    = isAdmin,
+            IsActive   = user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
         });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(UserEditViewModel model)
+    public async Task<IActionResult> Edit(UserEditViewModel model, IFormFile? avatarFile)
     {
         var user = await _userManager.FindByIdAsync(model.Id);
         if (user == null) return NotFound();
@@ -134,6 +141,32 @@ public class AdminController : Controller
                 await _userManager.RemoveFromRoleAsync(user, "Admin");
         }
 
+        // Avatar upload
+        if (avatarFile != null && avatarFile.Length > 0)
+        {
+            var allowed = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+            var ext = Path.GetExtension(avatarFile.FileName).ToLowerInvariant();
+            if (allowed.Contains(ext))
+            {
+                var dir = Path.Combine(_env.WebRootPath, "uploads", "avatars");
+                Directory.CreateDirectory(dir);
+                var fileName = $"{user.Id}{ext}";
+                var filePath = Path.Combine(dir, fileName);
+                await using var stream = new FileStream(filePath, FileMode.Create, FileAccess.Write,
+                    FileShare.None, 4096, useAsync: true);
+                await avatarFile.CopyToAsync(stream);
+                await stream.FlushAsync();
+
+                var avatarUrl   = $"/uploads/avatars/{fileName}";
+                var existingClaims = await _userManager.GetClaimsAsync(user);
+                var avatarClaim = existingClaims.FirstOrDefault(c => c.Type == "avatar");
+                if (avatarClaim != null)
+                    await _userManager.ReplaceClaimAsync(user, avatarClaim, new Claim("avatar", avatarUrl));
+                else
+                    await _userManager.AddClaimAsync(user, new Claim("avatar", avatarUrl));
+            }
+        }
+
         TempData["Success"] = "User updated successfully.";
         return RedirectToAction(nameof(Users));
     }
@@ -181,11 +214,12 @@ public class AdminController : Controller
 
 public class UserRowViewModel
 {
-    public string Id       { get; set; } = string.Empty;
-    public string Email    { get; set; } = string.Empty;
-    public string FullName { get; set; } = string.Empty;
-    public bool   IsAdmin  { get; set; }
-    public bool   IsActive { get; set; }
+    public string  Id         { get; set; } = string.Empty;
+    public string  Email      { get; set; } = string.Empty;
+    public string  FullName   { get; set; } = string.Empty;
+    public string? AvatarPath { get; set; }
+    public bool    IsAdmin    { get; set; }
+    public bool    IsActive   { get; set; }
 }
 
 public class UserEditViewModel
@@ -194,6 +228,7 @@ public class UserEditViewModel
     public string  Email       { get; set; } = string.Empty;
     public string? FullName    { get; set; }
     public string? NewPassword { get; set; }
+    public string? AvatarPath  { get; set; }
     public bool    IsAdmin     { get; set; }
     public bool    IsActive    { get; set; }
 }

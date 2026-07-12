@@ -703,6 +703,7 @@
     var _invoiceTypeQuery  = Context.Request.Query["InvoiceType"].ToString();
     var _materialTypeQuery = Context.Request.Query["MaterialType"].ToString();
     var _entityTypeQuery   = Context.Request.Query["EntityType"].ToString();
+    var _avatarPath        = User.FindFirst("avatar")?.Value;
 }
 <nav id="sidebar">
     <a class="sidebar-brand"        asp-controller="Home" asp-action="Index">
@@ -795,12 +796,16 @@
                     </a>
                 </div>
             </div>
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Profile" ? "active" : "")"
+               asp-controller="Profile" asp-action="Index">
+                <i class="bi bi-person-circle"></i> @(_isAr ? "ملفي الشخصي" : "My Profile")
+            </a>
             @if (User.IsInRole("Admin"))
             {
                 <div class="sidebar-section-label">@(_isAr ? "الإدارة" : "Administration")</div>
-                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")"    asp-controller="Admin" asp-action="Users" 
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")"    asp-controller="Admin" asp-action="Users"
                    >
-           
+
                     <i class="bi bi-people-fill"></i> @(_isAr ? "إدارة المستخدمين" : "User Management")
                 </a>
             }
@@ -828,20 +833,28 @@
     {
         var _sidebarName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value
                            ?? User.Identity.Name;
-        <div style="padding: 12px 16px; border-top: 1px solid var(--sidebar-border); display:flex; align-items:center; gap:10px;">
-            <div style="width:30px; height:34px; border-radius:20%; background:var(--sidebar-active-bg);
-                        display:flex; align-items:center; justify-content:center;
-                        color:white; font-weight:700; font-size:14px; flex-shrink:0">
-                @(_sidebarName?.Length > 0 ? _sidebarName[0].ToString().ToUpper() : "?")
-            </div>
+        <a asp-controller="Profile" asp-action="Index"
+           style="padding:12px 16px;border-top:1px solid var(--sidebar-border);display:flex;align-items:center;gap:10px;text-decoration:none;">
+            @if (!string.IsNullOrEmpty(_avatarPath))
+            {
+                <img src="@_avatarPath" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid var(--border-color)" />
+            }
+            else
+            {
+                <div style="width:34px;height:34px;border-radius:50%;background:var(--sidebar-active-bg);
+                            display:flex;align-items:center;justify-content:center;
+                            color:white;font-weight:700;font-size:14px;flex-shrink:0">
+                    @(_sidebarName?.Length > 0 ? _sidebarName[0].ToString().ToUpper() : "?")
+                </div>
+            }
             <div style="overflow:hidden">
-                <div style="color:var(--sidebar-text-strong); font-size:13px; font-weight:600;
-                            white-space:nowrap; overflow:hidden; text-overflow:ellipsis">
+                <div style="color:var(--sidebar-text-strong);font-size:13px;font-weight:600;
+                            white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                     @_sidebarName
                 </div>
-                <div style="color:var(--sidebar-text); font-size:11px">@(_isAr ? "مستخدم" : "User")</div>
+                <div style="color:var(--sidebar-text);font-size:11px">@(_isAr ? "عرض الملف الشخصي" : "View Profile")</div>
             </div>
-        </div>
+        </a>
     }
     <div class="sidebar-footer">
         &copy; @DateTime.Now.Year Invoice MS

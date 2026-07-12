@@ -34,12 +34,20 @@
                         : user.Email[0].ToString().ToUpper();
                     <tr class="@(!user.IsActive ? "table-secondary text-muted" : "")">
                         <td>
-                            <div style="width:36px;height:36px;border-radius:50%;
-                                        background:@(user.IsAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
-                                        display:flex;align-items:center;justify-content:center;
-                                        color:white;font-weight:700;font-size:14px">
-                                @initials
-                            </div>
+                            @if (!string.IsNullOrEmpty(user.AvatarPath))
+                            {
+                                <img src="@user.AvatarPath"
+                                     style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color)" />
+                            }
+                            else
+                            {
+                                <div style="width:36px;height:36px;border-radius:50%;
+                                            background:@(user.IsAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
+                                            display:flex;align-items:center;justify-content:center;
+                                            color:white;font-weight:700;font-size:14px">
+                                    @initials
+                                </div>
+                            }
                         </td>
                         <td>
                             <span class="fw-semibold">

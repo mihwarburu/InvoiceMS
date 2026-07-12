@@ -1,0 +1,124 @@
+@model InvoiceMS.Web.Controllers.ProfileViewModel
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    ViewData["Title"] = T.Get("My Profile", lang);
+    var initials = !string.IsNullOrEmpty(Model.FullName)
+        ? Model.FullName[0].ToString().ToUpper()
+        : Model.Email[0].ToString().ToUpper();
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+    <h2 class="mb-0">@T.Get("My Profile", lang)</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger mb-3">
+                @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                { <div>@err.ErrorMessage</div> }
+            </div>
+        }
+
+        <form asp-action="Index" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+
+            @* Avatar *@
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-4">
+                        <div id="avatarPreviewWrap">
+                            @if (!string.IsNullOrEmpty(Model.AvatarPath))
+                            {
+                                <img id="avatarPreview" src="@Model.AvatarPath"
+                                     style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)" />
+                            }
+                            else
+                            {
+                                <div id="avatarInitials"
+                                     style="width:80px;height:80px;border-radius:50%;
+                                            background:@(isAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
+                                            display:flex;align-items:center;justify-content:center;
+                                            color:white;font-weight:700;font-size:28px;flex-shrink:0">
+                                    @initials
+                                </div>
+                            }
+                        </div>
+                        <div>
+                            <label class="btn btn-outline-secondary btn-sm mb-1" for="avatarFile">
+                                <i class="bi bi-camera me-1"></i>@T.Get("Change Photo", lang)
+                            </label>
+                            <input type="file" id="avatarFile" name="avatarFile"
+                                   accept="image/jpeg,image/png,image/webp"
+                                   class="d-none" onchange="previewAvatar(this)" />
+                            <div class="text-muted" style="font-size:12px">JPG, PNG or WebP · max 5 MB</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @* Basic info *@
+            <div class="card mb-3">
+                <div class="card-header">@T.Get("Basic Info", lang)</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@T.Get("Full Name", lang)</label>
+                        <input type="text" name="FullName" value="@Model.FullName"
+                               class="form-control" placeholder="@T.Get("Full Name", lang)" />
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">@T.Get("Email", lang)</label>
+                        <input type="email" class="form-control" value="@Model.Email" disabled />
+                        <div class="form-text text-muted">@T.Get("Email cannot be changed here", lang)</div>
+                    </div>
+                </div>
+            </div>
+
+            @* Password change *@
+            <div class="card mb-4">
+                <div class="card-header">@T.Get("Change Password", lang)</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">@T.Get("Current Password", lang)</label>
+                        <input type="password" name="CurrentPassword" class="form-control"
+                               placeholder="••••••••" autocomplete="current-password" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">@T.Get("New Password", lang)</label>
+                        <input type="password" name="NewPassword" class="form-control"
+                               placeholder="••••••••" autocomplete="new-password" />
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">@T.Get("Confirm New Password", lang)</label>
+                        <input type="password" name="ConfirmNewPassword" class="form-control"
+                               placeholder="••••••••" autocomplete="new-password" />
+                    </div>
+                    <div class="form-text text-muted mt-2">@T.Get("Leave blank to keep current password", lang)</div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-floppy me-1"></i> @T.Get("Save", lang)
+            </button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function previewAvatar(input) {
+    if (!input.files || !input.files[0]) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        var wrap = document.getElementById('avatarPreviewWrap');
+        wrap.innerHTML = '<img id="avatarPreview" src="' + e.target.result +
+            '" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)" />';
+    };
+    reader.readAsDataURL(input.files[0]);
+}
+</script>
+}

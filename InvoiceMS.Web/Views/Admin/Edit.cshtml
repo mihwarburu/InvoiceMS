@@ -27,24 +27,42 @@
                     </div>
                 }
 
-                <form asp-action="Edit" method="post">
+                <form asp-action="Edit" method="post" enctype="multipart/form-data">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="Id" value="@Model.Id" />
 
-                    @* Avatar initials *@
+                    @* Avatar *@
                     <div class="text-center mb-4">
                         @{
                             var initials = !string.IsNullOrEmpty(Model.FullName)
                                 ? Model.FullName[0].ToString().ToUpper()
                                 : Model.Email[0].ToString().ToUpper();
                         }
-                        <div style="width:64px;height:64px;border-radius:50%;
-                                    background:@(Model.IsAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
-                                    display:inline-flex;align-items:center;justify-content:center;
-                                    color:white;font-weight:700;font-size:24px;margin-bottom:8px">
-                            @initials
+                        <div id="avatarPreviewWrap" class="d-inline-block mb-2">
+                            @if (!string.IsNullOrEmpty(Model.AvatarPath))
+                            {
+                                <img id="avatarPreview" src="@Model.AvatarPath"
+                                     style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)" />
+                            }
+                            else
+                            {
+                                <div style="width:72px;height:72px;border-radius:50%;
+                                            background:@(Model.IsAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
+                                            display:inline-flex;align-items:center;justify-content:center;
+                                            color:white;font-weight:700;font-size:26px">
+                                    @initials
+                                </div>
+                            }
                         </div>
-                        <div class="text-muted small">@Model.Email</div>
+                        <div>
+                            <label class="btn btn-outline-secondary btn-sm" for="avatarFile">
+                                <i class="bi bi-camera me-1"></i>@T.Get("Change Photo", lang)
+                            </label>
+                            <input type="file" id="avatarFile" name="avatarFile"
+                                   accept="image/jpeg,image/png,image/webp"
+                                   class="d-none" onchange="previewAvatar(this)" />
+                        </div>
+                        <div class="text-muted small mt-1">@Model.Email</div>
                     </div>
 
                     <div class="mb-3">
@@ -138,3 +156,18 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+<script>
+function previewAvatar(input) {
+    if (!input.files || !input.files[0]) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        var wrap = document.getElementById('avatarPreviewWrap');
+        wrap.innerHTML = '<img id="avatarPreview" src="' + e.target.result +
+            '" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)" />';
+    };
+    reader.readAsDataURL(input.files[0]);
+}
+</script>
+}
