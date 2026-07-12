@@ -166,25 +166,23 @@
         .sidebar-dropdown.open > .has-submenu .sidebar-chevron { transform: rotate(-180deg); }
         .sidebar-submenu {
             display: none;
-            margin-inline-start: 14px;
-            margin-inline-end: 8px;
-            margin-block: 3px;
+            margin: 2px 20px 6px;
             padding-block: 4px;
             background: var(--bg-surface);
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            border-inline-start: 2px solid var(--border-color);
         }
         .sidebar-dropdown.open > .sidebar-submenu { display: block; }
         .sidebar-sublink {
             font-size: 13px !important;
-            margin: 2px 6px !important;
-            padding: 7px 10px !important;
-            color: var(--text-secondary) !important;
+            margin: 1px 2px !important;
+            padding: 8px 12px !important;
+            color: var(--sidebar-text) !important;
             background: transparent;
-            border-radius: 6px !important;
+            border-radius: 8px !important;
         }
         .sidebar-sublink:hover {
-            background: var(--bg-surface-muted) !important;
+            background: var(--sidebar-hover-bg) !important;
             color: var(--text-primary) !important;
         }
         .sidebar-sublink.active {
@@ -702,7 +700,9 @@
 @{
     var _lang = System.Globalization.CultureInfo.CurrentCulture.Name;
     var _isAr = _lang.StartsWith("ar");
-    var _invoiceTypeQuery = Context.Request.Query["InvoiceType"].ToString();
+    var _invoiceTypeQuery  = Context.Request.Query["InvoiceType"].ToString();
+    var _materialTypeQuery = Context.Request.Query["MaterialType"].ToString();
+    var _entityTypeQuery   = Context.Request.Query["EntityType"].ToString();
 }
 <nav id="sidebar">
     <a class="sidebar-brand"        asp-controller="Home" asp-action="Index">
@@ -745,21 +745,56 @@
                     </a>
                 </div>
             </div>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")"
-                asp-controller="Reports" asp-action="Index"  >
-           
-                <i class="bi bi-bar-chart-line"></i> @(_isAr ? "التقارير" : "Reports")
-            </a>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" ? "active" : "")"
-    asp-controller="Reports" asp-action="MaterialReport" >
-          
-                <i class="bi bi-grid-3x3"></i> @(_isAr ? "تقرير المواد" : "Material Report")
-            </a>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" ? "active" : "")"  
-     asp-controller="Reports" asp-action="EntityReport"       >
-
-                <i class="bi bi-person-lines-fill"></i> @(_isAr ? "تقرير الجهة" : "Entity Report")
-            </a>
+            <div class="sidebar-dropdown @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" ? "open" : "")">
+                <a class="sidebar-link has-submenu @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" ? "active" : "")"
+                   href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
+                    <i class="bi bi-grid-3x3"></i>
+                    @(_isAr ? "تقرير المواد" : "Material Report")
+                    <i class="bi bi-chevron-down sidebar-chevron"></i>
+                </a>
+                <div class="sidebar-submenu">
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" && _materialTypeQuery == "ThreeEighths" ? "active" : "")"
+                       asp-controller="Reports" asp-action="MaterialReport" asp-route-MaterialType="ThreeEighths">
+                        <i class="bi bi-circle-half"></i>
+                        3/8
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" && _materialTypeQuery == "FourEighths" ? "active" : "")"
+                       asp-controller="Reports" asp-action="MaterialReport" asp-route-MaterialType="FourEighths">
+                        <i class="bi bi-circle-half"></i>
+                        4/8
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" && _materialTypeQuery == "OneEighth" ? "active" : "")"
+                       asp-controller="Reports" asp-action="MaterialReport" asp-route-MaterialType="OneEighth">
+                        <i class="bi bi-circle-half"></i>
+                        1/8
+                    </a>
+                </div>
+            </div>
+            <div class="sidebar-dropdown @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" ? "open" : "")">
+                <a class="sidebar-link has-submenu @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" ? "active" : "")"
+                   href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
+                    <i class="bi bi-person-lines-fill"></i>
+                    @(_isAr ? "تقرير الجهة" : "Entity Report")
+                    <i class="bi bi-chevron-down sidebar-chevron"></i>
+                </a>
+                <div class="sidebar-submenu">
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" && _entityTypeQuery == "Customer" ? "active" : "")"
+                       asp-controller="Reports" asp-action="EntityReport" asp-route-EntityType="Customer">
+                        <i class="bi bi-people"></i>
+                        @(_isAr ? "العملاء" : "Client")
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" && _entityTypeQuery == "Vendor" ? "active" : "")"
+                       asp-controller="Reports" asp-action="EntityReport" asp-route-EntityType="Vendor">
+                        <i class="bi bi-building"></i>
+                        @(_isAr ? "الموردون" : "Vendor")
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" && _entityTypeQuery == "Carrier" ? "active" : "")"
+                       asp-controller="Reports" asp-action="EntityReport" asp-route-EntityType="Carrier">
+                        <i class="bi bi-truck"></i>
+                        @(_isAr ? "الناقلون" : "Carrier")
+                    </a>
+                </div>
+            </div>
             @if (User.IsInRole("Admin"))
             {
                 <div class="sidebar-section-label">@(_isAr ? "الإدارة" : "Administration")</div>

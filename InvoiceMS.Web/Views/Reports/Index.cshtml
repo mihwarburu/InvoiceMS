@@ -11,28 +11,33 @@
 <div class="card mb-4">
     <div class="card-body">
         <form method="get">
+            @if (Model.Filter.InvoiceType.HasValue)
+            {
+                <input type="hidden" name="InvoiceType" value="@Model.Filter.InvoiceType" />
+            }
             <div class="row g-2 align-items-end">
-                <div class="col-md-2">
+                <div class="col-md-3">
                     <label class="form-label small text-muted">@T.Get("Date From", lang)</label>
                     <input type="date" name="DateFrom" class="form-control"
                            value="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")" />
                 </div>
-                <div class="col-md-2">
+                <div class="col-md-3">
                     <label class="form-label small text-muted">@T.Get("Date To", lang)</label>
                     <input type="date" name="DateTo" class="form-control"
                            value="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")" />
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label small text-muted">@T.Get("Invoice Type", lang)</label>
-                    <select name="InvoiceType" class="form-select">
-                        <option value="">@T.Get("All Types", lang)</option>
-                        <option value="Vendor">@T.Get("Vendor", lang)</option>
-                        <option value="Customer">@T.Get("Customer", lang)</option>
-                        <option value="Carrier">@T.Get("Carrier", lang)</option>
-                    </select>
+                <div class="col-auto align-self-end">
+                    <button type="submit" class="btn btn-outline-primary">@T.Get("Search", lang)</button>
                 </div>
                 <div class="col-auto align-self-end">
-                    <a asp-action="Index" class="btn btn-outline-danger">@T.Get("Clear", lang)</a>
+                    @if (Model.Filter.InvoiceType.HasValue)
+                    {
+                        <a asp-action="Index" asp-route-InvoiceType="@Model.Filter.InvoiceType" class="btn btn-outline-danger">@T.Get("Clear", lang)</a>
+                    }
+                    else
+                    {
+                        <a asp-action="Index" class="btn btn-outline-danger">@T.Get("Clear", lang)</a>
+                    }
                 </div>
             </div>
         </form>
@@ -53,35 +58,35 @@
 @* Summary Cards *@
 <div class="row mb-4">
     <div class="col-md-3">
-        <div class="card text-bg-warning">
+        <div class="card border-start border-warning border-3">
             <div class="card-body">
-                <h6>@T.Get("Awaiting Original", lang)</h6>
-                <h2>@Model.PendingInvoices.Count</h2>
-                <p class="mb-0">@Model.PendingInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</p>
-                <small>@T.Get("Weight", lang): @Model.PendingInvoices.Sum(i => i.Weight).ToString("N3")</small>
+                <span class="badge bg-warning text-dark mb-2">@T.Get("Awaiting Original", lang)</span>
+                <h3 class="fw-bold mb-1">@Model.PendingInvoices.Count</h3>
+                <div class="mb-0">@Model.PendingInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</div>
+                <small class="text-muted">@T.Get("Weight", lang): @Model.PendingInvoices.Sum(i => i.Weight).ToString("N3")</small>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card text-bg-success">
+        <div class="card border-start border-success border-3">
             <div class="card-body">
-                <h6>@T.Get("Matched", lang)</h6>
-                <h2>@Model.MatchedInvoices.Count</h2>
-                <p class="mb-0">@Model.MatchedInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</p>
-                <small>@T.Get("Weight", lang): @Model.MatchedInvoices.Sum(i => i.Weight).ToString("N3")</small>
+                <span class="badge bg-success mb-2">@T.Get("Matched", lang)</span>
+                <h3 class="fw-bold mb-1">@Model.MatchedInvoices.Count</h3>
+                <div class="mb-0">@Model.MatchedInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</div>
+                <small class="text-muted">@T.Get("Weight", lang): @Model.MatchedInvoices.Sum(i => i.Weight).ToString("N3")</small>
             </div>
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card text-bg-primary">
+        <div class="card border-start border-primary border-3">
             <div class="card-body">
-                <h6>@T.Get("Total Invoices", lang)</h6>
-                <h2>@(Model.PendingInvoices.Count + Model.MatchedInvoices.Count)</h2>
-                <p class="mb-0">
+                <span class="badge bg-primary mb-2">@T.Get("Total Invoices", lang)</span>
+                <h3 class="fw-bold mb-1">@(Model.PendingInvoices.Count + Model.MatchedInvoices.Count)</h3>
+                <div class="mb-0">
                     @((Model.PendingInvoices.Sum(i => i.TotalAfterTax) +
                        Model.MatchedInvoices.Sum(i => i.TotalAfterTax)).ToString("N2"))
-                </p>
-                <small>
+                </div>
+                <small class="text-muted">
                     @T.Get("Weight", lang): @((Model.PendingInvoices.Sum(i => i.Weight) +
                                Model.MatchedInvoices.Sum(i => i.Weight)).ToString("N3"))
                 </small>
@@ -92,8 +97,9 @@
 
 @* Pending Invoices *@
 <div class="card mb-4">
-    <div class="card-header bg-warning text-dark">
-        <strong>@T.Get("Awaiting Original", lang) (@Model.PendingInvoices.Count)</strong>
+    <div class="card-header d-flex align-items-center gap-2">
+        <span class="badge bg-warning text-dark">@T.Get("Awaiting Original", lang)</span>
+        <strong>(@Model.PendingInvoices.Count)</strong>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -155,8 +161,9 @@
 
 @* Matched Invoices *@
 <div class="card mb-4">
-    <div class="card-header bg-success text-white">
-        <strong>@T.Get("Matched Invoices Header", lang) (@Model.MatchedInvoices.Count)</strong>
+    <div class="card-header d-flex align-items-center gap-2">
+        <span class="badge bg-success">@T.Get("Matched Invoices Header", lang)</span>
+        <strong>(@Model.MatchedInvoices.Count)</strong>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
