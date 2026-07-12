@@ -35,12 +35,18 @@
                             @if (!string.IsNullOrEmpty(Model.AvatarPath))
                             {
                                 <img id="avatarPreview" src="@Model.AvatarPath"
-                                     style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)" />
+                                     style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)"
+                                     onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                                <div style="width:80px;height:80px;border-radius:50%;
+                                            background:@(isAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
+                                            display:none;align-items:center;justify-content:center;
+                                            color:white;font-weight:700;font-size:28px;flex-shrink:0">
+                                    @initials
+                                </div>
                             }
                             else
                             {
-                                <div id="avatarInitials"
-                                     style="width:80px;height:80px;border-radius:50%;
+                                <div style="width:80px;height:80px;border-radius:50%;
                                             background:@(isAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
                                             display:flex;align-items:center;justify-content:center;
                                             color:white;font-weight:700;font-size:28px;flex-shrink:0">

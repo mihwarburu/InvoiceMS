@@ -835,16 +835,26 @@
                            ?? User.Identity.Name;
         <a asp-controller="Profile" asp-action="Index"
            style="padding:12px 16px;border-top:1px solid var(--sidebar-border);display:flex;align-items:center;gap:10px;text-decoration:none;">
+            @{
+                var _sbInitial = _sidebarName?.Length > 0 ? _sidebarName[0].ToString().ToUpper() : "?";
+            }
             @if (!string.IsNullOrEmpty(_avatarPath))
             {
-                <img src="@_avatarPath" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid var(--border-color)" />
+                <img src="@_avatarPath"
+                     style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid var(--border-color)"
+                     onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                <div style="width:34px;height:34px;border-radius:50%;background:var(--sidebar-active-bg);
+                            display:none;align-items:center;justify-content:center;
+                            color:white;font-weight:700;font-size:14px;flex-shrink:0">
+                    @_sbInitial
+                </div>
             }
             else
             {
                 <div style="width:34px;height:34px;border-radius:50%;background:var(--sidebar-active-bg);
                             display:flex;align-items:center;justify-content:center;
                             color:white;font-weight:700;font-size:14px;flex-shrink:0">
-                    @(_sidebarName?.Length > 0 ? _sidebarName[0].ToString().ToUpper() : "?")
+                    @_sbInitial
                 </div>
             }
             <div style="overflow:hidden">

@@ -42,7 +42,14 @@
                             @if (!string.IsNullOrEmpty(Model.AvatarPath))
                             {
                                 <img id="avatarPreview" src="@Model.AvatarPath"
-                                     style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)" />
+                                     style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)"
+                                     onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                                <div style="width:72px;height:72px;border-radius:50%;
+                                            background:@(Model.IsAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
+                                            display:none;align-items:center;justify-content:center;
+                                            color:white;font-weight:700;font-size:26px">
+                                    @initials
+                                </div>
                             }
                             else
                             {
