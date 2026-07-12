@@ -906,11 +906,23 @@
                 {
                     var _displayName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value
                                        ?? User.Identity.Name;
-                    <span class="d-none d-md-inline-flex align-items-center gap-2 me-2"
-                          style="color: var(--text-secondary); font-size:14px">
-                        <i class="bi bi-person-circle" style="font-size:18px"></i>
+                    <a asp-controller="Profile" asp-action="Index"
+                       class="d-none d-md-inline-flex align-items-center gap-2 me-2"
+                       style="color:var(--text-secondary);font-size:14px;text-decoration:none;">
+                        @if (!string.IsNullOrEmpty(_avatarPath))
+                        {
+                            <img src="@_avatarPath" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color)"
+                                 onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                            <span style="width:28px;height:28px;border-radius:50%;background:var(--sidebar-active-bg);display:none;align-items:center;justify-content:center;color:white;font-weight:700;font-size:12px">
+                                @(_displayName?.Length > 0 ? _displayName[0].ToString().ToUpper() : "?")
+                            </span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-person-circle" style="font-size:18px"></i>
+                        }
                         @_displayName
-                    </span>
+                    </a>
                     <button type="button" class="btn btn-sm btn-outline-danger"
                             data-bs-toggle="modal" data-bs-target="#logoutModal">
                         <i class="bi bi-box-arrow-right"></i>
