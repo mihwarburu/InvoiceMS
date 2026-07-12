@@ -117,7 +117,10 @@ if (!app.Environment.IsDevelopment())
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.Migrate();
+    if (connectionString.StartsWith("Data Source", StringComparison.OrdinalIgnoreCase))
+        db.Database.EnsureCreated();
+    else
+        db.Database.Migrate();
 
     var userManager  = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
     var roleManager  = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
