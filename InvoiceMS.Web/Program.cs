@@ -5,15 +5,13 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Persist Data Protection keys so antiforgery tokens survive container restarts
-var keysPath = builder.Environment.IsDevelopment()
-    ? Path.Combine(builder.Environment.ContentRootPath, "keys")
-    : "/app/data/keys";
+// Persist Data Protection keys in the database so they survive container restarts
 builder.Services.AddDataProtection()
-    .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+    .PersistKeysToDbContext<AppDbContext>()
     .SetApplicationName("InvoiceMS");
 
 // Trust the reverse proxy headers from Digital Ocean
@@ -62,6 +60,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/Login";
 });
 
+builder.Services.AddHealthChecks();
+
 builder.Services.AddScoped<IVendorService, VendorService>();
 builder.Services.AddScoped<ICarrierService, CarrierService>();
 builder.Services.AddScoped<ICustomerService, CustomerService>();
@@ -86,6 +86,8 @@ app.UseRequestLocalization();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapHealthChecks("/health");
 
 app.MapControllerRoute(
     name: "default",
