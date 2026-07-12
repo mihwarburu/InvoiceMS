@@ -91,8 +91,9 @@ public class InvoicesController : Controller
             var uploadDir = Path.Combine(_env.WebRootPath, "uploads");
             Directory.CreateDirectory(uploadDir);
             var uploadPath = Path.Combine(uploadDir, fileName);
-            using var stream = new FileStream(uploadPath, FileMode.Create);
+            await using var stream = new FileStream(uploadPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true);
             await imageFile.CopyToAsync(stream);
+            await stream.FlushAsync();
             dto.ImagePath = "/uploads/" + fileName;
         }
 
@@ -188,8 +189,9 @@ public class InvoicesController : Controller
             }
             var fileName = $"{Guid.NewGuid()}{ext}";
             var uploadPath = Path.Combine(_env.WebRootPath, "uploads", fileName);
-            using var stream = new FileStream(uploadPath, FileMode.Create);
+            await using var stream = new FileStream(uploadPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true);
             await imageFile.CopyToAsync(stream);
+            await stream.FlushAsync();
             dto.ImagePath = "/uploads/" + fileName;
         }
 
