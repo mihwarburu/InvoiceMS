@@ -342,6 +342,7 @@
         document.querySelector('[name=Year]').value = now.getFullYear();
         document.querySelector('[name=Month]').value = now.getMonth() + 1;
         clearCustomRange();
+        window.__showPageLoader();
         document.getElementById('filterForm').submit();
     }
     function setLastMonth() {
@@ -350,6 +351,7 @@
         document.querySelector('[name=Year]').value = d.getFullYear();
         document.querySelector('[name=Month]').value = d.getMonth() + 1;
         clearCustomRange();
+        window.__showPageLoader();
         document.getElementById('filterForm').submit();
     }
     function clearCustomRange() {

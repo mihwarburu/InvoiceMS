@@ -26,7 +26,7 @@
         <form method="get" class="row g-3 align-items-end">
             <div class="col-md-5">
                 <label class="form-label fw-semibold">@(isAr ? "العميل" : "Customer")</label>
-                <select name="customerId" class="form-select" onchange="this.form.submit()">
+                <select name="customerId" class="form-select">
                     <option value="">— @(isAr ? "اختر العميل" : "Select a customer") —</option>
                     @foreach (var c in customers)
                     {
