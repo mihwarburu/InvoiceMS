@@ -511,83 +511,25 @@
         body.is-submitting #spinner-overlay { display: flex; }
         #spinner-overlay lottie-player { width: 120px; height: 120px; }
 
-        /* ── Full-page shimmer overlay ── */
+        /* ── Top progress bar (page navigation) ── */
         #page-loader {
             display: none;
             position: fixed;
-            inset: 0;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
             z-index: 9999;
-            background: var(--bg-page);
-            overflow: hidden;
+            background: linear-gradient(90deg, var(--clr-primary) 0%, #38bdf8 50%, var(--clr-primary) 100%);
+            background-size: 200% 100%;
+            animation: page-loader-run 1.2s ease-in-out infinite;
         }
-        body.is-navigating #page-loader { display: flex; }
-
-        /* Fake sidebar */
-        .sk-sidebar {
-            width: var(--sidebar-width);
-            height: 100vh;
-            background: var(--sidebar-bg);
-            flex-shrink: 0;
-            border-inline-end: 1px solid var(--sidebar-border);
-            display: flex;
-            flex-direction: column;
+        body.is-navigating #page-loader { display: block; }
+        @@keyframes page-loader-run {
+            0%   { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
         }
-        .sk-sidebar-brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 20px;
-            border-bottom: 1px solid var(--sidebar-border);
-        }
-        .sk-sidebar-nav { padding: 12px 0; flex: 1; }
-        .sk-nav-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin: 4px 20px;
-            padding: 9px 14px;
-        }
-        .sk-sidebar-footer {
-            padding: 14px 20px;
-            border-top: 1px solid var(--sidebar-border);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        /* Fake main area */
-        .sk-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-        .sk-topbar {
-            height: var(--topbar-height);
-            background: var(--bg-surface);
-            border-radius: 16px;
-            margin: 10px;
-            display: flex;
-            align-items: center;
-            padding: 0 28px;
-            gap: 12px;
-            flex-shrink: 0;
-        }
-        .sk-content { flex: 1; padding: 28px; overflow: hidden; }
-        .sk-stat-row { display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
-        .sk-stat-row .skeleton-card { flex: 1; min-width: 140px; }
-        .sk-panel {
-            background: var(--bg-surface);
-            border-radius: var(--card-radius);
-            box-shadow: var(--card-shadow);
-            padding: 20px;
-            margin-bottom: 16px;
-        }
-        .sk-table-row {
-            display: flex;
-            gap: 16px;
-            align-items: center;
-            padding: 13px 0;
-            border-bottom: 1px solid var(--border-soft);
-        }
-        .sk-table-row:last-child { border-bottom: none; }
-
-        @@media (max-width: 768px) { .sk-sidebar { display: none; } }
+        @@media (prefers-reduced-motion: reduce) { #page-loader { animation: none; } }
 
         /* ── Dark-mode overrides for plain Bootstrap utility classes used across views ── */
         [data-theme="dark"] .bg-white { background-color: var(--bg-surface) !important; }
@@ -621,67 +563,8 @@
     <lottie-player id="spinner-lottie" background="transparent" speed="1" loop autoplay></lottie-player>
 </div>
 
-<!-- Full-page shimmer overlay (shown during page navigation) -->
-<div id="page-loader" aria-hidden="true">
-    <!-- Fake sidebar -->
-    <div class="sk-sidebar">
-        <div class="sk-sidebar-brand">
-            <div class="skeleton-circle" style="width:70px;height:70px;flex-shrink:0"></div>
-            <div style="flex:1">
-                <div class="skeleton-line" style="height:12px;width:65%;margin-bottom:7px"></div>
-                <div class="skeleton-line" style="height:10px;width:45%"></div>
-            </div>
-        </div>
-        <div class="sk-sidebar-nav">
-            @{ var _skWidths = new[]{"62%","78%","55%","82%","66%","71%","50%","74%"}; }
-            @for (int _si = 0; _si < 8; _si++) {
-                <div class="sk-nav-item">
-                    <div class="skeleton-circle" style="width:16px;height:16px;flex-shrink:0"></div>
-                    <div class="skeleton-line" style="height:12px;width:@_skWidths[_si]"></div>
-                </div>
-            }
-        </div>
-        <div class="sk-sidebar-footer">
-            <div class="skeleton-circle" style="width:30px;height:30px;flex-shrink:0"></div>
-            <div style="flex:1">
-                <div class="skeleton-line" style="height:11px;width:55%;margin-bottom:5px"></div>
-                <div class="skeleton-line" style="height:9px;width:35%"></div>
-            </div>
-        </div>
-    </div>
-    <!-- Fake main -->
-    <div class="sk-main">
-        <!-- Fake topbar -->
-        <div class="sk-topbar">
-            <div class="skeleton-line" style="height:16px;width:150px"></div>
-            <div style="margin-inline-start:auto;display:flex;gap:8px;align-items:center">
-                <div class="skeleton-line" style="height:30px;width:32px;border-radius:7px"></div>
-                <div class="skeleton-line" style="height:30px;width:75px;border-radius:7px"></div>
-                <div class="skeleton-line" style="height:30px;width:100px;border-radius:7px"></div>
-            </div>
-        </div>
-        <!-- Fake content -->
-        <div class="sk-content">
-            <div class="sk-stat-row">
-                <div class="skeleton-card"></div>
-                <div class="skeleton-card"></div>
-                <div class="skeleton-card"></div>
-                <div class="skeleton-card"></div>
-            </div>
-            <div class="sk-panel">
-                <div class="skeleton-line" style="height:18px;width:22%;margin-bottom:18px"></div>
-                @{ var _skCols = new[]{"28%","18%","22%","14%","10%"}; }
-                @for (int _ri = 0; _ri < 7; _ri++) {
-                    <div class="sk-table-row">
-                        @foreach (var _w in _skCols) {
-                            <div class="skeleton-line" style="height:13px;width:@_w"></div>
-                        }
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
-</div>
+<!-- Top progress bar (shown during page navigation) -->
+<div id="page-loader" aria-hidden="true"></div>
 
 <!-- Sidebar -->
 @{
