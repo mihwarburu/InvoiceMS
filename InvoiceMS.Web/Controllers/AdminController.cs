@@ -151,10 +151,15 @@ public class AdminController : Controller
         {
             var allowed = new[] { ".jpg", ".jpeg", ".png", ".webp" };
             var ext = Path.GetExtension(avatarFile.FileName).ToLowerInvariant();
-            if (allowed.Contains(ext))
+            if (allowed.Contains(ext) && avatarFile.Length <= 5 * 1024 * 1024)
             {
                 var dir = Path.Combine(_env.WebRootPath, "uploads", "avatars");
                 Directory.CreateDirectory(dir);
+
+                // Remove any old avatar files for this user (all extensions)
+                foreach (var old in Directory.GetFiles(dir, $"{user.Id}.*"))
+                    System.IO.File.Delete(old);
+
                 var fileName = $"{user.Id}{ext}";
                 var filePath = Path.Combine(dir, fileName);
                 await using var stream = new FileStream(filePath, FileMode.Create, FileAccess.Write,
@@ -162,9 +167,11 @@ public class AdminController : Controller
                 await avatarFile.CopyToAsync(stream);
                 await stream.FlushAsync();
 
-                var avatarUrl   = $"/uploads/avatars/{fileName}";
+                // Append version querystring so browsers fetch the new image immediately
+                var version      = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                var avatarUrl    = $"/uploads/avatars/{fileName}?v={version}";
                 var existingClaims = await _userManager.GetClaimsAsync(user);
-                var avatarClaim = existingClaims.FirstOrDefault(c => c.Type == "avatar");
+                var avatarClaim  = existingClaims.FirstOrDefault(c => c.Type == "avatar");
                 if (avatarClaim != null)
                     await _userManager.ReplaceClaimAsync(user, avatarClaim, new Claim("avatar", avatarUrl));
                 else

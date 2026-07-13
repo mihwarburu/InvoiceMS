@@ -94,6 +94,13 @@ public class ProfileController : Controller
         // Avatar upload
         if (avatarFile != null && avatarFile.Length > 0)
         {
+            if (avatarFile.Length > 5 * 1024 * 1024)
+            {
+                ModelState.AddModelError("avatarFile", "Avatar must be under 5 MB.");
+                model.AvatarPath = claims.FirstOrDefault(c => c.Type == "avatar")?.Value;
+                return View(model);
+            }
+
             var allowed = new[] { ".jpg", ".jpeg", ".png", ".webp" };
             var ext = Path.GetExtension(avatarFile.FileName).ToLowerInvariant();
             if (!allowed.Contains(ext))
@@ -105,6 +112,11 @@ public class ProfileController : Controller
 
             var dir = Path.Combine(_env.WebRootPath, "uploads", "avatars");
             Directory.CreateDirectory(dir);
+
+            // Remove any old avatar files for this user (all extensions)
+            foreach (var old in Directory.GetFiles(dir, $"{user.Id}.*"))
+                System.IO.File.Delete(old);
+
             var fileName = $"{user.Id}{ext}";
             var filePath = Path.Combine(dir, fileName);
 
@@ -113,7 +125,10 @@ public class ProfileController : Controller
             await avatarFile.CopyToAsync(stream);
             await stream.FlushAsync();
 
-            var avatarUrl = $"/uploads/avatars/{fileName}";
+            // Append version querystring so browsers fetch the new image immediately
+            var version   = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            var avatarUrl = $"/uploads/avatars/{fileName}?v={version}";
+
             var avatarClaim = claims.FirstOrDefault(c => c.Type == "avatar");
             if (avatarClaim != null)
                 await _userManager.ReplaceClaimAsync(user, avatarClaim, new Claim("avatar", avatarUrl));
