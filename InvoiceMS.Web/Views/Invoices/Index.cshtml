@@ -125,7 +125,7 @@
                                     }
                                     @if (User.IsInRole("Admin"))
                                     {
-                                        <form asp-action="Delete" asp-route-id="@inv.Id" method="post" class="no-loader"
+                                        <form asp-action="Delete" asp-route-id="@inv.Id" method="post"
                                               onsubmit="return confirm('@T.Get("Delete Invoice", lang) @inv.InvoiceNumber?')">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="btn btn-sm btn-danger">

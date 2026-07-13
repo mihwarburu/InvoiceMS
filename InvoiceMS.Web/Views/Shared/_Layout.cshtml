@@ -881,7 +881,7 @@
                     <i class="bi bi-moon-stars-fill" id="themeToggleIcon"></i>
                 </button>
 
-                <form asp-controller="Language" asp-action="Switch" method="post" class="d-inline me-2">
+                <form asp-controller="Language" asp-action="Switch" method="post" class="d-inline me-2 no-loader">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="culture" value="@(isArabic ? "en" : "ar")" />
                     <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
