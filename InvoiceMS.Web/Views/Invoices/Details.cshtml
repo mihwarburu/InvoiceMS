@@ -176,7 +176,7 @@
                     @if (Model.ImagePath.EndsWith(".pdf"))
                     { <a href="@Model.ImagePath" target="_blank" class="btn btn-outline-primary">📄 @T.Get("View PDF", lang)</a> }
                     else
-                    { <img src="@Model.ImagePath" class="img-fluid" style="max-height:400px;" /> }
+                    { <img src="@Model.ImagePath" class="img-fluid" loading="lazy" style="max-height:400px;" /> }
                 }
                 else
                 { <span class="text-muted">@T.Get("No image", lang)</span> }

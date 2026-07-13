@@ -709,7 +709,7 @@
     <a class="sidebar-brand"        asp-controller="Home" asp-action="Index">
         
  
-        <div class="sidebar-brand-icon"><img src="/uploads/LOGO.png" alt="Logo" /></div>
+        <div class="sidebar-brand-icon"><img src="/uploads/LOGO.png" alt="Logo" loading="lazy" /></div>
             <div>
                 <div class="sidebar-brand-text font-weight-bold" style="font-size: 0.75rem;">نظام طابق </div>
                 <div class="sidebar-brand-sub">@T.Get("Invoice Management System", _lang)</div>
@@ -842,6 +842,7 @@
             @if (!string.IsNullOrEmpty(_avatarPath))
             {
                 <img src="@_avatarPath"
+                     loading="lazy"
                      style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid var(--border-color)"
                      onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';" />
                 <div style="width:34px;height:34px;border-radius:50%;background:var(--sidebar-active-bg);
@@ -912,7 +913,7 @@
                        style="color:var(--text-secondary);font-size:14px;text-decoration:none;">
                         @if (!string.IsNullOrEmpty(_avatarPath))
                         {
-                            <img src="@_avatarPath" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color)"
+                            <img src="@_avatarPath" loading="lazy" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color)"
                                  onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
                             <span style="width:28px;height:28px;border-radius:50%;background:var(--sidebar-active-bg);display:none;align-items:center;justify-content:center;color:white;font-weight:700;font-size:12px">
                                 @(_displayName?.Length > 0 ? _displayName[0].ToString().ToUpper() : "?")

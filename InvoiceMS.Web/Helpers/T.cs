@@ -216,6 +216,18 @@ public static class T
         ["Select entity type and entity to view report"] = new() { ["ar"] = "اختر نوع الجهة والجهة لعرض التقرير", ["en"] = "Select entity type and entity to view the report" },
         ["All"] = new() { ["ar"] = "الكل", ["en"] = "All" },
 
+        // Profile
+        ["My Profile"] = new() { ["ar"] = "ملفي الشخصي", ["en"] = "My Profile" },
+        ["View Profile"] = new() { ["ar"] = "عرض الملف الشخصي", ["en"] = "View Profile" },
+        ["Change Photo"] = new() { ["ar"] = "تغيير الصورة", ["en"] = "Change Photo" },
+        ["Avatar File Hint"] = new() { ["ar"] = "JPG أو PNG أو WebP · الحجم الأقصى 5 ميغابايت", ["en"] = "JPG, PNG or WebP · max 5 MB" },
+        ["Basic Info"] = new() { ["ar"] = "المعلومات الأساسية", ["en"] = "Basic Info" },
+        ["Email cannot be changed here"] = new() { ["ar"] = "لا يمكن تغيير البريد الإلكتروني من هنا", ["en"] = "Email cannot be changed here" },
+        ["Change Password"] = new() { ["ar"] = "تغيير كلمة المرور", ["en"] = "Change Password" },
+        ["Current Password"] = new() { ["ar"] = "كلمة المرور الحالية", ["en"] = "Current Password" },
+        ["Confirm New Password"] = new() { ["ar"] = "تأكيد كلمة المرور الجديدة", ["en"] = "Confirm New Password" },
+        ["Leave blank to keep current password"] = new() { ["ar"] = "اتركها فارغة للإبقاء على كلمة المرور الحالية", ["en"] = "Leave blank to keep current password" },
+
         // Admin / User Management
         ["User Management"] = new() { ["ar"] = "إدارة المستخدمين", ["en"] = "User Management" },
         ["Edit User"] = new() { ["ar"] = "تعديل المستخدم", ["en"] = "Edit User" },

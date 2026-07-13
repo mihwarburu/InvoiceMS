@@ -42,6 +42,7 @@
                             @if (!string.IsNullOrEmpty(Model.AvatarPath))
                             {
                                 <img id="avatarPreview" src="@Model.AvatarPath"
+                                     loading="lazy"
                                      style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)"
                                      onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
                                 <div style="width:72px;height:72px;border-radius:50%;
@@ -172,7 +173,7 @@ function previewAvatar(input) {
     reader.onload = function(e) {
         var wrap = document.getElementById('avatarPreviewWrap');
         wrap.innerHTML = '<img id="avatarPreview" src="' + e.target.result +
-            '" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)" />';
+            '" loading="lazy" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)" />';
     };
     reader.readAsDataURL(input.files[0]);
 }

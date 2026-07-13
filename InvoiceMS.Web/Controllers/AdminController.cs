@@ -10,18 +10,20 @@ namespace InvoiceMS.Web.Controllers;
 [Authorize(Roles = "Admin")]
 public class AdminController : Controller
 {
-    private readonly UserManager<IdentityUser> _userManager;
-    private readonly RoleManager<IdentityRole> _roleManager;
-    private readonly IWebHostEnvironment _env;
-    private readonly IAuditService _audit;
+    private readonly UserManager<IdentityUser>  _userManager;
+    private readonly RoleManager<IdentityRole>  _roleManager;
+    private readonly SignInManager<IdentityUser> _signInManager;
+    private readonly IWebHostEnvironment        _env;
+    private readonly IAuditService              _audit;
 
     public AdminController(UserManager<IdentityUser> userManager, RoleManager<IdentityRole> roleManager,
-        IWebHostEnvironment env, IAuditService audit)
+        SignInManager<IdentityUser> signInManager, IWebHostEnvironment env, IAuditService audit)
     {
-        _userManager = userManager;
-        _roleManager = roleManager;
-        _env = env;
-        _audit = audit;
+        _userManager   = userManager;
+        _roleManager   = roleManager;
+        _signInManager = signInManager;
+        _env           = env;
+        _audit         = audit;
     }
 
     public async Task<IActionResult> Users()
@@ -169,6 +171,11 @@ public class AdminController : Controller
                     await _userManager.AddClaimAsync(user, new Claim("avatar", avatarUrl));
             }
         }
+
+        // If the admin just edited their own account, refresh the auth cookie so
+        // the updated name/avatar claims appear immediately in the header and sidebar.
+        if (user.Id == currentUserId)
+            await _signInManager.RefreshSignInAsync(user);
 
         TempData["Success"] = "User updated successfully.";
         return RedirectToAction(nameof(Users));
