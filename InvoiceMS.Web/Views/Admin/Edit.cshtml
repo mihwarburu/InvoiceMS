@@ -38,28 +38,20 @@
                                 ? Model.FullName[0].ToString().ToUpper()
                                 : Model.Email[0].ToString().ToUpper();
                         }
-                        <div id="avatarPreviewWrap" class="d-inline-block mb-2">
+                        <div id="avatarPreviewWrap" class="d-inline-block mb-2"
+                             style="position:relative;width:72px;height:72px">
+                            <div style="position:absolute;inset:0;border-radius:50%;
+                                        background:@(Model.IsAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
+                                        display:flex;align-items:center;justify-content:center;
+                                        color:white;font-weight:700;font-size:26px">
+                                @initials
+                            </div>
                             @if (!string.IsNullOrEmpty(Model.AvatarPath))
                             {
                                 <img id="avatarPreview" src="@Model.AvatarPath"
                                      loading="lazy"
-                                     style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)"
-                                     onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
-                                <div style="width:72px;height:72px;border-radius:50%;
-                                            background:@(Model.IsAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
-                                            display:none;align-items:center;justify-content:center;
-                                            color:white;font-weight:700;font-size:26px">
-                                    @initials
-                                </div>
-                            }
-                            else
-                            {
-                                <div style="width:72px;height:72px;border-radius:50%;
-                                            background:@(Model.IsAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
-                                            display:inline-flex;align-items:center;justify-content:center;
-                                            color:white;font-weight:700;font-size:26px">
-                                    @initials
-                                </div>
+                                     style="position:absolute;inset:0;width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)"
+                                     onerror="this.style.display='none'" />
                             }
                         </div>
                         <div>
@@ -172,8 +164,12 @@ function previewAvatar(input) {
     var reader = new FileReader();
     reader.onload = function(e) {
         var wrap = document.getElementById('avatarPreviewWrap');
-        wrap.innerHTML = '<img id="avatarPreview" src="' + e.target.result +
-            '" loading="lazy" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)" />';
+        var existing = wrap.querySelector('div[style*="position:absolute"]');
+        var bg = existing ? existing.style.background : 'var(--sidebar-active-bg)';
+        var letter = existing ? existing.textContent.trim() : '?';
+        wrap.innerHTML =
+            '<div style="position:absolute;inset:0;border-radius:50%;background:' + bg + ';display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:26px">' + letter + '</div>' +
+            '<img id="avatarPreview" src="' + e.target.result + '" style="position:absolute;inset:0;width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)" onerror="this.style.display=\'none\'" />';
     };
     reader.readAsDataURL(input.files[0]);
 }

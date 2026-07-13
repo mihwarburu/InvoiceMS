@@ -796,10 +796,10 @@
                     </a>
                 </div>
             </div>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Profile" ? "active" : "")"
+            @* <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Profile" ? "active" : "")"
                asp-controller="Profile" asp-action="Index">
                 <i class="bi bi-person-circle"></i> @(_isAr ? "ملفي الشخصي" : "My Profile")
-            </a>
+            </a> *@
             @if (User.IsInRole("Admin"))
             {
                 <div class="sidebar-section-label">@(_isAr ? "الإدارة" : "Administration")</div>
@@ -839,26 +839,19 @@
             @{
                 var _sbInitial = _sidebarName?.Length > 0 ? _sidebarName[0].ToString().ToUpper() : "?";
             }
-            @if (!string.IsNullOrEmpty(_avatarPath))
-            {
-                <img src="@_avatarPath"
-                     loading="lazy"
-                     style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid var(--border-color)"
-                     onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';" />
-                <div style="width:34px;height:34px;border-radius:50%;background:var(--sidebar-active-bg);
-                            display:none;align-items:center;justify-content:center;
-                            color:white;font-weight:700;font-size:14px;flex-shrink:0">
-                    @_sbInitial
-                </div>
-            }
-            else
-            {
-                <div style="width:34px;height:34px;border-radius:50%;background:var(--sidebar-active-bg);
+            <div style="position:relative;width:34px;height:34px;flex-shrink:0">
+                <div style="position:absolute;inset:0;border-radius:50%;background:var(--sidebar-active-bg);
                             display:flex;align-items:center;justify-content:center;
-                            color:white;font-weight:700;font-size:14px;flex-shrink:0">
+                            color:white;font-weight:700;font-size:14px">
                     @_sbInitial
                 </div>
-            }
+                @if (!string.IsNullOrEmpty(_avatarPath))
+                {
+                    <img src="@_avatarPath"
+                         style="position:absolute;inset:0;width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color)"
+                         onerror="this.style.display='none'" />
+                }
+            </div>
             <div style="overflow:hidden">
                 <div style="color:var(--sidebar-text-strong);font-size:13px;font-weight:600;
                             white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
@@ -911,18 +904,19 @@
                     <a asp-controller="Profile" asp-action="Index"
                        class="d-none d-md-inline-flex align-items-center gap-2 me-2"
                        style="color:var(--text-secondary);font-size:14px;text-decoration:none;">
-                        @if (!string.IsNullOrEmpty(_avatarPath))
-                        {
-                            <img src="@_avatarPath" loading="lazy" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color)"
-                                 onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
-                            <span style="width:28px;height:28px;border-radius:50%;background:var(--sidebar-active-bg);display:none;align-items:center;justify-content:center;color:white;font-weight:700;font-size:12px">
+                        <div style="position:relative;width:28px;height:28px">
+                            <div style="position:absolute;inset:0;border-radius:50%;background:var(--sidebar-active-bg);
+                                        display:flex;align-items:center;justify-content:center;
+                                        color:white;font-weight:700;font-size:12px">
                                 @(_displayName?.Length > 0 ? _displayName[0].ToString().ToUpper() : "?")
-                            </span>
-                        }
-                        else
-                        {
-                            <i class="bi bi-person-circle" style="font-size:18px"></i>
-                        }
+                            </div>
+                            @if (!string.IsNullOrEmpty(_avatarPath))
+                            {
+                                <img src="@_avatarPath"
+                                     style="position:absolute;inset:0;width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color)"
+                                     onerror="this.style.display='none'" />
+                            }
+                        </div>
                         @_displayName
                     </a>
                     <button type="button" class="btn btn-sm btn-outline-danger"
@@ -974,10 +968,7 @@
         <div id="content-real">
             @if (TempData["Success"] != null)
             {
-                <div class="alert alert-success alert-dismissible fade show toast-message" role="alert">
-                    @TempData["Success"]
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
+                <div id="success-msg-text" class="d-none">@TempData["Success"]</div>
             }
             @if (TempData["Error"] != null)
             {
@@ -987,6 +978,25 @@
                 </div>
             }
             @RenderBody()
+        </div>
+
+        @* Success Lottie overlay *@
+        <div id="success-overlay"
+             style="display:none;position:fixed;inset:0;z-index:99990;
+                    background:rgba(0,0,0,.45);backdrop-filter:blur(4px);
+                    align-items:center;justify-content:center;flex-direction:column;gap:12px">
+            <div style="background:var(--bg-surface,#fff);border-radius:20px;padding:32px 40px;
+                        display:flex;flex-direction:column;align-items:center;gap:10px;
+                        box-shadow:0 24px 64px rgba(0,0,0,.3);min-width:220px;text-align:center">
+                <lottie-player id="success-lottie"
+                               src="/lottie/Success Check.json"
+                               background="transparent"
+                               speed="1"
+                               style="width:130px;height:130px">
+                </lottie-player>
+                <p id="success-overlay-msg"
+                   style="margin:0;font-weight:600;font-size:15px;color:var(--text-primary,#0f172a)"></p>
+            </div>
         </div>
     </div>
 </div>
@@ -1022,6 +1032,7 @@
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
+<script src="https://unpkg.com/@@lottiefiles/lottie-player@@2.0.8/dist/lottie-player.js"></script>
 <script>
 (function () {
     var root = document.documentElement;
@@ -1042,11 +1053,46 @@
 </script>
 <script>
 (function () {
+    // Auto-dismiss error toasts
     document.querySelectorAll('.toast-message').forEach(function (el) {
         setTimeout(function () {
             bootstrap.Alert.getOrCreateInstance(el).close();
-        }, 1500);
+        }, 3500);
     });
+
+    // Success Lottie overlay
+    var msgEl = document.getElementById('success-msg-text');
+    if (msgEl) {
+        var overlay  = document.getElementById('success-overlay');
+        var lottie   = document.getElementById('success-lottie');
+        var labelEl  = document.getElementById('success-overlay-msg');
+        labelEl.textContent = msgEl.textContent.trim();
+        overlay.style.display = 'flex';
+
+        // Play the animation once, then fade out
+        lottie.addEventListener('ready', function () { lottie.play(); });
+        lottie.addEventListener('complete', function () {
+            overlay.style.transition = 'opacity .4s ease';
+            overlay.style.opacity = '0';
+            setTimeout(function () { overlay.style.display = 'none'; overlay.style.opacity = ''; }, 420);
+        });
+
+        // Safety fallback: hide after 3 s even if the animation never fires 'complete'
+        setTimeout(function () {
+            if (overlay.style.display !== 'none') {
+                overlay.style.transition = 'opacity .4s ease';
+                overlay.style.opacity = '0';
+                setTimeout(function () { overlay.style.display = 'none'; overlay.style.opacity = ''; }, 420);
+            }
+        }, 3000);
+
+        // Click anywhere to dismiss early
+        overlay.addEventListener('click', function () {
+            overlay.style.transition = 'opacity .3s ease';
+            overlay.style.opacity = '0';
+            setTimeout(function () { overlay.style.display = 'none'; overlay.style.opacity = ''; }, 320);
+        });
+    }
 })();
 </script>
 <script>

@@ -31,28 +31,20 @@
             <div class="card mb-3">
                 <div class="card-body">
                     <div class="d-flex align-items-center gap-4">
-                        <div id="avatarPreviewWrap">
+                        <div id="avatarPreviewWrap"
+                             style="position:relative;width:80px;height:80px;flex-shrink:0">
+                            <div style="position:absolute;inset:0;border-radius:50%;
+                                        background:@(isAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
+                                        display:flex;align-items:center;justify-content:center;
+                                        color:white;font-weight:700;font-size:28px">
+                                @initials
+                            </div>
                             @if (!string.IsNullOrEmpty(Model.AvatarPath))
                             {
                                 <img id="avatarPreview" src="@Model.AvatarPath"
                                      loading="lazy"
-                                     style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)"
-                                     onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='flex';" />
-                                <div style="width:80px;height:80px;border-radius:50%;
-                                            background:@(isAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
-                                            display:none;align-items:center;justify-content:center;
-                                            color:white;font-weight:700;font-size:28px;flex-shrink:0">
-                                    @initials
-                                </div>
-                            }
-                            else
-                            {
-                                <div style="width:80px;height:80px;border-radius:50%;
-                                            background:@(isAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
-                                            display:flex;align-items:center;justify-content:center;
-                                            color:white;font-weight:700;font-size:28px;flex-shrink:0">
-                                    @initials
-                                </div>
+                                     style="position:absolute;inset:0;width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)"
+                                     onerror="this.style.display='none'" />
                             }
                         </div>
                         <div>
@@ -122,8 +114,12 @@ function previewAvatar(input) {
     var reader = new FileReader();
     reader.onload = function(e) {
         var wrap = document.getElementById('avatarPreviewWrap');
-        wrap.innerHTML = '<img id="avatarPreview" src="' + e.target.result +
-            '" loading="lazy" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)" />';
+        var existing = wrap.querySelector('div[style*="position:absolute"]');
+        var bg = existing ? existing.style.background : 'var(--sidebar-active-bg)';
+        var letter = existing ? existing.textContent.trim() : '?';
+        wrap.innerHTML =
+            '<div style="position:absolute;inset:0;border-radius:50%;background:' + bg + ';display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:28px">' + letter + '</div>' +
+            '<img id="avatarPreview" src="' + e.target.result + '" style="position:absolute;inset:0;width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color)" onerror="this.style.display=\'none\'" />';
     };
     reader.readAsDataURL(input.files[0]);
 }
