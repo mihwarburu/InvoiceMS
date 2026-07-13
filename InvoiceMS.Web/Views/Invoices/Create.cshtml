@@ -161,7 +161,7 @@
             <div class="card-header">@T.Get("Image Preview", lang)</div>
             <div class="card-body d-flex align-items-center justify-content-center bg-light">
                 <img id="imagePreview" src="#" alt="@T.Get("Image Preview", lang)"
-                     class="img-fluid d-none" loading="lazy" style="max-height:500px;" />
+                     class="img-fluid d-none" loading="lazy" onerror="this.style.display='none'" style="max-height:500px;" />
                 <span id="noPreview" class="text-muted">@T.Get("No image selected", lang)</span>
             </div>
         </div>

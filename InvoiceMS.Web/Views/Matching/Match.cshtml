@@ -95,6 +95,7 @@
                     {
                         <img src="@Model.InvoiceImagePath" class="img-fluid"
                              loading="lazy"
+                             onerror="this.style.display='none'"
                              style="max-height:600px; cursor:zoom-in;"
                              onclick="zoomImage(this)" />
                     }
