@@ -1,0 +1,322 @@
+@using InvoiceMS.Application.DTOs.Invoice
+@model InvoiceDto
+@{
+    Layout = null;
+    var lang         = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr         = lang.StartsWith("ar");
+    var finalBalance = (decimal)(ViewBag.FinalBalance ?? 0m);
+    var dir          = isAr ? "rtl" : "ltr";
+    var voucherNo    = $"VCH-{Model.InvoiceNumber}";
+}
+<!DOCTYPE html>
+<html lang="@lang" dir="@dir">
+<head>
+    <meta charset="utf-8" />
+    <title>@(isAr ? "سند قبض" : "Cash Receipt Voucher") — @Model.InvoiceNumber</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            font-size: 13px;
+            color: #0f172a;
+            background: #fff;
+            padding: 32px;
+        }
+
+        /* ── Header ── */
+        .voucher-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 3px solid #0a2947;
+            padding-bottom: 16px;
+            margin-bottom: 20px;
+        }
+        .company-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .company-logo img {
+            height: 60px;
+            width: auto;
+            object-fit: contain;
+        }
+        .company-name { font-size: 18px; font-weight: 700; color: #0a2947; }
+        .company-sub  { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+        .voucher-title {
+            text-align: end;
+        }
+        .voucher-title h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0a2947;
+        }
+        .voucher-title .voucher-no {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .voucher-title .voucher-date {
+            font-size: 13px;
+            color: #0f172a;
+            margin-top: 2px;
+        }
+
+        /* ── Client info ── */
+        .client-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .client-section .label { font-size: 11px; color: #64748b; margin-bottom: 3px; }
+        .client-section .value { font-weight: 600; font-size: 15px; color: #0f172a; }
+        .client-section .sub   { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+        /* ── Table ── */
+        .voucher-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        .voucher-table th {
+            background: #0a2947;
+            color: #fff;
+            padding: 10px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: start;
+            white-space: nowrap;
+        }
+        .voucher-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+        .voucher-table tr:last-child td { border-bottom: none; }
+        .voucher-table .num { text-align: end; font-variant-numeric: tabular-nums; }
+        .voucher-table .badge {
+            display: inline-block;
+            background: #e2e8f0;
+            color: #0f172a;
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* ── Totals box ── */
+        .totals-section {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 24px;
+        }
+        .totals-box {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            min-width: 320px;
+        }
+        .totals-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 9px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+        .totals-row:last-child { border-bottom: none; }
+        .totals-row .t-label { color: #64748b; }
+        .totals-row .t-value { font-variant-numeric: tabular-nums; font-weight: 600; }
+        .totals-row.highlight {
+            background: #0a2947;
+            color: #fff;
+        }
+        .totals-row.highlight .t-label { color: #94a3b8; }
+        .totals-row.highlight .t-value { color: #fff; font-size: 15px; }
+
+        /* ── Signatures ── */
+        .signatures {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 32px;
+            gap: 24px;
+        }
+        .sig-box {
+            flex: 1;
+            text-align: center;
+            border-top: 1px dashed #94a3b8;
+            padding-top: 8px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        /* ── Footer ── */
+        .voucher-footer {
+            margin-top: 24px;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 10px;
+            font-size: 11px;
+            color: #94a3b8;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* ── Print button (hidden when printing) ── */
+        .print-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-bottom: 24px;
+        }
+        .btn-print {
+            padding: 8px 20px;
+            background: #0a2947;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-back {
+            padding: 8px 20px;
+            background: #f1f5f9;
+            color: #0f172a;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        @@media print {
+            body { padding: 16px; }
+            .print-actions { display: none !important; }
+            @@page { margin: 12mm; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Print / Back buttons -->
+<div class="print-actions">
+    <a class="btn-back" href="javascript:window.close()">
+        &#8592; @(isAr ? "رجوع" : "Back")
+    </a>
+    <button class="btn-print" onclick="window.print()">
+        &#128438; @(isAr ? "طباعة" : "Print")
+    </button>
+</div>
+
+<!-- Voucher header -->
+<div class="voucher-header">
+    <div class="company-logo">
+        <img src="/uploads/Logo.png" onerror="this.style.display='none'" alt="Logo" />
+        <div>
+            <div class="company-name">@(isAr ? "نظام إدارة الفواتير" : "InvoiceMS")</div>
+            <div class="company-sub">@(isAr ? "سند قبض نقدي" : "Cash Receipt Voucher System")</div>
+        </div>
+    </div>
+    <div class="voucher-title">
+        <h1>@(isAr ? "سند قبض نقدي" : "Cash Receipt Voucher")</h1>
+        <div class="voucher-no">@(isAr ? "رقم السند:" : "Voucher No:") @voucherNo</div>
+        <div class="voucher-date">@(isAr ? "التاريخ:" : "Date:") @Model.InvoiceDate.ToString("yyyy-MM-dd")</div>
+    </div>
+</div>
+
+<!-- Client info -->
+<div class="client-section">
+    <div>
+        <div class="label">@(isAr ? "اسم العميل" : "Client Name")</div>
+        <div class="value">@Model.CustomerName</div>
+    </div>
+    <div>
+        <div class="label">@(isAr ? "الناقل" : "Carrier")</div>
+        <div class="value">@Model.CarrierName</div>
+    </div>
+    <div>
+        <div class="label">@(isAr ? "رقم لوحة السيارة" : "Vehicle Plate")</div>
+        <div class="value">@Model.CarrierVehicleNumber</div>
+    </div>
+    <div>
+        <div class="label">@(isAr ? "رقم الفاتورة" : "Invoice No")</div>
+        <div class="value">@Model.InvoiceNumber</div>
+    </div>
+</div>
+
+<!-- Invoice detail table -->
+<table class="voucher-table">
+    <thead>
+        <tr>
+            <th>@(isAr ? "رقم الفاتورة" : "Invoice #")</th>
+            <th>@(isAr ? "نوع المادة" : "Material Type")</th>
+            <th>@(isAr ? "الوزن (طن)" : "Weight (ton)")</th>
+            <th class="num">@(isAr ? "السعر قبل الضريبة" : "Price Before Tax")</th>
+            <th class="num">@(isAr ? "ضريبة القيمة المضافة (15%)" : "VAT (15%)")</th>
+            <th class="num">@(isAr ? "الإجمالي بعد الضريبة" : "Total After Tax")</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>@Model.InvoiceNumber</td>
+            <td>@Model.MaterialTypeDisplay</td>
+            <td>@Model.Weight.ToString("N3")</td>
+            <td class="num">@Model.Total.ToString("N2")</td>
+            <td class="num">@Model.Tax.ToString("N2")</td>
+            <td class="num"><strong>@Model.TotalAfterTax.ToString("N2")</strong></td>
+        </tr>
+    </tbody>
+</table>
+
+<!-- Totals -->
+<div class="totals-section">
+    <div class="totals-box">
+        <div class="totals-row">
+            <span class="t-label">@(isAr ? "السعر قبل الضريبة" : "Price Before Tax")</span>
+            <span class="t-value">@Model.Total.ToString("N2")</span>
+        </div>
+        <div class="totals-row">
+            <span class="t-label">@(isAr ? "ضريبة القيمة المضافة (15%)" : "VAT (15%)")</span>
+            <span class="t-value">@Model.Tax.ToString("N2")</span>
+        </div>
+        <div class="totals-row">
+            <span class="t-label">@(isAr ? "الإجمالي بعد الضريبة" : "Total After Tax")</span>
+            <span class="t-value">@Model.TotalAfterTax.ToString("N2")</span>
+        </div>
+        <div class="totals-row highlight">
+            <span class="t-label">@(isAr ? "الرصيد النهائي للعميل" : "Customer Final Balance")</span>
+            <span class="t-value">@finalBalance.ToString("N2")</span>
+        </div>
+    </div>
+</div>
+
+<!-- Signatures -->
+<div class="signatures">
+    <div class="sig-box">@(isAr ? "المحاسب / Accountant" : "Accountant")</div>
+    <div class="sig-box">@(isAr ? "المدير / Manager" : "Manager")</div>
+    <div class="sig-box">@(isAr ? "المستلم / Recipient" : "Recipient")</div>
+</div>
+
+<!-- Footer -->
+<div class="voucher-footer">
+    <span>@(isAr ? "وثيقة رسمية — يُرجى الاحتفاظ بها" : "Official document — please retain for your records")</span>
+    <span>@DateTime.Now.ToString("yyyy-MM-dd HH:mm")</span>
+</div>
+
+</body>
+</html>

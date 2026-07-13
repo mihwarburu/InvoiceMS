@@ -698,6 +698,10 @@
                asp-controller="Vehicles" asp-action="Index">
                 <i class="bi bi-car-front"></i> @(_isAr ? "السيارات" : "Vehicles")
             </a>
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vouchers" ? "active" : "")"
+               asp-controller="Vouchers" asp-action="Index">
+                <i class="bi bi-receipt"></i> @(_isAr ? "سندات القبض" : "Vouchers")
+            </a>
         </div>
 
     @if (User.Identity?.IsAuthenticated == true)
