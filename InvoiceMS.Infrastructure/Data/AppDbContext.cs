@@ -17,8 +17,9 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<Vehicle> Vehicles { get; set; }
     public DbSet<Customer> Customers { get; set; }
     public DbSet<Invoice> Invoices { get; set; }
-    public DbSet<MatchingLog> MatchingLogs { get; set; }
-    public DbSet<AuditLog>   AuditLogs    { get; set; }
+    public DbSet<MatchingLog>  MatchingLogs  { get; set; }
+    public DbSet<AuditLog>    AuditLogs     { get; set; }
+    public DbSet<CashReceipt> CashReceipts  { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -128,6 +129,21 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.Property(a => a.EntityName).HasMaxLength(256);
             e.HasIndex(a => a.Timestamp);
             e.HasIndex(a => a.UserId);
+        });
+
+        modelBuilder.Entity<CashReceipt>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.Property(r => r.ReferenceNumber).IsRequired().HasMaxLength(100);
+            e.Property(r => r.Amount).HasColumnType("decimal(18,2)");
+            e.Property(r => r.Notes).HasMaxLength(500);
+            e.Property(r => r.PaymentMethod).HasConversion<string>();
+            e.HasIndex(r => r.CustomerId);
+            e.HasIndex(r => r.Date);
+            e.HasOne(r => r.Customer)
+             .WithMany()
+             .HasForeignKey(r => r.CustomerId)
+             .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

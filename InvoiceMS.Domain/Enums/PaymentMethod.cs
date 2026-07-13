@@ -1,0 +1,7 @@
+namespace InvoiceMS.Domain.Enums;
+
+public enum PaymentMethod
+{
+    Cash,
+    BankTransfer
+}

@@ -6,13 +6,13 @@
     var isAr         = lang.StartsWith("ar");
     var finalBalance = (decimal)(ViewBag.FinalBalance ?? 0m);
     var dir          = isAr ? "rtl" : "ltr";
-    var voucherNo    = $"VCH-{Model.InvoiceNumber}";
+    var voucherNo    = $"DN-{Model.InvoiceNumber}";
 }
 <!DOCTYPE html>
 <html lang="@lang" dir="@dir">
 <head>
     <meta charset="utf-8" />
-    <title>@(isAr ? "سند قبض" : "Cash Receipt Voucher") — @Model.InvoiceNumber</title>
+    <title>@(isAr ? "إشعار تسليم" : "Delivery Note") — @Model.InvoiceNumber</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -229,12 +229,12 @@
         <img src="/uploads/Logo.png" onerror="this.style.display='none'" alt="Logo" />
         <div>
             <div class="company-name">@(isAr ? "نظام إدارة الفواتير" : "InvoiceMS")</div>
-            <div class="company-sub">@(isAr ? "سند قبض نقدي" : "Cash Receipt Voucher System")</div>
+            <div class="company-sub">@(isAr ? "إشعار تسليم بضاعة" : "Delivery Note System")</div>
         </div>
     </div>
     <div class="voucher-title">
-        <h1>@(isAr ? "سند قبض نقدي" : "Cash Receipt Voucher")</h1>
-        <div class="voucher-no">@(isAr ? "رقم السند:" : "Voucher No:") @voucherNo</div>
+        <h1>@(isAr ? "إشعار تسليم" : "Delivery Note")</h1>
+        <div class="voucher-no">@(isAr ? "رقم الإشعار:" : "Note No:") @voucherNo</div>
         <div class="voucher-date">@(isAr ? "التاريخ:" : "Date:") @Model.InvoiceDate.ToString("yyyy-MM-dd")</div>
     </div>
 </div>

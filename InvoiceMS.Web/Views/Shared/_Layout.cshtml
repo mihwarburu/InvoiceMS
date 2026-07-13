@@ -698,10 +698,31 @@
                asp-controller="Vehicles" asp-action="Index">
                 <i class="bi bi-car-front"></i> @(_isAr ? "السيارات" : "Vehicles")
             </a>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vouchers" ? "active" : "")"
-               asp-controller="Vouchers" asp-action="Index">
-                <i class="bi bi-receipt"></i> @(_isAr ? "سندات القبض" : "Vouchers")
-            </a>
+            @{
+                var _vCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Vouchers";
+                var _vAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+            }
+            <div class="sidebar-dropdown @(_vCtrl ? "open" : "")">
+                <a class="sidebar-link has-submenu @(_vCtrl ? "active" : "")" href="#">
+                    <i class="bi bi-journal-bookmark"></i>
+                    @(_isAr ? "السندات" : "Vouchers")
+                    <i class="bi bi-chevron-down sidebar-chevron"></i>
+                </a>
+                <div class="sidebar-submenu">
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Index" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="Index">
+                        <i class="bi bi-file-earmark-text me-1"></i>@(_isAr ? "إشعارات التسليم" : "Delivery Notes")
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Receipts" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="Receipts">
+                        <i class="bi bi-cash-coin me-1"></i>@(_isAr ? "سندات القبض" : "Cash Receipts")
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Account" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="Account">
+                        <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف الحساب" : "Account Statement")
+                    </a>
+                </div>
+            </div>
         </div>
 
     @if (User.Identity?.IsAuthenticated == true)
