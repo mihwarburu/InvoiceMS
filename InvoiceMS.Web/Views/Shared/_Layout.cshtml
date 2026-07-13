@@ -703,7 +703,8 @@
                 var _vAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
             }
             <div class="sidebar-dropdown @(_vCtrl ? "open" : "")">
-                <a class="sidebar-link has-submenu @(_vCtrl ? "active" : "")" href="#">
+                <a class="sidebar-link has-submenu @(_vCtrl ? "active" : "")"
+                   href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
                     <i class="bi bi-journal-bookmark"></i>
                     @(_isAr ? "السندات" : "Vouchers")
                     <i class="bi bi-chevron-down sidebar-chevron"></i>
