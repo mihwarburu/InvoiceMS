@@ -502,7 +502,7 @@
             .skeleton-card, .skeleton-line, .skeleton-circle { animation: none; }
         }
 
-        /* ── Circular spinner overlay (form submissions) ── */
+        /* ── Lottie spinner overlay (form submissions) ── */
         #spinner-overlay {
             display: none;
             position: fixed;
@@ -515,14 +515,7 @@
             -webkit-backdrop-filter: blur(3px);
         }
         body.is-submitting #spinner-overlay { display: flex; }
-        .spinner-ring {
-            width: 58px; height: 58px;
-            border: 5px solid rgba(255,255,255,0.2);
-            border-top-color: #ffffff;
-            border-radius: 50%;
-            animation: spin-ring 0.7s linear infinite;
-        }
-        @@keyframes spin-ring { to { transform: rotate(360deg); } }
+        #spinner-overlay lottie-player { width: 120px; height: 120px; }
 
         /* ── Full-page shimmer overlay ── */
         #page-loader {
@@ -629,9 +622,9 @@
 </head>
 <body>
 
-<!-- Circular spinner overlay (shown during form submissions) -->
+<!-- Lottie loading overlay (shown during form submissions) -->
 <div id="spinner-overlay" aria-hidden="true">
-    <div class="spinner-ring"></div>
+    <lottie-player src="/lottie/loading.json" background="transparent" speed="1" loop autoplay></lottie-player>
 </div>
 
 <!-- Full-page shimmer overlay (shown during page navigation) -->
@@ -1151,7 +1144,7 @@
             if (btn) {
                 btn.disabled = true;
                 btn.dataset.originalHtml = btn.innerHTML;
-                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span>' + btn.innerHTML;
+                btn.innerHTML = btn.innerHTML;
             }
         } else {
             window.__showPageLoader();
