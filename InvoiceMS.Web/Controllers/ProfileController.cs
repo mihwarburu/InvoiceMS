@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using InvoiceMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -8,18 +9,18 @@ namespace InvoiceMS.Web.Controllers;
 [Authorize]
 public class ProfileController : Controller
 {
-    private readonly UserManager<IdentityUser> _userManager;
+    private readonly UserManager<IdentityUser>  _userManager;
     private readonly SignInManager<IdentityUser> _signInManager;
-    private readonly IWebHostEnvironment _env;
+    private readonly IStorageService            _storage;
 
     public ProfileController(
-        UserManager<IdentityUser> userManager,
+        UserManager<IdentityUser>  userManager,
         SignInManager<IdentityUser> signInManager,
-        IWebHostEnvironment env)
+        IStorageService            storage)
     {
-        _userManager = userManager;
+        _userManager   = userManager;
         _signInManager = signInManager;
-        _env = env;
+        _storage       = storage;
     }
 
     [HttpGet]
@@ -110,25 +111,7 @@ public class ProfileController : Controller
                 return View(model);
             }
 
-            var dir = Path.Combine(_env.WebRootPath, "uploads", "avatars");
-            Directory.CreateDirectory(dir);
-
-            // Remove any old avatar files for this user (all extensions)
-            foreach (var old in Directory.GetFiles(dir, $"{user.Id}.*"))
-                System.IO.File.Delete(old);
-
-            var fileName = $"{user.Id}{ext}";
-            var filePath = Path.Combine(dir, fileName);
-
-            await using var stream = new FileStream(filePath, FileMode.Create, FileAccess.Write,
-                FileShare.None, 4096, useAsync: true);
-            await avatarFile.CopyToAsync(stream);
-            await stream.FlushAsync();
-
-            // Append version querystring so browsers fetch the new image immediately
-            var version   = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            var avatarUrl = $"/uploads/avatars/{fileName}?v={version}";
-
+            var avatarUrl   = await _storage.UploadAvatarAsync(user.Id, ext, avatarFile.OpenReadStream());
             var avatarClaim = claims.FirstOrDefault(c => c.Type == "avatar");
             if (avatarClaim != null)
                 await _userManager.ReplaceClaimAsync(user, avatarClaim, new Claim("avatar", avatarUrl));

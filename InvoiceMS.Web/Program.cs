@@ -1,6 +1,7 @@
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Infrastructure.Data;
 using InvoiceMS.Infrastructure.Services;
+using InvoiceMS.Web.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -82,6 +83,7 @@ builder.Services.AddScoped<IMatchingService, MatchingService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<IStorageService, StorageService>();
 
 var app = builder.Build();
 
