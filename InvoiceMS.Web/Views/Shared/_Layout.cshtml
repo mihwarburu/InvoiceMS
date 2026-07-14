@@ -1017,20 +1017,10 @@
         if (e.defaultPrevented) return;
         var form = e.target;
         if (form.classList && form.classList.contains('no-loader')) return;
-        var method = (form.getAttribute('method') || 'get').toLowerCase();
-        if (method === 'post') {
-            e.preventDefault();
-            window.__showSpinner();
+        window.__showPageLoader();
+        if ((form.getAttribute('method') || 'get').toLowerCase() === 'post') {
             var btn = form.querySelector('[type="submit"]');
             if (btn) btn.disabled = true;
-            // Wait two frames so the browser paints the overlay before navigating
-            requestAnimationFrame(function () {
-                requestAnimationFrame(function () {
-                    form.submit();
-                });
-            });
-        } else {
-            window.__showPageLoader();
         }
     });
 
