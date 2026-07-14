@@ -844,7 +844,7 @@
              style="display:none;position:fixed;inset:0;z-index:99990;
                     background:rgba(0,0,0,.45);backdrop-filter:blur(4px);
                     align-items:center;justify-content:center;flex-direction:column;gap:12px">
-            <div style="background:var(--bg-surface,#fff);border-radius:20px;padding:32px 40px;
+            <div style="background:#cff4fc;border-radius:20px;padding:32px 40px;
                         display:flex;flex-direction:column;align-items:center;gap:10px;
                         box-shadow:0 24px 64px rgba(0,0,0,.3);min-width:220px;text-align:center">
                 <lottie-player id="success-lottie"
@@ -924,7 +924,8 @@
         var overlay  = document.getElementById('success-overlay');
         var lottie   = document.getElementById('success-lottie');
         var labelEl  = document.getElementById('success-overlay-msg');
-        labelEl.textContent = msgEl.textContent.trim();
+        var _isAr    = document.documentElement.lang === 'ar';
+        labelEl.textContent = _isAr ? 'تمت العملية بنجاح' : msgEl.textContent.trim();
         overlay.style.display = 'flex';
 
         // Lazy-load Success Check.json only when there is actually a success message
@@ -963,15 +964,16 @@
     // Shows the page-loading shimmer immediately; called right before any
     // navigation/form submit so there's no dead time waiting on the server.
     window.__showPageLoader = function () {
-        window.__showSpinner();
+        document.body.classList.add('is-navigating');
         clearTimeout(loaderTimeout);
         loaderTimeout = setTimeout(function () {
-            window.__hideSpinner();
+            document.body.classList.remove('is-navigating');
         }, 10000);
     };
 
     window.addEventListener('pageshow', function () {
         clearTimeout(loaderTimeout);
+        document.body.classList.remove('is-navigating');
         window.__hideSpinner();
     });
 
@@ -1017,16 +1019,18 @@
         if (form.classList && form.classList.contains('no-loader')) return;
         var method = (form.getAttribute('method') || 'get').toLowerCase();
         if (method === 'post') {
+            e.preventDefault();
             window.__showSpinner();
-            // Disable submit button to prevent double-submit
             var btn = form.querySelector('[type="submit"]');
-            if (btn) {
-                btn.disabled = true;
-                btn.dataset.originalHtml = btn.innerHTML;
-                btn.innerHTML = btn.innerHTML;
-            }
+            if (btn) btn.disabled = true;
+            // Wait two frames so the browser paints the overlay before navigating
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    form.submit();
+                });
+            });
         } else {
-            window.__showSpinner();
+            window.__showPageLoader();
         }
     });
 
