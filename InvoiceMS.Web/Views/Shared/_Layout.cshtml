@@ -730,11 +730,11 @@
                 <div class="sidebar-submenu">
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Index" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="Index">
-                        <i class="bi bi-file-earmark-text me-1"></i>@(_isAr ? "إشعارات التسليم" : "Delivery Notes")
+                        <i class="bi bi-file-earmark-text me-1"></i>@(_isAr ? "سندات التسليم" : "Delivery Notes")
                     </a>
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Receipts" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="Receipts">
-                        <i class="bi bi-cash-coin me-1"></i>@(_isAr ? "سندات القبض" : "Cash Receipts")
+                        <i class="bi bi-cash-coin me-1"></i>@(_isAr ? "سندات التسليم" : "Cash Receipts")
                     </a>
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Account" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="Account">
