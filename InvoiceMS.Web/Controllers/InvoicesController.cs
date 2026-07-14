@@ -179,6 +179,11 @@ public class InvoicesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditInvoiceDto dto, IFormFile? imageFile)
     {
+        if (dto.VendorId == Guid.Empty)
+            ModelState.AddModelError("VendorId", "Vendor is required.");
+        if (dto.VehicleId == Guid.Empty)
+            ModelState.AddModelError("VehicleId", "Vehicle is required.");
+
         if (!ModelState.IsValid)
         {
             await PopulateDropdownsAsync();
@@ -203,9 +208,19 @@ public class InvoicesController : Controller
             dto.ImagePath = "/uploads/" + fileName;
         }
 
-        await _invoiceService.UpdateAsync(dto);
-        TempData["Success"] = "Invoice updated successfully.";
-        return RedirectToAction(nameof(Details), new { dto.Id });
+        try
+        {
+            await _invoiceService.UpdateAsync(dto);
+            TempData["Success"] = "Invoice updated successfully.";
+            return RedirectToAction(nameof(Details), new { dto.Id });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Invoice Edit failed for Id={Id}", dto.Id);
+            ModelState.AddModelError(string.Empty, $"Save failed: {ex.InnerException?.Message ?? ex.Message}");
+            await PopulateDropdownsAsync();
+            return View(dto);
+        }
     }
 
     [HttpPost]

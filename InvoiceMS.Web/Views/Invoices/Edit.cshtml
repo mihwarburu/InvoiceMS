@@ -13,6 +13,7 @@
     <div class="col-md-6">
         <form asp-action="Edit" method="post" enctype="multipart/form-data">
             @Html.AntiForgeryToken()
+            <div asp-validation-summary="All" class="alert alert-danger mb-3"></div>
             <input asp-for="Id" type="hidden" />
             <input asp-for="InvoiceType" type="hidden" />
             <input asp-for="ImagePath" type="hidden" />
