@@ -156,6 +156,12 @@
     const carrierDisplay = document.getElementById('carrierDisplay');
     const suggestions = document.getElementById('plateSuggestions');
 
+    // Pre-populate with current vehicle on page load
+    if ('@Model.VehiclePlateNumber' !== '') {
+        plateInput.value = '@Model.VehiclePlateNumber';
+        carrierDisplay.textContent = `${carrierLabel}: @Model.CarrierName`;
+    }
+
     plateInput.addEventListener('input', async function () {
         const val = this.value.trim();
         suggestions.innerHTML = '';

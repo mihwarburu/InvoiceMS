@@ -166,7 +166,9 @@ public class InvoicesController : Controller
             VendorId = invoice.VendorId,
             CarrierId = invoice.CarrierId,
             VehicleId = invoice.VehicleId,
-            CustomerId = invoice.CustomerId
+            CustomerId = invoice.CustomerId,
+            VehiclePlateNumber = invoice.CarrierVehicleNumber,
+            CarrierName = invoice.CarrierName
         };
 
         await PopulateDropdownsAsync();
