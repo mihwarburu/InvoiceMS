@@ -496,17 +496,16 @@
             .skeleton-card, .skeleton-line, .skeleton-circle { animation: none; }
         }
 
-        /* ── Lottie spinner overlay (form submissions) ── */
+        /* ── Lottie spinner (form submissions — no backdrop) ── */
         #spinner-overlay {
             display: none;
             position: fixed;
             inset: 0;
             z-index: 999999;
-            background: rgba(15, 23, 42, 0.75);
+            background: transparent;
             align-items: center;
             justify-content: center;
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            pointer-events: none;
         }
         body.is-submitting #spinner-overlay { display: flex; }
         #spinner-overlay lottie-player { width: 160px; height: 160px; }
