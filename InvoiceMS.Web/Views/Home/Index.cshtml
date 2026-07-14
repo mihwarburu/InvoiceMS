@@ -10,11 +10,12 @@
 <style>
     .dash-card { cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
     .dash-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.18) !important; }
+    .dash-stat { background-color: #e2e8f0 !important; color: #212529 !important; }
 </style>
 
 <div class="row g-3 mb-4">
     <div class="col-md-2">
-        <div class="card text-bg-warning h-100 position-relative dash-card">
+        <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
                 <div class="fs-1 fw-bold">@ViewBag.PendingCount</div>
                 <div class="small">@T.Get("Awaiting Original", lang)</div>
@@ -24,7 +25,7 @@
         </div>
     </div>
     <div class="col-md-2">
-        <div class="card text-bg-success h-100 position-relative dash-card">
+        <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
                 <div class="fs-1 fw-bold">@ViewBag.MatchedCount</div>
                 <div class="small">@T.Get("Matched", lang)</div>
@@ -34,7 +35,7 @@
         </div>
     </div>
     <div class="col-md-2">
-        <div class="card text-bg-primary h-100 position-relative dash-card">
+        <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
                 <div class="fs-1 fw-bold">@((ViewBag.PendingCount + ViewBag.MatchedCount).ToString())</div>
                 <div class="small">@T.Get("Invoices", lang)</div>
@@ -44,7 +45,7 @@
         </div>
     </div>
     <div class="col-md-2">
-        <div class="card text-bg-info h-100 position-relative dash-card">
+        <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
                 <div class="fs-1 fw-bold">@ViewBag.VendorCount</div>
                 <div class="small">@T.Get("Vendors", lang)</div>
@@ -54,7 +55,7 @@
         </div>
     </div>
     <div class="col-md-2">
-        <div class="card text-bg-secondary h-100 position-relative dash-card">
+        <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
                 <div class="fs-1 fw-bold">@ViewBag.CarrierCount</div>
                 <div class="small">@T.Get("Carriers", lang)</div>
@@ -64,7 +65,7 @@
         </div>
     </div>
     <div class="col-md-2">
-        <div class="card text-bg-dark h-100 position-relative dash-card">
+        <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
                 <div class="fs-1 fw-bold">@ViewBag.CustomerCount</div>
                 <div class="small">@T.Get("Customers", lang)</div>
@@ -101,7 +102,7 @@
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="card h-100">
-            <div class="card-header bg-secondary text-grey">
+            <div class="card-header" style="background:#e2e8f0;color:#212529">
                 <strong>@T.Get("Vendor Invoice", lang)</strong>
             </div>
             <div class="card-body">
@@ -120,7 +121,7 @@
     </div>
     <div class="col-md-4">
         <div class="card h-100">
-            <div class="card-header bg-success text-white">
+            <div class="card-header" style="background:#e2e8f0;color:#212529">
                 <strong>@T.Get("Customer Invoice", lang)</strong>
             </div>
             <div class="card-body">
@@ -139,7 +140,7 @@
     </div>
     <div class="col-md-4">
         <div class="card h-100">
-            <div class="card-header bg-warning text-dark">
+            <div class="card-header" style="background:#e2e8f0;color:#212529">
                 <strong>@T.Get("Carrier Invoice", lang)</strong>
             </div>
             <div class="card-body">
@@ -170,7 +171,7 @@
     </div>
 </div>
 
-<div class="card"> <div class="card-header bg-warning text-dark">
+<div class="card"> <div class="card-header" style="background:#e2e8f0;color:#212529">
         <strong>@T.Get("Awaiting Original", lang)</strong>
     </div>
     <div class="card-body p-0">
