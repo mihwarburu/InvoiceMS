@@ -759,9 +759,8 @@
                             color:white;font-weight:700;font-size:14px">
                     @_sbInitial
                 </div>
-                <img src="@(_avatarPath ?? "")"
-                     style="position:absolute;inset:0;z-index:1;width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);@(string.IsNullOrEmpty(_avatarPath) ? "display:none" : "")"
-                     onerror="this.style.display='none'" />
+                <img class="avatar-img" data-src="@(_avatarPath ?? "")"
+                     style="position:absolute;inset:0;z-index:1;width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);display:none" />
             </div>
             <div style="overflow:hidden">
                 <div style="color:var(--sidebar-text-strong);font-size:13px;font-weight:600;
@@ -821,9 +820,8 @@
                                         color:white;font-weight:700;font-size:12px">
                                 @(_displayName?.Length > 0 ? _displayName[0].ToString().ToUpper() : "?")
                             </div>
-                            <img src="@(_avatarPath ?? "")"
-                                 style="position:absolute;inset:0;z-index:1;width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);@(string.IsNullOrEmpty(_avatarPath) ? "display:none" : "")"
-                                 onerror="this.style.display='none'" />
+                            <img class="avatar-img" data-src="@(_avatarPath ?? "")"
+                                 style="position:absolute;inset:0;z-index:1;width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);display:none" />
                         </div>
                         @_displayName
                     </a>
@@ -930,6 +928,31 @@
         syncIcon();
     };
     syncIcon();
+})();
+</script>
+<script>
+(function () {
+    // Avatar lazy-load with localStorage broken-URL cache.
+    // If the URL was already confirmed broken in a previous visit, src is never
+    // set and no network request is made at all.
+    var avatarUrl = '@(_avatarPath?.Replace("'", "\\'") ?? "")';
+    if (avatarUrl) {
+        var cacheKey = 'avatar-ok:' + avatarUrl;
+        var cached   = localStorage.getItem(cacheKey);
+        if (cached !== '0') {
+            document.querySelectorAll('.avatar-img').forEach(function (img) {
+                img.onerror = function () {
+                    this.style.display = 'none';
+                    try { localStorage.setItem(cacheKey, '0'); } catch (e) {}
+                };
+                img.onload = function () {
+                    this.style.display = '';
+                    try { localStorage.setItem(cacheKey, '1'); } catch (e) {}
+                };
+                img.src = avatarUrl;
+            });
+        }
+    }
 })();
 </script>
 <script>

@@ -4,7 +4,7 @@
 @{
     var lang            = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr            = lang.StartsWith("ar");
-    ViewData["Title"]   = isAr ? "سندات القبض" : "Cash Receipt Vouchers";
+    ViewData["Title"]   = isAr ? "سندات التسليم" : "Cash Receipt Vouchers";
     var customers       = ViewBag.Customers as List<CustomerDto> ?? new();
     var selCustomerId   = ViewBag.SelectedCustomerId as Guid?;
     var selCustomer     = ViewBag.SelectedCustomer as CustomerDto;
