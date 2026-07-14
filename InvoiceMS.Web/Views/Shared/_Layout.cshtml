@@ -501,15 +501,15 @@
             display: none;
             position: fixed;
             inset: 0;
-            z-index: 99999;
-            background: rgba(15, 23, 42, 0.5);
+            z-index: 999999;
+            background: rgba(15, 23, 42, 0.75);
             align-items: center;
             justify-content: center;
-            backdrop-filter: blur(3px);
-            -webkit-backdrop-filter: blur(3px);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
         }
         body.is-submitting #spinner-overlay { display: flex; }
-        #spinner-overlay lottie-player { width: 120px; height: 120px; }
+        #spinner-overlay lottie-player { width: 160px; height: 160px; }
 
         /* ── Top progress bar (page navigation) ── */
         #page-loader {
@@ -994,15 +994,23 @@
     };
 
     window.__showSpinner = function () {
-        // Lazy-load loading.json on first use — not at page load
         var lp = document.getElementById('spinner-lottie');
         if (lp && !lp.getAttribute('src')) {
             lp.setAttribute('src', '/lottie/dripping-loader.json');
+        }
+        var overlay = document.getElementById('spinner-overlay');
+        if (overlay) {
+            overlay.style.display = 'flex';
+            overlay.style.opacity = '1';
         }
         document.body.classList.add('is-submitting');
     };
     window.__hideSpinner = function () {
         document.body.classList.remove('is-submitting');
+        var overlay = document.getElementById('spinner-overlay');
+        if (overlay) {
+            overlay.style.display = 'none';
+        }
     };
 
     document.addEventListener('submit', function (e) {
