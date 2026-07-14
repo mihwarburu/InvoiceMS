@@ -524,6 +524,11 @@
         }
         @@keyframes css-spin { to { transform: rotate(360deg); } }
 
+        /* ── Success checkmark animation ── */
+        .sc-circle { animation: sc-draw .5s ease-out forwards; }
+        .sc-tick    { animation: sc-draw .3s ease-out .45s forwards; }
+        @@keyframes sc-draw { to { stroke-dashoffset: 0; } }
+
         /* ── Top progress bar (page navigation) ── */
         #page-loader {
             display: none;
@@ -860,11 +865,17 @@
             <div style="background:#ffffff;border-radius:20px;padding:32px 40px;
                         display:flex;flex-direction:column;align-items:center;gap:10px;
                         box-shadow:0 24px 64px rgba(0,0,0,.3);min-width:220px;text-align:center">
-                <lottie-player id="success-lottie"
-                               background="transparent"
-                               speed="1"
-                               style="width:130px;height:130px">
-                </lottie-player>
+                <svg id="success-lottie" viewBox="0 0 52 52"
+                     style="width:90px;height:90px;display:block">
+                    <circle class="sc-circle" cx="26" cy="26" r="24" fill="none"
+                            stroke="#059669" stroke-width="2.5"
+                            stroke-dasharray="160" stroke-dashoffset="160"/>
+                    <path   class="sc-tick" fill="none"
+                            stroke="#059669" stroke-width="2.5"
+                            stroke-linecap="round" stroke-linejoin="round"
+                            d="M14 27 l7 7 16-16"
+                            stroke-dasharray="45" stroke-dashoffset="45"/>
+                </svg>
                 <p id="success-overlay-msg"
                    style="margin:0;font-weight:600;font-size:15px;color:var(--text-primary,#0f172a)"></p>
             </div>
@@ -903,7 +914,6 @@
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
-<script src="https://unpkg.com/@@lottiefiles/lottie-player@@2.0.8/dist/lottie-player.js" defer></script>
 <script>
 (function () {
     var root = document.documentElement;
@@ -931,42 +941,26 @@
         }, 3500);
     });
 
-    // Success Lottie overlay
+    // Success overlay (CSS checkmark — no Lottie dependency)
     var msgEl = document.getElementById('success-msg-text');
     if (msgEl) {
-        var overlay  = document.getElementById('success-overlay');
-        var lottie   = document.getElementById('success-lottie');
-        var labelEl  = document.getElementById('success-overlay-msg');
-        var _isAr    = document.documentElement.lang === 'ar';
+        var overlay = document.getElementById('success-overlay');
+        var labelEl = document.getElementById('success-overlay-msg');
+        var _isAr   = document.documentElement.lang === 'ar';
         labelEl.textContent = _isAr ? 'تمت العملية بنجاح' : msgEl.textContent.trim();
         overlay.style.display = 'flex';
 
-        // Lazy-load Success Check.json only when there is actually a success message
-        lottie.setAttribute('src', '/lottie/Success Check.json');
-
-        // Play the animation once, then fade out
-        lottie.addEventListener('ready', function () { lottie.play(); });
-        lottie.addEventListener('complete', function () {
+        function dismissOverlay() {
             overlay.style.transition = 'opacity .4s ease';
             overlay.style.opacity = '0';
             setTimeout(function () { overlay.style.display = 'none'; overlay.style.opacity = ''; }, 420);
-        });
+        }
 
-        // Safety fallback: hide after 3 s even if the animation never fires 'complete'
-        setTimeout(function () {
-            if (overlay.style.display !== 'none') {
-                overlay.style.transition = 'opacity .4s ease';
-                overlay.style.opacity = '0';
-                setTimeout(function () { overlay.style.display = 'none'; overlay.style.opacity = ''; }, 420);
-            }
-        }, 3000);
+        // Auto-dismiss after animation completes (~0.75 s draw + 1 s hold)
+        setTimeout(dismissOverlay, 1800);
 
         // Click anywhere to dismiss early
-        overlay.addEventListener('click', function () {
-            overlay.style.transition = 'opacity .3s ease';
-            overlay.style.opacity = '0';
-            setTimeout(function () { overlay.style.display = 'none'; overlay.style.opacity = ''; }, 320);
-        });
+        overlay.addEventListener('click', dismissOverlay);
     }
 })();
 </script>
