@@ -963,18 +963,16 @@
     // Shows the page-loading shimmer immediately; called right before any
     // navigation/form submit so there's no dead time waiting on the server.
     window.__showPageLoader = function () {
-        document.body.classList.add('is-navigating');
+        window.__showSpinner();
         clearTimeout(loaderTimeout);
         loaderTimeout = setTimeout(function () {
-            document.body.classList.remove('is-navigating');
+            window.__hideSpinner();
         }, 10000);
     };
 
-    // Covers both fresh loads and back/forward-cache restores, so the
-    // shimmer never stays stuck on after navigation actually completes.
     window.addEventListener('pageshow', function () {
         clearTimeout(loaderTimeout);
-        document.body.classList.remove('is-navigating');
+        window.__hideSpinner();
     });
 
     document.addEventListener('click', function (e) {
@@ -1028,14 +1026,10 @@
                 btn.innerHTML = btn.innerHTML;
             }
         } else {
-            window.__showPageLoader();
+            window.__showSpinner();
         }
     });
 
-    // Hide spinner on back/forward navigation
-    window.addEventListener('pageshow', function () {
-        window.__hideSpinner();
-    });
 })();
 </script>
 @await RenderSectionAsync("Scripts", required: false)
