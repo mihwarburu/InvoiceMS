@@ -1020,7 +1020,7 @@
         var method = (form.getAttribute('method') || 'get').toLowerCase();
         if (method === 'post') {
             e.preventDefault();
-            window.__showPageLoader();
+            window.__showSpinner();
             var btn = form.querySelector('[type="submit"]');
             if (btn) btn.disabled = true;
             requestAnimationFrame(function () {
