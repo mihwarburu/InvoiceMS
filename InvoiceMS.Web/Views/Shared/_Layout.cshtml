@@ -496,7 +496,7 @@
             .skeleton-card, .skeleton-line, .skeleton-circle { animation: none; }
         }
 
-        /* ── Lottie spinner (form submissions — no backdrop) ── */
+        /* ── CSS spinner (form submissions — no backdrop) ── */
         #spinner-overlay {
             display: none;
             position: fixed;
@@ -508,7 +508,21 @@
             pointer-events: none;
         }
         body.is-submitting #spinner-overlay { display: flex; }
-        #spinner-overlay lottie-player { width: 160px; height: 160px; }
+        .css-spinner {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 5px solid rgba(10, 41, 71, 0.15);
+            border-top-color: #0a2947;
+            animation: css-spin .75s linear infinite;
+            filter: drop-shadow(0 4px 12px rgba(10,41,71,.25));
+        }
+        [data-theme="dark"] .css-spinner {
+            border-color: rgba(59,130,246,.2);
+            border-top-color: #3b82f6;
+            filter: drop-shadow(0 4px 12px rgba(59,130,246,.35));
+        }
+        @@keyframes css-spin { to { transform: rotate(360deg); } }
 
         /* ── Top progress bar (page navigation) ── */
         #page-loader {
@@ -559,7 +573,7 @@
 
 <!-- Lottie loading overlay (shown during form submissions) -->
 <div id="spinner-overlay" aria-hidden="true">
-    <lottie-player id="spinner-lottie" background="transparent" speed="1" loop autoplay></lottie-player>
+    <div class="css-spinner"></div>
 </div>
 
 <!-- Top progress bar (shown during page navigation) -->
@@ -993,23 +1007,14 @@
     };
 
     window.__showSpinner = function () {
-        var lp = document.getElementById('spinner-lottie');
-        if (lp && !lp.getAttribute('src')) {
-            lp.setAttribute('src', '/lottie/dripping-loader.json');
-        }
         var overlay = document.getElementById('spinner-overlay');
-        if (overlay) {
-            overlay.style.display = 'flex';
-            overlay.style.opacity = '1';
-        }
+        if (overlay) overlay.style.display = 'flex';
         document.body.classList.add('is-submitting');
     };
     window.__hideSpinner = function () {
         document.body.classList.remove('is-submitting');
         var overlay = document.getElementById('spinner-overlay');
-        if (overlay) {
-            overlay.style.display = 'none';
-        }
+        if (overlay) overlay.style.display = 'none';
     };
 
     document.addEventListener('submit', function (e) {
