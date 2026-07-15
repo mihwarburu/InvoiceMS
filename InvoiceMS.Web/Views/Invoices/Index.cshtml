@@ -16,6 +16,31 @@
     </div>
 </div>
 
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card border-primary">
+            <div class="card-body">
+                <span class="badge bg-primary-subtle text-primary mb-2">
+                    @(lang.StartsWith("ar") ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")
+                </span>
+                <h6 class="text-muted mb-1">@T.Get("Total After Tax", lang)</h6>
+                <h3 class="text-primary mb-0">@Model.Sum(i => i.TotalAfterTax).ToString("N2") <small class="fs-6 fw-normal">@(lang.StartsWith("ar") ? "ريال" : "SAR")</small></h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-secondary">
+            <div class="card-body">
+                <span class="badge bg-secondary-subtle text-secondary mb-2">
+                    @(lang.StartsWith("ar") ? "تقرير أوزان الفواتير" : "Invoices Weight Report")
+                </span>
+                <h6 class="text-muted mb-1">@T.Get("Weight", lang)</h6>
+                <h3 class="text-secondary mb-0">@Model.Sum(i => i.Weight).ToString("N3") <small class="fs-6 fw-normal">@(lang.StartsWith("ar") ? "طن" : "Tons")</small></h3>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="card mb-4">
     <div class="card-body">
         <form method="get">
@@ -113,15 +138,25 @@
                                 else
                                 { <span class="badge bg-success">@T.Get("Matched", lang)</span> }
                             </td>
-                            <td class="text-center">
-                                <div class="d-flex gap-1 justify-content-center">
+                            <td class="text-center" style="white-space:nowrap; min-width:200px">
+                                <div class="d-flex gap-1 justify-content-center align-items-center">
                                     <a asp-action="Details" asp-route-id="@inv.Id" class="btn btn-sm btn-info">@T.Get("Details", lang)</a>
                                     @if (inv.InvoiceType != InvoiceType.Carrier)
-                                    { <a asp-action="Edit" asp-route-id="@inv.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a> }
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@inv.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="btn btn-sm btn-warning disabled opacity-0" aria-hidden="true">@T.Get("Edit", lang)</span>
+                                    }
                                     @if (inv.Status == InvoiceStatus.AwaitingOriginal)
                                     {
                                         <a asp-controller="Matching" asp-action="Match"
                                            asp-route-id="@inv.Id" class="btn btn-sm btn-success">@T.Get("Match", lang)</a>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-sm btn-success" disabled>@T.Get("Matched", lang)</button>
                                     }
                                     @if (User.IsInRole("Admin"))
                                     {

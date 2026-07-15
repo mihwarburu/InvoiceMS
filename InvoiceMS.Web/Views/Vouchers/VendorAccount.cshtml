@@ -13,18 +13,38 @@
     var netBalance    = ViewBag.NetBalance  as decimal? ?? 0m;
     var dateFrom      = ViewBag.DateFrom   as DateTime?;
     var dateTo        = ViewBag.DateTo     as DateTime?;
+    var companyNameAr = ViewBag.CompanyNameAr as string ?? "";
+    var companyNameEn = ViewBag.CompanyNameEn as string ?? "";
+    var companyTax    = ViewBag.CompanyTax    as string ?? "";
+    var companyName   = isAr ? companyNameAr : companyNameEn;
 }
 
-<div class="d-flex align-items-center mb-4 gap-3 flex-wrap">
+<div class="d-flex align-items-center mb-4 gap-3 flex-wrap no-print">
     <h2 class="mb-0">
         <i class="bi bi-journal-text text-warning me-2"></i>
         @(isAr ? "كشف حساب المورد" : "Vendor Account Statement")
     </h2>
     @if (selVendor != null && Model.Count > 0)
     {
-        <button onclick="window.print()" class="btn btn-outline-secondary btn-sm ms-auto">
-            <i class="bi bi-printer me-1"></i>@(isAr ? "طباعة" : "Print")
-        </button>
+        <div class="d-flex gap-2 ms-auto">
+            <a asp-action="ExportVendorAccountPdf"
+               asp-route-vendorId="@selVendorId"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))"
+               asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+               class="btn btn-danger btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+            </a>
+            <a asp-action="ExportVendorAccountExcel"
+               asp-route-vendorId="@selVendorId"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))"
+               asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+               class="btn btn-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Excel
+            </a>
+            <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-printer me-1"></i>@(isAr ? "طباعة" : "Print")
+            </button>
+        </div>
     }
 </div>
 
@@ -66,8 +86,8 @@
 
 @if (selVendor != null)
 {
-    <!-- Summary cards -->
-    <div class="row g-3 mb-4">
+    <!-- Summary cards (screen only) -->
+    <div class="row g-3 mb-4 no-print">
         <div class="col-md-4">
             <div class="card border-0" style="background:#fef9c3">
                 <div class="card-body text-center">
@@ -101,7 +121,7 @@
 
     @if (Model.Count == 0)
     {
-        <div class="card">
+        <div class="card no-print">
             <div class="card-body text-center text-muted py-5">
                 <i class="bi bi-inbox display-4 d-block mb-2"></i>
                 @(isAr ? "لا توجد حركات لهذا المورد" : "No transactions found for this vendor")
@@ -110,31 +130,58 @@
     }
     else
     {
-        <!-- Print header -->
-        <div class="print-only mb-4">
-            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #d97706;padding-bottom:12px;margin-bottom:12px">
-                <div>
-                    <div style="font-size:20px;font-weight:700;color:#d97706">@(isAr ? "كشف حساب المورد" : "Vendor Account Statement")</div>
-                    <div style="font-size:13px;color:#64748b">@selVendor.Name</div>
+        <!-- ═══ PRINT HEADER ═══ -->
+        <div class="print-only ledger-header">
+            <div class="ledger-title">@(isAr ? "كشف حساب المورد" : "Vendor Account Statement")</div>
+            <div class="ledger-meta @(isAr ? "rtl" : "ltr")">
+                <div class="ledger-meta-company">
+                    <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "الشركة" : "Company"):</span> <span>@companyName</span></div>
+                    @if (!string.IsNullOrEmpty(companyTax))
+                    {
+                        <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "الرقم الضريبي للشركة" : "Company Tax #"):</span> <span>@companyTax</span></div>
+                    }
                 </div>
-                <div style="text-align:end;font-size:12px;color:#64748b">
-                    @(isAr ? "تاريخ الطباعة:" : "Printed:") @DateTime.Now.ToString("yyyy-MM-dd")
+                <div class="ledger-meta-entity">
+                    <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "المورد" : "Vendor"):</span> <span>@selVendor.Name</span></div>
+                    @if (!string.IsNullOrEmpty(selVendor.TaxId))
+                    {
+                        <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "الرقم الضريبي" : "Tax ID"):</span> <span>@selVendor.TaxId</span></div>
+                    }
+                    @if (!string.IsNullOrEmpty(selVendor.ContactInfo))
+                    {
+                        <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "التواصل" : "Contact"):</span> <span>@selVendor.ContactInfo</span></div>
+                    }
+                </div>
+                <div class="ledger-meta-dates">
+                    <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "من تاريخ" : "From"):</span> <span>@(dateFrom?.ToString("yyyy-MM-dd") ?? "—")</span></div>
+                    <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "إلى تاريخ" : "To"):</span> <span>@(dateTo?.ToString("yyyy-MM-dd") ?? "—")</span></div>
+                    <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "تاريخ الطباعة" : "Printed"):</span> <span>@DateTime.Now.ToString("yyyy-MM-dd")</span></div>
                 </div>
             </div>
+            <div class="ledger-divider"></div>
         </div>
 
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
+        <!-- TABLE (screen + print) -->
+        <div class="card screen-card">
+            <div class="card-header d-flex justify-content-between align-items-center no-print">
                 <strong>@selVendor.Name</strong>
                 <span class="text-muted small">@Model.Count @(isAr ? "حركة" : "transactions")</span>
             </div>
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0 ledger-table" style="font-size:13px">
                     <thead class="table-light">
                         <tr>
+                            <th class="text-center">#</th>
                             <th>@(isAr ? "التاريخ" : "Date")</th>
-                            <th>@(isAr ? "البيان" : "Description")</th>
+                            <th>@(isAr ? "النوع" : "Type")</th>
                             <th>@(isAr ? "المرجع" : "Reference")</th>
+                            <th>@(isAr ? "الناقل" : "Carrier")</th>
+                            <th>@(isAr ? "اللوحة" : "Plate")</th>
+                            <th>@(isAr ? "المادة" : "Material")</th>
+                            <th class="text-end">@(isAr ? "الوزن" : "Weight")</th>
+                            <th class="text-end">@(isAr ? "سعر الشراء" : "Unit Price")</th>
+                            <th class="text-end">@(isAr ? "قبل الضريبة" : "Before Tax")</th>
+                            <th class="text-end">@(isAr ? "الضريبة" : "VAT")</th>
                             <th class="text-end" style="color:#dc2626">@(isAr ? "مدين" : "Debit")</th>
                             <th class="text-end" style="color:#ca8a04">@(isAr ? "دائن" : "Credit")</th>
                             <th class="text-end">@(isAr ? "الرصيد" : "Balance")</th>
@@ -142,22 +189,32 @@
                         </tr>
                     </thead>
                     <tbody>
+                        @{ int rowNum = 0; }
                         @foreach (var entry in Model)
                         {
+                            rowNum++;
                             <tr>
+                                <td class="text-center text-muted small">@rowNum</td>
                                 <td class="small">@entry.Date.ToString("yyyy-MM-dd")</td>
                                 <td>
                                     @if (entry.SourceType == "VendorReceipt")
-                                    {
-                                        <span class="badge bg-warning text-dark me-1">RV</span>
-                                    }
+                                    { <span class="badge bg-warning text-dark">RV</span> }
                                     else
-                                    {
-                                        <span class="badge bg-danger me-1">VPM</span>
-                                    }
-                                    @entry.Description
+                                    { <span class="badge bg-danger">VPM</span> }
                                 </td>
                                 <td class="small text-muted">@entry.Reference</td>
+                                <td class="small">@(entry.CarrierName ?? "—")</td>
+                                <td class="small">
+                                    @if (!string.IsNullOrEmpty(entry.VehiclePlate))
+                                    { <span class="badge bg-secondary">@entry.VehiclePlate</span> }
+                                    else
+                                    { <span class="text-muted">—</span> }
+                                </td>
+                                <td class="small">@(entry.MaterialType ?? "—")</td>
+                                <td class="text-end small">@(entry.Weight.HasValue ? entry.Weight.Value.ToString("N3") : "—")</td>
+                                <td class="text-end small">@(entry.UnitPrice.HasValue ? entry.UnitPrice.Value.ToString("N2") : "—")</td>
+                                <td class="text-end small">@(entry.BeforeTax.HasValue ? entry.BeforeTax.Value.ToString("N2") : "—")</td>
+                                <td class="text-end small text-muted">@(entry.Vat.HasValue ? entry.Vat.Value.ToString("N2") : "—")</td>
                                 <td class="text-end fw-semibold" style="color:@(entry.Debit > 0 ? "#dc2626" : "var(--text-muted-c)")">
                                     @(entry.Debit > 0 ? entry.Debit.ToString("N2") : "—")
                                 </td>
@@ -189,13 +246,11 @@
                         }
                     </tbody>
                     <tfoot>
-                        <tr style="background:var(--bg-surface-muted);font-weight:700">
-                            <td colspan="3">@(isAr ? "الإجمالي" : "Total")</td>
+                        <tr class="ledger-total-row">
+                            <td colspan="11">@(isAr ? "الإجمالي" : "Total")</td>
                             <td class="text-end" style="color:#dc2626">@totalDebit.ToString("N2")</td>
                             <td class="text-end" style="color:#ca8a04">@totalCredit.ToString("N2")</td>
-                            <td class="text-end" style="color:@(netBalance > 0 ? "#ca8a04" : "#16a34a")">
-                                @netBalance.ToString("N2")
-                            </td>
+                            <td class="text-end" style="color:@(netBalance > 0 ? "#ca8a04" : "#16a34a")">@netBalance.ToString("N2")</td>
                             <td class="no-print"></td>
                         </tr>
                     </tfoot>
@@ -206,7 +261,7 @@
 }
 else
 {
-    <div class="card">
+    <div class="card no-print">
         <div class="card-body text-center text-muted py-5">
             <i class="bi bi-journal-text display-4 d-block mb-2"></i>
             @(isAr ? "اختر مورداً لعرض كشف حسابه" : "Select a vendor to view their account statement")
@@ -216,9 +271,48 @@ else
 
 <style>
     .print-only { display: none; }
+
     @@media print {
-        .no-print { display: none !important; }
+        .no-print   { display: none !important; }
         .print-only { display: block !important; }
-        .card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+        .screen-card { box-shadow: none !important; border: none !important; }
+
+        @@page { size: A4 landscape; margin: 14mm 12mm; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 11px; color: #1a1a2e; }
+
+        .ledger-header { margin-bottom: 16px; }
+        .ledger-title  {
+            font-size: 18px; font-weight: 700; color: #92400e;
+            text-align: center; margin-bottom: 12px; letter-spacing: .03em;
+        }
+        .ledger-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 20px; margin-bottom: 8px; }
+        .ledger-meta-row { font-size: 11px; color: #374151; margin-bottom: 3px; }
+        .ledger-meta-label { font-weight: 600; color: #92400e; margin-left: 4px; }
+        /* LTR: company left, entity center, dates right */
+        .ledger-meta.ltr .ledger-meta-company { order: 1; }
+        .ledger-meta.ltr .ledger-meta-entity  { order: 2; text-align: center; }
+        .ledger-meta.ltr .ledger-meta-dates   { order: 3; text-align: right; }
+        /* RTL: company right, entity center, dates left */
+        .ledger-meta.rtl .ledger-meta-company { order: 3; text-align: right; direction: rtl; }
+        .ledger-meta.rtl .ledger-meta-entity  { order: 2; text-align: center; direction: rtl; }
+        .ledger-meta.rtl .ledger-meta-dates   { order: 1; text-align: left; }
+        .ledger-divider { border-top: 2px solid #d97706; margin: 10px 0 14px; }
+
+        .ledger-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        .ledger-table th {
+            background: #92400e !important; color: #fff !important;
+            padding: 5px 6px; border: 1px solid #92400e; text-align: center;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .ledger-table td { padding: 4px 6px; border: 1px solid #d1d5db; }
+        .ledger-table tbody tr:nth-child(even) td { background: #fffbf5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+        .ledger-total-row td {
+            background: #fef9c3 !important; font-weight: 700;
+            border-top: 2px solid #ca8a04;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+
+        .badge { border: 1px solid #999; color: #333 !important; background: #eee !important; font-size: 9px; padding: 1px 4px; border-radius: 3px; }
     }
 </style>

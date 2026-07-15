@@ -55,6 +55,38 @@
        class="btn btn-danger">📄 @T.Get("Export PDF", lang)</a>
 </div>
 
+@* Top summary cards *@
+@{
+    var _allInvoices  = Model.PendingInvoices.Concat(Model.MatchedInvoices).ToList();
+    var _grandTotal   = _allInvoices.Sum(i => i.TotalAfterTax);
+    var _grandWeight  = _allInvoices.Sum(i => i.Weight);
+    var _isArR        = lang.StartsWith("ar");
+}
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card border-primary">
+            <div class="card-body">
+                <span class="badge bg-primary-subtle text-primary mb-2">
+                    @(_isArR ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")
+                </span>
+                <h6 class="text-muted mb-1">@T.Get("Total After Tax", lang)</h6>
+                <h3 class="text-primary mb-0">@_grandTotal.ToString("N2") <small class="fs-6 fw-normal">@(_isArR ? "ريال" : "SAR")</small></h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-secondary">
+            <div class="card-body">
+                <span class="badge bg-secondary-subtle text-secondary mb-2">
+                    @(_isArR ? "تقرير أوزان الفواتير" : "Invoices Weight Report")
+                </span>
+                <h6 class="text-muted mb-1">@T.Get("Weight", lang)</h6>
+                <h3 class="text-secondary mb-0">@_grandWeight.ToString("N3") <small class="fs-6 fw-normal">@(_isArR ? "طن" : "Tons")</small></h3>
+            </div>
+        </div>
+    </div>
+</div>
+
 @* Summary Cards *@
 <div class="row mb-4">
     <div class="col-md-3">

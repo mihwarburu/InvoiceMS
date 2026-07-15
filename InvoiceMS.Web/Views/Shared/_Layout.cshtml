@@ -412,7 +412,7 @@
         .bg-dark, .text-bg-dark { background-color: #0f172a !important; color: #f1f5f9 !important; }
 
         /* ── Buttons (unified — all driven by the semantic color variables above) ── */
-        .btn { font-size: 13px; font-weight: 500; border-radius: 7px; padding: 6px 14px; }
+        .btn { font-size: 13px; font-weight: 500; border-radius: 3px; padding: 6px 14px; }
         .btn-sm { padding: 4px 10px; font-size: 12px; }
         .btn-primary   { background: var(--clr-primary); border-color: var(--clr-primary); }
         .btn-primary:hover { background: var(--clr-primary-hover); border-color: var(--clr-primary-hover); }
@@ -432,7 +432,7 @@
         /* ── Forms ── */
         .form-control, .form-select {
             font-size: 13.5px;
-            border-radius: 7px;
+            border-radius: 3px;
             border: 1px solid var(--border-color);
             background-color: var(--bg-surface);
             color: var(--text-primary);
@@ -750,7 +750,7 @@
                        asp-controller="Vouchers" asp-action="Account">
                         <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف حساب العملاء" : "Account Statement")
                     </a>
-                    @* <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr ? "الموردون" : "Vendors")</div>
+                    <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr ? "الموردون" : "Vendors")</div>
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorIndex" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="VendorIndex">
                         <i class="bi bi-file-earmark-check me-1"></i>@(_isAr ? "سندات الاستلام" : "Receipt Vouchers")
@@ -763,7 +763,7 @@
                        asp-controller="Vouchers" asp-action="VendorAccount">
                         <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف حساب الموردين" : "Vendor Statement")
                     </a>
-                </div> *@
+                </div>
             </div>
         </div>
 
