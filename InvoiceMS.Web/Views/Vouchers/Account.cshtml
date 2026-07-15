@@ -143,6 +143,7 @@
                             <th>@(isAr ? "اللوحة" : "Plate")</th>
                             <th>@(isAr ? "المادة" : "Material")</th>
                             <th class="text-end">@(isAr ? "الوزن" : "Weight")</th>
+                            <th class="text-end">@(isAr ? "سعر البيع" : "Unit Price")</th>
                             <th class="text-end">@(isAr ? "قبل الضريبة" : "Before Tax")</th>
                             <th class="text-end">@(isAr ? "الضريبة" : "VAT")</th>
                             <th class="text-end" style="color:#dc2626">@(isAr ? "مدين" : "Debit")</th>
@@ -173,6 +174,9 @@
                                 <td class="small">@(entry.MaterialType ?? "—")</td>
                                 <td class="text-end small">
                                     @(entry.Weight.HasValue ? entry.Weight.Value.ToString("N3") : "—")
+                                </td>
+                                <td class="text-end small">
+                                    @(entry.UnitPrice.HasValue ? entry.UnitPrice.Value.ToString("N2") : "—")
                                 </td>
                                 <td class="text-end small">
                                     @(entry.BeforeTax.HasValue ? entry.BeforeTax.Value.ToString("N2") : "—")
@@ -212,7 +216,7 @@
                     </tbody>
                     <tfoot>
                         <tr style="background:var(--bg-surface-muted);font-weight:700">
-                            <td colspan="9">@(isAr ? "الإجمالي" : "Total")</td>
+                            <td colspan="10">@(isAr ? "الإجمالي" : "Total")</td>
                             <td class="text-end" style="color:#dc2626">@totalDebit.ToString("N2")</td>
                             <td class="text-end" style="color:#16a34a">@totalCredit.ToString("N2")</td>
                             <td class="text-end" style="color:@(netBalance > 0 ? "#ca8a04" : "#16a34a")">

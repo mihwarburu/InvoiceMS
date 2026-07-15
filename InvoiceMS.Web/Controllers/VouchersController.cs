@@ -178,6 +178,7 @@ public class VouchersController : Controller
             VehiclePlate = i.CarrierVehicleNumber,
             MaterialType = i.MaterialTypeDisplay,
             Weight       = i.Weight,
+            UnitPrice    = i.UnitPrice,
             BeforeTax    = i.Total,
             Vat          = i.Tax
         })
@@ -400,6 +401,7 @@ public class AccountEntryVm
     public string? VehiclePlate   { get; set; }
     public string? MaterialType   { get; set; }
     public decimal? Weight        { get; set; }
+    public decimal? UnitPrice     { get; set; }
     public decimal? BeforeTax     { get; set; }
     public decimal? Vat           { get; set; }
 }
