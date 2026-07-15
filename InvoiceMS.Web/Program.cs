@@ -69,8 +69,12 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.LoginPath = "/Account/Login";
+    options.LoginPath        = "/Account/Login";
     options.AccessDeniedPath = "/Account/Login";
+    options.ExpireTimeSpan   = TimeSpan.FromDays(30);
+    options.SlidingExpiration = true;
+    options.Cookie.HttpOnly  = true;
+    options.Cookie.IsEssential = true;
 });
 
 builder.Services.AddHealthChecks();

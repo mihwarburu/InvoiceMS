@@ -3,6 +3,9 @@
 ##
 ## Get latest from `dotnet new gitignore`
 
+# Local dev secrets — never commit
+appsettings.Development.json
+
 # dotenv files
 .env
 

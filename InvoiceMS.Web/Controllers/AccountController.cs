@@ -30,7 +30,7 @@ public class AccountController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(string email, string password,
-        bool rememberMe = false, string? returnUrl = null)
+        bool rememberMe = true, string? returnUrl = null)
     {
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
