@@ -94,7 +94,10 @@ public class CustomersController : Controller
         }
         catch (Microsoft.EntityFrameworkCore.DbUpdateException)
         {
-            TempData["Error"] = "Cannot delete this customer because it has linked invoices.";
+            var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+            TempData["Error"] = isAr
+                ? "لا يمكن حذف هذا العميل لأنه مرتبط بفواتير."
+                : "Cannot delete this customer because it has linked invoices.";
         }
         return RedirectToAction(nameof(Index));
     }

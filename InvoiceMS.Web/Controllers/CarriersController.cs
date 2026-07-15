@@ -94,7 +94,10 @@ public class CarriersController : Controller
         }
         catch (Microsoft.EntityFrameworkCore.DbUpdateException)
         {
-            TempData["Error"] = "Cannot delete this carrier because it has linked invoices or vehicles.";
+            var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+            TempData["Error"] = isAr
+                ? "لا يمكن حذف هذا الناقل لأنه مرتبط بفواتير أو مركبات."
+                : "Cannot delete this carrier because it has linked invoices or vehicles.";
         }
         return RedirectToAction(nameof(Index));
     }

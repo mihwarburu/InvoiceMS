@@ -129,7 +129,10 @@ public class VehiclesController : Controller
         }
         catch (Microsoft.EntityFrameworkCore.DbUpdateException)
         {
-            TempData["Error"] = "Cannot delete this vehicle because it has linked invoices.";
+            var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+            TempData["Error"] = isAr
+                ? "لا يمكن حذف هذه المركبة لأنها مرتبطة بفواتير."
+                : "Cannot delete this vehicle because it has linked invoices.";
         }
         return RedirectToAction(nameof(Index));
     }

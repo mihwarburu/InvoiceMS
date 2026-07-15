@@ -98,7 +98,10 @@ public class VendorsController : Controller
         }
         catch (Microsoft.EntityFrameworkCore.DbUpdateException)
         {
-            TempData["Error"] = "Cannot delete this vendor because it has linked invoices.";
+            var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+            TempData["Error"] = isAr
+                ? "لا يمكن حذف هذا المورد لأنه مرتبط بفواتير."
+                : "Cannot delete this vendor because it has linked invoices.";
         }
         return RedirectToAction(nameof(Index));
     }

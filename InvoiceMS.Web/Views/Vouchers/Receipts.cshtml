@@ -141,7 +141,7 @@
                                             <i class="bi bi-printer"></i>
                                         </a>
                                         <form asp-action="DeleteReceipt" method="post" class="d-inline"
-                                              onsubmit="return confirm('@(isAr ? "هل أنت متأكد؟" : "Delete this receipt?")')">
+                                              data-confirm="@(isAr ? "هل أنت متأكد من حذف هذا السند؟" : "Delete this receipt?")">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="id" value="@r.Id" />
                                             <input type="hidden" name="customerId" value="@selCustomer.Id" />

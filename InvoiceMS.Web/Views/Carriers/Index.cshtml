@@ -51,7 +51,7 @@
                                     @if (User.IsInRole("Admin"))
                                     {
                                         <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline"
-                                              onsubmit="return confirm('Delete carrier @c.Name?')">
+                                              data-confirm="@(lang.StartsWith("ar") ? $"هل تريد حذف الناقل {c.Name}؟" : $"Delete carrier {c.Name}?")">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
                                         </form>
