@@ -133,12 +133,18 @@
                 <span class="text-muted small">@Model.Count @(isAr ? "حركة" : "transactions")</span>
             </div>
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0" style="font-size:13px">
                     <thead class="table-light">
                         <tr>
                             <th>@(isAr ? "التاريخ" : "Date")</th>
-                            <th>@(isAr ? "البيان" : "Description")</th>
+                            <th>@(isAr ? "النوع" : "Type")</th>
                             <th>@(isAr ? "المرجع" : "Reference")</th>
+                            <th>@(isAr ? "الناقل" : "Carrier")</th>
+                            <th>@(isAr ? "اللوحة" : "Plate")</th>
+                            <th>@(isAr ? "المادة" : "Material")</th>
+                            <th class="text-end">@(isAr ? "الوزن" : "Weight")</th>
+                            <th class="text-end">@(isAr ? "قبل الضريبة" : "Before Tax")</th>
+                            <th class="text-end">@(isAr ? "الضريبة" : "VAT")</th>
                             <th class="text-end" style="color:#dc2626">@(isAr ? "مدين" : "Debit")</th>
                             <th class="text-end" style="color:#16a34a">@(isAr ? "دائن" : "Credit")</th>
                             <th class="text-end">@(isAr ? "الرصيد" : "Balance")</th>
@@ -152,16 +158,28 @@
                                 <td class="small">@entry.Date.ToString("yyyy-MM-dd")</td>
                                 <td>
                                     @if (entry.SourceType == "DeliveryNote")
-                                    {
-                                        <span class="badge bg-warning text-dark me-1">DN</span>
-                                    }
+                                    { <span class="badge bg-warning text-dark">DN</span> }
                                     else
-                                    {
-                                        <span class="badge bg-success me-1">RCP</span>
-                                    }
-                                    @entry.Description
+                                    { <span class="badge bg-success">RCP</span> }
                                 </td>
                                 <td class="small text-muted">@entry.Reference</td>
+                                <td class="small">@(entry.CarrierName ?? "—")</td>
+                                <td class="small">
+                                    @if (!string.IsNullOrEmpty(entry.VehiclePlate))
+                                    { <span class="badge bg-secondary">@entry.VehiclePlate</span> }
+                                    else
+                                    { <span class="text-muted">—</span> }
+                                </td>
+                                <td class="small">@(entry.MaterialType ?? "—")</td>
+                                <td class="text-end small">
+                                    @(entry.Weight.HasValue ? entry.Weight.Value.ToString("N3") : "—")
+                                </td>
+                                <td class="text-end small">
+                                    @(entry.BeforeTax.HasValue ? entry.BeforeTax.Value.ToString("N2") : "—")
+                                </td>
+                                <td class="text-end small text-muted">
+                                    @(entry.Vat.HasValue ? entry.Vat.Value.ToString("N2") : "—")
+                                </td>
                                 <td class="text-end fw-semibold" style="color:@(entry.Debit > 0 ? "#dc2626" : "var(--text-muted-c)")">
                                     @(entry.Debit > 0 ? entry.Debit.ToString("N2") : "—")
                                 </td>
@@ -194,7 +212,7 @@
                     </tbody>
                     <tfoot>
                         <tr style="background:var(--bg-surface-muted);font-weight:700">
-                            <td colspan="3">@(isAr ? "الإجمالي" : "Total")</td>
+                            <td colspan="9">@(isAr ? "الإجمالي" : "Total")</td>
                             <td class="text-end" style="color:#dc2626">@totalDebit.ToString("N2")</td>
                             <td class="text-end" style="color:#16a34a">@totalCredit.ToString("N2")</td>
                             <td class="text-end" style="color:@(netBalance > 0 ? "#ca8a04" : "#16a34a")">

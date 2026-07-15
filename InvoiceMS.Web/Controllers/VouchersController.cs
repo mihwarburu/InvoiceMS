@@ -167,13 +167,19 @@ public class VouchersController : Controller
         // Build unified ledger rows
         var entries = invoices.Select(i => new AccountEntryVm
         {
-            Date        = i.InvoiceDate,
-            Description = $"Delivery Note — {i.InvoiceNumber}",
-            Reference   = i.InvoiceNumber,
-            Debit       = i.TotalAfterTax,
-            Credit      = 0,
-            SourceType  = "DeliveryNote",
-            SourceId    = i.Id
+            Date         = i.InvoiceDate,
+            Description  = $"Delivery Note — {i.InvoiceNumber}",
+            Reference    = i.InvoiceNumber,
+            Debit        = i.TotalAfterTax,
+            Credit       = 0,
+            SourceType   = "DeliveryNote",
+            SourceId     = i.Id,
+            CarrierName  = i.CarrierName,
+            VehiclePlate = i.CarrierVehicleNumber,
+            MaterialType = i.MaterialTypeDisplay,
+            Weight       = i.Weight,
+            BeforeTax    = i.Total,
+            Vat          = i.Tax
         })
         .Concat(receipts.Select(r => new AccountEntryVm
         {
@@ -388,4 +394,12 @@ public class AccountEntryVm
     public decimal Balance      { get; set; }
     public string SourceType    { get; set; } = string.Empty;
     public Guid SourceId        { get; set; }
+
+    // Populated for DeliveryNote / VendorReceipt rows
+    public string? CarrierName    { get; set; }
+    public string? VehiclePlate   { get; set; }
+    public string? MaterialType   { get; set; }
+    public decimal? Weight        { get; set; }
+    public decimal? BeforeTax     { get; set; }
+    public decimal? Vat           { get; set; }
 }
