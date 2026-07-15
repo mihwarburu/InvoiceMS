@@ -85,6 +85,7 @@ builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IStorageService, StorageService>();
 builder.Services.AddScoped<ICashReceiptService, CashReceiptService>();
+builder.Services.AddScoped<IVendorPaymentService, VendorPaymentService>();
 
 var app = builder.Build();
 

@@ -1,0 +1,224 @@
+@using InvoiceMS.Web.Controllers
+@using InvoiceMS.Application.DTOs.Vendor
+@model List<AccountEntryVm>
+@{
+    var lang          = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr          = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "كشف حساب المورد" : "Vendor Account Statement";
+    var vendors       = ViewBag.Vendors as List<VendorDto> ?? new();
+    var selVendorId   = ViewBag.SelectedVendorId as Guid?;
+    var selVendor     = ViewBag.SelectedVendor as VendorDto;
+    var totalCredit   = ViewBag.TotalCredit as decimal? ?? 0m;
+    var totalDebit    = ViewBag.TotalDebit  as decimal? ?? 0m;
+    var netBalance    = ViewBag.NetBalance  as decimal? ?? 0m;
+    var dateFrom      = ViewBag.DateFrom   as DateTime?;
+    var dateTo        = ViewBag.DateTo     as DateTime?;
+}
+
+<div class="d-flex align-items-center mb-4 gap-3 flex-wrap">
+    <h2 class="mb-0">
+        <i class="bi bi-journal-text text-warning me-2"></i>
+        @(isAr ? "كشف حساب المورد" : "Vendor Account Statement")
+    </h2>
+    @if (selVendor != null && Model.Count > 0)
+    {
+        <button onclick="window.print()" class="btn btn-outline-secondary btn-sm ms-auto">
+            <i class="bi bi-printer me-1"></i>@(isAr ? "طباعة" : "Print")
+        </button>
+    }
+</div>
+
+<!-- Filter -->
+<div class="card mb-4 no-print">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">@(isAr ? "المورد" : "Vendor")</label>
+                <select name="vendorId" class="form-select">
+                    <option value="">— @(isAr ? "اختر المورد" : "Select a vendor") —</option>
+                    @foreach (var v in vendors)
+                    {
+                        if (v.Id == selVendorId)
+                        { <option value="@v.Id" selected="selected">@v.Name</option> }
+                        else
+                        { <option value="@v.Id">@v.Name</option> }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">@(isAr ? "من" : "Date From")</label>
+                <input type="date" name="dateFrom" class="form-control"
+                       value="@(dateFrom?.ToString("yyyy-MM-dd") ?? "")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">@(isAr ? "إلى" : "Date To")</label>
+                <input type="date" name="dateTo" class="form-control"
+                       value="@(dateTo?.ToString("yyyy-MM-dd") ?? "")" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-1"></i>@(isAr ? "بحث" : "Search")
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (selVendor != null)
+{
+    <!-- Summary cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0" style="background:#fef9c3">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">@(isAr ? "إجمالي الفواتير (دائن)" : "Total Invoices (Credit)")</div>
+                    <div class="fw-bold fs-4" style="color:#ca8a04">@totalCredit.ToString("N2")</div>
+                    <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0" style="background:#fee2e2">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">@(isAr ? "إجمالي المدفوعات (مدين)" : "Total Payments (Debit)")</div>
+                    <div class="fw-bold fs-4" style="color:#dc2626">@totalDebit.ToString("N2")</div>
+                    <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0" style="background:@(netBalance > 0 ? "#fef9c3" : "#f0fdf4")">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">@(isAr ? "الرصيد المتبقي" : "Net Balance")</div>
+                    <div class="fw-bold fs-4" style="color:@(netBalance > 0 ? "#ca8a04" : "#16a34a")">
+                        @netBalance.ToString("N2")
+                    </div>
+                    <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="card">
+            <div class="card-body text-center text-muted py-5">
+                <i class="bi bi-inbox display-4 d-block mb-2"></i>
+                @(isAr ? "لا توجد حركات لهذا المورد" : "No transactions found for this vendor")
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Print header -->
+        <div class="print-only mb-4">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #d97706;padding-bottom:12px;margin-bottom:12px">
+                <div>
+                    <div style="font-size:20px;font-weight:700;color:#d97706">@(isAr ? "كشف حساب المورد" : "Vendor Account Statement")</div>
+                    <div style="font-size:13px;color:#64748b">@selVendor.Name</div>
+                </div>
+                <div style="text-align:end;font-size:12px;color:#64748b">
+                    @(isAr ? "تاريخ الطباعة:" : "Printed:") @DateTime.Now.ToString("yyyy-MM-dd")
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>@selVendor.Name</strong>
+                <span class="text-muted small">@Model.Count @(isAr ? "حركة" : "transactions")</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@(isAr ? "التاريخ" : "Date")</th>
+                            <th>@(isAr ? "البيان" : "Description")</th>
+                            <th>@(isAr ? "المرجع" : "Reference")</th>
+                            <th class="text-end" style="color:#dc2626">@(isAr ? "مدين" : "Debit")</th>
+                            <th class="text-end" style="color:#ca8a04">@(isAr ? "دائن" : "Credit")</th>
+                            <th class="text-end">@(isAr ? "الرصيد" : "Balance")</th>
+                            <th class="no-print"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model)
+                        {
+                            <tr>
+                                <td class="small">@entry.Date.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    @if (entry.SourceType == "VendorReceipt")
+                                    {
+                                        <span class="badge bg-warning text-dark me-1">RV</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger me-1">VPM</span>
+                                    }
+                                    @entry.Description
+                                </td>
+                                <td class="small text-muted">@entry.Reference</td>
+                                <td class="text-end fw-semibold" style="color:@(entry.Debit > 0 ? "#dc2626" : "var(--text-muted-c)")">
+                                    @(entry.Debit > 0 ? entry.Debit.ToString("N2") : "—")
+                                </td>
+                                <td class="text-end fw-semibold" style="color:@(entry.Credit > 0 ? "#ca8a04" : "var(--text-muted-c)")">
+                                    @(entry.Credit > 0 ? entry.Credit.ToString("N2") : "—")
+                                </td>
+                                <td class="text-end fw-bold" style="color:@(entry.Balance > 0 ? "#ca8a04" : "#16a34a")">
+                                    @entry.Balance.ToString("N2")
+                                </td>
+                                <td class="text-end no-print">
+                                    @if (entry.SourceType == "VendorReceipt")
+                                    {
+                                        <a asp-action="VendorReceipt" asp-route-id="@entry.SourceId"
+                                           class="btn btn-xs btn-outline-warning py-0 px-2" target="_blank"
+                                           title="@(isAr ? "سند استلام" : "Receipt Voucher")" style="font-size:11px">
+                                            <i class="bi bi-file-earmark-text"></i>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="PrintVendorPayment" asp-route-id="@entry.SourceId"
+                                           class="btn btn-xs btn-outline-danger py-0 px-2" target="_blank"
+                                           title="@(isAr ? "سند صرف" : "Payment Voucher")" style="font-size:11px">
+                                            <i class="bi bi-receipt"></i>
+                                        </a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr style="background:var(--bg-surface-muted);font-weight:700">
+                            <td colspan="3">@(isAr ? "الإجمالي" : "Total")</td>
+                            <td class="text-end" style="color:#dc2626">@totalDebit.ToString("N2")</td>
+                            <td class="text-end" style="color:#ca8a04">@totalCredit.ToString("N2")</td>
+                            <td class="text-end" style="color:@(netBalance > 0 ? "#ca8a04" : "#16a34a")">
+                                @netBalance.ToString("N2")
+                            </td>
+                            <td class="no-print"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    }
+}
+else
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-journal-text display-4 d-block mb-2"></i>
+            @(isAr ? "اختر مورداً لعرض كشف حسابه" : "Select a vendor to view their account statement")
+        </div>
+    </div>
+}
+
+<style>
+    .print-only { display: none; }
+    @@media print {
+        .no-print { display: none !important; }
+        .print-only { display: block !important; }
+        .card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+    }
+</style>

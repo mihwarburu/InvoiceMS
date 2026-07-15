@@ -1,0 +1,87 @@
+using InvoiceMS.Application.DTOs.VendorPayment;
+using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Domain.Entities;
+using InvoiceMS.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace InvoiceMS.Infrastructure.Services;
+
+public class VendorPaymentService : IVendorPaymentService
+{
+    private readonly AppDbContext _db;
+
+    public VendorPaymentService(AppDbContext db) => _db = db;
+
+    public async Task<List<VendorPaymentDto>> GetByVendorAsync(Guid vendorId)
+    {
+        return await _db.VendorPayments
+            .Include(p => p.Vendor)
+            .Where(p => p.VendorId == vendorId)
+            .OrderBy(p => p.Date)
+            .Select(p => new VendorPaymentDto
+            {
+                Id              = p.Id,
+                ReferenceNumber = p.ReferenceNumber,
+                Date            = p.Date,
+                PaymentMethod   = p.PaymentMethod,
+                Amount          = p.Amount,
+                Notes           = p.Notes,
+                VendorId        = p.VendorId,
+                VendorName      = p.Vendor.Name
+            })
+            .ToListAsync();
+    }
+
+    public async Task<VendorPaymentDto?> GetByIdAsync(Guid id)
+    {
+        var p = await _db.VendorPayments.Include(p => p.Vendor).FirstOrDefaultAsync(p => p.Id == id);
+        if (p == null) return null;
+        return new VendorPaymentDto
+        {
+            Id              = p.Id,
+            ReferenceNumber = p.ReferenceNumber,
+            Date            = p.Date,
+            PaymentMethod   = p.PaymentMethod,
+            Amount          = p.Amount,
+            Notes           = p.Notes,
+            VendorId        = p.VendorId,
+            VendorName      = p.Vendor.Name
+        };
+    }
+
+    public async Task<VendorPaymentDto> CreateAsync(CreateVendorPaymentDto dto)
+    {
+        var count = await _db.VendorPayments.CountAsync() + 1;
+        var payment = new VendorPayment
+        {
+            Id              = Guid.NewGuid(),
+            ReferenceNumber = $"VPM-{DateTime.UtcNow:yyyyMMdd}-{count:D4}",
+            Date            = dto.Date,
+            PaymentMethod   = dto.PaymentMethod,
+            Amount          = dto.Amount,
+            Notes           = dto.Notes,
+            VendorId        = dto.VendorId
+        };
+        _db.VendorPayments.Add(payment);
+        await _db.SaveChangesAsync();
+
+        var vendor = await _db.Vendors.FindAsync(dto.VendorId);
+        return new VendorPaymentDto
+        {
+            Id              = payment.Id,
+            ReferenceNumber = payment.ReferenceNumber,
+            Date            = payment.Date,
+            PaymentMethod   = payment.PaymentMethod,
+            Amount          = payment.Amount,
+            Notes           = payment.Notes,
+            VendorId        = payment.VendorId,
+            VendorName      = vendor?.Name ?? string.Empty
+        };
+    }
+
+    public async Task DeleteAsync(Guid id)
+    {
+        var p = await _db.VendorPayments.FindAsync(id);
+        if (p != null) { _db.VendorPayments.Remove(p); await _db.SaveChangesAsync(); }
+    }
+}

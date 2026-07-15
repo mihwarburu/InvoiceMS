@@ -728,6 +728,7 @@
                     <i class="bi bi-chevron-down sidebar-chevron"></i>
                 </a>
                 <div class="sidebar-submenu">
+                    <div style="padding:4px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7">@(_isAr ? "العملاء" : "Customers")</div>
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Index" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="Index">
                         <i class="bi bi-file-earmark-text me-1"></i>@(_isAr ? "سندات التسليم" : "Delivery Notes")
@@ -739,6 +740,19 @@
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Account" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="Account">
                         <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف الحساب" : "Account Statement")
+                    </a>
+                    <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr ? "الموردون" : "Vendors")</div>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorIndex" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="VendorIndex">
+                        <i class="bi bi-file-earmark-check me-1"></i>@(_isAr ? "سندات الاستلام" : "Receipt Vouchers")
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorPayments" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="VendorPayments">
+                        <i class="bi bi-cash-stack me-1"></i>@(_isAr ? "سندات الصرف" : "Payment Vouchers")
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorAccount" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="VendorAccount">
+                        <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف حساب المورد" : "Vendor Statement")
                     </a>
                 </div>
             </div>

@@ -1,5 +1,6 @@
 using InvoiceMS.Application.DTOs.CashReceipt;
 using InvoiceMS.Application.DTOs.Invoice;
+using InvoiceMS.Application.DTOs.VendorPayment;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -10,18 +11,24 @@ namespace InvoiceMS.Web.Controllers;
 [Authorize]
 public class VouchersController : Controller
 {
-    private readonly IInvoiceService      _invoiceService;
-    private readonly ICustomerService     _customerService;
-    private readonly ICashReceiptService  _receiptService;
+    private readonly IInvoiceService        _invoiceService;
+    private readonly ICustomerService       _customerService;
+    private readonly ICashReceiptService    _receiptService;
+    private readonly IVendorService         _vendorService;
+    private readonly IVendorPaymentService  _vendorPaymentService;
 
     public VouchersController(
-        IInvoiceService     invoiceService,
-        ICustomerService    customerService,
-        ICashReceiptService receiptService)
+        IInvoiceService       invoiceService,
+        ICustomerService      customerService,
+        ICashReceiptService   receiptService,
+        IVendorService        vendorService,
+        IVendorPaymentService vendorPaymentService)
     {
-        _invoiceService  = invoiceService;
-        _customerService = customerService;
-        _receiptService  = receiptService;
+        _invoiceService       = invoiceService;
+        _customerService      = customerService;
+        _receiptService       = receiptService;
+        _vendorService        = vendorService;
+        _vendorPaymentService = vendorPaymentService;
     }
 
     // ── Delivery Notes ─────────────────────────────────────────────────────────
@@ -193,6 +200,179 @@ public class VouchersController : Controller
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
         ViewBag.TotalCredit = entries.Sum(e => e.Credit);
         ViewBag.NetBalance  = (decimal)ViewBag.TotalDebit - (decimal)ViewBag.TotalCredit;
+
+        return View(entries);
+    }
+
+    // ── Vendor Receipt Vouchers (from vendor invoices) ─────────────────────────
+
+    public async Task<IActionResult> VendorIndex(Guid? vendorId, DateTime? dateFrom, DateTime? dateTo)
+    {
+        var vendors = await _vendorService.GetAllAsync();
+        ViewBag.Vendors           = vendors;
+        ViewBag.SelectedVendorId  = vendorId;
+        ViewBag.DateFrom          = dateFrom;
+        ViewBag.DateTo            = dateTo;
+
+        var invoices = new List<InvoiceDto>();
+
+        if (vendorId.HasValue)
+        {
+            ViewBag.SelectedVendor = vendors.FirstOrDefault(v => v.Id == vendorId);
+            invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+            {
+                VendorId    = vendorId,
+                InvoiceType = InvoiceType.Vendor,
+                DateFrom    = dateFrom,
+                DateTo      = dateTo
+            });
+            ViewBag.VendorTotal = invoices.Sum(i => i.TotalAfterTax);
+        }
+
+        return View(invoices);
+    }
+
+    // Printable Receipt Voucher from vendor invoice
+    public async Task<IActionResult> VendorReceipt(Guid id)
+    {
+        var invoice = await _invoiceService.GetByIdAsync(id);
+        if (invoice == null || invoice.InvoiceType != InvoiceType.Vendor)
+            return NotFound();
+
+        var allVendorInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+        {
+            VendorId    = invoice.VendorId,
+            InvoiceType = InvoiceType.Vendor
+        });
+
+        ViewBag.TotalOwed = allVendorInvoices.Sum(i => i.TotalAfterTax);
+        return View(invoice);
+    }
+
+    // ── Vendor Payment Vouchers ────────────────────────────────────────────────
+
+    [HttpGet]
+    public async Task<IActionResult> VendorPayments(Guid? vendorId)
+    {
+        var vendors = await _vendorService.GetAllAsync();
+        ViewBag.Vendors          = vendors;
+        ViewBag.SelectedVendorId = vendorId;
+
+        var payments = new List<VendorPaymentDto>();
+        if (vendorId.HasValue)
+        {
+            ViewBag.SelectedVendor = vendors.FirstOrDefault(v => v.Id == vendorId);
+            payments = await _vendorPaymentService.GetByVendorAsync(vendorId.Value);
+            ViewBag.TotalPaid = payments.Sum(p => p.Amount);
+        }
+
+        ViewBag.NewPayment = new CreateVendorPaymentDto
+        {
+            VendorId = vendorId ?? Guid.Empty,
+            Date     = DateTime.Today
+        };
+
+        return View(payments);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateVendorPayment(CreateVendorPaymentDto dto)
+    {
+        if (dto.Amount <= 0)
+            ModelState.AddModelError("Amount", "Amount must be greater than zero.");
+
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Please fix validation errors.";
+            return RedirectToAction(nameof(VendorPayments), new { vendorId = dto.VendorId });
+        }
+
+        await _vendorPaymentService.CreateAsync(dto);
+        TempData["Success"] = "Payment voucher saved.";
+        return RedirectToAction(nameof(VendorPayments), new { vendorId = dto.VendorId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteVendorPayment(Guid id, Guid vendorId)
+    {
+        await _vendorPaymentService.DeleteAsync(id);
+        TempData["Success"] = "Payment deleted.";
+        return RedirectToAction(nameof(VendorPayments), new { vendorId });
+    }
+
+    // Printable Vendor Payment Voucher
+    public async Task<IActionResult> PrintVendorPayment(Guid id)
+    {
+        var payment = await _vendorPaymentService.GetByIdAsync(id);
+        if (payment == null) return NotFound();
+        return View(payment);
+    }
+
+    // ── Vendor Account Statement ───────────────────────────────────────────────
+
+    public async Task<IActionResult> VendorAccount(Guid? vendorId, DateTime? dateFrom, DateTime? dateTo)
+    {
+        var vendors = await _vendorService.GetAllAsync();
+        ViewBag.Vendors          = vendors;
+        ViewBag.SelectedVendorId = vendorId;
+        ViewBag.DateFrom         = dateFrom;
+        ViewBag.DateTo           = dateTo;
+
+        if (!vendorId.HasValue)
+            return View(new List<AccountEntryVm>());
+
+        ViewBag.SelectedVendor = vendors.FirstOrDefault(v => v.Id == vendorId);
+
+        var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+        {
+            VendorId    = vendorId,
+            InvoiceType = InvoiceType.Vendor,
+            DateFrom    = dateFrom,
+            DateTo      = dateTo
+        });
+
+        var payments = await _vendorPaymentService.GetByVendorAsync(vendorId.Value);
+        if (dateFrom.HasValue) payments = payments.Where(p => p.Date >= dateFrom).ToList();
+        if (dateTo.HasValue)   payments = payments.Where(p => p.Date <= dateTo).ToList();
+
+        // Vendor: invoices = Credit (what we owe), payments = Debit (what we paid)
+        var entries = invoices.Select(i => new AccountEntryVm
+        {
+            Date        = i.InvoiceDate,
+            Description = $"Receipt Voucher — {i.InvoiceNumber}",
+            Reference   = i.InvoiceNumber,
+            Debit       = 0,
+            Credit      = i.TotalAfterTax,
+            SourceType  = "VendorReceipt",
+            SourceId    = i.Id
+        })
+        .Concat(payments.Select(p => new AccountEntryVm
+        {
+            Date        = p.Date,
+            Description = $"Payment Voucher — {p.ReferenceNumber} ({p.PaymentMethodDisplay})",
+            Reference   = p.ReferenceNumber,
+            Debit       = p.Amount,
+            Credit      = 0,
+            SourceType  = "VendorPayment",
+            SourceId    = p.Id
+        }))
+        .OrderBy(e => e.Date)
+        .ThenBy(e => e.SourceType)
+        .ToList();
+
+        // Running balance: positive = still owe vendor
+        decimal running = 0;
+        foreach (var e in entries)
+        {
+            running += e.Credit - e.Debit;
+            e.Balance = running;
+        }
+
+        ViewBag.TotalCredit = entries.Sum(e => e.Credit);
+        ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
+        ViewBag.NetBalance  = (decimal)ViewBag.TotalCredit - (decimal)ViewBag.TotalDebit;
 
         return View(entries);
     }
