@@ -174,6 +174,30 @@ public class AdminController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Impersonate(string id)
+    {
+        var currentUserId = _userManager.GetUserId(User);
+        if (id == currentUserId)
+            return RedirectToAction(nameof(Users));
+
+        var targetUser = await _userManager.FindByIdAsync(id);
+        if (targetUser == null) return NotFound();
+
+        // Refuse to impersonate a locked-out account
+        var isActive = targetUser.LockoutEnd == null || targetUser.LockoutEnd <= DateTimeOffset.UtcNow;
+        if (!isActive)
+        {
+            TempData["Error"] = "Cannot impersonate an inactive account.";
+            return RedirectToAction(nameof(Users));
+        }
+
+        var extra = new[] { new Claim("OriginalAdminId", currentUserId!) };
+        await _signInManager.SignInWithClaimsAsync(targetUser, isPersistent: false, extra);
+        return RedirectToAction("Index", "Home");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleActive(string id)
     {
         var currentUserId = _userManager.GetUserId(User);
@@ -220,7 +244,7 @@ public class AdminController : Controller
         var logs = await _audit.GetLogsAsync(userId, entityType, from, to, take);
 
         var users = await _userManager.Users.ToListAsync();
-        ViewBag.Users      = users.Select(u => new { u.Id, u.Email }).ToList();
+        ViewBag.Users      = users;
         ViewBag.EntityTypes = new[] { "Invoice", "Vendor", "Carrier", "Customer", "Vehicle" };
         ViewBag.Filter = new ActivityLogFilter
         {

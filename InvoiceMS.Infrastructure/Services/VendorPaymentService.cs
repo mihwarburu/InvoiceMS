@@ -12,6 +12,25 @@ public class VendorPaymentService : IVendorPaymentService
 
     public VendorPaymentService(AppDbContext db) => _db = db;
 
+    public async Task<List<VendorPaymentDto>> GetAllAsync()
+    {
+        return await _db.VendorPayments
+            .Include(p => p.Vendor)
+            .OrderBy(p => p.Date)
+            .Select(p => new VendorPaymentDto
+            {
+                Id              = p.Id,
+                ReferenceNumber = p.ReferenceNumber,
+                Date            = p.Date,
+                PaymentMethod   = p.PaymentMethod,
+                Amount          = p.Amount,
+                Notes           = p.Notes,
+                VendorId        = p.VendorId,
+                VendorName      = p.Vendor.Name
+            })
+            .ToListAsync();
+    }
+
     public async Task<List<VendorPaymentDto>> GetByVendorAsync(Guid vendorId)
     {
         return await _db.VendorPayments

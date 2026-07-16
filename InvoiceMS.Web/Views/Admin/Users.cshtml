@@ -75,6 +75,14 @@
                                 </a>
                                 @if (!isSelf)
                                 {
+                                    <form asp-action="Impersonate" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@user.Id" />
+                                        <button type="submit" class="btn btn-sm btn-info"
+                                                title="@(lang.StartsWith("ar") ? "تصفح كهذا المستخدم" : "View as this user")">
+                                            <i class="bi bi-person-fill-gear"></i>
+                                        </button>
+                                    </form>
                                     <form asp-action="ToggleActive" method="post" class="d-inline">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@user.Id" />

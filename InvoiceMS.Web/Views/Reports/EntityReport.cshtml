@@ -229,13 +229,25 @@ else
 
     function onTypeChange() {
         var val = entityTypeSelect.value;
+        var customerSel = document.getElementById('customerSelect');
+        var vendorSel   = document.getElementById('vendorSelect');
+        var carrierSel  = document.getElementById('carrierSelect');
+
         customerWrap.style.display = val === 'Customer' ? 'block' : 'none';
         vendorWrap.style.display   = val === 'Vendor'   ? 'block' : 'none';
         carrierWrap.style.display  = val === 'Carrier'  ? 'block' : 'none';
-        // reset entity selections that are now hidden
-        if (val !== 'Customer') document.getElementById('customerSelect').value = '';
-        if (val !== 'Vendor')   document.getElementById('vendorSelect').value   = '';
-        if (val !== 'Carrier')  document.getElementById('carrierSelect').value  = '';
+
+        // disable inactive selects so they don't submit a value on form GET
+        customerSel.disabled = (val !== 'Customer');
+        vendorSel.disabled   = (val !== 'Vendor');
+        carrierSel.disabled  = (val !== 'Carrier');
+
+        if (val !== 'Customer') customerSel.value = '';
+        if (val !== 'Vendor')   vendorSel.value   = '';
+        if (val !== 'Carrier')  carrierSel.value  = '';
     }
+
+    // initialize disabled state on page load (handles back-navigation with pre-selected values)
+    onTypeChange();
 </script>
 }

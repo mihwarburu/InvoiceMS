@@ -97,6 +97,26 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    public async Task<IActionResult> StopImpersonation()
+    {
+        var adminId = User.FindFirstValue("OriginalAdminId");
+        if (string.IsNullOrEmpty(adminId))
+            return RedirectToAction("Index", "Home");
+
+        var adminUser = await _userManager.FindByIdAsync(adminId);
+        if (adminUser == null)
+        {
+            await _signInManager.SignOutAsync();
+            return RedirectToAction("Login");
+        }
+
+        await _signInManager.SignOutAsync();
+        await _signInManager.SignInAsync(adminUser, isPersistent: false);
+        return RedirectToAction("Users", "Admin");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
         await _signInManager.SignOutAsync();

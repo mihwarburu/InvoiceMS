@@ -1,6 +1,7 @@
 @model List<InvoiceMS.Domain.Entities.AuditLog>
 @using InvoiceMS.Web.Controllers
 @using InvoiceMS.Web.Helpers
+@using Microsoft.AspNetCore.Identity
 @{
     var lang   = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr   = lang.StartsWith("ar");
@@ -28,7 +29,7 @@
                 <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "المستخدم" : "User")</label>
                 <select name="userId" class="form-select form-select-sm">
                     <option value="">@(isAr ? "— الكل —" : "— All users —")</option>
-                    @foreach (var u in (ViewBag.Users as IEnumerable<dynamic> ?? []))
+                    @foreach (var u in (ViewBag.Users as List<IdentityUser> ?? new List<IdentityUser>()))
                     {
                         <option value="@u.Id" selected="@(filter.UserId == u.Id ? "selected" : null)">@u.Email</option>
                     }
@@ -38,7 +39,7 @@
                 <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "نوع الكيان" : "Entity Type")</label>
                 <select name="entityType" class="form-select form-select-sm">
                     <option value="">@(isAr ? "— الكل —" : "— All types —")</option>
-                    @foreach (var et in (ViewBag.EntityTypes as IEnumerable<string> ?? []))
+                    @foreach (var et in (ViewBag.EntityTypes as IEnumerable<string> ?? Enumerable.Empty<string>()))
                     {
                         <option value="@et" selected="@(filter.EntityType == et ? "selected" : null)">@et</option>
                     }

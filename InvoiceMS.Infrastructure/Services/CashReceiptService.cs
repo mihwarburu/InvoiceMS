@@ -12,6 +12,25 @@ public class CashReceiptService : ICashReceiptService
 
     public CashReceiptService(AppDbContext db) => _db = db;
 
+    public async Task<List<CashReceiptDto>> GetAllAsync()
+    {
+        return await _db.CashReceipts
+            .Include(r => r.Customer)
+            .OrderBy(r => r.Date)
+            .Select(r => new CashReceiptDto
+            {
+                Id              = r.Id,
+                ReferenceNumber = r.ReferenceNumber,
+                Date            = r.Date,
+                PaymentMethod   = r.PaymentMethod,
+                Amount          = r.Amount,
+                Notes           = r.Notes,
+                CustomerId      = r.CustomerId,
+                CustomerName    = r.Customer.Name
+            })
+            .ToListAsync();
+    }
+
     public async Task<List<CashReceiptDto>> GetByCustomerAsync(Guid customerId)
     {
         return await _db.CashReceipts

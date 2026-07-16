@@ -58,20 +58,16 @@ public class VouchersController : Controller
         ViewBag.DateFrom           = dateFrom;
         ViewBag.DateTo             = dateTo;
 
-        var invoices = new List<InvoiceDto>();
+        ViewBag.SelectedCustomer = customerId.HasValue ? customers.FirstOrDefault(c => c.Id == customerId) : null;
 
-        if (customerId.HasValue)
+        var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
-            ViewBag.SelectedCustomer = customers.FirstOrDefault(c => c.Id == customerId);
-            invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
-            {
-                CustomerId  = customerId,
-                InvoiceType = InvoiceType.Customer,
-                DateFrom    = dateFrom,
-                DateTo      = dateTo
-            });
-            ViewBag.CustomerTotal = invoices.Sum(i => i.TotalAfterTax);
-        }
+            CustomerId  = customerId,
+            InvoiceType = InvoiceType.Customer,
+            DateFrom    = dateFrom,
+            DateTo      = dateTo
+        });
+        ViewBag.CustomerTotal = invoices.Sum(i => i.TotalAfterTax);
 
         return View(invoices);
     }
@@ -102,13 +98,12 @@ public class VouchersController : Controller
         ViewBag.Customers          = customers;
         ViewBag.SelectedCustomerId = customerId;
 
-        var receipts = new List<CashReceiptDto>();
-        if (customerId.HasValue)
-        {
-            ViewBag.SelectedCustomer = customers.FirstOrDefault(c => c.Id == customerId);
-            receipts = await _receiptService.GetByCustomerAsync(customerId.Value);
-            ViewBag.TotalPaid = receipts.Sum(r => r.Amount);
-        }
+        ViewBag.SelectedCustomer = customerId.HasValue ? customers.FirstOrDefault(c => c.Id == customerId) : null;
+
+        var receipts = customerId.HasValue
+            ? await _receiptService.GetByCustomerAsync(customerId.Value)
+            : await _receiptService.GetAllAsync();
+        ViewBag.TotalPaid = receipts.Sum(r => r.Amount);
 
         ViewBag.NewReceipt = new CreateCashReceiptDto
         {
@@ -239,20 +234,16 @@ public class VouchersController : Controller
         ViewBag.DateFrom          = dateFrom;
         ViewBag.DateTo            = dateTo;
 
-        var invoices = new List<InvoiceDto>();
+        ViewBag.SelectedVendor = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId) : null;
 
-        if (vendorId.HasValue)
+        var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
-            ViewBag.SelectedVendor = vendors.FirstOrDefault(v => v.Id == vendorId);
-            invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
-            {
-                VendorId    = vendorId,
-                InvoiceType = InvoiceType.Vendor,
-                DateFrom    = dateFrom,
-                DateTo      = dateTo
-            });
-            ViewBag.VendorTotal = invoices.Sum(i => i.TotalAfterTax);
-        }
+            VendorId    = vendorId,
+            InvoiceType = InvoiceType.Vendor,
+            DateFrom    = dateFrom,
+            DateTo      = dateTo
+        });
+        ViewBag.VendorTotal = invoices.Sum(i => i.TotalAfterTax);
 
         return View(invoices);
     }
@@ -283,13 +274,12 @@ public class VouchersController : Controller
         ViewBag.Vendors          = vendors;
         ViewBag.SelectedVendorId = vendorId;
 
-        var payments = new List<VendorPaymentDto>();
-        if (vendorId.HasValue)
-        {
-            ViewBag.SelectedVendor = vendors.FirstOrDefault(v => v.Id == vendorId);
-            payments = await _vendorPaymentService.GetByVendorAsync(vendorId.Value);
-            ViewBag.TotalPaid = payments.Sum(p => p.Amount);
-        }
+        ViewBag.SelectedVendor = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId) : null;
+
+        var payments = vendorId.HasValue
+            ? await _vendorPaymentService.GetByVendorAsync(vendorId.Value)
+            : await _vendorPaymentService.GetAllAsync();
+        ViewBag.TotalPaid = payments.Sum(p => p.Amount);
 
         ViewBag.NewPayment = new CreateVendorPaymentDto
         {

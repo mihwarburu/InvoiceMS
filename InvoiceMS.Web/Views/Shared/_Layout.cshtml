@@ -550,6 +550,24 @@
             background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
         }
 
+        /* ── Impersonation bar ── */
+        #impersonation-bar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 40px;
+            background: #d97706;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            z-index: 99999;
+        }
+        body.is-impersonating #sidebar { top: 40px; height: calc(100vh - 40px); }
+        body.is-impersonating #main-wrapper { padding-top: 40px; }
+
         /* ── Responsive ── */
         @@media (max-width: 768px) {
             #sidebar { transform: translateX(-100%); }
@@ -560,7 +578,32 @@
         }
     </style>
 </head>
-<body>
+@{
+    var _originalAdminId   = User.FindFirst("OriginalAdminId")?.Value;
+    var _isImpersonating   = !string.IsNullOrEmpty(_originalAdminId);
+    var _impersonatedEmail = User.Identity?.Name ?? "";
+    var _impersonatedName  = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? _impersonatedEmail;
+    var _impAr             = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+}
+<body class="@(_isImpersonating ? "is-impersonating" : "")">
+
+@if (_isImpersonating)
+{
+    <div id="impersonation-bar">
+        <span>
+            <i class="bi bi-person-fill-gear me-1"></i>
+            @(_impAr ? "أنت تتصفح كـ" : "Viewing as")
+            <strong style="margin-inline: 4px">@_impersonatedName</strong>
+            <span style="opacity:.75;font-size:12px">(@_impersonatedEmail)</span>
+        </span>
+        <form asp-controller="Account" asp-action="StopImpersonation" method="post" class="d-inline no-loader" style="margin-inline-start:16px">
+            @Html.AntiForgeryToken()
+            <button type="submit" style="background:white;color:#92400e;border:none;padding:3px 12px;border-radius:4px;font-size:12px;font-weight:600;cursor:pointer">
+                @(_impAr ? "إيقاف التصفح" : "Stop Impersonating")
+            </button>
+        </form>
+    </div>
+}
 
 <!-- Lottie loading overlay (shown during form submissions) -->
 <div id="spinner-overlay" aria-hidden="true">

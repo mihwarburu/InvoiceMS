@@ -54,7 +54,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     if (connectionString.StartsWith("Data Source", StringComparison.OrdinalIgnoreCase))
         options.UseSqlite(connectionString);
     else
-        options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0)));
+        options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0)),
+            mySqlOptions => mySqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(10),
+                errorNumbersToAdd: null));
 });
 
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
@@ -127,9 +131,24 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     if (connectionString.StartsWith("Data Source", StringComparison.OrdinalIgnoreCase))
+    {
         db.Database.EnsureCreated();
+    }
     else
-        db.Database.Migrate();
+    {
+        var retries = 0;
+        while (true)
+        {
+            try { db.Database.Migrate(); break; }
+            catch (Exception ex) when (retries < 5)
+            {
+                retries++;
+                var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+                logger.LogWarning(ex, "DB migration failed (attempt {Attempt}/5), retrying in 5 s…", retries);
+                await Task.Delay(TimeSpan.FromSeconds(5));
+            }
+        }
+    }
 
     var userManager  = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
     var roleManager  = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
