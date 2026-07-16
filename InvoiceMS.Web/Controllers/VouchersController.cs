@@ -798,7 +798,7 @@ public class VouchersController : Controller
                         });
                         r.RelativeItem().Column(c =>
                         {
-                            c.Item().AlignRight().Text($"{companyName} :الشركة").Bold();
+                            c.Item().AlignRight().Text(companyName).Bold();
                             if (!string.IsNullOrEmpty(companyTax))
                                 c.Item().AlignRight().Text($"{companyTax} :الرقم الضريبي للشركة");
                         });
@@ -807,7 +807,7 @@ public class VouchersController : Controller
                     {
                         r.RelativeItem().Column(c =>
                         {
-                            c.Item().Text($"Company: {companyName}").Bold();
+                            c.Item().Text(companyName).Bold();
                             if (!string.IsNullOrEmpty(companyTax))
                                 c.Item().Text($"Company Tax #: {companyTax}");
                         });
@@ -1021,7 +1021,7 @@ public class VouchersController : Controller
                         });
                         r.RelativeItem().Column(c =>
                         {
-                            c.Item().AlignRight().Text($"{companyName} :الشركة").Bold();
+                            c.Item().AlignRight().Text(companyName).Bold();
                             if (!string.IsNullOrEmpty(companyTax))
                                 c.Item().AlignRight().Text($"{companyTax} :الرقم الضريبي للشركة");
                         });
@@ -1030,7 +1030,7 @@ public class VouchersController : Controller
                     {
                         r.RelativeItem().Column(c =>
                         {
-                            c.Item().Text($"Company: {companyName}").Bold();
+                            c.Item().Text(companyName).Bold();
                             if (!string.IsNullOrEmpty(companyTax))
                                 c.Item().Text($"Company Tax #: {companyTax}");
                         });
@@ -1227,7 +1227,7 @@ public class VouchersController : Controller
                         });
                         r.RelativeItem().Column(c =>
                         {
-                            c.Item().AlignRight().Text($"{companyName} :الشركة").Bold();
+                            c.Item().AlignRight().Text(companyName).Bold();
                             if (!string.IsNullOrEmpty(companyTax))
                                 c.Item().AlignRight().Text($"{companyTax} :الرقم الضريبي للشركة");
                         });
@@ -1236,7 +1236,7 @@ public class VouchersController : Controller
                     {
                         r.RelativeItem().Column(c =>
                         {
-                            c.Item().Text($"Company: {companyName}").Bold();
+                            c.Item().Text(companyName).Bold();
                             if (!string.IsNullOrEmpty(companyTax))
                                 c.Item().Text($"Company Tax #: {companyTax}");
                         });
