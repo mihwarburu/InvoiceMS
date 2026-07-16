@@ -517,18 +517,18 @@
             stroke-width: 3;
             stroke-linecap: round;
             stroke-linejoin: round;
-            stroke-dasharray: 320;
-            stroke-dashoffset: 320;
+            stroke-dasharray: 400;
+            stroke-dashoffset: 400;
             animation: ecg-draw 1.4s ease-in-out infinite;
         }
         [data-theme="dark"] #css-spinner .ecg-line {
             stroke: #60a5fa;
         }
         @@keyframes ecg-draw {
-            0%   { stroke-dashoffset: 320; opacity: 1; }
+            0%   { stroke-dashoffset: 400; opacity: 1; }
             70%  { stroke-dashoffset: 0;   opacity: 1; }
             85%  { stroke-dashoffset: 0;   opacity: 0; }
-            100% { stroke-dashoffset: 320; opacity: 0; }
+            100% { stroke-dashoffset: 400; opacity: 0; }
         }
         @@media (prefers-reduced-motion: reduce) { #css-spinner .ecg-line { animation: none; stroke-dashoffset: 0; } }
 
