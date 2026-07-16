@@ -17,6 +17,7 @@
     <div class="col-md-2">
         <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
+                <i class="bi bi-hourglass-split fs-3 text-warning d-block mb-1"></i>
                 <div class="fs-1 fw-bold">@ViewBag.PendingCount</div>
                 <div class="small">@T.Get("Awaiting Original", lang)</div>
             </div>
@@ -27,6 +28,7 @@
     <div class="col-md-2">
         <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
+                <i class="bi bi-check2-circle fs-3 text-success d-block mb-1"></i>
                 <div class="fs-1 fw-bold">@ViewBag.MatchedCount</div>
                 <div class="small">@T.Get("Matched", lang)</div>
             </div>
@@ -37,6 +39,7 @@
     <div class="col-md-2">
         <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
+                <i class="bi bi-file-earmark-text fs-3 text-primary d-block mb-1"></i>
                 <div class="fs-1 fw-bold">@((ViewBag.PendingCount + ViewBag.MatchedCount).ToString())</div>
                 <div class="small">@T.Get("Invoices", lang)</div>
             </div>
@@ -47,6 +50,7 @@
     <div class="col-md-2">
         <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
+                <i class="bi bi-building fs-3 text-secondary d-block mb-1"></i>
                 <div class="fs-1 fw-bold">@ViewBag.VendorCount</div>
                 <div class="small">@T.Get("Vendors", lang)</div>
             </div>
@@ -57,6 +61,7 @@
     <div class="col-md-2">
         <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
+                <i class="bi bi-truck fs-3 text-info d-block mb-1"></i>
                 <div class="fs-1 fw-bold">@ViewBag.CarrierCount</div>
                 <div class="small">@T.Get("Carriers", lang)</div>
             </div>
@@ -67,6 +72,7 @@
     <div class="col-md-2">
         <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
+                <i class="bi bi-people-fill fs-3 text-primary d-block mb-1"></i>
                 <div class="fs-1 fw-bold">@ViewBag.CustomerCount</div>
                 <div class="small">@T.Get("Customers", lang)</div>
             </div>
