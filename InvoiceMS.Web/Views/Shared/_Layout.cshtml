@@ -496,7 +496,7 @@
             .skeleton-card, .skeleton-line, .skeleton-circle { animation: none; }
         }
 
-        /* ── CSS spinner (form submissions — no backdrop) ── */
+        /* ── Heartbeat line spinner (form submissions) ── */
         #spinner-overlay {
             display: none;
             position: fixed;
@@ -509,16 +509,28 @@
         }
         body.is-submitting #spinner-overlay { display: flex; }
         #css-spinner {
-            width: 52px; height: 52px;
-            border: 5px dotted #0a2947;
-            border-radius: 50%;
-            animation: css-spin .75s linear infinite;
+            width: 160px; height: 60px;
         }
-        [data-theme="dark"] #css-spinner {
-            border-color: #60a5fa;
+        #css-spinner .ecg-line {
+            fill: none;
+            stroke: #0a2947;
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 320;
+            stroke-dashoffset: 320;
+            animation: ecg-draw 1.4s ease-in-out infinite;
         }
-        @@keyframes css-spin { to { transform: rotate(360deg); } }
-        @@media (prefers-reduced-motion: reduce) { #css-spinner { animation: none; } }
+        [data-theme="dark"] #css-spinner .ecg-line {
+            stroke: #60a5fa;
+        }
+        @@keyframes ecg-draw {
+            0%   { stroke-dashoffset: 320; opacity: 1; }
+            70%  { stroke-dashoffset: 0;   opacity: 1; }
+            85%  { stroke-dashoffset: 0;   opacity: 0; }
+            100% { stroke-dashoffset: 320; opacity: 0; }
+        }
+        @@media (prefers-reduced-motion: reduce) { #css-spinner .ecg-line { animation: none; stroke-dashoffset: 0; } }
 
         /* ── Success checkmark animation ── */
         .sc-circle { animation: sc-draw .5s ease-out forwards; }
@@ -615,9 +627,14 @@
     </div>
 }
 
-<!-- CSS spinner overlay (shown during form submissions) -->
+<!-- Heartbeat spinner overlay (shown during form submissions) -->
 <div id="spinner-overlay" aria-hidden="true">
-    <div id="css-spinner"></div>
+    <div id="css-spinner">
+        <svg viewBox="0 0 160 60" xmlns="http://www.w3.org/2000/svg">
+            <polyline class="ecg-line"
+                points="0,30 20,30 28,30 34,8 40,52 46,18 52,42 58,30 80,30 88,30 94,8 100,52 106,18 112,42 118,30 140,30 160,30" />
+        </svg>
+    </div>
 </div>
 
 <!-- Top progress bar (shown during page navigation) -->
