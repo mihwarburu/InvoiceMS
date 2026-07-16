@@ -17,6 +17,57 @@ public class ReportService : IReportService
         _db = db;
     }
 
+    public async Task<DashboardStatsDto> GetDashboardStatsAsync()
+    {
+        // Fetch only the 4 columns needed for aggregation — no JOINs, no full entity load
+        var invoiceData = await _db.Invoices
+            .AsNoTracking()
+            .Select(i => new { i.Status, i.InvoiceType, i.TotalAfterTax, i.Weight })
+            .ToListAsync();
+
+        // Three COUNT(*) queries — each is a single fast round-trip
+        var vendorCount   = await _db.Vendors.CountAsync();
+        var carrierCount  = await _db.Carriers.CountAsync();
+        var customerCount = await _db.Customers.CountAsync();
+
+        // TOP 5 pending with only the columns the dashboard table needs
+        var recentPending = await _db.Invoices
+            .AsNoTracking()
+            .Where(i => i.Status == InvoiceStatus.AwaitingOriginal)
+            .OrderByDescending(i => i.InvoiceDate)
+            .Take(5)
+            .Select(i => new InvoiceDto
+            {
+                Id             = i.Id,
+                InvoiceNumber  = i.InvoiceNumber,
+                InvoiceDate    = i.InvoiceDate,
+                InvoiceType    = i.InvoiceType,
+                Weight         = i.Weight,
+                TotalAfterTax  = i.TotalAfterTax,
+                VendorName     = i.Vendor.Name,
+                CustomerName   = i.Customer != null ? i.Customer.Name : string.Empty
+            })
+            .ToListAsync();
+
+        return new DashboardStatsDto
+        {
+            PendingCount         = invoiceData.Count(i => i.Status == InvoiceStatus.AwaitingOriginal),
+            MatchedCount         = invoiceData.Count(i => i.Status == InvoiceStatus.Matched),
+            TotalAmount          = invoiceData.Sum(i => i.TotalAfterTax),
+            TotalWeight          = invoiceData.Sum(i => i.Weight),
+            VendorCount          = vendorCount,
+            CarrierCount         = carrierCount,
+            CustomerCount        = customerCount,
+            VendorInvoiceCount   = invoiceData.Count(i => i.InvoiceType == InvoiceType.Vendor),
+            CustomerInvoiceCount = invoiceData.Count(i => i.InvoiceType == InvoiceType.Customer),
+            CarrierInvoiceCount  = invoiceData.Count(i => i.InvoiceType == InvoiceType.Carrier),
+            VendorInvoiceTotal   = invoiceData.Where(i => i.InvoiceType == InvoiceType.Vendor).Sum(i => i.TotalAfterTax),
+            CustomerInvoiceTotal = invoiceData.Where(i => i.InvoiceType == InvoiceType.Customer).Sum(i => i.TotalAfterTax),
+            CarrierInvoiceTotal  = invoiceData.Where(i => i.InvoiceType == InvoiceType.Carrier).Sum(i => i.TotalAfterTax),
+            RecentPending        = recentPending
+        };
+    }
+
     public async Task<ReportResultDto> GetReportAsync(ReportFilterDto filter)
     {
         var query = _db.Invoices

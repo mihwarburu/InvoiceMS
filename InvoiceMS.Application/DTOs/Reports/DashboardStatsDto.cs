@@ -1,0 +1,21 @@
+using InvoiceMS.Application.DTOs.Invoice;
+
+namespace InvoiceMS.Application.DTOs.Reports;
+
+public class DashboardStatsDto
+{
+    public int PendingCount { get; set; }
+    public int MatchedCount { get; set; }
+    public decimal TotalAmount { get; set; }
+    public decimal TotalWeight { get; set; }
+    public int VendorCount { get; set; }
+    public int CarrierCount { get; set; }
+    public int CustomerCount { get; set; }
+    public int VendorInvoiceCount { get; set; }
+    public int CustomerInvoiceCount { get; set; }
+    public int CarrierInvoiceCount { get; set; }
+    public decimal VendorInvoiceTotal { get; set; }
+    public decimal CustomerInvoiceTotal { get; set; }
+    public decimal CarrierInvoiceTotal { get; set; }
+    public List<InvoiceDto> RecentPending { get; set; } = new();
+}
