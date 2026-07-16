@@ -21,6 +21,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<AuditLog>    AuditLogs     { get; set; }
     public DbSet<CashReceipt>   CashReceipts   { get; set; }
     public DbSet<VendorPayment> VendorPayments { get; set; }
+    public DbSet<CarrierPayment> CarrierPayments { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -159,6 +160,21 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.HasOne(p => p.Vendor)
              .WithMany()
              .HasForeignKey(p => p.VendorId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<CarrierPayment>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.Property(p => p.ReferenceNumber).IsRequired().HasMaxLength(100);
+            e.Property(p => p.Amount).HasColumnType("decimal(18,2)");
+            e.Property(p => p.Notes).HasMaxLength(500);
+            e.Property(p => p.PaymentMethod).HasConversion<string>();
+            e.HasIndex(p => p.CarrierId);
+            e.HasIndex(p => p.Date);
+            e.HasOne(p => p.Carrier)
+             .WithMany()
+             .HasForeignKey(p => p.CarrierId)
              .OnDelete(DeleteBehavior.Restrict);
         });
     }

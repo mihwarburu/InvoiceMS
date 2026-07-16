@@ -1,0 +1,781 @@
+@using InvoiceMS.Web.Controllers
+@using InvoiceMS.Application.DTOs.Carrier
+@model List<AccountEntryVm>
+
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "كشف حساب الناقل" : "Carrier Account Statement";
+
+    var carriers = ViewBag.Carriers as List<CarrierDto> ?? new();
+    var selCarrierId = ViewBag.SelectedCarrierId as Guid?;
+    var selCarrier = ViewBag.SelectedCarrier as CarrierDto;
+    var totalCredit = ViewBag.TotalCredit as decimal? ?? 0m;
+    var totalDebit = ViewBag.TotalDebit as decimal? ?? 0m;
+    var netBalance = ViewBag.NetBalance as decimal? ?? 0m;
+    var dateFrom = ViewBag.DateFrom as DateTime?;
+    var dateTo = ViewBag.DateTo as DateTime?;
+    var companyNameAr = ViewBag.CompanyNameAr as string ?? "";
+    var companyNameEn = ViewBag.CompanyNameEn as string ?? "";
+    var companyTax = ViewBag.CompanyTax as string ?? "";
+    var companyName = isAr ? companyNameAr : companyNameEn;
+}
+
+<div class="d-flex align-items-center mb-4 gap-3 flex-wrap no-print">
+    <h2 class="mb-0">
+        <i class="bi bi-journal-text text-info me-2"></i>
+        @(isAr ? "كشف حساب الناقل" : "Carrier Account Statement")
+    </h2>
+
+    @if (selCarrier != null && Model.Count > 0)
+    {
+        <div class="d-flex gap-2 ms-auto">
+            <a asp-action="ExportCarrierAccountPdf" asp-route-carrierId="@selCarrierId"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))"
+               asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))" class="btn btn-danger btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+            </a>
+
+            <a asp-action="ExportCarrierAccountExcel" asp-route-carrierId="@selCarrierId"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))"
+               asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))" class="btn btn-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Excel
+            </a>
+
+            <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-printer me-1"></i>@(isAr ? "طباعة" : "Print")
+            </button>
+        </div>
+    }
+</div>
+
+<!-- Filter -->
+<div class="card mb-4 no-print">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">@(isAr ? "الناقل" : "Carrier")</label>
+                <select name="carrierId" class="form-select">
+                    <option value="">— @(isAr ? "اختر الناقل" : "Select a carrier") —</option>
+                    @foreach (var c in carriers)
+                    {
+                        if (c.Id == selCarrierId)
+                        {
+                            <option value="@c.Id" selected>@c.Name</option>
+                        }
+                        else
+                        {
+                            <option value="@c.Id">@c.Name</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">@(isAr ? "من" : "Date From")</label>
+                <input type="date" name="dateFrom" class="form-control"
+                       value="@(dateFrom?.ToString("yyyy-MM-dd") ?? "")" />
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">@(isAr ? "إلى" : "Date To")</label>
+                <input type="date" name="dateTo" class="form-control" value="@(dateTo?.ToString("yyyy-MM-dd") ?? "")" />
+            </div>
+
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-1"></i>@(isAr ? "بحث" : "Search")
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (selCarrier != null)
+{
+    <!-- Summary cards: screen only -->
+    <div class="row g-3 mb-4 no-print">
+        <div class="col-md-4">
+            <div class="card border-0 summary-card summary-credit">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">
+                        @(isAr ? "إجمالي الفواتير (دائن)" : "Total Invoices (Credit)")
+                    </div>
+                    <div class="fw-bold fs-4 summary-credit-value">@totalCredit.ToString("N2")</div>
+                    <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 summary-card summary-debit">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">
+                        @(isAr ? "إجمالي المدفوعات (مدين)" : "Total Payments (Debit)")
+                    </div>
+                    <div class="fw-bold fs-4 summary-debit-value">@totalDebit.ToString("N2")</div>
+                    <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div
+                class="card border-0 summary-card @(netBalance >= 0 ? "summary-balance-positive" : "summary-balance-negative")">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">@(isAr ? "الرصيد المتبقي" : "Net Balance")</div>
+                    <div class="fw-bold fs-4 @(netBalance >= 0 ? "balance-positive" : "balance-negative")">
+                        @netBalance.ToString("N2")
+                    </div>
+                    <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="card no-print">
+            <div class="card-body text-center text-muted py-5">
+                <i class="bi bi-inbox display-4 d-block mb-2"></i>
+                @(isAr ? "لا توجد حركات لهذا الناقل" : "No transactions found for this carrier")
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Print header -->
+        <div class="print-only ledger-header">
+            <div class="ledger-title">@(isAr ? "كشف حساب الناقل" : "Carrier Account Statement")</div>
+
+            <div class="ledger-meta @(isAr ? "rtl" : "ltr")">
+                <div class="ledger-meta-company">
+                    <div class="ledger-meta-row">
+                        <span class="ledger-meta-label">@(isAr ? "الشركة" : "Company"):</span>
+                        <span>@companyName</span>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(companyTax))
+                    {
+                        <div class="ledger-meta-row">
+                            <span class="ledger-meta-label">@(isAr ? "الرقم الضريبي للشركة" : "Company Tax #"):</span>
+                            <span class="ltr-value">@companyTax</span>
+                        </div>
+                    }
+                </div>
+
+                <div class="ledger-meta-entity">
+                    <div class="ledger-meta-row">
+                        <span class="ledger-meta-label">@(isAr ? "الناقل" : "Carrier"):</span>
+                        <span>@selCarrier.Name</span>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(selCarrier.NationalId))
+                    {
+                        <div class="ledger-meta-row">
+                            <span class="ledger-meta-label">@(isAr ? "رقم الهوية" : "National ID"):</span>
+                            <span class="ltr-value">@selCarrier.NationalId</span>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(selCarrier.ContactInfo))
+                    {
+                        <div class="ledger-meta-row">
+                            <span class="ledger-meta-label">@(isAr ? "التواصل" : "Contact"):</span>
+                            <span class="ltr-value">@selCarrier.ContactInfo</span>
+                        </div>
+                    }
+                </div>
+
+                <div class="ledger-meta-dates">
+                    <div class="ledger-meta-row">
+                        <span class="ledger-meta-label">@(isAr ? "من تاريخ" : "From"):</span>
+                        <span class="ltr-value">@(dateFrom?.ToString("yyyy-MM-dd") ?? "—")</span>
+                    </div>
+                    <div class="ledger-meta-row">
+                        <span class="ledger-meta-label">@(isAr ? "إلى تاريخ" : "To"):</span>
+                        <span class="ltr-value">@(dateTo?.ToString("yyyy-MM-dd") ?? "—")</span>
+                    </div>
+                    <div class="ledger-meta-row">
+                        <span class="ledger-meta-label">@(isAr ? "تاريخ الطباعة" : "Printed"):</span>
+                        <span class="ltr-value">@DateTime.Now.ToString("yyyy-MM-dd")</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ledger-divider"></div>
+        </div>
+
+        <!-- Table: screen + print -->
+        <div class="card screen-card">
+            <div class="card-header d-flex justify-content-between align-items-center no-print">
+                <strong>@selCarrier.Name</strong>
+                <span class="text-muted small">@Model.Count @(isAr ? "حركة" : "transactions")</span>
+            </div>
+
+            <div class="table-responsive ledger-table-wrap">
+                <table class="table table-hover align-middle mb-0 ledger-table" dir="@(isAr ? "rtl" : "ltr")">
+                    <thead>
+                        <tr>
+                            <th class="col-date">@(isAr ? "التاريخ" : "Date")</th>
+                            <th class="col-type">@(isAr ? "النوع" : "Type")</th>
+                            <th class="col-reference">@(isAr ? "المرجع" : "Reference")</th>
+                            <th class="col-plate">@(isAr ? "اللوحة" : "Plate")</th>
+                            <th class="col-material">@(isAr ? "المادة" : "Material")</th>
+                            <th class="col-number col-weight">@(isAr ? "الوزن" : "Weight")</th>
+                            <th class="col-number col-unit-price">@(isAr ? "سعر النقل" : "Unit Price")</th>
+                            <th class="col-number col-before-tax">@(isAr ? "قبل الضريبة" : "Before Tax")</th>
+                            <th class="col-number col-vat">@(isAr ? "الضريبة" : "VAT")</th>
+                            <th class="col-number col-debit">@(isAr ? "مدين" : "Debit")</th>
+                            <th class="col-number col-credit">@(isAr ? "دائن" : "Credit")</th>
+                            <th class="col-number col-balance">@(isAr ? "الرصيد" : "Balance")</th>
+                            <th class="col-index">#</th>
+                            <th class="col-actions no-print" aria-label="@(isAr ? "الإجراءات" : "Actions")"></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @{
+                            var rowNum = 0;
+                        }
+                        @foreach (var entry in Model)
+                        {
+                            rowNum++;
+                            <tr>
+                                <td class="col-date ltr-value">@entry.Date.ToString("yyyy-MM-dd")</td>
+
+                                <td class="col-type">
+                                    @if (entry.SourceType == "CarrierReceipt")
+                                    {
+                                        <span class="badge ledger-badge ledger-badge-receipt">
+                                            @(isAr ? "استلام" : "RV")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge ledger-badge ledger-badge-payment">
+                                            @(isAr ? "صرف" : "CPM")
+                                        </span>
+                                    }
+                                </td>
+
+                                <td class="col-reference ltr-value">@(string.IsNullOrWhiteSpace(entry.Reference) ? "—" :
+                                                            entry.Reference)</td>
+
+                                    <td class="col-plate">
+                                        @if (!string.IsNullOrWhiteSpace(entry.VehiclePlate))
+                                        {
+                                            <span class="badge ledger-badge ledger-badge-plate ltr-value">@entry.VehiclePlate</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+
+                                    <td class="col-material">@(entry.MaterialType ?? "—")</td>
+                                    <td class="col-number col-weight">@(entry.Weight?.ToString("N3") ?? "—")</td>
+                                    <td class="col-number col-unit-price">@(entry.UnitPrice?.ToString("N2") ?? "—")</td>
+                                    <td class="col-number col-before-tax">@(entry.BeforeTax?.ToString("N2") ?? "—")</td>
+                                    <td class="col-number col-vat text-muted">@(entry.Vat?.ToString("N2") ?? "—")</td>
+
+                                    <td class="col-number col-debit">
+                                        @(entry.Debit > 0 ? entry.Debit.ToString("N2") : "—")
+                                    </td>
+
+                                    <td class="col-number col-credit">
+                                        @(entry.Credit > 0 ? entry.Credit.ToString("N2") : "—")
+                                    </td>
+
+                                    <td class="col-number col-balance @(entry.Balance >= 0 ? "balance-positive" : "balance-negative")">
+                                        @entry.Balance.ToString("N2")
+                                    </td>
+
+                                    <td class="col-index">@rowNum</td>
+
+                                    <td class="col-actions no-print">
+                                        @if (entry.SourceType == "CarrierReceipt")
+                                        {
+                                            <a asp-action="CarrierReceipt" asp-route-id="@entry.SourceId" target="_blank" rel="noopener"
+                                               class="btn btn-sm btn-outline-info ledger-action-btn"
+                                               title="@(isAr ? "فتح سند الاستلام" : "Open receipt voucher")">
+                                                <i class="bi bi-file-earmark-text"></i>
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-action="PrintCarrierPayment" asp-route-id="@entry.SourceId" target="_blank"
+                                               rel="noopener" class="btn btn-sm btn-outline-danger ledger-action-btn"
+                                               title="@(isAr ? "فتح سند الصرف" : "Open payment voucher")">
+                                                <i class="bi bi-receipt"></i>
+                                            </a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                        <tfoot>
+                            <tr class="ledger-total-row">
+                                <td colspan="9" class="ledger-total-label">
+                                    @(isAr ? "الإجمالي" : "Total")
+                                </td>
+                                <td class="col-number col-debit">@totalDebit.ToString("N2")</td>
+                                <td class="col-number col-credit">@totalCredit.ToString("N2")</td>
+                                <td class="col-number col-balance @(netBalance >= 0 ? "balance-positive" : "balance-negative")">
+                                    @netBalance.ToString("N2")
+                                </td>
+                                <td class="col-index"></td>
+                                <td class="no-print"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        
+        /////////////////////////end of table
+        }
+    }
+else
+    {
+        <div class="card no-print">
+            <div class="card-body text-center text-muted py-5">
+                <i class="bi bi-journal-text display-4 d-block mb-2"></i>
+                @(isAr ? "اختر ناقلاً لعرض كشف حسابه" : "Select a carrier to view their account statement")
+            </div>
+        </div>
+    }
+
+    <style>
+        /* ============================================================
+           Screen styles
+           ============================================================ */
+
+        .print-only {
+            display: none;
+        }
+
+        .summary-card {
+            min-height: 126px;
+        }
+
+        .summary-credit {
+            background: #cffafe;
+        }
+
+        .summary-debit {
+            background: #fee2e2;
+        }
+
+        .summary-balance-positive {
+            background: #cffafe;
+        }
+
+        .summary-balance-negative {
+            background: #fef2f2;
+        }
+
+        .summary-credit-value,
+        .col-credit,
+        .balance-positive {
+            color: #0e7490 !important;
+        }
+
+        .summary-debit-value,
+        .col-debit,
+        .balance-negative {
+            color: #dc2626 !important;
+        }
+
+        .ledger-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .ledger-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 13px;
+        }
+
+        .ledger-table[dir="rtl"] {
+            direction: rtl;
+        }
+
+        .ledger-table[dir="ltr"] {
+            direction: ltr;
+        }
+
+        .ledger-table th,
+        .ledger-table td {
+            vertical-align: middle !important;
+            text-align: center !important;
+            white-space: nowrap;
+            padding: 10px 8px;
+        }
+
+        .ledger-table th {
+            font-weight: 700;
+        }
+
+        .ledger-table .col-material {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .ledger-table .col-number {
+            direction: ltr;
+            unicode-bidi: isolate;
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum" 1;
+        }
+
+        .ledger-table .col-debit,
+        .ledger-table .col-credit,
+        .ledger-table .col-balance {
+            font-weight: 700;
+        }
+
+        .ledger-table .col-actions {
+            width: 50px;
+        }
+
+        .ledger-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 34px;
+            min-height: 30px;
+            padding: 3px 8px;
+        }
+
+        .ledger-total-row td {
+            background: #ccfbf1 !important;
+            font-weight: 700;
+            border-top: 2px solid #0e7490 !important;
+        }
+
+        .ledger-total-label {
+            text-align: center !important;
+        }
+
+        .ltr-value {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        .ledger-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            line-height: 1.4;
+        }
+
+        .ledger-badge-receipt {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        .ledger-badge-payment {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        .ledger-badge-plate {
+            background: #f3f4f6;
+            color: #374151;
+            border: 1px solid #d1d5db;
+        }
+
+        /* ============================================================
+           Print styles
+           ============================================================ */
+
+        @@media print {
+            .no-print {
+                display: none !important;
+            }
+
+            .print-only {
+                display: block !important;
+            }
+
+            @@page {
+                size: A4 landscape;
+                margin: 12mm 10mm;
+            }
+
+            html,
+            body {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff !important;
+            }
+
+            body {
+                font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+                font-size: 10px;
+                color: #1a1a2e;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .screen-card {
+                box-shadow: none !important;
+                border: 0 !important;
+                background: transparent !important;
+            }
+
+            .ledger-table-wrap,
+            .table-responsive {
+                overflow: visible !important;
+            }
+
+            .ledger-header {
+                margin-bottom: 12px;
+            }
+
+            .ledger-title {
+                margin-bottom: 10px;
+                color: #0e7490;
+                font-size: 18px;
+                font-weight: 700;
+                text-align: center;
+                letter-spacing: .02em;
+            }
+
+            .ledger-meta {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                align-items: start;
+                gap: 0 18px;
+                margin-bottom: 8px;
+            }
+
+            .ledger-meta-row {
+                display: flex;
+                align-items: baseline;
+                gap: 4px;
+                margin-bottom: 3px;
+                color: #374151;
+                font-size: 10px;
+                white-space: nowrap;
+            }
+
+            .ledger-meta-label {
+                color: #0e7490;
+                font-weight: 700;
+                flex-shrink: 0;
+            }
+
+            .ledger-meta.ltr {
+                direction: ltr;
+            }
+
+            .ledger-meta.ltr .ledger-meta-company {
+                order: 1;
+                text-align: left;
+            }
+
+            .ledger-meta.ltr .ledger-meta-entity {
+                order: 2;
+                text-align: center;
+            }
+
+            .ledger-meta.ltr .ledger-meta-dates {
+                order: 3;
+                text-align: right;
+            }
+
+            .ledger-meta.ltr .ledger-meta-company .ledger-meta-row {
+                justify-content: flex-start;
+            }
+
+            .ledger-meta.ltr .ledger-meta-entity .ledger-meta-row {
+                justify-content: center;
+            }
+
+            .ledger-meta.ltr .ledger-meta-dates .ledger-meta-row {
+                justify-content: flex-end;
+            }
+
+            .ledger-meta.rtl {
+                direction: rtl;
+            }
+
+            .ledger-meta.rtl .ledger-meta-company {
+                order: 3;
+                direction: rtl;
+                text-align: right;
+            }
+
+            .ledger-meta.rtl .ledger-meta-entity {
+                order: 2;
+                direction: rtl;
+                text-align: center;
+            }
+
+            .ledger-meta.rtl .ledger-meta-dates {
+                order: 1;
+                direction: rtl;
+                text-align: left;
+            }
+
+            .ledger-meta.rtl .ledger-meta-company .ledger-meta-row {
+                justify-content: flex-start;
+            }
+
+            .ledger-meta.rtl .ledger-meta-entity .ledger-meta-row {
+                justify-content: center;
+            }
+
+            .ledger-meta.rtl .ledger-meta-dates .ledger-meta-row {
+                justify-content: flex-end;
+            }
+
+            .ledger-divider {
+                margin: 9px 0 12px;
+                border-top: 2px solid #0891b2;
+            }
+
+            .ledger-table {
+                width: 100%;
+                min-width: 0 !important;
+                table-layout: fixed;
+                border-collapse: collapse;
+                font-size: 8.5px;
+            }
+
+            .ledger-table thead {
+                display: table-header-group;
+            }
+
+            .ledger-table tfoot {
+                display: table-footer-group;
+            }
+
+            .ledger-table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .ledger-table th {
+                padding: 5px 3px;
+                border: 1px solid #0e7490;
+                background: #0e7490 !important;
+                color: #fff !important;
+                text-align: center !important;
+                vertical-align: middle !important;
+                font-weight: 700;
+                line-height: 1.2;
+                white-space: normal;
+                overflow-wrap: anywhere;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .ledger-table td {
+                padding: 4px 3px;
+                border: 1px solid #d1d5db;
+                vertical-align: middle !important;
+                line-height: 1.2;
+                white-space: nowrap;
+            }
+
+            .ledger-table tbody tr:nth-child(even) td {
+                background: #f0fdfa !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .ledger-table .col-index {
+                width: 3.5%;
+            }
+
+            .ledger-table .col-date {
+                width: 7.5%;
+            }
+
+            .ledger-table .col-type {
+                width: 7.5%;
+            }
+
+            .ledger-table .col-reference {
+                width: 10%;
+            }
+
+            .ledger-table .col-plate {
+                width: 6.5%;
+            }
+
+            .ledger-table .col-material {
+                width: 13%;
+                min-width: 0;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+
+            .ledger-table .col-weight {
+                width: 7%;
+            }
+
+            .ledger-table .col-unit-price {
+                width: 7%;
+            }
+
+            .ledger-table .col-before-tax {
+                width: 8%;
+            }
+
+            .ledger-table .col-vat {
+                width: 6.5%;
+            }
+
+            .ledger-table .col-debit {
+                width: 7.5%;
+            }
+
+            .ledger-table .col-credit {
+                width: 7.5%;
+            }
+
+            .ledger-table .col-balance {
+                width: 8%;
+            }
+
+            .ledger-total-row td {
+                background: #ccfbf1 !important;
+                border-top: 2px solid #0e7490 !important;
+                font-weight: 700;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .ledger-total-label {
+                text-align: start !important;
+                font-size: 9px;
+            }
+
+            .ledger-table .badge,
+            .ledger-table .ledger-badge {
+                display: inline-block;
+                padding: 1px 4px;
+                border: 1px solid #9ca3af !important;
+                border-radius: 3px;
+                background: #eee !important;
+                color: #333 !important;
+                font-size: 7.5px;
+                line-height: 1.2;
+                white-space: nowrap;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>

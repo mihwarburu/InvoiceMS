@@ -496,7 +496,7 @@
             .skeleton-card, .skeleton-line, .skeleton-circle { animation: none; }
         }
 
-        /* ── Lottie spinner (form submissions — no backdrop) ── */
+        /* ── CSS spinner (form submissions — no backdrop) ── */
         #spinner-overlay {
             display: none;
             position: fixed;
@@ -508,7 +508,17 @@
             pointer-events: none;
         }
         body.is-submitting #spinner-overlay { display: flex; }
-        #lottie-spinner { width: 120px; height: 120px; }
+        #css-spinner {
+            width: 52px; height: 52px;
+            border: 5px dotted #0a2947;
+            border-radius: 50%;
+            animation: css-spin .75s linear infinite;
+        }
+        [data-theme="dark"] #css-spinner {
+            border-color: #60a5fa;
+        }
+        @@keyframes css-spin { to { transform: rotate(360deg); } }
+        @@media (prefers-reduced-motion: reduce) { #css-spinner { animation: none; } }
 
         /* ── Success checkmark animation ── */
         .sc-circle { animation: sc-draw .5s ease-out forwards; }
@@ -596,7 +606,7 @@
             <strong style="margin-inline: 4px">@_impersonatedName</strong>
             <span style="opacity:.75;font-size:12px">(@_impersonatedEmail)</span>
         </span>
-        <form asp-controller="Account" asp-action="StopImpersonation" method="post" class="d-inline no-loader" style="margin-inline-start:16px">
+        <form asp-controller="Account" asp-action="StopImpersonation" method="post" class="d-inline no-loader" style="margin-inline-start:16px" onsubmit="document.body.classList.remove('is-impersonating')">
             @Html.AntiForgeryToken()
             <button type="submit" style="background:white;color:#92400e;border:none;padding:3px 12px;border-radius:4px;font-size:12px;font-weight:600;cursor:pointer">
                 @(_impAr ? "إيقاف التصفح" : "Stop Impersonating")
@@ -605,9 +615,9 @@
     </div>
 }
 
-<!-- Lottie loading overlay (shown during form submissions) -->
+<!-- CSS spinner overlay (shown during form submissions) -->
 <div id="spinner-overlay" aria-hidden="true">
-    <div id="lottie-spinner"></div>
+    <div id="css-spinner"></div>
 </div>
 
 <!-- Top progress bar (shown during page navigation) -->
@@ -651,7 +661,7 @@
  
         <div class="sidebar-brand-icon"><img src="/uploads/LOGO.png" alt="Logo" loading="lazy" onerror="this.style.display='none'" /></div>
             <div>
-                <div class="sidebar-brand-text font-weight-bold" style="font-size: 0.75rem;">نظام طابق </div>
+                <div class="sidebar-brand-text font-weight-bold" style="font-size: 0.75rem;">محور برو</div>
                 <div class="sidebar-brand-sub">@T.Get("Invoice Management System", _lang)</div>
             </div>
     </a>
@@ -806,6 +816,19 @@
                        asp-controller="Vouchers" asp-action="VendorAccount">
                         <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف حساب الموردين" : "Vendor Statement")
                     </a>
+                    <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr ? "الناقلون" : "Carriers")</div>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierIndex" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="CarrierIndex">
+                        <i class="bi bi-file-earmark-check me-1"></i>@(_isAr ? "سندات استلام الناقل" : "Carrier Receipts")
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierPayments" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="CarrierPayments">
+                        <i class="bi bi-cash-stack me-1"></i>@(_isAr ? "سندات صرف الناقل" : "Carrier Payments")
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierAccount" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="CarrierAccount">
+                        <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف حساب الناقلين" : "Carrier Statement")
+                    </a>
                 </div>
             </div>
         </div>
@@ -825,8 +848,12 @@
                             color:#0f172a;font-weight:700;font-size:14px">
                     @_sbInitial
                 </div>
-                <img class="avatar-img" data-src="@(_avatarPath ?? "")"
-                     style="position:absolute;inset:0;z-index:1;width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);display:none" />
+                @if (!string.IsNullOrEmpty(_avatarPath))
+                {
+                    <img src="@_avatarPath"
+                         style="position:absolute;inset:0;z-index:1;width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color)"
+                         onerror="this.style.display='none'" />
+                }
             </div>
             <div style="overflow:hidden">
                 <div style="color:var(--sidebar-text-strong);font-size:13px;font-weight:600;
@@ -886,8 +913,12 @@
                                         color:#0f172a;font-weight:700;font-size:12px">
                                 @(_displayName?.Length > 0 ? _displayName[0].ToString().ToUpper() : "?")
                             </div>
-                            <img class="avatar-img" data-src="@(_avatarPath ?? "")"
-                                 style="position:absolute;inset:0;z-index:1;width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);display:none" />
+                            @if (!string.IsNullOrEmpty(_avatarPath))
+                            {
+                                <img src="@_avatarPath"
+                                     style="position:absolute;inset:0;z-index:1;width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color)"
+                                     onerror="this.style.display='none'" />
+                            }
                         </div>
                         @_displayName
                     </a>
@@ -977,7 +1008,6 @@
 }
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-<script src="~/lib/lottie/lottie.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
 <script>
 (function () {
@@ -995,31 +1025,6 @@
         syncIcon();
     };
     syncIcon();
-})();
-</script>
-<script>
-(function () {
-    // Avatar lazy-load with localStorage broken-URL cache.
-    // If the URL was already confirmed broken in a previous visit, src is never
-    // set and no network request is made at all.
-    var avatarUrl = '@(_avatarPath?.Replace("'", "\\'") ?? "")';
-    if (avatarUrl) {
-        var cacheKey = 'avatar-ok:' + avatarUrl;
-        var cached   = localStorage.getItem(cacheKey);
-        if (cached !== '0') {
-            document.querySelectorAll('.avatar-img').forEach(function (img) {
-                img.onerror = function () {
-                    this.style.display = 'none';
-                    try { localStorage.setItem(cacheKey, '0'); } catch (e) {}
-                };
-                img.onload = function () {
-                    this.style.display = '';
-                    try { localStorage.setItem(cacheKey, '1'); } catch (e) {}
-                };
-                img.src = avatarUrl;
-            });
-        }
-    }
 })();
 </script>
 <script>
@@ -1090,24 +1095,11 @@
         el.closest('.sidebar-dropdown').classList.toggle('open');
     };
 
-    var _lottieAnim = lottie.loadAnimation({
-        container: document.getElementById('lottie-spinner'),
-        renderer: 'svg',
-        loop: true,
-        autoplay: false,
-        path: '/lottie/dripping-loader.json'
-    });
     window.__showSpinner = function () {
-        var overlay = document.getElementById('spinner-overlay');
-        if (overlay) overlay.style.display = 'flex';
         document.body.classList.add('is-submitting');
-        _lottieAnim.play();
     };
     window.__hideSpinner = function () {
         document.body.classList.remove('is-submitting');
-        var overlay = document.getElementById('spinner-overlay');
-        if (overlay) overlay.style.display = 'none';
-        _lottieAnim.stop();
     };
 
     window.__showConfirm = function (message, onConfirm) {

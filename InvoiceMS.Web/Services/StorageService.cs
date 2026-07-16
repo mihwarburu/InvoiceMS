@@ -10,13 +10,15 @@ namespace InvoiceMS.Web.Services;
 /// </summary>
 public class StorageService : IStorageService
 {
-    private readonly IWebHostEnvironment _env;
-    private readonly IConfiguration      _config;
+    private readonly IWebHostEnvironment    _env;
+    private readonly IConfiguration         _config;
+    private readonly ILogger<StorageService> _logger;
 
-    public StorageService(IWebHostEnvironment env, IConfiguration config)
+    public StorageService(IWebHostEnvironment env, IConfiguration config, ILogger<StorageService> logger)
     {
         _env    = env;
         _config = config;
+        _logger = logger;
     }
 
     public async Task<string> UploadAvatarAsync(string userId, string extension, Stream content)
@@ -32,28 +34,40 @@ public class StorageService : IStorageService
     private async Task<string> UploadToSpacesAsync(
         string userId, string extension, Stream content, string bucket)
     {
-        var accessKey   = _config["Spaces:AccessKey"]   ?? throw new InvalidOperationException("Spaces:AccessKey not configured");
-        var secretKey   = _config["Spaces:SecretKey"]   ?? throw new InvalidOperationException("Spaces:SecretKey not configured");
-        var endpoint    = _config["Spaces:Endpoint"]    ?? throw new InvalidOperationException("Spaces:Endpoint not configured");
-        var publicBase  = _config["Spaces:PublicBaseUrl"];  // CDN or direct URL, optional
+        var accessKey  = _config["Spaces:AccessKey"]  ?? throw new InvalidOperationException("Spaces:AccessKey not configured");
+        var secretKey  = _config["Spaces:SecretKey"]  ?? throw new InvalidOperationException("Spaces:SecretKey not configured");
+        var endpoint   = _config["Spaces:Endpoint"]   ?? throw new InvalidOperationException("Spaces:Endpoint not configured");
+        var publicBase = _config["Spaces:PublicBaseUrl"];
+
+        // Ensure endpoint has a scheme so Uri parses correctly
+        if (!endpoint.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+            !endpoint.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            endpoint = "https://" + endpoint;
 
         var s3Config = new AmazonS3Config
         {
-            ServiceURL    = endpoint,
-            ForcePathStyle = false,   // DO Spaces uses virtual-hosted style
+            ServiceURL     = endpoint,
+            ForcePathStyle = true,  // required for DO Spaces with regional endpoints
         };
 
-        using var s3  = new AmazonS3Client(accessKey, secretKey, s3Config);
-        var key       = $"avatars/{userId}{extension}";
+        using var s3 = new AmazonS3Client(accessKey, secretKey, s3Config);
+        var key      = $"avatars/{userId}{extension}";
 
-        // Delete any previous avatar files for this user (any extension)
-        var listResp = await s3.ListObjectsV2Async(new ListObjectsV2Request
+        // Delete any previous avatar files for this user (different extension)
+        try
         {
-            BucketName = bucket,
-            Prefix     = $"avatars/{userId}.",
-        });
-        foreach (var obj in listResp.S3Objects.Where(o => o.Key != key))
-            await s3.DeleteObjectAsync(bucket, obj.Key);
+            var listResp = await s3.ListObjectsV2Async(new ListObjectsV2Request
+            {
+                BucketName = bucket,
+                Prefix     = $"avatars/{userId}",
+            });
+            foreach (var obj in listResp.S3Objects.Where(o => o.Key != key))
+                await s3.DeleteObjectAsync(bucket, obj.Key);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not clean up old avatars for user {UserId}", userId);
+        }
 
         // Upload with public-read ACL
         await s3.PutObjectAsync(new PutObjectRequest
@@ -65,13 +79,23 @@ public class StorageService : IStorageService
             CannedACL   = S3CannedACL.PublicRead,
         });
 
-        // Build public URL — prefer CDN if provided, else use direct Spaces URL
-        var baseUrl = string.IsNullOrWhiteSpace(publicBase)
-            ? $"https://{bucket}.{new Uri(endpoint).Host}"
-            : publicBase.TrimEnd('/');
+        // Build public URL — prefer CDN base URL if provided, else direct Spaces virtual-hosted URL
+        string baseUrl;
+        if (!string.IsNullOrWhiteSpace(publicBase))
+        {
+            baseUrl = publicBase.TrimEnd('/');
+        }
+        else
+        {
+            // Virtual-hosted style: https://{bucket}.{region}.digitaloceanspaces.com
+            var endpointHost = new Uri(endpoint).Host; // e.g. fra1.digitaloceanspaces.com
+            baseUrl = $"https://{bucket}.{endpointHost}";
+        }
 
         var version = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        return $"{baseUrl}/{key}?v={version}";
+        var url = $"{baseUrl}/{key}?v={version}";
+        _logger.LogInformation("Avatar uploaded for user {UserId}: {Url}", userId, url);
+        return url;
     }
 
     // ── Local filesystem fallback (development) ───────────────────────────────

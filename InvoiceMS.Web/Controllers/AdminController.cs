@@ -166,7 +166,10 @@ public class AdminController : Controller
         // If the admin just edited their own account, refresh the auth cookie so
         // the updated name/avatar claims appear immediately in the header and sidebar.
         if (user.Id == currentUserId)
-            await _signInManager.RefreshSignInAsync(user);
+        {
+            var freshUser = await _userManager.FindByIdAsync(user.Id) ?? user;
+            await _signInManager.RefreshSignInAsync(freshUser);
+        }
 
         TempData["Success"] = "User updated successfully.";
         return RedirectToAction(nameof(Users));
@@ -177,7 +180,7 @@ public class AdminController : Controller
     public async Task<IActionResult> Impersonate(string id)
     {
         var currentUserId = _userManager.GetUserId(User);
-        if (id == currentUserId)
+        if (string.IsNullOrEmpty(currentUserId) || id == currentUserId)
             return RedirectToAction(nameof(Users));
 
         var targetUser = await _userManager.FindByIdAsync(id);
@@ -191,7 +194,7 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Users));
         }
 
-        var extra = new[] { new Claim("OriginalAdminId", currentUserId!) };
+        var extra = new[] { new Claim("OriginalAdminId", currentUserId) };
         await _signInManager.SignInWithClaimsAsync(targetUser, isPersistent: false, extra);
         return RedirectToAction("Index", "Home");
     }

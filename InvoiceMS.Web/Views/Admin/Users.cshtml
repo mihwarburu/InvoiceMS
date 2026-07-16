@@ -75,7 +75,7 @@
                                 </a>
                                 @if (!isSelf)
                                 {
-                                    <form asp-action="Impersonate" method="post" class="d-inline">
+                                    <form asp-controller="Admin" asp-action="Impersonate" method="post" class="d-inline no-loader">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@user.Id" />
                                         <button type="submit" class="btn btn-sm btn-info"

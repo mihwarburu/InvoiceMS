@@ -125,8 +125,9 @@ public class ProfileController : Controller
             model.AvatarPath = claims.FirstOrDefault(c => c.Type == "avatar")?.Value;
         }
 
-        // Refresh sign-in so updated claims take effect immediately
-        await _signInManager.RefreshSignInAsync(user);
+        // Re-fetch the user so RefreshSignInAsync reads the latest claims from DB
+        var freshUser = await _userManager.FindByIdAsync(user.Id) ?? user;
+        await _signInManager.RefreshSignInAsync(freshUser);
 
         TempData["Success"] = "Profile updated successfully.";
         return RedirectToAction(nameof(Index));
