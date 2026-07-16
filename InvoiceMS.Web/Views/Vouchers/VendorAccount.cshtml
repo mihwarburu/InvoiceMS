@@ -17,6 +17,7 @@
     var companyNameEn = ViewBag.CompanyNameEn as string ?? "";
     var companyTax    = ViewBag.CompanyTax    as string ?? "";
     var companyName   = isAr ? companyNameAr : companyNameEn;
+    var numFmt        = System.Globalization.CultureInfo.GetCultureInfo("en-US");
 }
 
 <div class="d-flex align-items-center mb-4 gap-3 flex-wrap no-print">
@@ -92,7 +93,7 @@
             <div class="card border-0" style="background:#fef9c3">
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "إجمالي الفواتير (دائن)" : "Total Invoices (Credit)")</div>
-                    <div class="fw-bold fs-4" style="color:#ca8a04">@totalCredit.ToString("N2")</div>
+                    <div class="fw-bold fs-4" style="color:#ca8a04">@totalCredit.ToString("N2", numFmt)</div>
                     <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
                 </div>
             </div>
@@ -101,7 +102,7 @@
             <div class="card border-0" style="background:#fee2e2">
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "إجمالي المدفوعات (مدين)" : "Total Payments (Debit)")</div>
-                    <div class="fw-bold fs-4" style="color:#dc2626">@totalDebit.ToString("N2")</div>
+                    <div class="fw-bold fs-4" style="color:#dc2626">@totalDebit.ToString("N2", numFmt)</div>
                     <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
                 </div>
             </div>
@@ -111,7 +112,7 @@
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "الرصيد المتبقي" : "Net Balance")</div>
                     <div class="fw-bold fs-4" style="color:@(netBalance > 0 ? "#ca8a04" : "#16a34a")">
-                        @netBalance.ToString("N2")
+                        @netBalance.ToString("N2", numFmt)
                     </div>
                     <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
                 </div>
@@ -135,7 +136,7 @@
             <div class="ledger-title">@(isAr ? "كشف حساب المورد" : "Vendor Account Statement")</div>
             <div class="ledger-meta @(isAr ? "rtl" : "ltr")">
                 <div class="ledger-meta-company">
-                    <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "الشركة" : "Company"):</span> <span>@companyName</span></div>
+                    <div class="ledger-meta-row"><span>@companyName</span></div>
                     @if (!string.IsNullOrEmpty(companyTax))
                     {
                         <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "الرقم الضريبي للشركة" : "Company Tax #"):</span> <span>@companyTax</span></div>
@@ -226,19 +227,19 @@
                                 </td>
 
                                 <td class="col-material">@(entry.MaterialType ?? "—")</td>
-                                <td class="col-number col-weight">@(entry.Weight?.ToString("N3") ?? "—")</td>
-                                <td class="col-number col-unit-price">@(entry.UnitPrice?.ToString("N2") ?? "—")</td>
-                                <td class="col-number col-before-tax">@(entry.BeforeTax?.ToString("N2") ?? "—")</td>
-                                <td class="col-number col-vat text-muted">@(entry.Vat?.ToString("N2") ?? "—")</td>
+                                <td class="col-number col-weight">@(entry.Weight?.ToString("N3", numFmt) ?? "—")</td>
+                                <td class="col-number col-unit-price">@(entry.UnitPrice?.ToString("N2", numFmt) ?? "—")</td>
+                                <td class="col-number col-before-tax">@(entry.BeforeTax?.ToString("N2", numFmt) ?? "—")</td>
+                                <td class="col-number col-vat text-muted">@(entry.Vat?.ToString("N2", numFmt) ?? "—")</td>
 
                                 <td class="col-number col-debit">
-                                    @(entry.Debit > 0 ? entry.Debit.ToString("N2") : "—")
+                                    @(entry.Debit > 0 ? entry.Debit.ToString("N2", numFmt) : "—")
                                 </td>
                                 <td class="col-number col-credit">
-                                    @(entry.Credit > 0 ? entry.Credit.ToString("N2") : "—")
+                                    @(entry.Credit > 0 ? entry.Credit.ToString("N2", numFmt) : "—")
                                 </td>
                                 <td class="col-number col-balance @(entry.Balance >= 0 ? "balance-positive" : "balance-negative")">
-                                    @entry.Balance.ToString("N2")
+                                    @entry.Balance.ToString("N2", numFmt)
                                 </td>
 
                                 <td class="col-index">@rowNum</td>
@@ -269,10 +270,10 @@
                             <td colspan="10" class="ledger-total-label">
                                 @(isAr ? "الإجمالي" : "Total")
                             </td>
-                            <td class="col-number col-debit">@totalDebit.ToString("N2")</td>
-                            <td class="col-number col-credit">@totalCredit.ToString("N2")</td>
+                            <td class="col-number col-debit">@totalDebit.ToString("N2", numFmt)</td>
+                            <td class="col-number col-credit">@totalCredit.ToString("N2", numFmt)</td>
                             <td class="col-number col-balance @(netBalance >= 0 ? "balance-positive" : "balance-negative")">
-                                @netBalance.ToString("N2")
+                                @netBalance.ToString("N2", numFmt)
                             </td>
                             <td class="col-index"></td>
                             <td class="no-print"></td>
