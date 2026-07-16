@@ -10,6 +10,14 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Register bundled Arabic fonts with QuestPDF so they work on Linux/Docker
+var fontsDir = System.IO.Path.Combine(AppContext.BaseDirectory, "Fonts");
+if (System.IO.Directory.Exists(fontsDir))
+{
+    foreach (var ttf in System.IO.Directory.GetFiles(fontsDir, "*.ttf"))
+        QuestPDF.Drawing.FontManager.RegisterFont(System.IO.File.OpenRead(ttf));
+}
+
 // Persist Data Protection keys in the database so they survive container restarts
 builder.Services.AddDataProtection()
     .PersistKeysToDbContext<AppDbContext>()

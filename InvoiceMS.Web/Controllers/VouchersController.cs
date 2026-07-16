@@ -772,7 +772,7 @@ public class VouchersController : Controller
         {
             page.Size(PageSizes.A4.Landscape());
             page.Margin(20);
-            page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Arial"));
+            page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Amiri"));
 
             var logoPath = System.IO.Path.Combine(_env.WebRootPath, "uploads", "LOGO.png");
 
@@ -997,7 +997,7 @@ public class VouchersController : Controller
         {
             page.Size(PageSizes.A4.Landscape());
             page.Margin(20);
-            page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Arial"));
+            page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Amiri"));
 
             var logoPath = System.IO.Path.Combine(_env.WebRootPath, "uploads", "LOGO.png");
 
@@ -1203,7 +1203,7 @@ public class VouchersController : Controller
         {
             page.Size(PageSizes.A4.Landscape());
             page.Margin(20);
-            page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Arial"));
+            page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Amiri"));
 
             var logoPath = System.IO.Path.Combine(_env.WebRootPath, "uploads", "LOGO.png");
 
