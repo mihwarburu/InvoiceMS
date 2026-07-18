@@ -30,7 +30,8 @@ public class CarrierService : ICarrierService
                 Name = c.Name,
                 NationalId = c.NationalId,
                 ContactInfo = c.ContactInfo,
-                IsActive = c.IsActive
+                IsActive = c.IsActive,
+                OpeningBalance = c.OpeningBalance
             }).ToListAsync();
     }
 
@@ -45,7 +46,8 @@ public class CarrierService : ICarrierService
             Name = c.Name,
             NationalId = c.NationalId,
             ContactInfo = c.ContactInfo,
-            IsActive = c.IsActive
+            IsActive = c.IsActive,
+            OpeningBalance = c.OpeningBalance
         };
     }
 
@@ -90,6 +92,14 @@ public class CarrierService : ICarrierService
         var carrier = await _db.Carriers.FindAsync(id);
         if (carrier == null) return;
         _db.Carriers.Remove(carrier);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task SetOpeningBalanceAsync(Guid id, decimal amount)
+    {
+        var carrier = await _db.Carriers.FindAsync(id);
+        if (carrier == null) return;
+        carrier.OpeningBalance = amount;
         await _db.SaveChangesAsync();
     }
 }

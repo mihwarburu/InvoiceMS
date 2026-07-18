@@ -10,4 +10,5 @@ public interface IVendorService
     Task UpdateAsync(EditVendorDto dto);
     Task ToggleActiveAsync(Guid id);
     Task DeleteAsync(Guid id);
+    Task SetOpeningBalanceAsync(Guid id, decimal amount);
 }

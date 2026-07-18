@@ -496,7 +496,7 @@
             .skeleton-card, .skeleton-line, .skeleton-circle { animation: none; }
         }
 
-        /* ── Heartbeat line spinner (form submissions) ── */
+        /* ── Counter loader (form submissions) ── */
         #spinner-overlay {
             display: none;
             position: fixed;
@@ -509,28 +509,27 @@
         }
         body.is-submitting #spinner-overlay { display: flex; }
         #css-spinner {
-            width: 160px; height: 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
         }
-        #css-spinner .ecg-line {
-            fill: none;
-            stroke: #0a2947;
-            stroke-width: 3;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            stroke-dasharray: 400;
-            stroke-dashoffset: 400;
-            animation: ecg-draw 1.4s ease-in-out infinite;
+        #spinner-counter {
+            font-size: 52px;
+            font-weight: 800;
+            color: var(--clr-primary);
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -2px;
         }
-        [data-theme="dark"] #css-spinner .ecg-line {
-            stroke: #60a5fa;
+        #spinner-pct {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--clr-primary);
+            opacity: .5;
+            margin-top: 2px;
+            letter-spacing: .05em;
         }
-        @@keyframes ecg-draw {
-            0%   { stroke-dashoffset: 400; opacity: 1; }
-            70%  { stroke-dashoffset: 0;   opacity: 1; }
-            85%  { stroke-dashoffset: 0;   opacity: 0; }
-            100% { stroke-dashoffset: 400; opacity: 0; }
-        }
-        @@media (prefers-reduced-motion: reduce) { #css-spinner .ecg-line { animation: none; stroke-dashoffset: 0; } }
 
         /* ── Success checkmark animation ── */
         .sc-circle { animation: sc-draw .5s ease-out forwards; }
@@ -627,13 +626,11 @@
     </div>
 }
 
-<!-- Heartbeat spinner overlay (shown during form submissions) -->
+<!-- Counter loader overlay (shown during form submissions) -->
 <div id="spinner-overlay" aria-hidden="true">
     <div id="css-spinner">
-        <svg viewBox="0 0 160 60" xmlns="http://www.w3.org/2000/svg">
-            <polyline class="ecg-line"
-                points="0,30 20,30 28,30 34,8 40,52 46,18 52,42 58,30 80,30 88,30 94,8 100,52 106,18 112,42 118,30 140,30 160,30" />
-        </svg>
+        <div id="spinner-counter">0</div>
+        <div id="spinner-pct">%</div>
     </div>
 </div>
 
@@ -846,6 +843,11 @@
                        asp-controller="Vouchers" asp-action="CarrierAccount">
                         <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف حساب الناقلين" : "Carrier Statement")
                     </a>
+                    <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr ? "البنوك" : "Banks")</div>
+                    @* <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "BankAccount" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="BankAccount">
+                        <i class="bi bi-bank me-1"></i>@(_isAr ? "حساب البنوك" : "Bank Account")
+                    </a> *@
                 </div>
             </div>
         </div>
@@ -1112,11 +1114,25 @@
         el.closest('.sidebar-dropdown').classList.toggle('open');
     };
 
+    var _counterTick = null;
+    var _counterVal  = 0;
+
     window.__showSpinner = function () {
         document.body.classList.add('is-submitting');
+        _counterVal = 0;
+        var el = document.getElementById('spinner-counter');
+        if (el) el.textContent = '0';
+        clearInterval(_counterTick);
+        _counterTick = setInterval(function () {
+            var step = Math.max(1, Math.floor((100 - _counterVal) * 0.06));
+            _counterVal = Math.min(99, _counterVal + step);
+            if (el) el.textContent = _counterVal;
+        }, 60);
     };
     window.__hideSpinner = function () {
+        clearInterval(_counterTick);
         document.body.classList.remove('is-submitting');
+        _counterVal = 0;
     };
 
     window.__showConfirm = function (message, onConfirm) {
@@ -1200,6 +1216,35 @@
             var len = el.value.length;
             el.setSelectionRange(len, len);
         }
+    });
+})();
+</script>
+<script>
+(function () {
+    function animateCountUp(el) {
+        var text = el.textContent.trim();
+        var dotIdx = text.indexOf('.');
+        var decimals = dotIdx >= 0 ? text.length - dotIdx - 1 : 0;
+        var target = parseFloat(text.replace(/,/g, '')) || 0;
+        if (target === 0) return;
+        var duration = 1400;
+        var start = null;
+        function fmt(v) {
+            return v.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+        }
+        el.textContent = fmt(0);
+        function step(ts) {
+            if (!start) start = ts;
+            var p = Math.min((ts - start) / duration, 1);
+            var eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = fmt(target * eased);
+            if (p < 1) requestAnimationFrame(step);
+            else el.textContent = text;
+        }
+        requestAnimationFrame(step);
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.countup').forEach(animateCountUp);
     });
 })();
 </script>

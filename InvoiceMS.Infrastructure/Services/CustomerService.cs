@@ -32,7 +32,8 @@ public class CustomerService : ICustomerService
                 TaxId = c.TaxId,
                 ContactInfo = c.ContactInfo,
                 Address = c.Address,
-                IsActive = c.IsActive
+                IsActive = c.IsActive,
+                OpeningBalance = c.OpeningBalance
             }).ToListAsync();
     }
 
@@ -48,7 +49,8 @@ public class CustomerService : ICustomerService
             TaxId = c.TaxId,
             ContactInfo = c.ContactInfo,
             Address = c.Address,
-            IsActive = c.IsActive
+            IsActive = c.IsActive,
+            OpeningBalance = c.OpeningBalance
         };
     }
 
@@ -95,6 +97,14 @@ public class CustomerService : ICustomerService
         var customer = await _db.Customers.FindAsync(id);
         if (customer == null) return;
         _db.Customers.Remove(customer);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task SetOpeningBalanceAsync(Guid id, decimal amount)
+    {
+        var customer = await _db.Customers.FindAsync(id);
+        if (customer == null) return;
+        customer.OpeningBalance = amount;
         await _db.SaveChangesAsync();
     }
 }

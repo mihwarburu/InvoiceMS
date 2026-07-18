@@ -119,6 +119,10 @@
             else
             { @(isAr ? "تحويل بنكي" : "Bank Transfer") }
         </span>
+        @if (Model.PaymentMethod == PaymentMethod.BankTransfer && !string.IsNullOrEmpty(Model.BankNameDisplay))
+        {
+            <span class="method-badge" style="background:#0ea5e9;margin-inline-start:8px">@Model.BankNameDisplay</span>
+        }
     </div>
 </div>
 

@@ -18,6 +18,8 @@
     var companyTax    = ViewBag.CompanyTax    as string ?? "";
     var companyName   = isAr ? companyNameAr : companyNameEn;
     var numFmt        = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+    var storedOb      = ViewBag.StoredOpeningBalance    as decimal? ?? 0m;
+    var effectiveOb   = ViewBag.EffectiveOpeningBalance as decimal? ?? 0m;
 }
 
 <div class="d-flex align-items-center mb-4 gap-3 flex-wrap no-print">
@@ -87,13 +89,70 @@
 
 @if (selVendor != null)
 {
+    <!-- Opening balance card -->
+    <div class="card mb-4 no-print border-0 shadow-sm">
+        <div class="card-body py-3">
+            <form asp-action="SetVendorOpeningBalance" method="post"
+                  class="row g-3 align-items-end">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="vendorId" value="@selVendorId" />
+                <input type="hidden" name="dateFrom" value="@(dateFrom?.ToString("yyyy-MM-dd") ?? "")" />
+                <input type="hidden" name="dateTo"   value="@(dateTo?.ToString("yyyy-MM-dd") ?? "")" />
+                <div class="col-auto d-flex align-items-center gap-2">
+                    <i class="bi bi-wallet2 text-warning fs-5"></i>
+                    <span class="fw-semibold">@(isAr ? "الرصيد الافتتاحي:" : "Opening Balance:")</span>
+                </div>
+                <!-- Debit / Credit toggle -->
+                <div class="col-auto">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <input type="radio" class="btn-check" name="balanceType"
+                               id="vendorObDebit" value="Debit"
+                               @(storedOb >= 0 ? "checked" : "") />
+                        <label class="btn btn-outline-danger" for="vendorObDebit">
+                            @(isAr ? "مدين" : "Debit")
+                        </label>
+                        <input type="radio" class="btn-check" name="balanceType"
+                               id="vendorObCredit" value="Credit"
+                               @(storedOb < 0 ? "checked" : "") />
+                        <label class="btn btn-outline-success" for="vendorObCredit">
+                            @(isAr ? "دائن" : "Credit")
+                        </label>
+                    </div>
+                </div>
+                <!-- Amount (always positive; sign comes from radio) -->
+                <div class="col-md-2">
+                    <input type="number" name="openingBalance" class="form-control"
+                           step="0.01" min="0"
+                           value="@Math.Abs(storedOb).ToString("F2", numFmt)"
+                           placeholder="0.00" />
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-warning btn-sm">
+                        <i class="bi bi-save me-1"></i>@(isAr ? "حفظ" : "Save")
+                    </button>
+                </div>
+                @if (dateFrom.HasValue && effectiveOb != storedOb)
+                {
+                    <div class="col-auto ms-auto d-flex align-items-center gap-2">
+                        <span class="text-muted small">
+                            @(isAr ? "رصيد ما قبل الفترة (آلي):" : "Pre-period balance (auto):")
+                        </span>
+                        <span class="fw-bold" style="color:@(effectiveOb >= 0 ? "#92400e" : "#dc2626")">
+                            @effectiveOb.ToString("N2", numFmt)
+                        </span>
+                    </div>
+                }
+            </form>
+        </div>
+    </div>
+
     <!-- Summary cards (screen only) -->
     <div class="row g-3 mb-4 no-print">
         <div class="col-md-4">
             <div class="card border-0" style="background:#fef9c3">
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "إجمالي الفواتير (دائن)" : "Total Invoices (Credit)")</div>
-                    <div class="fw-bold fs-4" style="color:#ca8a04">@totalCredit.ToString("N2", numFmt)</div>
+                    <div class="fw-bold fs-4" style="color:#ca8a04"><span class="countup">@totalCredit.ToString("N2", numFmt)</span></div>
                     <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
                 </div>
             </div>
@@ -102,7 +161,7 @@
             <div class="card border-0" style="background:#fee2e2">
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "إجمالي المدفوعات (مدين)" : "Total Payments (Debit)")</div>
-                    <div class="fw-bold fs-4" style="color:#dc2626">@totalDebit.ToString("N2", numFmt)</div>
+                    <div class="fw-bold fs-4" style="color:#dc2626"><span class="countup">@totalDebit.ToString("N2", numFmt)</span></div>
                     <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
                 </div>
             </div>
@@ -110,11 +169,17 @@
         <div class="col-md-4">
             <div class="card border-0" style="background:@(netBalance > 0 ? "#fef9c3" : "#f0fdf4")">
                 <div class="card-body text-center">
-                    <div class="small text-muted mb-1">@(isAr ? "الرصيد المتبقي" : "Net Balance")</div>
+                    <div class="small text-muted mb-1">@(isAr ? "الرصيد الختامي" : "Closing Balance")</div>
                     <div class="fw-bold fs-4" style="color:@(netBalance > 0 ? "#ca8a04" : "#16a34a")">
-                        @netBalance.ToString("N2", numFmt)
+                        <span class="countup">@netBalance.ToString("N2", numFmt)</span>
                     </div>
                     <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                    @if (effectiveOb != 0)
+                    {
+                        <div class="small mt-1" style="color:#6b7280">
+                            @(isAr ? "يشمل رصيد افتتاحي:" : "incl. opening:") @effectiveOb.ToString("N2", numFmt)
+                        </div>
+                    }
                 </div>
             </div>
         </div>
@@ -191,6 +256,34 @@
                     </thead>
                     <tbody>
                         @{ int rowNum = 0; }
+                        @if (effectiveOb != 0 || dateFrom.HasValue)
+                        {
+                            <tr style="background:#fffbeb">
+                                <td class="col-date ltr-value text-muted">
+                                    @(dateFrom.HasValue ? dateFrom.Value.AddDays(-1).ToString("yyyy-MM-dd") : "—")
+                                </td>
+                                <td class="col-type">
+                                    <span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:12px">
+                                        @(isAr ? "رصيد افتتاحي" : "Opening Bal.")
+                                    </span>
+                                </td>
+                                <td class="col-reference">—</td>
+                                <td class="col-carrier">—</td>
+                                <td class="col-plate">—</td>
+                                <td class="col-material">—</td>
+                                <td class="col-number col-weight">—</td>
+                                <td class="col-number col-unit-price">—</td>
+                                <td class="col-number col-before-tax">—</td>
+                                <td class="col-number col-vat">—</td>
+                                <td class="col-number col-debit">—</td>
+                                <td class="col-number col-credit">—</td>
+                                <td class="col-number col-balance @(effectiveOb >= 0 ? "balance-positive" : "balance-negative")">
+                                    @effectiveOb.ToString("N2", numFmt)
+                                </td>
+                                <td class="col-index"></td>
+                                <td class="col-actions no-print"></td>
+                            </tr>
+                        }
                         @foreach (var entry in Model)
                         {
                             rowNum++;

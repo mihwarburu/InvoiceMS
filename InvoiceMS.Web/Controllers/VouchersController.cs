@@ -173,8 +173,32 @@ public class VouchersController : Controller
         if (!customerId.HasValue)
             return View(new List<AccountEntryVm>());
 
-        ViewBag.SelectedCustomer = customers.FirstOrDefault(c => c.Id == customerId);
+        var selCustomer = customers.FirstOrDefault(c => c.Id == customerId);
+        ViewBag.SelectedCustomer = selCustomer;
 
+        // ── Opening balance ─────────────────────────────────────────────────────
+        decimal storedOb = selCustomer?.OpeningBalance ?? 0m;
+
+        // Auto: if a start date is set, sum all transactions strictly before it
+        decimal autoOb = 0m;
+        if (dateFrom.HasValue)
+        {
+            var preInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+            {
+                CustomerId  = customerId,
+                InvoiceType = InvoiceType.Customer,
+                DateTo      = dateFrom.Value.AddDays(-1)
+            });
+            var allReceipts = await _receiptService.GetByCustomerAsync(customerId.Value);
+            var preReceipts = allReceipts.Where(r => r.Date < dateFrom.Value);
+            autoOb = preInvoices.Sum(i => i.TotalAfterTax) - preReceipts.Sum(r => r.Amount);
+        }
+
+        decimal effectiveOb = storedOb + autoOb;
+        ViewBag.StoredOpeningBalance    = storedOb;
+        ViewBag.EffectiveOpeningBalance = effectiveOb;
+
+        // ── Period transactions ──────────────────────────────────────────────────
         var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
             CustomerId  = customerId,
@@ -187,7 +211,6 @@ public class VouchersController : Controller
         if (dateFrom.HasValue) receipts = receipts.Where(r => r.Date >= dateFrom).ToList();
         if (dateTo.HasValue)   receipts = receipts.Where(r => r.Date <= dateTo).ToList();
 
-        // Build unified ledger rows
         var entries = invoices.Select(i => new AccountEntryVm
         {
             Date         = i.InvoiceDate,
@@ -219,8 +242,8 @@ public class VouchersController : Controller
         .ThenBy(e => e.SourceType)
         .ToList();
 
-        // Running balance
-        decimal running = 0;
+        // Running balance starts from effective opening balance
+        decimal running = effectiveOb;
         foreach (var e in entries)
         {
             running += e.Debit - e.Credit;
@@ -229,9 +252,18 @@ public class VouchersController : Controller
 
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
         ViewBag.TotalCredit = entries.Sum(e => e.Credit);
-        ViewBag.NetBalance  = (decimal)ViewBag.TotalDebit - (decimal)ViewBag.TotalCredit;
+        ViewBag.NetBalance  = effectiveOb + (decimal)ViewBag.TotalDebit - (decimal)ViewBag.TotalCredit;
 
         return View(entries);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetCustomerOpeningBalance(Guid customerId, decimal openingBalance,
+        string? balanceType, string? dateFrom, string? dateTo)
+    {
+        var signed = balanceType == "Credit" ? -Math.Abs(openingBalance) : Math.Abs(openingBalance);
+        await _customerService.SetOpeningBalanceAsync(customerId, signed);
+        return RedirectToAction("Account", new { customerId, dateFrom, dateTo });
     }
 
     // ── Vendor Receipt Vouchers (from vendor invoices) ─────────────────────────
@@ -349,8 +381,33 @@ public class VouchersController : Controller
         if (!vendorId.HasValue)
             return View(new List<AccountEntryVm>());
 
-        ViewBag.SelectedVendor = vendors.FirstOrDefault(v => v.Id == vendorId);
+        var selVendor = vendors.FirstOrDefault(v => v.Id == vendorId);
+        ViewBag.SelectedVendor = selVendor;
 
+        // ── Opening balance ────────────────────────────────────────────────────
+        decimal storedOb = selVendor?.OpeningBalance ?? 0m;
+
+        decimal autoOb = 0m;
+        if (dateFrom.HasValue)
+        {
+            var preInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+            {
+                VendorId    = vendorId,
+                InvoiceType = InvoiceType.Vendor,
+                DateTo      = dateFrom.Value.AddDays(-1)
+            });
+            var allPayments = await _vendorPaymentService.GetByVendorAsync(vendorId.Value);
+            var prePayments = allPayments.Where(p => p.Date < dateFrom.Value);
+            autoOb = preInvoices.Sum(i => i.TotalAfterTax) - prePayments.Sum(p => p.Amount);
+        }
+
+        // Vendor ledger: positive = we owe them. storedOb is Debit-positive (entity owes us),
+        // so negate it to align with the ledger's credit-positive convention.
+        decimal effectiveOb = autoOb - storedOb;
+        ViewBag.StoredOpeningBalance    = storedOb;
+        ViewBag.EffectiveOpeningBalance = effectiveOb;
+
+        // ── Period transactions ────────────────────────────────────────────────
         var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
             VendorId    = vendorId,
@@ -363,7 +420,6 @@ public class VouchersController : Controller
         if (dateFrom.HasValue) payments = payments.Where(p => p.Date >= dateFrom).ToList();
         if (dateTo.HasValue)   payments = payments.Where(p => p.Date <= dateTo).ToList();
 
-        // Vendor: invoices = Credit (what we owe), payments = Debit (what we paid)
         var entries = invoices.Select(i => new AccountEntryVm
         {
             Date         = i.InvoiceDate,
@@ -395,8 +451,8 @@ public class VouchersController : Controller
         .ThenBy(e => e.SourceType)
         .ToList();
 
-        // Running balance: positive = still owe vendor
-        decimal running = 0;
+        // Running balance starts from effective opening balance; positive = still owe vendor
+        decimal running = effectiveOb;
         foreach (var e in entries)
         {
             running += e.Credit - e.Debit;
@@ -405,9 +461,18 @@ public class VouchersController : Controller
 
         ViewBag.TotalCredit = entries.Sum(e => e.Credit);
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
-        ViewBag.NetBalance  = (decimal)ViewBag.TotalCredit - (decimal)ViewBag.TotalDebit;
+        ViewBag.NetBalance  = effectiveOb + (decimal)ViewBag.TotalCredit - (decimal)ViewBag.TotalDebit;
 
         return View(entries);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetVendorOpeningBalance(Guid vendorId, decimal openingBalance,
+        string? balanceType, string? dateFrom, string? dateTo)
+    {
+        var signed = balanceType == "Credit" ? -Math.Abs(openingBalance) : Math.Abs(openingBalance);
+        await _vendorService.SetOpeningBalanceAsync(vendorId, signed);
+        return RedirectToAction("VendorAccount", new { vendorId, dateFrom, dateTo });
     }
 
     // ── Carrier Receipt Vouchers (from carrier invoices) ──────────────────────
@@ -525,8 +590,33 @@ public class VouchersController : Controller
         if (!carrierId.HasValue)
             return View(new List<AccountEntryVm>());
 
-        ViewBag.SelectedCarrier = carriers.FirstOrDefault(c => c.Id == carrierId);
+        var selCarrier = carriers.FirstOrDefault(c => c.Id == carrierId);
+        ViewBag.SelectedCarrier = selCarrier;
 
+        // ── Opening balance ────────────────────────────────────────────────────
+        decimal storedOb = selCarrier?.OpeningBalance ?? 0m;
+
+        decimal autoOb = 0m;
+        if (dateFrom.HasValue)
+        {
+            var preInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+            {
+                CarrierId   = carrierId,
+                InvoiceType = InvoiceType.Carrier,
+                DateTo      = dateFrom.Value.AddDays(-1)
+            });
+            var allPayments = await _carrierPaymentService.GetByCarrierAsync(carrierId.Value);
+            var prePayments = allPayments.Where(p => p.Date < dateFrom.Value);
+            autoOb = preInvoices.Sum(i => i.TotalAfterTax) - prePayments.Sum(p => p.Amount);
+        }
+
+        // Carrier ledger: positive = we owe them. storedOb is Debit-positive (entity owes us),
+        // so negate it to align with the ledger's credit-positive convention.
+        decimal effectiveOb = autoOb - storedOb;
+        ViewBag.StoredOpeningBalance    = storedOb;
+        ViewBag.EffectiveOpeningBalance = effectiveOb;
+
+        // ── Period transactions ────────────────────────────────────────────────
         var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
             CarrierId   = carrierId,
@@ -539,7 +629,6 @@ public class VouchersController : Controller
         if (dateFrom.HasValue) payments = payments.Where(p => p.Date >= dateFrom).ToList();
         if (dateTo.HasValue)   payments = payments.Where(p => p.Date <= dateTo).ToList();
 
-        // Carrier: invoices = Credit (service carrier provided, we owe), payments = Debit (what we paid)
         var entries = invoices.Select(i => new AccountEntryVm
         {
             Date         = i.InvoiceDate,
@@ -570,8 +659,8 @@ public class VouchersController : Controller
         .ThenBy(e => e.SourceType)
         .ToList();
 
-        // Running balance: positive = still owe carrier
-        decimal running = 0;
+        // Running balance starts from effective opening balance; positive = still owe carrier
+        decimal running = effectiveOb;
         foreach (var e in entries)
         {
             running += e.Credit - e.Debit;
@@ -580,9 +669,18 @@ public class VouchersController : Controller
 
         ViewBag.TotalCredit = entries.Sum(e => e.Credit);
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
-        ViewBag.NetBalance  = (decimal)ViewBag.TotalCredit - (decimal)ViewBag.TotalDebit;
+        ViewBag.NetBalance  = effectiveOb + (decimal)ViewBag.TotalCredit - (decimal)ViewBag.TotalDebit;
 
         return View(entries);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetCarrierOpeningBalance(Guid carrierId, decimal openingBalance,
+        string? balanceType, string? dateFrom, string? dateTo)
+    {
+        var signed = balanceType == "Credit" ? -Math.Abs(openingBalance) : Math.Abs(openingBalance);
+        await _carrierService.SetOpeningBalanceAsync(carrierId, signed);
+        return RedirectToAction("CarrierAccount", new { carrierId, dateFrom, dateTo });
     }
 
     public async Task<IActionResult> ExportCarrierAccountExcel(Guid carrierId, DateTime? dateFrom, DateTime? dateTo)
@@ -1315,6 +1413,99 @@ public class VouchersController : Controller
 
     // ── Private helpers ────────────────────────────────────────────────────────
 
+    // ── Bank Account Statement ─────────────────────────────────────────────────
+
+    [HttpGet]
+    public async Task<IActionResult> BankAccount(BankName? bank, DateTime? dateFrom, DateTime? dateTo)
+    {
+        var receipts        = (await _receiptService.GetAllAsync())
+                                .Where(r => r.PaymentMethod == PaymentMethod.BankTransfer);
+        var vendorPayments  = (await _vendorPaymentService.GetAllAsync())
+                                .Where(p => p.PaymentMethod == PaymentMethod.BankTransfer);
+        var carrierPayments = (await _carrierPaymentService.GetAllAsync())
+                                .Where(p => p.PaymentMethod == PaymentMethod.BankTransfer);
+
+        // Always compute full per-bank totals (ignoring date filter)
+        BankSummaryVm BankTotals(BankName b) => new BankSummaryVm
+        {
+            Bank        = b,
+            TotalDebit  = receipts.Where(r => r.BankName == b).Sum(r => r.Amount),
+            TotalCredit = vendorPayments.Where(p => p.BankName == b).Sum(p => p.Amount)
+                        + carrierPayments.Where(p => p.BankName == b).Sum(p => p.Amount)
+        };
+        ViewBag.AlRajhiSummary = BankTotals(BankName.AlRajhi);
+        ViewBag.InmaSummary    = BankTotals(BankName.Inma);
+
+        // Apply ledger filters
+        if (bank.HasValue)
+        {
+            receipts        = receipts.Where(r => r.BankName == bank);
+            vendorPayments  = vendorPayments.Where(p => p.BankName == bank);
+            carrierPayments = carrierPayments.Where(p => p.BankName == bank);
+        }
+        if (dateFrom.HasValue)
+        {
+            receipts        = receipts.Where(r => r.Date >= dateFrom);
+            vendorPayments  = vendorPayments.Where(p => p.Date >= dateFrom);
+            carrierPayments = carrierPayments.Where(p => p.Date >= dateFrom);
+        }
+        if (dateTo.HasValue)
+        {
+            receipts        = receipts.Where(r => r.Date <= dateTo);
+            vendorPayments  = vendorPayments.Where(p => p.Date <= dateTo);
+            carrierPayments = carrierPayments.Where(p => p.Date <= dateTo);
+        }
+
+        var entries = receipts.Select(r => new BankLedgerEntryVm
+        {
+            Date      = r.Date,
+            Reference = r.ReferenceNumber,
+            Entity    = r.CustomerName,
+            EntryType = "Receipt",
+            Bank      = r.BankName,
+            Debit     = r.Amount,
+            Credit    = 0,
+            Notes     = r.Notes
+        })
+        .Concat(vendorPayments.Select(p => new BankLedgerEntryVm
+        {
+            Date      = p.Date,
+            Reference = p.ReferenceNumber,
+            Entity    = p.VendorName,
+            EntryType = "VendorPayment",
+            Bank      = p.BankName,
+            Debit     = 0,
+            Credit    = p.Amount,
+            Notes     = p.Notes
+        }))
+        .Concat(carrierPayments.Select(p => new BankLedgerEntryVm
+        {
+            Date      = p.Date,
+            Reference = p.ReferenceNumber,
+            Entity    = p.CarrierName,
+            EntryType = "CarrierPayment",
+            Bank      = p.BankName,
+            Debit     = 0,
+            Credit    = p.Amount,
+            Notes     = p.Notes
+        }))
+        .OrderBy(e => e.Date)
+        .ThenBy(e => e.Reference)
+        .ToList();
+
+        decimal running = 0;
+        foreach (var e in entries) { running += e.Debit - e.Credit; e.Balance = running; }
+
+        ViewBag.BankFilter  = bank;
+        ViewBag.DateFrom    = dateFrom;
+        ViewBag.DateTo      = dateTo;
+        ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
+        ViewBag.TotalCredit = entries.Sum(e => e.Credit);
+        ViewBag.NetBalance  = entries.Sum(e => e.Debit) - entries.Sum(e => e.Credit);
+
+        return View(entries);
+    }
+
     private async Task<List<AccountEntryVm>> BuildCustomerEntries(Guid customerId, DateTime? dateFrom, DateTime? dateTo)
     {
         var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
@@ -1407,6 +1598,27 @@ public class VouchersController : Controller
         foreach (var e in entries) { running += e.Credit - e.Debit; e.Balance = running; }
         return entries;
     }
+}
+
+public class BankLedgerEntryVm
+{
+    public DateTime Date      { get; set; }
+    public string Reference   { get; set; } = string.Empty;
+    public string Entity      { get; set; } = string.Empty;
+    public string EntryType   { get; set; } = string.Empty;
+    public BankName? Bank     { get; set; }
+    public decimal Debit      { get; set; }
+    public decimal Credit     { get; set; }
+    public decimal Balance    { get; set; }
+    public string Notes       { get; set; } = string.Empty;
+}
+
+public class BankSummaryVm
+{
+    public BankName Bank       { get; set; }
+    public decimal TotalDebit  { get; set; }
+    public decimal TotalCredit { get; set; }
+    public decimal NetBalance  => TotalDebit - TotalCredit;
 }
 
 public class AccountEntryVm

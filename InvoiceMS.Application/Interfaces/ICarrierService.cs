@@ -10,4 +10,5 @@ public interface ICarrierService
     Task UpdateAsync(EditCarrierDto dto);
     Task ToggleActiveAsync(Guid id);
     Task DeleteAsync(Guid id);
+    Task SetOpeningBalanceAsync(Guid id, decimal amount);
 }

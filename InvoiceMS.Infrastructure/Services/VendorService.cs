@@ -31,7 +31,8 @@ public class VendorService : IVendorService
                 TaxId = v.TaxId,
                 ContactInfo = v.ContactInfo,
                 Address = v.Address,
-                IsActive = v.IsActive
+                IsActive = v.IsActive,
+                OpeningBalance = v.OpeningBalance
             }).ToListAsync();
     }
 
@@ -47,7 +48,8 @@ public class VendorService : IVendorService
             TaxId = v.TaxId,
             ContactInfo = v.ContactInfo,
             Address = v.Address,
-            IsActive = v.IsActive
+            IsActive = v.IsActive,
+            OpeningBalance = v.OpeningBalance
         };
     }
 
@@ -94,6 +96,14 @@ public class VendorService : IVendorService
         var vendor = await _db.Vendors.FindAsync(id);
         if (vendor == null) return;
         _db.Vendors.Remove(vendor);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task SetOpeningBalanceAsync(Guid id, decimal amount)
+    {
+        var vendor = await _db.Vendors.FindAsync(id);
+        if (vendor == null) return;
+        vendor.OpeningBalance = amount;
         await _db.SaveChangesAsync();
     }
 }

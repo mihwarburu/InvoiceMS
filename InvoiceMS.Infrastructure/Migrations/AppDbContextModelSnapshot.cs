@@ -95,6 +95,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)");
 
+                    b.Property<decimal>("OpeningBalance")
+                        .HasColumnType("decimal(65,30)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Name");
@@ -110,6 +113,9 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("BankName")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("CarrierId")
                         .HasColumnType("char(36)");
@@ -148,6 +154,9 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("BankName")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("char(36)");
@@ -199,6 +208,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
+
+                    b.Property<decimal>("OpeningBalance")
+                        .HasColumnType("decimal(65,30)");
 
                     b.Property<string>("TaxId")
                         .IsRequired()
@@ -386,6 +398,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
 
+                    b.Property<decimal>("OpeningBalance")
+                        .HasColumnType("decimal(65,30)");
+
                     b.Property<string>("TaxId")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -406,6 +421,9 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("BankName")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime(6)");

@@ -70,7 +70,7 @@
                     @(_isArR ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")
                 </span>
                 <h6 class="text-muted mb-1">@T.Get("Total After Tax", lang)</h6>
-                <h3 class="text-primary mb-0">@_grandTotal.ToString("N2") <small class="fs-6 fw-normal">@(_isArR ? "ريال" : "SAR")</small></h3>
+                <h3 class="text-primary mb-0"><span class="countup">@_grandTotal.ToString("N2")</span> <small class="fs-6 fw-normal">@(_isArR ? "ريال" : "SAR")</small></h3>
             </div>
         </div>
     </div>
@@ -81,7 +81,7 @@
                     @(_isArR ? "تقرير أوزان الفواتير" : "Invoices Weight Report")
                 </span>
                 <h6 class="text-muted mb-1">@T.Get("Weight", lang)</h6>
-                <h3 class="text-secondary mb-0">@_grandWeight.ToString("N3") <small class="fs-6 fw-normal">@(_isArR ? "طن" : "Tons")</small></h3>
+                <h3 class="text-secondary mb-0"><span class="countup">@_grandWeight.ToString("N3")</span> <small class="fs-6 fw-normal">@(_isArR ? "طن" : "Tons")</small></h3>
             </div>
         </div>
     </div>
@@ -93,9 +93,9 @@
         <div class="card border-start border-warning border-3">
             <div class="card-body">
                 <span class="badge bg-warning text-dark mb-2">@T.Get("Awaiting Original", lang)</span>
-                <h3 class="fw-bold mb-1">@Model.PendingInvoices.Count</h3>
-                <div class="mb-0">@Model.PendingInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</div>
-                <small class="text-muted">@T.Get("Weight", lang): @Model.PendingInvoices.Sum(i => i.Weight).ToString("N3")</small>
+                <h3 class="fw-bold mb-1"><span class="countup">@Model.PendingInvoices.Count</span></h3>
+                <div class="mb-0"><span class="countup">@Model.PendingInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</span></div>
+                <small class="text-muted">@T.Get("Weight", lang): <span class="countup">@Model.PendingInvoices.Sum(i => i.Weight).ToString("N3")</span></small>
             </div>
         </div>
     </div>
@@ -103,9 +103,9 @@
         <div class="card border-start border-success border-3">
             <div class="card-body">
                 <span class="badge bg-success mb-2">@T.Get("Matched", lang)</span>
-                <h3 class="fw-bold mb-1">@Model.MatchedInvoices.Count</h3>
-                <div class="mb-0">@Model.MatchedInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</div>
-                <small class="text-muted">@T.Get("Weight", lang): @Model.MatchedInvoices.Sum(i => i.Weight).ToString("N3")</small>
+                <h3 class="fw-bold mb-1"><span class="countup">@Model.MatchedInvoices.Count</span></h3>
+                <div class="mb-0"><span class="countup">@Model.MatchedInvoices.Sum(i => i.TotalAfterTax).ToString("N2")</span></div>
+                <small class="text-muted">@T.Get("Weight", lang): <span class="countup">@Model.MatchedInvoices.Sum(i => i.Weight).ToString("N3")</span></small>
             </div>
         </div>
     </div>
@@ -113,14 +113,14 @@
         <div class="card border-start border-primary border-3">
             <div class="card-body">
                 <span class="badge bg-primary mb-2">@T.Get("Total Invoices", lang)</span>
-                <h3 class="fw-bold mb-1">@(Model.PendingInvoices.Count + Model.MatchedInvoices.Count)</h3>
+                <h3 class="fw-bold mb-1"><span class="countup">@(Model.PendingInvoices.Count + Model.MatchedInvoices.Count)</span></h3>
                 <div class="mb-0">
-                    @((Model.PendingInvoices.Sum(i => i.TotalAfterTax) +
-                       Model.MatchedInvoices.Sum(i => i.TotalAfterTax)).ToString("N2"))
+                    <span class="countup">@((Model.PendingInvoices.Sum(i => i.TotalAfterTax) +
+                       Model.MatchedInvoices.Sum(i => i.TotalAfterTax)).ToString("N2"))</span>
                 </div>
                 <small class="text-muted">
-                    @T.Get("Weight", lang): @((Model.PendingInvoices.Sum(i => i.Weight) +
-                               Model.MatchedInvoices.Sum(i => i.Weight)).ToString("N3"))
+                    @T.Get("Weight", lang): <span class="countup">@((Model.PendingInvoices.Sum(i => i.Weight) +
+                               Model.MatchedInvoices.Sum(i => i.Weight)).ToString("N3"))</span>
                 </small>
             </div>
         </div>

@@ -13,6 +13,18 @@
     var newDto        = ViewBag.NewPayment as CreateCarrierPaymentDto ?? new CreateCarrierPaymentDto { Date = DateTime.Today };
 }
 
+@section Scripts {
+<script>
+function toggleBankField(rowId, method) {
+    var row = document.getElementById(rowId);
+    if (!row) return;
+    row.style.display = method === 'BankTransfer' ? '' : 'none';
+    var sel = row.querySelector('select');
+    if (sel) sel.required = method === 'BankTransfer';
+}
+</script>
+}
+
 <div class="d-flex align-items-center mb-4 gap-3">
     <h2 class="mb-0">
         <i class="bi bi-cash-stack text-info me-2"></i>
@@ -65,9 +77,17 @@
                     </div>
                     <div class="col-md-3">
                         <label class="form-label fw-semibold">@(isAr ? "طريقة الدفع" : "Payment Method")</label>
-                        <select name="PaymentMethod" class="form-select" required>
+                        <select name="PaymentMethod" id="cpmPaymentMethod" class="form-select" required
+                                onchange="toggleBankField('cpmBankRow', this.value)">
                             <option value="Cash">@(isAr ? "نقدي" : "Cash")</option>
                             <option value="BankTransfer">@(isAr ? "تحويل بنكي" : "Bank Transfer")</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3" id="cpmBankRow" style="display:none">
+                        <label class="form-label fw-semibold">@(isAr ? "البنك" : "Bank")</label>
+                        <select name="BankName" id="cpmBankName" class="form-select">
+                            <option value="AlRajhi">@(isAr ? "بنك الراجحي" : "Al-Rajhi Bank")</option>
+                            <option value="Inma">@(isAr ? "بنك الإنماء" : "Inma Bank")</option>
                         </select>
                     </div>
                     <div class="col-md-3">
@@ -106,7 +126,7 @@ else
     <div class="card mb-3 border-0" style="background:var(--bg-surface-alt)">
         <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
             <span class="text-muted">@(isAr ? "إجمالي المدفوعات:" : "Total Paid:")</span>
-            <span class="fw-bold fs-5 text-info">@totalPaid.ToString("N2") @(isAr ? "ريال" : "SAR")</span>
+            <span class="fw-bold fs-5 text-info"><span class="countup">@totalPaid.ToString("N2")</span> @(isAr ? "ريال" : "SAR")</span>
         </div>
     </div>
 
@@ -144,7 +164,11 @@ else
                                 @if (p.PaymentMethod == PaymentMethod.Cash)
                                 { <span class="badge bg-success">@(isAr ? "نقدي" : "Cash")</span> }
                                 else
-                                { <span class="badge bg-primary">@(isAr ? "تحويل بنكي" : "Bank Transfer")</span> }
+                                {
+                                    <span class="badge bg-primary">@(isAr ? "تحويل بنكي" : "Bank Transfer")</span>
+                                    @if (!string.IsNullOrEmpty(p.BankNameDisplay))
+                                    { <span class="badge bg-info text-dark ms-1">@p.BankNameDisplay</span> }
+                                }
                             </td>
                             <td class="text-end fw-semibold">@p.Amount.ToString("N2")</td>
                             <td class="text-muted small">@p.Notes</td>
