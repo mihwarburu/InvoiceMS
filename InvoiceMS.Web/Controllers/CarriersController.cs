@@ -27,6 +27,13 @@ public class CarriersController : Controller
         return View(carriers);
     }
 
+    public async Task<IActionResult> Details(Guid id)
+    {
+        var c = await _carrierService.GetByIdAsync(id);
+        if (c == null) return NotFound();
+        return View(c);
+    }
+
     public IActionResult Create() => View();
 
     [HttpPost]

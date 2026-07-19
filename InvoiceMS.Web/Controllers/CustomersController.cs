@@ -27,6 +27,13 @@ public class CustomersController : Controller
         return View(customers);
     }
 
+    public async Task<IActionResult> Details(Guid id)
+    {
+        var c = await _customerService.GetByIdAsync(id);
+        if (c == null) return NotFound();
+        return View(c);
+    }
+
     public IActionResult Create() => View();
 
     [HttpPost]

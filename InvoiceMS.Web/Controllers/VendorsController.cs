@@ -27,6 +27,13 @@ public class VendorsController : Controller
         return View(vendors);
     }
 
+    public async Task<IActionResult> Details(Guid id)
+    {
+        var v = await _vendorService.GetByIdAsync(id);
+        if (v == null) return NotFound();
+        return View(v);
+    }
+
     public IActionResult Create() => View();
 
     [HttpPost]

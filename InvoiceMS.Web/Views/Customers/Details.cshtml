@@ -1,0 +1,144 @@
+@model InvoiceMS.Application.DTOs.Customer.CustomerDto
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = T.Get("Customer Details", lang);
+    string L(string en, string ar) => isAr ? ar : en;
+
+    string AddressLine(string country, string state, string district, string street, string postal)
+    {
+        var parts = new[] { street, district, state, postal, country }.Where(p => !string.IsNullOrWhiteSpace(p));
+        return string.Join(", ", parts);
+    }
+}
+
+<div class="d-flex align-items-center mb-4 gap-2">
+    <h2 class="mb-0"><i class="bi bi-person-circle text-primary me-2"></i>@Model.Name</h2>
+    <span class="badge @(Model.IsActive ? "bg-success" : "bg-secondary") ms-2">
+        @(Model.IsActive ? T.Get("Active", lang) : T.Get("Inactive", lang))
+    </span>
+    <div class="ms-auto d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">
+            <i class="bi bi-pencil me-1"></i>@T.Get("Edit", lang)
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@T.Get("Back", lang)
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">@L("Basic Information", "المعلومات الأساسية")</div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">@T.Get("Name", lang)</dt>
+                    <dd class="col-sm-7">@Model.Name</dd>
+
+                    <dt class="col-sm-5 text-muted">@L("Tax ID", "المعرف الضريبي")</dt>
+                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.TaxId) ? "—" : Model.TaxId)</dd>
+
+                    <dt class="col-sm-5 text-muted">@L("Tax Number", "الرقم الضريبي")</dt>
+                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.TaxNumber) ? "—" : Model.TaxNumber)</dd>
+
+                    <dt class="col-sm-5 text-muted">@T.Get("Contact Info", lang)</dt>
+                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ContactInfo) ? "—" : Model.ContactInfo)</dd>
+
+                    <dt class="col-sm-5 text-muted">@T.Get("Address", lang)</dt>
+                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.Address) ? "—" : Model.Address)</dd>
+
+                    <dt class="col-sm-5 text-muted">@T.Get("Opening Balance", lang)</dt>
+                    <dd class="col-sm-7">@Model.OpeningBalance.ToString("N2")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">@L("National Address", "العنوان الوطني")</div>
+            <div class="card-body">
+                @{
+                    var natLine = AddressLine(Model.AddressCountry, Model.AddressState, Model.AddressDistrict, Model.AddressStreet, Model.AddressPostalCode);
+                }
+                @if (string.IsNullOrWhiteSpace(natLine))
+                {
+                    <p class="text-muted mb-0">@L("Not provided", "غير مدخل")</p>
+                }
+                else
+                {
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5 text-muted">@L("Country", "الدولة")</dt>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressCountry) ? "—" : Model.AddressCountry)</dd>
+
+                        <dt class="col-sm-5 text-muted">@L("State / City", "المنطقة / المدينة")</dt>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressState) ? "—" : Model.AddressState)</dd>
+
+                        <dt class="col-sm-5 text-muted">@L("District", "الحي")</dt>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressDistrict) ? "—" : Model.AddressDistrict)</dd>
+
+                        <dt class="col-sm-5 text-muted">@L("Street", "الشارع")</dt>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressStreet) ? "—" : Model.AddressStreet)</dd>
+
+                        <dt class="col-sm-5 text-muted">@L("Postal Code", "الرمز البريدي")</dt>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressPostalCode) ? "—" : Model.AddressPostalCode)</dd>
+                    </dl>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">@L("Shipping Address", "عنوان الشحن")</div>
+            <div class="card-body">
+                @{
+                    var shipLine = AddressLine(Model.ShippingCountry, Model.ShippingState, Model.ShippingDistrict, Model.ShippingStreet, Model.ShippingPostalCode);
+                }
+                @if (string.IsNullOrWhiteSpace(shipLine))
+                {
+                    <p class="text-muted mb-0">@L("Not provided", "غير مدخل")</p>
+                }
+                else
+                {
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5 text-muted">@L("Country", "الدولة")</dt>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingCountry) ? "—" : Model.ShippingCountry)</dd>
+
+                        <dt class="col-sm-5 text-muted">@L("State / City", "المنطقة / المدينة")</dt>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingState) ? "—" : Model.ShippingState)</dd>
+
+                        <dt class="col-sm-5 text-muted">@L("District", "الحي")</dt>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingDistrict) ? "—" : Model.ShippingDistrict)</dd>
+
+                        <dt class="col-sm-5 text-muted">@L("Street", "الشارع")</dt>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingStreet) ? "—" : Model.ShippingStreet)</dd>
+
+                        <dt class="col-sm-5 text-muted">@L("Postal Code", "الرمز البريدي")</dt>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingPostalCode) ? "—" : Model.ShippingPostalCode)</dd>
+                    </dl>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">@L("Attachment", "المرفق")</div>
+            <div class="card-body d-flex align-items-center">
+                @if (string.IsNullOrEmpty(Model.AttachmentPath))
+                {
+                    <p class="text-muted mb-0">@L("No attachment", "لا يوجد مرفق")</p>
+                }
+                else
+                {
+                    <a href="@Model.AttachmentPath" target="_blank" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-paperclip me-1"></i>@L("View Attachment", "عرض المرفق")
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
