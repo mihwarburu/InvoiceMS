@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.Vendor;
 using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,6 +24,7 @@ public class VendorsController : Controller
 
     public async Task<IActionResult> Index(string? search)
     {
+        if (!User.HasPermission(Permissions.Vendors.View)) return Forbid();
         var vendors = await _vendorService.GetAllAsync(search);
         ViewBag.Search = search;
         return View(vendors);
@@ -29,17 +32,23 @@ public class VendorsController : Controller
 
     public async Task<IActionResult> Details(Guid id)
     {
+        if (!User.HasPermission(Permissions.Vendors.View)) return Forbid();
         var v = await _vendorService.GetByIdAsync(id);
         if (v == null) return NotFound();
         return View(v);
     }
 
-    public IActionResult Create() => View();
+    public IActionResult Create()
+    {
+        if (!User.HasPermission(Permissions.Vendors.Add)) return Forbid();
+        return View();
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateVendorDto dto, IFormFile? attachment)
     {
+        if (!User.HasPermission(Permissions.Vendors.Add)) return Forbid();
         if (!ModelState.IsValid) return View(dto);
         dto.AttachmentPath = await SaveAttachmentAsync(attachment, "vendors");
         await _vendorService.CreateAsync(dto);
@@ -54,6 +63,7 @@ public class VendorsController : Controller
 
     public async Task<IActionResult> Edit(Guid id)
     {
+        if (!User.HasPermission(Permissions.Vendors.Edit)) return Forbid();
         var v = await _vendorService.GetByIdAsync(id);
         if (v == null) return NotFound();
         return View(new EditVendorDto
@@ -74,6 +84,7 @@ public class VendorsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditVendorDto dto, IFormFile? attachment)
     {
+        if (!User.HasPermission(Permissions.Vendors.Edit)) return Forbid();
         if (!ModelState.IsValid)
         {
             ViewBag.Error = string.Join(" | ", ModelState.Values
@@ -111,9 +122,9 @@ public class VendorsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(Guid id)
     {
+        if (!User.HasPermission(Permissions.Vendors.Delete)) return Forbid();
         try
         {
             await _vendorService.DeleteAsync(id);

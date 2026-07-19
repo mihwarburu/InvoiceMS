@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.Invoice;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Enums;
+using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -39,6 +41,7 @@ public class InvoicesController : Controller
 
     public async Task<IActionResult> Index(InvoiceFilterDto filter)
     {
+        if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
         var invoices = await _invoiceService.GetAllAsync(filter);
         ViewBag.Filter = filter;
         return View(invoices);
@@ -46,6 +49,7 @@ public class InvoicesController : Controller
 
     public async Task<IActionResult> Create(string type = "Vendor")
     {
+        if (!User.HasPermission(Permissions.Invoices.Add)) return Forbid();
         await PopulateDropdownsAsync();
         var invoiceType = Enum.TryParse<InvoiceType>(type, out var t) ? t : InvoiceType.Vendor;
         var dto = new CreateInvoiceDto
@@ -60,6 +64,7 @@ public class InvoicesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateInvoiceDto dto, IFormFile? imageFile)
     {
+        if (!User.HasPermission(Permissions.Invoices.Add)) return Forbid();
         _logger.LogInformation("Invoice Create POST: InvoiceNumber={Number}, VendorId={VendorId}, VehicleId={VehicleId}, CarrierId={CarrierId}, Type={Type}",
             dto.InvoiceNumber, dto.VendorId, dto.VehicleId, dto.CarrierId, dto.InvoiceType);
 
@@ -130,6 +135,7 @@ public class InvoicesController : Controller
 
     public async Task<IActionResult> Details(Guid id)
     {
+        if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
         var invoice = await _invoiceService.GetByIdAsync(id);
         if (invoice == null) return NotFound();
 
@@ -145,6 +151,7 @@ public class InvoicesController : Controller
 
     public async Task<IActionResult> Edit(Guid id)
     {
+        if (!User.HasPermission(Permissions.Invoices.Edit)) return Forbid();
         var invoice = await _invoiceService.GetByIdAsync(id);
         if (invoice == null) return NotFound();
 
@@ -179,6 +186,7 @@ public class InvoicesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditInvoiceDto dto, IFormFile? imageFile)
     {
+        if (!User.HasPermission(Permissions.Invoices.Edit)) return Forbid();
         if (dto.VendorId == Guid.Empty)
             ModelState.AddModelError("VendorId", "Vendor is required.");
         if (dto.VehicleId == Guid.Empty)
@@ -225,9 +233,9 @@ public class InvoicesController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(Guid id)
     {
+        if (!User.HasPermission(Permissions.Invoices.Delete)) return Forbid();
         await _invoiceService.DeleteAsync(id);
         await _audit.LogAsync(
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
@@ -255,6 +263,7 @@ public class InvoicesController : Controller
     }
     public async Task<IActionResult> Print(Guid id)
     {
+        if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
         var invoice = await _invoiceService.GetByIdAsync(id);
         if (invoice == null) return NotFound();
 

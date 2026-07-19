@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.Customer;
 using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,6 +24,7 @@ public class CustomersController : Controller
 
     public async Task<IActionResult> Index(string? search)
     {
+        if (!User.HasPermission(Permissions.Customers.View)) return Forbid();
         var customers = await _customerService.GetAllAsync(search);
         ViewBag.Search = search;
         return View(customers);
@@ -29,17 +32,23 @@ public class CustomersController : Controller
 
     public async Task<IActionResult> Details(Guid id)
     {
+        if (!User.HasPermission(Permissions.Customers.View)) return Forbid();
         var c = await _customerService.GetByIdAsync(id);
         if (c == null) return NotFound();
         return View(c);
     }
 
-    public IActionResult Create() => View();
+    public IActionResult Create()
+    {
+        if (!User.HasPermission(Permissions.Customers.Add)) return Forbid();
+        return View();
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateCustomerDto dto, IFormFile? attachment)
     {
+        if (!User.HasPermission(Permissions.Customers.Add)) return Forbid();
         if (!ModelState.IsValid) return View(dto);
         dto.AttachmentPath = await SaveAttachmentAsync(attachment, "customers");
         await _customerService.CreateAsync(dto);
@@ -54,6 +63,7 @@ public class CustomersController : Controller
 
     public async Task<IActionResult> Edit(Guid id)
     {
+        if (!User.HasPermission(Permissions.Customers.Edit)) return Forbid();
         var c = await _customerService.GetByIdAsync(id);
         if (c == null) return NotFound();
         return View(new EditCustomerDto
@@ -74,6 +84,7 @@ public class CustomersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditCustomerDto dto, IFormFile? attachment)
     {
+        if (!User.HasPermission(Permissions.Customers.Edit)) return Forbid();
         if (!ModelState.IsValid)
         {
             ViewBag.Error = string.Join(" | ", ModelState.Values
@@ -111,9 +122,9 @@ public class CustomersController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(Guid id)
     {
+        if (!User.HasPermission(Permissions.Customers.Delete)) return Forbid();
         try
         {
             await _customerService.DeleteAsync(id);

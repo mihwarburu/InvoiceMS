@@ -1,6 +1,8 @@
 using ClosedXML.Excel;
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.Reports;
 using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -53,12 +55,14 @@ public class ReportsController : Controller
 
     public async Task<IActionResult> Index(ReportFilterDto filter)
     {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
         var result = await _reportService.GetReportAsync(filter);
         return View(result);
     }
 
     public async Task<IActionResult> ExportExcel(ReportFilterDto filter)
     {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
         var result = await _reportService.GetReportAsync(filter);
         var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
 
@@ -199,6 +203,7 @@ public class ReportsController : Controller
     }
     public async Task<IActionResult> EntityReport(EntityReportFilterDto filter)
     {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
         await PopulateMaterialReportDropdownsAsync();
         var result = await _reportService.GetEntityReportAsync(filter);
         return View(result);
@@ -206,6 +211,7 @@ public class ReportsController : Controller
 
     public async Task<IActionResult> ExportEntityExcel(EntityReportFilterDto filter)
     {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
         var result = await _reportService.GetEntityReportAsync(filter);
         var isAr   = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
 
@@ -289,6 +295,7 @@ public class ReportsController : Controller
 
     public async Task<IActionResult> ExportEntityPdf(EntityReportFilterDto filter)
     {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
         QuestPDF.Settings.License = LicenseType.Community;
 
         var result = await _reportService.GetEntityReportAsync(filter);
@@ -391,6 +398,7 @@ public class ReportsController : Controller
 
     public async Task<IActionResult> MaterialReport(MaterialReportFilterDto filter)
     {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
         if (!filter.Year.HasValue && !filter.Month.HasValue && !filter.DateFrom.HasValue)
         {
             filter.Year = DateTime.Today.Year;
@@ -403,6 +411,7 @@ public class ReportsController : Controller
 
     public async Task<IActionResult> ExportMaterialExcel(MaterialReportFilterDto filter)
     {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
         if (!filter.Year.HasValue && !filter.Month.HasValue && !filter.DateFrom.HasValue)
         {
             filter.Year = DateTime.Today.Year;
@@ -475,6 +484,7 @@ public class ReportsController : Controller
 
     public async Task<IActionResult> ExportPdf(ReportFilterDto filter)
     {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
         QuestPDF.Settings.License = LicenseType.Community;
 
         var result = await _reportService.GetReportAsync(filter);

@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.Vehicle;
 using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -23,6 +25,7 @@ public class VehiclesController : Controller
 
     public async Task<IActionResult> Index(string? search, string? sort)
     {
+        if (!User.HasPermission(Permissions.Vehicles.View)) return Forbid();
         var vehicles = await _vehicleService.GetAllAsync(search, sort);
         ViewBag.Search = search;
         ViewBag.Sort = sort;
@@ -31,6 +34,7 @@ public class VehiclesController : Controller
 
     public async Task<IActionResult> Create()
     {
+        if (!User.HasPermission(Permissions.Vehicles.Add)) return Forbid();
         await PopulateCarriersAsync();
         return View();
     }
@@ -39,6 +43,7 @@ public class VehiclesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateVehicleDto dto)
     {
+        if (!User.HasPermission(Permissions.Vehicles.Add)) return Forbid();
         if (!ModelState.IsValid)
         {
             await PopulateCarriersAsync();
@@ -57,6 +62,7 @@ public class VehiclesController : Controller
 
     public async Task<IActionResult> Edit(Guid id)
     {
+        if (!User.HasPermission(Permissions.Vehicles.Edit)) return Forbid();
         var vehicle = await _vehicleService.GetByIdAsync(id);
         if (vehicle == null) return NotFound();
 
@@ -74,6 +80,7 @@ public class VehiclesController : Controller
     [HttpGet]
     public async Task<IActionResult> SearchPlate(string term)
     {
+        if (!User.HasPermission(Permissions.Vehicles.View)) return Forbid();
         var vehicles = await _vehicleService.GetAllAsync(term);
         return Json(vehicles.Select(v => new
         {
@@ -87,6 +94,7 @@ public class VehiclesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditVehicleDto dto)
     {
+        if (!User.HasPermission(Permissions.Vehicles.Edit)) return Forbid();
         if (!ModelState.IsValid)
         {
             await PopulateCarriersAsync();
@@ -107,6 +115,7 @@ public class VehiclesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleActive(Guid id)
     {
+        if (!User.HasPermission(Permissions.Vehicles.Edit)) return Forbid();
         await _vehicleService.ToggleActiveAsync(id);
         TempData["Success"] = "Vehicle status updated.";
         return RedirectToAction(nameof(Index));
@@ -114,9 +123,9 @@ public class VehiclesController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(Guid id)
     {
+        if (!User.HasPermission(Permissions.Vehicles.Delete)) return Forbid();
         try
         {
             await _vehicleService.DeleteAsync(id);
@@ -141,6 +150,7 @@ public class VehiclesController : Controller
     [HttpGet]
     public async Task<IActionResult> GetByPlate(string plate)
     {
+        if (!User.HasPermission(Permissions.Vehicles.View)) return Forbid();
         var vehicle = await _vehicleService.GetByPlateAsync(plate);
         if (vehicle == null)
             return Json(new { found = false });
@@ -159,6 +169,7 @@ public class VehiclesController : Controller
     [HttpGet]
     public async Task<IActionResult> GetByCarrier(Guid carrierId)
     {
+        if (!User.HasPermission(Permissions.Vehicles.View)) return Forbid();
         var vehicles = await _vehicleService.GetByCarrierAsync(carrierId);
         return Json(vehicles.Select(v => new
         {

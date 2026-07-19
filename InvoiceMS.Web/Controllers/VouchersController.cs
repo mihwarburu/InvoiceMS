@@ -1,10 +1,12 @@
 using ClosedXML.Excel;
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.CarrierPayment;
 using InvoiceMS.Application.DTOs.CashReceipt;
 using InvoiceMS.Application.DTOs.Invoice;
 using InvoiceMS.Application.DTOs.VendorPayment;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Enums;
+using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -62,6 +64,7 @@ public class VouchersController : Controller
 
     public async Task<IActionResult> Index(Guid? customerId, DateTime? dateFrom, DateTime? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var customers = await _customerService.GetAllAsync();
         ViewBag.Customers          = customers;
         ViewBag.SelectedCustomerId = customerId;
@@ -85,6 +88,7 @@ public class VouchersController : Controller
     // Printable Delivery Note
     public async Task<IActionResult> Generate(Guid id)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var invoice = await _invoiceService.GetByIdAsync(id);
         if (invoice == null || invoice.InvoiceType != InvoiceType.Customer)
             return NotFound();
@@ -104,6 +108,7 @@ public class VouchersController : Controller
     [HttpGet]
     public async Task<IActionResult> Receipts(Guid? customerId)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var customers = await _customerService.GetAllAsync();
         ViewBag.Customers          = customers;
         ViewBag.SelectedCustomerId = customerId;
@@ -128,6 +133,7 @@ public class VouchersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateReceipt(CreateCashReceiptDto dto)
     {
+        if (!User.HasPermission(Permissions.Vouchers.Add)) return Forbid();
         if (dto.Amount <= 0)
             ModelState.AddModelError("Amount", "Amount must be greater than zero.");
 
@@ -146,6 +152,7 @@ public class VouchersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteReceipt(Guid id, Guid customerId)
     {
+        if (!User.HasPermission(Permissions.Vouchers.Delete)) return Forbid();
         await _receiptService.DeleteAsync(id);
         TempData["Success"] = "Receipt deleted.";
         return RedirectToAction(nameof(Receipts), new { customerId });
@@ -154,6 +161,7 @@ public class VouchersController : Controller
     // Printable Cash Receipt Voucher
     public async Task<IActionResult> PrintReceipt(Guid id)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var receipt = await _receiptService.GetByIdAsync(id);
         if (receipt == null) return NotFound();
         return View(receipt);
@@ -163,6 +171,7 @@ public class VouchersController : Controller
 
     public async Task<IActionResult> Account(Guid? customerId, DateTime? dateFrom, DateTime? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         SetCompanyViewBag();
         var customers = await _customerService.GetAllAsync();
         ViewBag.Customers          = customers;
@@ -261,6 +270,7 @@ public class VouchersController : Controller
     public async Task<IActionResult> SetCustomerOpeningBalance(Guid customerId, decimal openingBalance,
         string? balanceType, string? dateFrom, string? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.Edit)) return Forbid();
         var signed = balanceType == "Credit" ? -Math.Abs(openingBalance) : Math.Abs(openingBalance);
         await _customerService.SetOpeningBalanceAsync(customerId, signed);
         return RedirectToAction("Account", new { customerId, dateFrom, dateTo });
@@ -270,6 +280,7 @@ public class VouchersController : Controller
 
     public async Task<IActionResult> VendorIndex(Guid? vendorId, DateTime? dateFrom, DateTime? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var vendors = await _vendorService.GetAllAsync();
         ViewBag.Vendors           = vendors;
         ViewBag.SelectedVendorId  = vendorId;
@@ -293,6 +304,7 @@ public class VouchersController : Controller
     // Printable Receipt Voucher from vendor invoice
     public async Task<IActionResult> VendorReceipt(Guid id)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var invoice = await _invoiceService.GetByIdAsync(id);
         if (invoice == null || invoice.InvoiceType != InvoiceType.Vendor)
             return NotFound();
@@ -312,6 +324,7 @@ public class VouchersController : Controller
     [HttpGet]
     public async Task<IActionResult> VendorPayments(Guid? vendorId)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var vendors = await _vendorService.GetAllAsync();
         ViewBag.Vendors          = vendors;
         ViewBag.SelectedVendorId = vendorId;
@@ -336,6 +349,7 @@ public class VouchersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateVendorPayment(CreateVendorPaymentDto dto)
     {
+        if (!User.HasPermission(Permissions.Vouchers.Add)) return Forbid();
         if (dto.Amount <= 0)
             ModelState.AddModelError("Amount", "Amount must be greater than zero.");
 
@@ -354,6 +368,7 @@ public class VouchersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteVendorPayment(Guid id, Guid vendorId)
     {
+        if (!User.HasPermission(Permissions.Vouchers.Delete)) return Forbid();
         await _vendorPaymentService.DeleteAsync(id);
         TempData["Success"] = "Payment deleted.";
         return RedirectToAction(nameof(VendorPayments), new { vendorId });
@@ -362,6 +377,7 @@ public class VouchersController : Controller
     // Printable Vendor Payment Voucher
     public async Task<IActionResult> PrintVendorPayment(Guid id)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var payment = await _vendorPaymentService.GetByIdAsync(id);
         if (payment == null) return NotFound();
         return View(payment);
@@ -371,6 +387,7 @@ public class VouchersController : Controller
 
     public async Task<IActionResult> VendorAccount(Guid? vendorId, DateTime? dateFrom, DateTime? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         SetCompanyViewBag();
         var vendors = await _vendorService.GetAllAsync();
         ViewBag.Vendors          = vendors;
@@ -470,6 +487,7 @@ public class VouchersController : Controller
     public async Task<IActionResult> SetVendorOpeningBalance(Guid vendorId, decimal openingBalance,
         string? balanceType, string? dateFrom, string? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.Edit)) return Forbid();
         var signed = balanceType == "Credit" ? -Math.Abs(openingBalance) : Math.Abs(openingBalance);
         await _vendorService.SetOpeningBalanceAsync(vendorId, signed);
         return RedirectToAction("VendorAccount", new { vendorId, dateFrom, dateTo });
@@ -479,6 +497,7 @@ public class VouchersController : Controller
 
     public async Task<IActionResult> CarrierIndex(Guid? carrierId, DateTime? dateFrom, DateTime? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var carriers = await _carrierService.GetAllAsync();
         ViewBag.Carriers           = carriers;
         ViewBag.SelectedCarrierId  = carrierId;
@@ -502,6 +521,7 @@ public class VouchersController : Controller
     // Printable Receipt Voucher from carrier invoice
     public async Task<IActionResult> CarrierReceipt(Guid id)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var invoice = await _invoiceService.GetByIdAsync(id);
         if (invoice == null || invoice.InvoiceType != InvoiceType.Carrier)
             return NotFound();
@@ -521,6 +541,7 @@ public class VouchersController : Controller
     [HttpGet]
     public async Task<IActionResult> CarrierPayments(Guid? carrierId)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var carriers = await _carrierService.GetAllAsync();
         ViewBag.Carriers          = carriers;
         ViewBag.SelectedCarrierId = carrierId;
@@ -545,6 +566,7 @@ public class VouchersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateCarrierPayment(CreateCarrierPaymentDto dto)
     {
+        if (!User.HasPermission(Permissions.Vouchers.Add)) return Forbid();
         if (dto.Amount <= 0)
             ModelState.AddModelError("Amount", "Amount must be greater than zero.");
 
@@ -563,6 +585,7 @@ public class VouchersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteCarrierPayment(Guid id, Guid carrierId)
     {
+        if (!User.HasPermission(Permissions.Vouchers.Delete)) return Forbid();
         await _carrierPaymentService.DeleteAsync(id);
         TempData["Success"] = "Payment deleted.";
         return RedirectToAction(nameof(CarrierPayments), new { carrierId });
@@ -571,6 +594,7 @@ public class VouchersController : Controller
     // Printable Carrier Payment Voucher
     public async Task<IActionResult> PrintCarrierPayment(Guid id)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var payment = await _carrierPaymentService.GetByIdAsync(id);
         if (payment == null) return NotFound();
         return View(payment);
@@ -580,6 +604,7 @@ public class VouchersController : Controller
 
     public async Task<IActionResult> CarrierAccount(Guid? carrierId, DateTime? dateFrom, DateTime? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         SetCompanyViewBag();
         var carriers = await _carrierService.GetAllAsync();
         ViewBag.Carriers          = carriers;
@@ -678,6 +703,7 @@ public class VouchersController : Controller
     public async Task<IActionResult> SetCarrierOpeningBalance(Guid carrierId, decimal openingBalance,
         string? balanceType, string? dateFrom, string? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.Edit)) return Forbid();
         var signed = balanceType == "Credit" ? -Math.Abs(openingBalance) : Math.Abs(openingBalance);
         await _carrierService.SetOpeningBalanceAsync(carrierId, signed);
         return RedirectToAction("CarrierAccount", new { carrierId, dateFrom, dateTo });
@@ -685,6 +711,7 @@ public class VouchersController : Controller
 
     public async Task<IActionResult> ExportCarrierAccountExcel(Guid carrierId, DateTime? dateFrom, DateTime? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var isAr        = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
         var entries     = await BuildCarrierEntries(carrierId, dateFrom, dateTo);
         var carrier     = (await _carrierService.GetAllAsync()).FirstOrDefault(c => c.Id == carrierId);
@@ -851,6 +878,7 @@ public class VouchersController : Controller
 
     public async Task<IActionResult> ExportCarrierAccountPdf(Guid carrierId, DateTime? dateFrom, DateTime? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         QuestPDF.Settings.License = LicenseType.Community;
         var isAr        = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
         var entries     = await BuildCarrierEntries(carrierId, dateFrom, dateTo);
@@ -977,6 +1005,7 @@ public class VouchersController : Controller
 
     public async Task<IActionResult> ExportAccountExcel(Guid customerId, DateTime? dateFrom, DateTime? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var isAr    = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
         var entries  = await BuildCustomerEntries(customerId, dateFrom, dateTo);
         var customer = (await _customerService.GetAllAsync()).FirstOrDefault(c => c.Id == customerId);
@@ -1053,6 +1082,7 @@ public class VouchersController : Controller
 
     public async Task<IActionResult> ExportAccountPdf(Guid customerId, DateTime? dateFrom, DateTime? dateTo)
     {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         QuestPDF.Settings.License = LicenseType.Community;
         var isAr       = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
         var entries    = await BuildCustomerEntries(customerId, dateFrom, dateTo);

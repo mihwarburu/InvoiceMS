@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.Carrier;
 using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,6 +24,7 @@ public class CarriersController : Controller
 
     public async Task<IActionResult> Index(string? search)
     {
+        if (!User.HasPermission(Permissions.Carriers.View)) return Forbid();
         var carriers = await _carrierService.GetAllAsync(search);
         ViewBag.Search = search;
         return View(carriers);
@@ -29,17 +32,23 @@ public class CarriersController : Controller
 
     public async Task<IActionResult> Details(Guid id)
     {
+        if (!User.HasPermission(Permissions.Carriers.View)) return Forbid();
         var c = await _carrierService.GetByIdAsync(id);
         if (c == null) return NotFound();
         return View(c);
     }
 
-    public IActionResult Create() => View();
+    public IActionResult Create()
+    {
+        if (!User.HasPermission(Permissions.Carriers.Add)) return Forbid();
+        return View();
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateCarrierDto dto, IFormFile? attachment)
     {
+        if (!User.HasPermission(Permissions.Carriers.Add)) return Forbid();
         if (!ModelState.IsValid) return View(dto);
         dto.AttachmentPath = await SaveAttachmentAsync(attachment, "carriers");
         await _carrierService.CreateAsync(dto);
@@ -54,6 +63,7 @@ public class CarriersController : Controller
 
     public async Task<IActionResult> Edit(Guid id)
     {
+        if (!User.HasPermission(Permissions.Carriers.Edit)) return Forbid();
         var c = await _carrierService.GetByIdAsync(id);
         if (c == null) return NotFound();
         return View(new EditCarrierDto
@@ -74,6 +84,7 @@ public class CarriersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditCarrierDto dto, IFormFile? attachment)
     {
+        if (!User.HasPermission(Permissions.Carriers.Edit)) return Forbid();
         if (!ModelState.IsValid)
         {
             ViewBag.Error = string.Join(" | ", ModelState.Values
@@ -111,9 +122,9 @@ public class CarriersController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(Guid id)
     {
+        if (!User.HasPermission(Permissions.Carriers.Delete)) return Forbid();
         try
         {
             await _carrierService.DeleteAsync(id);

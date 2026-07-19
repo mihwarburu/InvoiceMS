@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -61,15 +62,20 @@ public class AdminController : Controller
         var fullName = claims.FirstOrDefault(c => c.Type == ClaimTypes.GivenName)?.Value ?? string.Empty;
         var avatar   = claims.FirstOrDefault(c => c.Type == "avatar")?.Value;
         var isAdmin  = await _userManager.IsInRoleAsync(user, "Admin");
+        var selectedPermissions = claims
+            .Where(c => c.Type == Permissions.ClaimType)
+            .Select(c => c.Value)
+            .ToList();
 
         return View(new UserEditViewModel
         {
-            Id         = user.Id,
-            Email      = user.Email ?? string.Empty,
-            FullName   = fullName,
-            AvatarPath = avatar,
-            IsAdmin    = isAdmin,
-            IsActive   = user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
+            Id                   = user.Id,
+            Email                = user.Email ?? string.Empty,
+            FullName             = fullName,
+            AvatarPath           = avatar,
+            IsAdmin              = isAdmin,
+            IsActive             = user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
+            SelectedPermissions  = selectedPermissions,
         });
     }
 
@@ -161,6 +167,23 @@ public class AdminController : Controller
                 else
                     await _userManager.AddClaimAsync(user, new Claim("avatar", avatarUrl));
             }
+        }
+
+        // Permissions (only for non-admin, non-self users)
+        if (user.Id != currentUserId)
+        {
+            var allClaims      = await _userManager.GetClaimsAsync(user);
+            var permClaims     = allClaims.Where(c => c.Type == Permissions.ClaimType).ToList();
+            var selected       = model.SelectedPermissions ?? [];
+            var validPerms     = Permissions.All().ToHashSet();
+
+            // Remove all existing permission claims
+            foreach (var pc in permClaims)
+                await _userManager.RemoveClaimAsync(user, pc);
+
+            // Add only the selected & valid ones
+            foreach (var perm in selected.Where(p => validPerms.Contains(p)))
+                await _userManager.AddClaimAsync(user, new Claim(Permissions.ClaimType, perm));
         }
 
         // If the admin just edited their own account, refresh the auth cookie so
@@ -274,13 +297,14 @@ public class UserRowViewModel
 
 public class UserEditViewModel
 {
-    public string  Id          { get; set; } = string.Empty;
-    public string  Email       { get; set; } = string.Empty;
-    public string? FullName    { get; set; }
-    public string? NewPassword { get; set; }
-    public string? AvatarPath  { get; set; }
-    public bool    IsAdmin     { get; set; }
-    public bool    IsActive    { get; set; }
+    public string       Id                  { get; set; } = string.Empty;
+    public string       Email               { get; set; } = string.Empty;
+    public string?      FullName            { get; set; }
+    public string?      NewPassword         { get; set; }
+    public string?      AvatarPath          { get; set; }
+    public bool         IsAdmin             { get; set; }
+    public bool         IsActive            { get; set; }
+    public List<string> SelectedPermissions { get; set; } = [];
 }
 
 public class ActivityLogFilter
