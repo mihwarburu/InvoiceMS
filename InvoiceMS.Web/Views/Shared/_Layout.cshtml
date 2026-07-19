@@ -747,17 +747,17 @@
                     <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" && _materialTypeQuery == "ThreeEighths" ? "active" : "")"
                        asp-controller="Reports" asp-action="MaterialReport" asp-route-MaterialType="ThreeEighths">
                         <i class="bi bi-circle-half"></i>
-                        3/8
+                        3/4
                     </a>
                     <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" && _materialTypeQuery == "FourEighths" ? "active" : "")"
                        asp-controller="Reports" asp-action="MaterialReport" asp-route-MaterialType="FourEighths">
                         <i class="bi bi-circle-half"></i>
-                        4/8
+                        3/8
                     </a>
                     <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" && _materialTypeQuery == "OneEighth" ? "active" : "")"
                        asp-controller="Reports" asp-action="MaterialReport" asp-route-MaterialType="OneEighth">
                         <i class="bi bi-circle-half"></i>
-                        1/8
+                        3/16
                     </a>
                 </div>
             </div>
@@ -1082,12 +1082,18 @@
     });
 
     // Success overlay (CSS checkmark — no Lottie dependency)
+    // Source 1: TempData rendered in page; Source 2: sessionStorage set by XHR submit
     var msgEl = document.getElementById('success-msg-text');
-    if (msgEl) {
+    var _pendingMsg = null;
+    try { _pendingMsg = sessionStorage.getItem('__pendingSuccess'); } catch (e) {}
+    var _successText = (msgEl && msgEl.textContent.trim()) || _pendingMsg || '';
+    if (_pendingMsg) { try { sessionStorage.removeItem('__pendingSuccess'); } catch (e) {} }
+
+    if (_successText) {
         var overlay = document.getElementById('success-overlay');
         var labelEl = document.getElementById('success-overlay-msg');
         var _isAr   = document.documentElement.lang === 'ar';
-        labelEl.textContent = _isAr ? 'تمت العملية بنجاح' : msgEl.textContent.trim();
+        labelEl.textContent = _isAr ? 'تمت العملية بنجاح' : _successText;
         overlay.style.display = 'flex';
 
         function dismissOverlay() {
@@ -1096,10 +1102,7 @@
             setTimeout(function () { overlay.style.display = 'none'; overlay.style.opacity = ''; }, 420);
         }
 
-        // Auto-dismiss after animation completes (~0.75 s draw + 1 s hold)
         setTimeout(dismissOverlay, 1800);
-
-        // Click anywhere to dismiss early
         overlay.addEventListener('click', dismissOverlay);
     }
 })();
@@ -1181,12 +1184,115 @@
     };
 
     function __doSubmit(form) {
-        window.__showSpinner();
         var btn = form.querySelector('[type="submit"]');
         if (btn) btn.disabled = true;
-        requestAnimationFrame(function () {
-            requestAnimationFrame(function () { form.submit(); });
+
+        // Start spinner
+        document.body.classList.add('is-submitting');
+        clearInterval(_counterTick);
+        _counterVal = 0;
+        var el = document.getElementById('spinner-counter');
+        if (el) el.textContent = '0';
+
+        var xhr = new XMLHttpRequest();
+        var formAction = form.getAttribute('action') || window.location.href;
+        var formMethod = (form.getAttribute('method') || 'POST').toUpperCase();
+        xhr.open(formMethod, formAction, true);
+
+        // ── Phase 1: Sending (0 → 40%) ──────────────────────────────────────
+        // Startup animation — runs until upload finishes or hits 35
+        _counterTick = setInterval(function () {
+            if (_counterVal < 35) {
+                _counterVal = Math.min(35, _counterVal + 2);
+                if (el) el.textContent = _counterVal;
+            } else {
+                clearInterval(_counterTick);
+            }
+        }, 40);
+
+        // Override with real upload progress for file inputs
+        xhr.upload.addEventListener('progress', function (e) {
+            if (e.lengthComputable && e.total > 0) {
+                var pct = Math.round((e.loaded / e.total) * 40);
+                if (pct > _counterVal) {
+                    clearInterval(_counterTick);
+                    _counterVal = pct;
+                    if (el) el.textContent = _counterVal;
+                }
+            }
         });
+
+        // ── Phase 2: Waiting for server — slow crawl toward 90% ────────────
+        xhr.upload.addEventListener('loadend', function () {
+            clearInterval(_counterTick);
+            // Creep slowly toward 90 — visibly moving but never arriving
+            _counterTick = setInterval(function () {
+                var gap  = 90 - _counterVal;
+                var step = Math.max(0.3, gap * 0.015);
+                _counterVal = Math.min(90, _counterVal + step);
+                if (el) el.textContent = Math.floor(_counterVal);
+            }, 120);
+        });
+
+        // ── Phase 3: Response received — 40 → 100%, then act ────────────────
+        xhr.addEventListener('load', function () {
+            clearInterval(_counterTick);
+            var responseURL = xhr.responseURL || formAction;
+            var actionBase  = new URL(formAction, window.location.href).href;
+            var finalBase   = new URL(responseURL, window.location.href).href;
+            var isRedirect  = finalBase !== actionBase;
+
+            _counterTick = setInterval(function () {
+                _counterVal = Math.min(100, _counterVal + 5);
+                if (el) el.textContent = Math.floor(_counterVal);
+                if (_counterVal >= 100) {
+                    clearInterval(_counterTick);
+
+                    if (isRedirect) {
+                        // PRG success — TempData was consumed by XHR; pass message via sessionStorage
+                        try {
+                            var doc = new DOMParser().parseFromString(xhr.responseText, 'text/html');
+                            var sEl = doc.getElementById('success-msg-text');
+                            if (sEl && sEl.textContent.trim())
+                                sessionStorage.setItem('__pendingSuccess', sEl.textContent.trim());
+                        } catch (e) {}
+                        window.location.href = finalBase;
+                    } else {
+                        // Same URL — validation error: inject content in-place, no navigation
+                        try {
+                            var doc = new DOMParser().parseFromString(xhr.responseText, 'text/html');
+                            var newBody = doc.getElementById('content-real');
+                            var curBody = document.getElementById('content-real');
+                            if (newBody && curBody) {
+                                curBody.innerHTML = newBody.innerHTML;
+                                document.title = doc.title || document.title;
+                                // Re-execute view-specific inline scripts (e.g. autocomplete init)
+                                curBody.querySelectorAll('script').forEach(function (s) {
+                                    var ns = document.createElement('script');
+                                    ns.textContent = s.textContent;
+                                    document.body.appendChild(ns);
+                                    document.body.removeChild(ns);
+                                });
+                            }
+                        } catch (err) {
+                            window.location.href = finalBase; // fallback
+                        }
+                        document.body.classList.remove('is-submitting');
+                        if (btn) btn.disabled = false;
+                    }
+                }
+            }, 20);
+        });
+
+        xhr.addEventListener('error', function () {
+            clearInterval(_counterTick);
+            document.body.classList.remove('is-submitting');
+            _counterVal = 0;
+            if (el) el.textContent = '0';
+            if (btn) btn.disabled = false;
+        });
+
+        xhr.send(new FormData(form));
     }
 
     document.addEventListener('submit', function (e) {

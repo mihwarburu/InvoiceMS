@@ -47,9 +47,9 @@ public class ReportsController : Controller
             .Select(c => new SelectListItem(c.Name, c.Id.ToString())).ToList();
         ViewBag.MaterialTypes = new List<SelectListItem>
         {
-            new("3/8", "ThreeEighths"),
-            new("4/8", "FourEighths"),
-            new("1/8", "OneEighth"),
+            new("3/4", "ThreeEighths"),
+            new("3/8", "FourEighths"),
+            new("3/16", "OneEighth"),
         };
     }
 
@@ -444,12 +444,12 @@ public class ReportsController : Controller
         var ws = workbook.Worksheets.Add(sheetName);
         if (isAr) ws.RightToLeft = true;
         ws.Cell(1, 1).Value = L("Name",         "الاسم");
-        ws.Cell(1, 2).Value = L("3/8 Weight",   "وزن 3/8");
-        ws.Cell(1, 3).Value = L("3/8 Total",    "إجمالي 3/8");
-        ws.Cell(1, 4).Value = L("4/8 Weight",   "وزن 4/8");
-        ws.Cell(1, 5).Value = L("4/8 Total",    "إجمالي 4/8");
-        ws.Cell(1, 6).Value = L("1/8 Weight",   "وزن 1/8");
-        ws.Cell(1, 7).Value = L("1/8 Total",    "إجمالي 1/8");
+        ws.Cell(1, 2).Value = L("3/4 Weight",   "وزن 3/4");
+        ws.Cell(1, 3).Value = L("3/4 Total",    "إجمالي 3/4");
+        ws.Cell(1, 4).Value = L("3/8 Weight",   "وزن 3/8");
+        ws.Cell(1, 5).Value = L("3/8 Total",    "إجمالي 3/8");
+        ws.Cell(1, 6).Value = L("3/16 Weight",  "وزن 3/16");
+        ws.Cell(1, 7).Value = L("3/16 Total",   "إجمالي 3/16");
         ws.Cell(1, 8).Value = L("Total Weight", "إجمالي الوزن");
         ws.Cell(1, 9).Value = L("Total Amount", "إجمالي المبلغ");
         ws.Row(1).Style.Font.Bold = true;
