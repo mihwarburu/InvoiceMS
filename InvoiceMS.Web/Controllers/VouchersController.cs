@@ -134,12 +134,15 @@ public class VouchersController : Controller
     public async Task<IActionResult> CreateReceipt(CreateCashReceiptDto dto)
     {
         if (!User.HasPermission(Permissions.Vouchers.Add)) return Forbid();
+        if (dto.Date.Date > DateTime.Today)
+            ModelState.AddModelError("Date", "Date cannot be in the future.");
         if (dto.Amount <= 0)
             ModelState.AddModelError("Amount", "Amount must be greater than zero.");
 
         if (!ModelState.IsValid)
         {
-            TempData["Error"] = "Please fix validation errors.";
+            var errors = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            TempData["Error"] = errors;
             return RedirectToAction(nameof(Receipts), new { customerId = dto.CustomerId });
         }
 
@@ -350,12 +353,15 @@ public class VouchersController : Controller
     public async Task<IActionResult> CreateVendorPayment(CreateVendorPaymentDto dto)
     {
         if (!User.HasPermission(Permissions.Vouchers.Add)) return Forbid();
+        if (dto.Date.Date > DateTime.Today)
+            ModelState.AddModelError("Date", "Date cannot be in the future.");
         if (dto.Amount <= 0)
             ModelState.AddModelError("Amount", "Amount must be greater than zero.");
 
         if (!ModelState.IsValid)
         {
-            TempData["Error"] = "Please fix validation errors.";
+            var errors = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            TempData["Error"] = errors;
             return RedirectToAction(nameof(VendorPayments), new { vendorId = dto.VendorId });
         }
 
@@ -567,12 +573,15 @@ public class VouchersController : Controller
     public async Task<IActionResult> CreateCarrierPayment(CreateCarrierPaymentDto dto)
     {
         if (!User.HasPermission(Permissions.Vouchers.Add)) return Forbid();
+        if (dto.Date.Date > DateTime.Today)
+            ModelState.AddModelError("Date", "Date cannot be in the future.");
         if (dto.Amount <= 0)
             ModelState.AddModelError("Amount", "Amount must be greater than zero.");
 
         if (!ModelState.IsValid)
         {
-            TempData["Error"] = "Please fix validation errors.";
+            var errors = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            TempData["Error"] = errors;
             return RedirectToAction(nameof(CarrierPayments), new { carrierId = dto.CarrierId });
         }
 

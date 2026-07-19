@@ -54,7 +54,7 @@ public class ReportService : IReportService
             PendingCount         = invoiceData.Count(i => i.Status == InvoiceStatus.AwaitingOriginal),
             MatchedCount         = invoiceData.Count(i => i.Status == InvoiceStatus.Matched),
             TotalAmount          = invoiceData.Sum(i => i.TotalAfterTax),
-            TotalWeight          = invoiceData.Sum(i => i.Weight),
+            TotalWeight          = invoiceData.Where(i => i.InvoiceType != InvoiceType.Carrier).Sum(i => i.Weight),
             VendorCount          = vendorCount,
             CarrierCount         = carrierCount,
             CustomerCount        = customerCount,

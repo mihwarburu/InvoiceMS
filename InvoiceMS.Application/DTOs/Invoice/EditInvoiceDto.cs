@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Domain.Enums;
 
 namespace InvoiceMS.Application.DTOs.Invoice;
@@ -12,6 +13,7 @@ public class EditInvoiceDto
     public string InvoiceNumber { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Invoice date is required")]
+    [NotFutureDate]
     public DateTime InvoiceDate { get; set; }
 
     public InvoiceType InvoiceType { get; set; }

@@ -27,7 +27,8 @@
 
             <div class="mb-3">
                 <label asp-for="InvoiceDate" class="form-label">@T.Get("Invoice Date", lang)</label>
-                <input asp-for="InvoiceDate" type="date" class="form-control" />
+                <input asp-for="InvoiceDate" type="date" class="form-control"
+                       max="@DateTime.Today.ToString("yyyy-MM-dd")" />
             </div>
 
             <div class="mb-3">
@@ -192,6 +193,12 @@
     document.addEventListener('click', e => {
         if (!suggestions.contains(e.target) && e.target !== plateInput)
             suggestions.innerHTML = '';
+    });
+
+    document.querySelectorAll('input[type="number"]').forEach(function (el) {
+        el.addEventListener('focus', function () {
+            if (+this.value === 0) this.value = '';
+        });
     });
 
     function calcTotal() {
