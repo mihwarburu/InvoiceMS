@@ -60,17 +60,21 @@ public class ReportsController : Controller
     public async Task<IActionResult> ExportExcel(ReportFilterDto filter)
     {
         var result = await _reportService.GetReportAsync(filter);
+        var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+
+        string L(string en, string ar) => isAr ? ar : en;
 
         using var workbook = new XLWorkbook();
 
         // Sheet 1 — Pending
-        var ws1 = workbook.Worksheets.Add("Awaiting Original");
-        ws1.Cell(1, 1).Value = "Invoice #";
-        ws1.Cell(1, 2).Value = "Date";
-        ws1.Cell(1, 3).Value = "Vendor";
-        ws1.Cell(1, 4).Value = "Carrier";
-        ws1.Cell(1, 5).Value = "Customer";
-        ws1.Cell(1, 6).Value = "Amount";
+        var ws1 = workbook.Worksheets.Add(L("Awaiting Original", "في انتظار الأصل"));
+        if (isAr) ws1.RightToLeft = true;
+        ws1.Cell(1, 1).Value = L("Invoice #", "رقم الفاتورة");
+        ws1.Cell(1, 2).Value = L("Date", "التاريخ");
+        ws1.Cell(1, 3).Value = L("Vendor", "المورد");
+        ws1.Cell(1, 4).Value = L("Carrier", "الناقل");
+        ws1.Cell(1, 5).Value = L("Customer", "العميل");
+        ws1.Cell(1, 6).Value = L("Amount", "المبلغ");
         ws1.Row(1).Style.Font.Bold = true;
 
         int row = 2;
@@ -87,13 +91,14 @@ public class ReportsController : Controller
         ws1.Columns().AdjustToContents();
 
         // Sheet 2 — Matched
-        var ws2 = workbook.Worksheets.Add("Matched");
-        ws2.Cell(1, 1).Value = "Invoice #";
-        ws2.Cell(1, 2).Value = "Date";
-        ws2.Cell(1, 3).Value = "Vendor";
-        ws2.Cell(1, 4).Value = "Carrier";
-        ws2.Cell(1, 5).Value = "Customer";
-        ws2.Cell(1, 6).Value = "Amount";
+        var ws2 = workbook.Worksheets.Add(L("Matched", "مطابق"));
+        if (isAr) ws2.RightToLeft = true;
+        ws2.Cell(1, 1).Value = L("Invoice #", "رقم الفاتورة");
+        ws2.Cell(1, 2).Value = L("Date", "التاريخ");
+        ws2.Cell(1, 3).Value = L("Vendor", "المورد");
+        ws2.Cell(1, 4).Value = L("Carrier", "الناقل");
+        ws2.Cell(1, 5).Value = L("Customer", "العميل");
+        ws2.Cell(1, 6).Value = L("Amount", "المبلغ");
         ws2.Row(1).Style.Font.Bold = true;
 
         row = 2;
@@ -110,10 +115,11 @@ public class ReportsController : Controller
         ws2.Columns().AdjustToContents();
 
         // Sheet 3 — By Vendor
-        var ws3 = workbook.Worksheets.Add("By Vendor");
-        ws3.Cell(1, 1).Value = "Vendor";
-        ws3.Cell(1, 2).Value = "Count";
-        ws3.Cell(1, 3).Value = "Total Amount";
+        var ws3 = workbook.Worksheets.Add(L("By Vendor", "حسب المورد"));
+        if (isAr) ws3.RightToLeft = true;
+        ws3.Cell(1, 1).Value = L("Vendor", "المورد");
+        ws3.Cell(1, 2).Value = L("Count", "العدد");
+        ws3.Cell(1, 3).Value = L("Total Amount", "إجمالي المبلغ");
         ws3.Row(1).Style.Font.Bold = true;
         row = 2;
         foreach (var v in result.ByVendor)
@@ -126,10 +132,11 @@ public class ReportsController : Controller
         ws3.Columns().AdjustToContents();
 
         // Sheet 4 — By Carrier
-        var ws4 = workbook.Worksheets.Add("By Carrier");
-        ws4.Cell(1, 1).Value = "Carrier";
-        ws4.Cell(1, 2).Value = "Count";
-        ws4.Cell(1, 3).Value = "Total Amount";
+        var ws4 = workbook.Worksheets.Add(L("By Carrier", "حسب الناقل"));
+        if (isAr) ws4.RightToLeft = true;
+        ws4.Cell(1, 1).Value = L("Carrier", "الناقل");
+        ws4.Cell(1, 2).Value = L("Count", "العدد");
+        ws4.Cell(1, 3).Value = L("Total Amount", "إجمالي المبلغ");
         ws4.Row(1).Style.Font.Bold = true;
         row = 2;
         foreach (var c in result.ByCarrier)
@@ -142,10 +149,11 @@ public class ReportsController : Controller
         ws4.Columns().AdjustToContents();
 
         // Sheet 5 — By Customer
-        var ws5 = workbook.Worksheets.Add("By Customer");
-        ws5.Cell(1, 1).Value = "Customer";
-        ws5.Cell(1, 2).Value = "Count";
-        ws5.Cell(1, 3).Value = "Total Amount";
+        var ws5 = workbook.Worksheets.Add(L("By Customer", "حسب العميل"));
+        if (isAr) ws5.RightToLeft = true;
+        ws5.Cell(1, 1).Value = L("Customer", "العميل");
+        ws5.Cell(1, 2).Value = L("Count", "العدد");
+        ws5.Cell(1, 3).Value = L("Total Amount", "إجمالي المبلغ");
         ws5.Row(1).Style.Font.Bold = true;
         row = 2;
         foreach (var c in result.ByCustomer)
@@ -193,12 +201,13 @@ public class ReportsController : Controller
             filter.Month = DateTime.Today.Month;
         }
         var result = await _reportService.GetMaterialReportAsync(filter);
+        var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
 
         using var workbook = new XLWorkbook();
 
-        AddMaterialSheet(workbook, "By Customer", result.ByCustomer);
-        AddMaterialSheet(workbook, "By Vendor", result.ByVendor);
-        AddMaterialSheet(workbook, "By Carrier", result.ByCarrier);
+        AddMaterialSheet(workbook, isAr ? "حسب العميل" : "By Customer", result.ByCustomer, isAr);
+        AddMaterialSheet(workbook, isAr ? "حسب المورد" : "By Vendor",   result.ByVendor,   isAr);
+        AddMaterialSheet(workbook, isAr ? "حسب الناقل" : "By Carrier",  result.ByCarrier,  isAr);
 
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
@@ -211,18 +220,21 @@ public class ReportsController : Controller
     }
 
     private static void AddMaterialSheet(XLWorkbook workbook, string sheetName,
-        List<InvoiceMS.Application.DTOs.Reports.MaterialReportRowDto> rows)
+        List<InvoiceMS.Application.DTOs.Reports.MaterialReportRowDto> rows, bool isAr = false)
     {
+        string L(string en, string ar) => isAr ? ar : en;
+
         var ws = workbook.Worksheets.Add(sheetName);
-        ws.Cell(1, 1).Value = "Name";
-        ws.Cell(1, 2).Value = "3/8 Weight";
-        ws.Cell(1, 3).Value = "3/8 Total";
-        ws.Cell(1, 4).Value = "4/8 Weight";
-        ws.Cell(1, 5).Value = "4/8 Total";
-        ws.Cell(1, 6).Value = "1/8 Weight";
-        ws.Cell(1, 7).Value = "1/8 Total";
-        ws.Cell(1, 8).Value = "Total Weight";
-        ws.Cell(1, 9).Value = "Total Amount";
+        if (isAr) ws.RightToLeft = true;
+        ws.Cell(1, 1).Value = L("Name",         "الاسم");
+        ws.Cell(1, 2).Value = L("3/8 Weight",   "وزن 3/8");
+        ws.Cell(1, 3).Value = L("3/8 Total",    "إجمالي 3/8");
+        ws.Cell(1, 4).Value = L("4/8 Weight",   "وزن 4/8");
+        ws.Cell(1, 5).Value = L("4/8 Total",    "إجمالي 4/8");
+        ws.Cell(1, 6).Value = L("1/8 Weight",   "وزن 1/8");
+        ws.Cell(1, 7).Value = L("1/8 Total",    "إجمالي 1/8");
+        ws.Cell(1, 8).Value = L("Total Weight", "إجمالي الوزن");
+        ws.Cell(1, 9).Value = L("Total Amount", "إجمالي المبلغ");
         ws.Row(1).Style.Font.Bold = true;
 
         int row = 2;
@@ -247,6 +259,13 @@ public class ReportsController : Controller
         QuestPDF.Settings.License = LicenseType.Community;
 
         var result = await _reportService.GetReportAsync(filter);
+        var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+
+        string L(string en, string ar) => isAr ? ar : en;
+
+        var invoiceCols = isAr
+            ? new[] { "رقم الفاتورة", "التاريخ", "المورد", "الناقل", "العميل", "المبلغ" }
+            : new[] { "Invoice #",    "Date",     "Vendor", "Carrier", "Customer", "Amount" };
 
         var pdf = Document.Create(container =>
         {
@@ -255,27 +274,31 @@ public class ReportsController : Controller
                 page.Size(PageSizes.A4);
                 page.Margin(30);
 
-                page.Header().Text("Invoice Management Report")
+                page.Header().Text(L("Invoice Management Report", "تقرير إدارة الفواتير"))
                     .FontSize(18).Bold().AlignCenter();
 
-                page.Content().Column(col =>
+                var content = isAr
+                    ? page.Content().ContentFromRightToLeft()
+                    : page.Content();
+
+                content.Column(col =>
                 {
                     col.Spacing(10);
 
                     // Summary
-                    col.Item().Text($"Generated: {DateTime.Now:yyyy-MM-dd HH:mm}")
+                    col.Item().Text($"{L("Generated", "تاريخ الإنشاء")}: {DateTime.Now:yyyy-MM-dd HH:mm}")
                         .FontSize(10).FontColor(Colors.Grey.Medium);
 
-                    col.Item().Text($"Awaiting Original: {result.PendingInvoices.Count} invoices")
+                    col.Item().Text($"{L("Awaiting Original", "في انتظار الأصل")}: {result.PendingInvoices.Count} {L("invoices", "فاتورة")}")
                         .FontSize(12).Bold();
 
-                    col.Item().Text($"Matched: {result.MatchedInvoices.Count} invoices")
+                    col.Item().Text($"{L("Matched", "مطابق")}: {result.MatchedInvoices.Count} {L("invoices", "فاتورة")}")
                         .FontSize(12).Bold();
 
                     // Pending table
                     if (result.PendingInvoices.Any())
                     {
-                        col.Item().Text("Awaiting Original Invoices")
+                        col.Item().Text(L("Awaiting Original Invoices", "الفواتير في انتظار الأصل"))
                             .FontSize(14).Bold().Underline();
 
                         col.Item().Table(table =>
@@ -292,9 +315,7 @@ public class ReportsController : Controller
 
                             table.Header(h =>
                             {
-                                foreach (var title in new[] {
-                                    "Invoice #", "Date", "Vendor",
-                                    "Carrier", "Customer", "Amount" })
+                                foreach (var title in invoiceCols)
                                 {
                                     h.Cell().Background(Colors.Grey.Lighten2)
                                         .Padding(4).Text(title).Bold().FontSize(9);
@@ -316,7 +337,7 @@ public class ReportsController : Controller
                     // Matched table
                     if (result.MatchedInvoices.Any())
                     {
-                        col.Item().Text("Matched Invoices")
+                        col.Item().Text(L("Matched Invoices", "الفواتير المطابقة"))
                             .FontSize(14).Bold().Underline();
 
                         col.Item().Table(table =>
@@ -333,9 +354,7 @@ public class ReportsController : Controller
 
                             table.Header(h =>
                             {
-                                foreach (var title in new[] {
-                                    "Invoice #", "Date", "Vendor",
-                                    "Carrier", "Customer", "Amount" })
+                                foreach (var title in invoiceCols)
                                 {
                                     h.Cell().Background(Colors.Grey.Lighten2)
                                         .Padding(4).Text(title).Bold().FontSize(9);
@@ -355,7 +374,7 @@ public class ReportsController : Controller
                     }
 
                     // By Vendor summary
-                    col.Item().Text("Summary by Vendor")
+                    col.Item().Text(L("Summary by Vendor", "ملخص حسب المورد"))
                         .FontSize(14).Bold().Underline();
 
                     col.Item().Table(table =>
@@ -370,11 +389,11 @@ public class ReportsController : Controller
                         table.Header(h =>
                         {
                             h.Cell().Background(Colors.Grey.Lighten2)
-                                .Padding(4).Text("Vendor").Bold().FontSize(9);
+                                .Padding(4).Text(L("Vendor", "المورد")).Bold().FontSize(9);
                             h.Cell().Background(Colors.Grey.Lighten2)
-                                .Padding(4).Text("Count").Bold().FontSize(9);
+                                .Padding(4).Text(L("Count", "العدد")).Bold().FontSize(9);
                             h.Cell().Background(Colors.Grey.Lighten2)
-                                .Padding(4).Text("Total").Bold().FontSize(9);
+                                .Padding(4).Text(L("Total", "الإجمالي")).Bold().FontSize(9);
                         });
 
                         foreach (var v in result.ByVendor)
@@ -389,9 +408,9 @@ public class ReportsController : Controller
                 page.Footer().AlignCenter()
                     .Text(x =>
                     {
-                        x.Span("Page ");
+                        x.Span(L("Page ", "صفحة "));
                         x.CurrentPageNumber();
-                        x.Span(" of ");
+                        x.Span(L(" of ", " من "));
                         x.TotalPages();
                     });
             });
