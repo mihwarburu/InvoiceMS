@@ -11,11 +11,13 @@ public class CarriersController : Controller
 {
     private readonly ICarrierService _carrierService;
     private readonly IAuditService   _audit;
+    private readonly IWebHostEnvironment _env;
 
-    public CarriersController(ICarrierService carrierService, IAuditService audit)
+    public CarriersController(ICarrierService carrierService, IAuditService audit, IWebHostEnvironment env)
     {
         _carrierService = carrierService;
         _audit = audit;
+        _env = env;
     }
 
     public async Task<IActionResult> Index(string? search)
@@ -29,9 +31,10 @@ public class CarriersController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CreateCarrierDto dto)
+    public async Task<IActionResult> Create(CreateCarrierDto dto, IFormFile? attachment)
     {
         if (!ModelState.IsValid) return View(dto);
+        dto.AttachmentPath = await SaveAttachmentAsync(attachment, "carriers");
         await _carrierService.CreateAsync(dto);
         await _audit.LogAsync(
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
@@ -44,20 +47,29 @@ public class CarriersController : Controller
 
     public async Task<IActionResult> Edit(Guid id)
     {
-        var carrier = await _carrierService.GetByIdAsync(id);
-        if (carrier == null) return NotFound();
+        var c = await _carrierService.GetByIdAsync(id);
+        if (c == null) return NotFound();
         return View(new EditCarrierDto
         {
-            Id = carrier.Id, Name = carrier.Name,
-            NationalId = carrier.NationalId, ContactInfo = carrier.ContactInfo
+            Id = c.Id, Name = c.Name, NationalId = c.NationalId, TaxNumber = c.TaxNumber,
+            ContactInfo = c.ContactInfo,
+            AddressCountry = c.AddressCountry, AddressState = c.AddressState,
+            AddressDistrict = c.AddressDistrict, AddressStreet = c.AddressStreet,
+            AddressPostalCode = c.AddressPostalCode,
+            ShippingCountry = c.ShippingCountry, ShippingState = c.ShippingState,
+            ShippingDistrict = c.ShippingDistrict, ShippingStreet = c.ShippingStreet,
+            ShippingPostalCode = c.ShippingPostalCode,
+            AttachmentPath = c.AttachmentPath
         });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(EditCarrierDto dto)
+    public async Task<IActionResult> Edit(EditCarrierDto dto, IFormFile? attachment)
     {
         if (!ModelState.IsValid) return View(dto);
+        var newPath = await SaveAttachmentAsync(attachment, "carriers");
+        if (!string.IsNullOrEmpty(newPath)) dto.AttachmentPath = newPath;
         await _carrierService.UpdateAsync(dto);
         await _audit.LogAsync(
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
@@ -100,5 +112,17 @@ public class CarriersController : Controller
                 : "Cannot delete this carrier because it has linked invoices or vehicles.";
         }
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<string> SaveAttachmentAsync(IFormFile? file, string folder)
+    {
+        if (file == null || file.Length == 0) return string.Empty;
+        var dir = Path.Combine(_env.WebRootPath, "uploads", "attachments", folder);
+        Directory.CreateDirectory(dir);
+        var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+        var path = Path.Combine(dir, fileName);
+        await using var stream = new FileStream(path, FileMode.Create);
+        await file.CopyToAsync(stream);
+        return $"/uploads/attachments/{folder}/{fileName}";
     }
 }

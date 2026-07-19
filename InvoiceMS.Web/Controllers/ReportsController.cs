@@ -88,6 +88,10 @@ public class ReportsController : Controller
             ws1.Cell(row, 6).Value = inv.TotalAfterTax;
             row++;
         }
+        ws1.Cell(row, 1).Value = L("Total", "الإجمالي");
+        ws1.Cell(row, 6).Value = result.PendingInvoices.Sum(i => i.TotalAfterTax);
+        ws1.Row(row).Style.Font.Bold = true;
+        ws1.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
         ws1.Columns().AdjustToContents();
 
         // Sheet 2 — Matched
@@ -112,6 +116,10 @@ public class ReportsController : Controller
             ws2.Cell(row, 6).Value = inv.TotalAfterTax;
             row++;
         }
+        ws2.Cell(row, 1).Value = L("Total", "الإجمالي");
+        ws2.Cell(row, 6).Value = result.MatchedInvoices.Sum(i => i.TotalAfterTax);
+        ws2.Row(row).Style.Font.Bold = true;
+        ws2.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
         ws2.Columns().AdjustToContents();
 
         // Sheet 3 — By Vendor
@@ -129,6 +137,11 @@ public class ReportsController : Controller
             ws3.Cell(row, 3).Value = v.TotalAmount;
             row++;
         }
+        ws3.Cell(row, 1).Value = L("Total", "الإجمالي");
+        ws3.Cell(row, 2).Value = result.ByVendor.Sum(v => v.InvoiceCount);
+        ws3.Cell(row, 3).Value = result.ByVendor.Sum(v => v.TotalAmount);
+        ws3.Row(row).Style.Font.Bold = true;
+        ws3.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
         ws3.Columns().AdjustToContents();
 
         // Sheet 4 — By Carrier
@@ -146,6 +159,11 @@ public class ReportsController : Controller
             ws4.Cell(row, 3).Value = c.TotalAmount;
             row++;
         }
+        ws4.Cell(row, 1).Value = L("Total", "الإجمالي");
+        ws4.Cell(row, 2).Value = result.ByCarrier.Sum(c => c.InvoiceCount);
+        ws4.Cell(row, 3).Value = result.ByCarrier.Sum(c => c.TotalAmount);
+        ws4.Row(row).Style.Font.Bold = true;
+        ws4.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
         ws4.Columns().AdjustToContents();
 
         // Sheet 5 — By Customer
@@ -163,6 +181,11 @@ public class ReportsController : Controller
             ws5.Cell(row, 3).Value = c.TotalAmount;
             row++;
         }
+        ws5.Cell(row, 1).Value = L("Total", "الإجمالي");
+        ws5.Cell(row, 2).Value = result.ByCustomer.Sum(c => c.InvoiceCount);
+        ws5.Cell(row, 3).Value = result.ByCustomer.Sum(c => c.TotalAmount);
+        ws5.Row(row).Style.Font.Bold = true;
+        ws5.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
         ws5.Columns().AdjustToContents();
 
         using var stream = new MemoryStream();
@@ -179,6 +202,191 @@ public class ReportsController : Controller
         await PopulateMaterialReportDropdownsAsync();
         var result = await _reportService.GetEntityReportAsync(filter);
         return View(result);
+    }
+
+    public async Task<IActionResult> ExportEntityExcel(EntityReportFilterDto filter)
+    {
+        var result = await _reportService.GetEntityReportAsync(filter);
+        var isAr   = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+
+        string L(string en, string ar) => isAr ? ar : en;
+
+        var entityTypeLabel = filter.EntityType?.ToString() switch
+        {
+            "Customer" => L("Customer", "العميل"),
+            "Vendor"   => L("Vendor",   "المورد"),
+            "Carrier"  => L("Carrier",  "الناقل"),
+            _          => L("Entity",   "الكيان"),
+        };
+
+        using var workbook = new XLWorkbook();
+        var ws = workbook.Worksheets.Add(entityTypeLabel);
+        if (isAr) ws.RightToLeft = true;
+
+        ws.Range(1, 1, 1, 6).Merge();
+        ws.Cell(1, 1).Value = $"{entityTypeLabel}: {result.EntityName}";
+        ws.Cell(1, 1).Style.Font.Bold = true;
+        ws.Cell(1, 1).Style.Font.FontSize = 14;
+        ws.Cell(1, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+        ws.Cell(2, 1).Value = $"{L("Period", "الفترة")}: {result.DateFrom:yyyy-MM-dd} → {result.DateTo:yyyy-MM-dd}";
+        ws.Cell(2, 1).Style.Font.FontSize = 9;
+        ws.Cell(2, 1).Style.Font.Italic   = true;
+
+        var headers = new[]
+        {
+            L("Material Type",    "نوع المادة"),
+            L("Invoice Count",    "عدد الفواتير"),
+            L("Weight",           "الوزن"),
+            L("Total Before Tax", "قبل الضريبة"),
+            L("Tax",              "الضريبة"),
+            L("Total After Tax",  "بعد الضريبة"),
+        };
+        for (int i = 0; i < headers.Length; i++)
+        {
+            var cell = ws.Cell(4, i + 1);
+            cell.Value = headers[i];
+            cell.Style.Font.Bold = true;
+            cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#0f172a");
+            cell.Style.Font.FontColor = XLColor.White;
+            cell.Style.Alignment.Horizontal = i >= 1
+                ? XLAlignmentHorizontalValues.Right
+                : XLAlignmentHorizontalValues.Left;
+        }
+
+        int row = 5;
+        foreach (var r in result.Rows)
+        {
+            ws.Cell(row, 1).Value = r.MaterialLabel;
+            ws.Cell(row, 2).Value = r.InvoiceCount;
+            ws.Cell(row, 3).Value = r.Weight;
+            ws.Cell(row, 4).Value = r.Total;
+            ws.Cell(row, 5).Value = r.Tax;
+            ws.Cell(row, 6).Value = r.TotalAfterTax;
+            if (row % 2 == 0) ws.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#f8fafc");
+            row++;
+        }
+
+        var totRow = row;
+        ws.Cell(totRow, 1).Value = L("Total", "الإجمالي");
+        ws.Cell(totRow, 2).Value = result.TotalInvoices;
+        ws.Cell(totRow, 3).Value = result.TotalWeight;
+        ws.Cell(totRow, 4).Value = result.TotalBeforeTax;
+        ws.Cell(totRow, 5).Value = result.TotalTax;
+        ws.Cell(totRow, 6).Value = result.TotalAfterTax;
+        ws.Row(totRow).Style.Font.Bold = true;
+        ws.Row(totRow).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
+
+        ws.Columns().AdjustToContents();
+
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        var safeName = string.Concat(result.EntityName.Split(System.IO.Path.GetInvalidFileNameChars()));
+        return File(stream.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"EntityReport_{safeName}_{DateTime.Today:yyyy-MM-dd}.xlsx");
+    }
+
+    public async Task<IActionResult> ExportEntityPdf(EntityReportFilterDto filter)
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+
+        var result = await _reportService.GetEntityReportAsync(filter);
+        var isAr   = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+
+        string L(string en, string ar) => isAr ? ar : en;
+
+        var entityTypeLabel = filter.EntityType?.ToString() switch
+        {
+            "Customer" => L("Customer", "العميل"),
+            "Vendor"   => L("Vendor",   "المورد"),
+            "Carrier"  => L("Carrier",  "الناقل"),
+            _          => L("Entity",   "الكيان"),
+        };
+
+        var colHeaders = new[]
+        {
+            L("Material Type",    "نوع المادة"),
+            L("Invoice Count",    "عدد الفواتير"),
+            L("Weight",           "الوزن"),
+            L("Before Tax",       "قبل الضريبة"),
+            L("Tax",              "الضريبة"),
+            L("Total After Tax",  "بعد الضريبة"),
+        };
+
+        var pdf = Document.Create(container => container.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(30);
+            page.DefaultTextStyle(s => s.FontFamily("Amiri"));
+
+            page.Header().Column(col =>
+            {
+                col.Item().AlignCenter().Text($"{entityTypeLabel}: {result.EntityName}")
+                    .FontSize(16).Bold();
+                col.Item().AlignCenter().Text(
+                    $"{L("Period", "الفترة")}: {result.DateFrom:yyyy-MM-dd} → {result.DateTo:yyyy-MM-dd}")
+                    .FontSize(10).FontColor(Colors.Grey.Medium);
+                col.Item().PaddingTop(4).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
+            });
+
+            var content = isAr ? page.Content().ContentFromRightToLeft() : page.Content();
+            content.PaddingTop(10).Table(table =>
+            {
+                table.ColumnsDefinition(c =>
+                {
+                    c.RelativeColumn(3);
+                    c.RelativeColumn(1);
+                    c.RelativeColumn(2);
+                    c.RelativeColumn(2);
+                    c.RelativeColumn(2);
+                    c.RelativeColumn(2);
+                });
+
+                table.Header(h =>
+                {
+                    foreach (var t in colHeaders)
+                        h.Cell().Background(Colors.BlueGrey.Darken3).Padding(5)
+                            .AlignCenter().Text(t).FontColor(Colors.White).Bold().FontSize(9);
+                });
+
+                int num = 0;
+                foreach (var r in result.Rows)
+                {
+                    num++;
+                    var bg = num % 2 == 0 ? Colors.Grey.Lighten4 : Colors.White;
+                    table.Cell().Background(bg).Padding(4).Text(r.MaterialLabel).FontSize(9);
+                    table.Cell().Background(bg).Padding(4).AlignCenter().Text(r.InvoiceCount.ToString()).FontSize(9);
+                    table.Cell().Background(bg).Padding(4).AlignRight().Text(r.Weight.ToString("N3")).FontSize(9);
+                    table.Cell().Background(bg).Padding(4).AlignRight().Text(r.Total.ToString("N2")).FontSize(9);
+                    table.Cell().Background(bg).Padding(4).AlignRight().Text(r.Tax.ToString("N2")).FontSize(9);
+                    table.Cell().Background(bg).Padding(4).AlignRight().Text(r.TotalAfterTax.ToString("N2")).FontSize(9).Bold();
+                }
+
+                table.Cell().Background(Colors.Yellow.Lighten3).Padding(4)
+                    .Text(L("Total", "الإجمالي")).Bold().FontSize(9);
+                table.Cell().Background(Colors.Yellow.Lighten3).Padding(4)
+                    .AlignCenter().Text(result.TotalInvoices.ToString()).Bold().FontSize(9);
+                table.Cell().Background(Colors.Yellow.Lighten3).Padding(4)
+                    .AlignRight().Text(result.TotalWeight.ToString("N3")).Bold().FontSize(9);
+                table.Cell().Background(Colors.Yellow.Lighten3).Padding(4)
+                    .AlignRight().Text(result.TotalBeforeTax.ToString("N2")).Bold().FontSize(9);
+                table.Cell().Background(Colors.Yellow.Lighten3).Padding(4)
+                    .AlignRight().Text(result.TotalTax.ToString("N2")).Bold().FontSize(9);
+                table.Cell().Background(Colors.Yellow.Lighten3).Padding(4)
+                    .AlignRight().Text(result.TotalAfterTax.ToString("N2")).Bold().FontSize(9);
+            });
+
+            page.Footer().AlignCenter().Text(x =>
+            {
+                x.Span(L("Page ", "صفحة ")); x.CurrentPageNumber();
+                x.Span(L(" of ", " من ")); x.TotalPages();
+            });
+        }));
+
+        var bytes = pdf.GeneratePdf();
+        var safeName = string.Concat(result.EntityName.Split(System.IO.Path.GetInvalidFileNameChars()));
+        return File(bytes, "application/pdf", $"EntityReport_{safeName}_{DateTime.Today:yyyy-MM-dd}.pdf");
     }
 
     public async Task<IActionResult> MaterialReport(MaterialReportFilterDto filter)
@@ -251,6 +459,17 @@ public class ReportsController : Controller
             ws.Cell(row, 9).Value = r.TotalAmount;
             row++;
         }
+        ws.Cell(row, 1).Value = L("Total", "الإجمالي");
+        ws.Cell(row, 2).Value = rows.Sum(r => r.ThreeEighthsWeight);
+        ws.Cell(row, 3).Value = rows.Sum(r => r.ThreeEighthsTotal);
+        ws.Cell(row, 4).Value = rows.Sum(r => r.FourEighthsWeight);
+        ws.Cell(row, 5).Value = rows.Sum(r => r.FourEighthsTotal);
+        ws.Cell(row, 6).Value = rows.Sum(r => r.OneEighthWeight);
+        ws.Cell(row, 7).Value = rows.Sum(r => r.OneEighthTotal);
+        ws.Cell(row, 8).Value = rows.Sum(r => r.TotalWeight);
+        ws.Cell(row, 9).Value = rows.Sum(r => r.TotalAmount);
+        ws.Row(row).Style.Font.Bold = true;
+        ws.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
         ws.Columns().AdjustToContents();
     }
 
@@ -260,6 +479,7 @@ public class ReportsController : Controller
 
         var result = await _reportService.GetReportAsync(filter);
         var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+
 
         string L(string en, string ar) => isAr ? ar : en;
 
@@ -273,6 +493,7 @@ public class ReportsController : Controller
             {
                 page.Size(PageSizes.A4);
                 page.Margin(30);
+                page.DefaultTextStyle(s => s.FontFamily("Amiri"));
 
                 page.Header().Text(L("Invoice Management Report", "تقرير إدارة الفواتير"))
                     .FontSize(18).Bold().AlignCenter();
@@ -331,6 +552,10 @@ public class ReportsController : Controller
                                 table.Cell().Padding(3).Text(inv.CustomerName).FontSize(8);
                                 table.Cell().Padding(3).Text(inv.TotalAfterTax.ToString("N2")).FontSize(8);
                             }
+                            table.Cell().ColumnSpan(5).Background(Colors.Yellow.Lighten3)
+                                .Padding(3).Text(L("Total", "الإجمالي")).Bold().FontSize(8);
+                            table.Cell().Background(Colors.Yellow.Lighten3)
+                                .Padding(3).Text(result.PendingInvoices.Sum(i => i.TotalAfterTax).ToString("N2")).Bold().FontSize(8);
                         });
                     }
 
@@ -370,6 +595,10 @@ public class ReportsController : Controller
                                 table.Cell().Padding(3).Text(inv.CustomerName).FontSize(8);
                                 table.Cell().Padding(3).Text(inv.TotalAfterTax.ToString("N2")).FontSize(8);
                             }
+                            table.Cell().ColumnSpan(5).Background(Colors.Yellow.Lighten3)
+                                .Padding(3).Text(L("Total", "الإجمالي")).Bold().FontSize(8);
+                            table.Cell().Background(Colors.Yellow.Lighten3)
+                                .Padding(3).Text(result.MatchedInvoices.Sum(i => i.TotalAfterTax).ToString("N2")).Bold().FontSize(8);
                         });
                     }
 
@@ -402,6 +631,12 @@ public class ReportsController : Controller
                             table.Cell().Padding(3).Text(v.InvoiceCount.ToString()).FontSize(8);
                             table.Cell().Padding(3).Text(v.TotalAmount.ToString("N2")).FontSize(8);
                         }
+                        table.Cell().Background(Colors.Yellow.Lighten3)
+                            .Padding(3).Text(L("Total", "الإجمالي")).Bold().FontSize(8);
+                        table.Cell().Background(Colors.Yellow.Lighten3)
+                            .Padding(3).Text(result.ByVendor.Sum(v => v.InvoiceCount).ToString()).Bold().FontSize(8);
+                        table.Cell().Background(Colors.Yellow.Lighten3)
+                            .Padding(3).Text(result.ByVendor.Sum(v => v.TotalAmount).ToString("N2")).Bold().FontSize(8);
                     });
                 });
 

@@ -597,6 +597,29 @@
             #topbar .sidebar-toggle { display: block; }
             #content { padding: 16px; }
         }
+
+        /* ── Print: hide chrome, reset layout so only page content prints ── */
+        @@media print {
+            #sidebar,
+            #topbar,
+            #page-loader,
+            #spinner-overlay,
+            #impersonation-bar { display: none !important; }
+
+            #main-wrapper {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                padding-top: 0 !important;
+            }
+
+            #content {
+                padding: 0 !important;
+            }
+
+            body {
+                background: #fff !important;
+            }
+        }
     </style>
 </head>
 @{

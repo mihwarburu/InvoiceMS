@@ -880,55 +880,32 @@ public class VouchersController : Controller
                 col.Item().Row(r =>
                 {
                     r.ConstantItem(70).PaddingRight(8).Image(logoPath).FitWidth();
-                    if (isAr)
+                    r.RelativeItem().Column(c =>
                     {
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().AlignRight().Text($"{DateTime.Now:yyyy-MM-dd} :تاريخ الطباعة");
-                        });
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().AlignRight().Text($"{entityName} :الناقل").Bold();
-                            if (!string.IsNullOrEmpty(carrier?.NationalId))
-                                c.Item().AlignRight().Text($"{carrier.NationalId} :رقم الهوية");
-                            if (!string.IsNullOrEmpty(carrier?.ContactInfo))
-                                c.Item().AlignRight().Text($"{carrier.ContactInfo} :التواصل");
-                        });
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().AlignRight().Text(companyName).Bold();
-                            if (!string.IsNullOrEmpty(companyTax))
-                                c.Item().AlignRight().Text($"{companyTax} :الرقم الضريبي للشركة");
-                        });
-                    }
-                    else
+                        c.Item().Text(companyName).Bold();
+                        if (!string.IsNullOrEmpty(companyTax))
+                            c.Item().Text(isAr ? $"{companyTax} :الرقم الضريبي" : $"Tax #: {companyTax}");
+                    });
+                    r.RelativeItem().Column(c =>
                     {
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().Text(companyName).Bold();
-                            if (!string.IsNullOrEmpty(companyTax))
-                                c.Item().Text($"Company Tax #: {companyTax}");
-                        });
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().Text($"Carrier: {entityName}").Bold();
-                            if (!string.IsNullOrEmpty(carrier?.NationalId))
-                                c.Item().Text($"National ID: {carrier.NationalId}");
-                            if (!string.IsNullOrEmpty(carrier?.ContactInfo))
-                                c.Item().Text($"Contact: {carrier.ContactInfo}");
-                        });
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().AlignRight().Text($"From: {dateFrom?.ToString("yyyy-MM-dd") ?? "—"}");
-                            c.Item().AlignRight().Text($"To: {dateTo?.ToString("yyyy-MM-dd") ?? "—"}");
-                            c.Item().AlignRight().Text($"Printed: {DateTime.Now:yyyy-MM-dd}");
-                        });
-                    }
+                        c.Item().Text(isAr ? $"{entityName} :الناقل" : $"Carrier: {entityName}").Bold();
+                        if (!string.IsNullOrEmpty(carrier?.NationalId))
+                            c.Item().Text(isAr ? $"{carrier.NationalId} :رقم الهوية" : $"National ID: {carrier.NationalId}");
+                        if (!string.IsNullOrEmpty(carrier?.ContactInfo))
+                            c.Item().Text(isAr ? $"{carrier.ContactInfo} :التواصل" : $"Contact: {carrier.ContactInfo}");
+                    });
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().Text(isAr ? $"{dateFrom?.ToString("yyyy-MM-dd") ?? "—"} :من" : $"From: {dateFrom?.ToString("yyyy-MM-dd") ?? "—"}");
+                        c.Item().Text(isAr ? $"{dateTo?.ToString("yyyy-MM-dd") ?? "—"} :إلى"   : $"To: {dateTo?.ToString("yyyy-MM-dd") ?? "—"}");
+                        c.Item().Text(isAr ? $"{DateTime.Now:yyyy-MM-dd} :تاريخ الطباعة"        : $"Printed: {DateTime.Now:yyyy-MM-dd}");
+                    });
                 });
                 col.Item().PaddingTop(2).LineHorizontal(1).LineColor(Colors.Cyan.Darken2);
             });
 
-            page.Content().PaddingTop(2).Table(table =>
+            var carrierContent = isAr ? page.Content().ContentFromRightToLeft() : page.Content();
+            carrierContent.PaddingTop(2).Table(table =>
             {
                 // A4 landscape ~802pt wide (842 − 40 margins)
                 // Fixed: 50+60+36+36+36+40+32+44+44+48+16 = 442 → remaining 360 for 3 relative parts
@@ -1105,51 +1082,30 @@ public class VouchersController : Controller
                 col.Item().Row(r =>
                 {
                     r.ConstantItem(70).PaddingRight(8).Image(logoPath).FitWidth();
-                    if (isAr)
+                    r.RelativeItem().Column(c =>
                     {
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().AlignRight().Text($"{DateTime.Now:yyyy-MM-dd} :تاريخ الطباعة");
-                        });
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().AlignRight().Text($"{entityName} :العميل").Bold();
-                            if (!string.IsNullOrEmpty(customer?.TaxId))
-                                c.Item().AlignRight().Text($"{customer.TaxId} :الرقم الضريبي");
-                        });
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().AlignRight().Text(companyName).Bold();
-                            if (!string.IsNullOrEmpty(companyTax))
-                                c.Item().AlignRight().Text($"{companyTax} :الرقم الضريبي للشركة");
-                        });
-                    }
-                    else
+                        c.Item().Text(companyName).Bold();
+                        if (!string.IsNullOrEmpty(companyTax))
+                            c.Item().Text(isAr ? $"{companyTax} :الرقم الضريبي" : $"Tax #: {companyTax}");
+                    });
+                    r.RelativeItem().Column(c =>
                     {
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().Text(companyName).Bold();
-                            if (!string.IsNullOrEmpty(companyTax))
-                                c.Item().Text($"Company Tax #: {companyTax}");
-                        });
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().Text($"Customer: {entityName}").Bold();
-                            if (!string.IsNullOrEmpty(customer?.TaxId))
-                                c.Item().Text($"Tax ID: {customer.TaxId}");
-                        });
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().AlignRight().Text($"From: {dateFrom?.ToString("yyyy-MM-dd") ?? "—"}");
-                            c.Item().AlignRight().Text($"To: {dateTo?.ToString("yyyy-MM-dd") ?? "—"}");
-                            c.Item().AlignRight().Text($"Printed: {DateTime.Now:yyyy-MM-dd}");
-                        });
-                    }
+                        c.Item().Text(isAr ? $"{entityName} :العميل" : $"Customer: {entityName}").Bold();
+                        if (!string.IsNullOrEmpty(customer?.TaxId))
+                            c.Item().Text(isAr ? $"{customer.TaxId} :الرقم الضريبي" : $"Tax ID: {customer.TaxId}");
+                    });
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().Text(isAr ? $"{dateFrom?.ToString("yyyy-MM-dd") ?? "—"} :من" : $"From: {dateFrom?.ToString("yyyy-MM-dd") ?? "—"}");
+                        c.Item().Text(isAr ? $"{dateTo?.ToString("yyyy-MM-dd") ?? "—"} :إلى"   : $"To: {dateTo?.ToString("yyyy-MM-dd") ?? "—"}");
+                        c.Item().Text(isAr ? $"{DateTime.Now:yyyy-MM-dd} :تاريخ الطباعة"        : $"Printed: {DateTime.Now:yyyy-MM-dd}");
+                    });
                 });
                 col.Item().PaddingTop(2).LineHorizontal(1).LineColor(Colors.Blue.Darken4);
             });
 
-            page.Content().PaddingTop(2).Table(table =>
+            var customerContent = isAr ? page.Content().ContentFromRightToLeft() : page.Content();
+            customerContent.PaddingTop(2).Table(table =>
             {
                 table.ColumnsDefinition(c =>
                 {
@@ -1311,51 +1267,30 @@ public class VouchersController : Controller
                 col.Item().Row(r =>
                 {
                     r.ConstantItem(70).PaddingRight(8).Image(logoPath).FitWidth();
-                    if (isAr)
+                    r.RelativeItem().Column(c =>
                     {
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().AlignRight().Text($"{DateTime.Now:yyyy-MM-dd} :تاريخ الطباعة");
-                        });
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().AlignRight().Text($"{entityName} :المورد").Bold();
-                            if (!string.IsNullOrEmpty(vendor?.TaxId))
-                                c.Item().AlignRight().Text($"{vendor.TaxId} :الرقم الضريبي");
-                        });
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().AlignRight().Text(companyName).Bold();
-                            if (!string.IsNullOrEmpty(companyTax))
-                                c.Item().AlignRight().Text($"{companyTax} :الرقم الضريبي للشركة");
-                        });
-                    }
-                    else
+                        c.Item().Text(companyName).Bold();
+                        if (!string.IsNullOrEmpty(companyTax))
+                            c.Item().Text(isAr ? $"{companyTax} :الرقم الضريبي" : $"Tax #: {companyTax}");
+                    });
+                    r.RelativeItem().Column(c =>
                     {
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().Text(companyName).Bold();
-                            if (!string.IsNullOrEmpty(companyTax))
-                                c.Item().Text($"Company Tax #: {companyTax}");
-                        });
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().Text($"Vendor: {entityName}").Bold();
-                            if (!string.IsNullOrEmpty(vendor?.TaxId))
-                                c.Item().Text($"Tax ID: {vendor.TaxId}");
-                        });
-                        r.RelativeItem().Column(c =>
-                        {
-                            c.Item().AlignRight().Text($"From: {dateFrom?.ToString("yyyy-MM-dd") ?? "—"}");
-                            c.Item().AlignRight().Text($"To: {dateTo?.ToString("yyyy-MM-dd") ?? "—"}");
-                            c.Item().AlignRight().Text($"Printed: {DateTime.Now:yyyy-MM-dd}");
-                        });
-                    }
+                        c.Item().Text(isAr ? $"{entityName} :المورد" : $"Vendor: {entityName}").Bold();
+                        if (!string.IsNullOrEmpty(vendor?.TaxId))
+                            c.Item().Text(isAr ? $"{vendor.TaxId} :الرقم الضريبي" : $"Tax ID: {vendor.TaxId}");
+                    });
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().Text(isAr ? $"{dateFrom?.ToString("yyyy-MM-dd") ?? "—"} :من" : $"From: {dateFrom?.ToString("yyyy-MM-dd") ?? "—"}");
+                        c.Item().Text(isAr ? $"{dateTo?.ToString("yyyy-MM-dd") ?? "—"} :إلى"   : $"To: {dateTo?.ToString("yyyy-MM-dd") ?? "—"}");
+                        c.Item().Text(isAr ? $"{DateTime.Now:yyyy-MM-dd} :تاريخ الطباعة"        : $"Printed: {DateTime.Now:yyyy-MM-dd}");
+                    });
                 });
                 col.Item().PaddingTop(2).LineHorizontal(1).LineColor(Colors.Orange.Darken2);
             });
 
-            page.Content().PaddingTop(2).Table(table =>
+            var vendorContent = isAr ? page.Content().ContentFromRightToLeft() : page.Content();
+            vendorContent.PaddingTop(2).Table(table =>
             {
                 table.ColumnsDefinition(c =>
                 {

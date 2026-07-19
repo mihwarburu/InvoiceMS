@@ -125,8 +125,8 @@
 
 @if (!string.IsNullOrEmpty(Model.EntityName))
 {
-    @* Header banner *@
-    <div class="d-flex align-items-center gap-3 mb-4">
+    @* Header banner + export buttons *@
+    <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
         <h4 class="mb-0">@Model.EntityName</h4>
         <span class="badge bg-secondary">
             @(useMonthMode
@@ -134,6 +134,28 @@
                 : $"{Model.DateFrom:yyyy-MM-dd} → {Model.DateTo:yyyy-MM-dd}")
         </span>
         <span class="badge bg-primary">@Model.TotalInvoices @T.Get("Invoice Count", lang)</span>
+        <div class="ms-auto d-flex gap-2">
+            <a asp-action="ExportEntityExcel"
+               asp-route-EntityType="@Model.Filter.EntityType"
+               asp-route-EntityId="@Model.Filter.EntityId"
+               asp-route-Year="@Model.Filter.Year"
+               asp-route-Month="@Model.Filter.Month"
+               asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
+               asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
+               class="btn btn-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>@T.Get("Export Excel", lang)
+            </a>
+            <a asp-action="ExportEntityPdf"
+               asp-route-EntityType="@Model.Filter.EntityType"
+               asp-route-EntityId="@Model.Filter.EntityId"
+               asp-route-Year="@Model.Filter.Year"
+               asp-route-Month="@Model.Filter.Month"
+               asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
+               asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
+               class="btn btn-danger btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i>@T.Get("Export PDF", lang)
+            </a>
+        </div>
     </div>
 
     @* Summary cards *@

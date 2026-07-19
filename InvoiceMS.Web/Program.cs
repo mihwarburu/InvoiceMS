@@ -169,7 +169,7 @@ using (var scope = app.Services.CreateScope())
         await roleManager.CreateAsync(new IdentityRole("User"));
 
     var adminEmail    = builder.Configuration["Admin:Email"]    ?? "admin@invoicems.com";
-    var adminPassword = builder.Configuration["Admin:Password"] ?? "Admin@123";
+    var adminPassword = builder.Configuration["Admin:Password"] ?? "Admin1234#";
 
     var adminUser = await userManager.FindByEmailAsync(adminEmail);
     if (adminUser == null)

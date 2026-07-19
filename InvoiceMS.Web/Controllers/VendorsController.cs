@@ -11,11 +11,13 @@ public class VendorsController : Controller
 {
     private readonly IVendorService _vendorService;
     private readonly IAuditService  _audit;
+    private readonly IWebHostEnvironment _env;
 
-    public VendorsController(IVendorService vendorService, IAuditService audit)
+    public VendorsController(IVendorService vendorService, IAuditService audit, IWebHostEnvironment env)
     {
         _vendorService = vendorService;
         _audit = audit;
+        _env = env;
     }
 
     public async Task<IActionResult> Index(string? search)
@@ -29,11 +31,10 @@ public class VendorsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CreateVendorDto dto)
+    public async Task<IActionResult> Create(CreateVendorDto dto, IFormFile? attachment)
     {
-        if (!ModelState.IsValid)
-            return View(dto);
-
+        if (!ModelState.IsValid) return View(dto);
+        dto.AttachmentPath = await SaveAttachmentAsync(attachment, "vendors");
         await _vendorService.CreateAsync(dto);
         await _audit.LogAsync(
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
@@ -46,22 +47,29 @@ public class VendorsController : Controller
 
     public async Task<IActionResult> Edit(Guid id)
     {
-        var vendor = await _vendorService.GetByIdAsync(id);
-        if (vendor == null) return NotFound();
+        var v = await _vendorService.GetByIdAsync(id);
+        if (v == null) return NotFound();
         return View(new EditVendorDto
         {
-            Id = vendor.Id, Name = vendor.Name,
-            TaxId = vendor.TaxId, ContactInfo = vendor.ContactInfo, Address = vendor.Address
+            Id = v.Id, Name = v.Name, TaxId = v.TaxId, TaxNumber = v.TaxNumber,
+            ContactInfo = v.ContactInfo, Address = v.Address,
+            AddressCountry = v.AddressCountry, AddressState = v.AddressState,
+            AddressDistrict = v.AddressDistrict, AddressStreet = v.AddressStreet,
+            AddressPostalCode = v.AddressPostalCode,
+            ShippingCountry = v.ShippingCountry, ShippingState = v.ShippingState,
+            ShippingDistrict = v.ShippingDistrict, ShippingStreet = v.ShippingStreet,
+            ShippingPostalCode = v.ShippingPostalCode,
+            AttachmentPath = v.AttachmentPath
         });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(EditVendorDto dto)
+    public async Task<IActionResult> Edit(EditVendorDto dto, IFormFile? attachment)
     {
-        if (!ModelState.IsValid)
-            return View(dto);
-
+        if (!ModelState.IsValid) return View(dto);
+        var newPath = await SaveAttachmentAsync(attachment, "vendors");
+        if (!string.IsNullOrEmpty(newPath)) dto.AttachmentPath = newPath;
         await _vendorService.UpdateAsync(dto);
         await _audit.LogAsync(
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
@@ -104,5 +112,17 @@ public class VendorsController : Controller
                 : "Cannot delete this vendor because it has linked invoices.";
         }
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<string> SaveAttachmentAsync(IFormFile? file, string folder)
+    {
+        if (file == null || file.Length == 0) return string.Empty;
+        var dir = Path.Combine(_env.WebRootPath, "uploads", "attachments", folder);
+        Directory.CreateDirectory(dir);
+        var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+        var path = Path.Combine(dir, fileName);
+        await using var stream = new FileStream(path, FileMode.Create);
+        await file.CopyToAsync(stream);
+        return $"/uploads/attachments/{folder}/{fileName}";
     }
 }

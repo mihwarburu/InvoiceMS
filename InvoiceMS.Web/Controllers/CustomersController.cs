@@ -11,11 +11,13 @@ public class CustomersController : Controller
 {
     private readonly ICustomerService _customerService;
     private readonly IAuditService    _audit;
+    private readonly IWebHostEnvironment _env;
 
-    public CustomersController(ICustomerService customerService, IAuditService audit)
+    public CustomersController(ICustomerService customerService, IAuditService audit, IWebHostEnvironment env)
     {
         _customerService = customerService;
         _audit = audit;
+        _env = env;
     }
 
     public async Task<IActionResult> Index(string? search)
@@ -29,9 +31,10 @@ public class CustomersController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(CreateCustomerDto dto)
+    public async Task<IActionResult> Create(CreateCustomerDto dto, IFormFile? attachment)
     {
         if (!ModelState.IsValid) return View(dto);
+        dto.AttachmentPath = await SaveAttachmentAsync(attachment, "customers");
         await _customerService.CreateAsync(dto);
         await _audit.LogAsync(
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
@@ -44,20 +47,29 @@ public class CustomersController : Controller
 
     public async Task<IActionResult> Edit(Guid id)
     {
-        var customer = await _customerService.GetByIdAsync(id);
-        if (customer == null) return NotFound();
+        var c = await _customerService.GetByIdAsync(id);
+        if (c == null) return NotFound();
         return View(new EditCustomerDto
         {
-            Id = customer.Id, Name = customer.Name,
-            TaxId = customer.TaxId, ContactInfo = customer.ContactInfo, Address = customer.Address
+            Id = c.Id, Name = c.Name, TaxId = c.TaxId, TaxNumber = c.TaxNumber,
+            ContactInfo = c.ContactInfo, Address = c.Address,
+            AddressCountry = c.AddressCountry, AddressState = c.AddressState,
+            AddressDistrict = c.AddressDistrict, AddressStreet = c.AddressStreet,
+            AddressPostalCode = c.AddressPostalCode,
+            ShippingCountry = c.ShippingCountry, ShippingState = c.ShippingState,
+            ShippingDistrict = c.ShippingDistrict, ShippingStreet = c.ShippingStreet,
+            ShippingPostalCode = c.ShippingPostalCode,
+            AttachmentPath = c.AttachmentPath
         });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(EditCustomerDto dto)
+    public async Task<IActionResult> Edit(EditCustomerDto dto, IFormFile? attachment)
     {
         if (!ModelState.IsValid) return View(dto);
+        var newPath = await SaveAttachmentAsync(attachment, "customers");
+        if (!string.IsNullOrEmpty(newPath)) dto.AttachmentPath = newPath;
         await _customerService.UpdateAsync(dto);
         await _audit.LogAsync(
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
@@ -100,5 +112,17 @@ public class CustomersController : Controller
                 : "Cannot delete this customer because it has linked invoices.";
         }
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<string> SaveAttachmentAsync(IFormFile? file, string folder)
+    {
+        if (file == null || file.Length == 0) return string.Empty;
+        var dir = Path.Combine(_env.WebRootPath, "uploads", "attachments", folder);
+        Directory.CreateDirectory(dir);
+        var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+        var path = Path.Combine(dir, fileName);
+        await using var stream = new FileStream(path, FileMode.Create);
+        await file.CopyToAsync(stream);
+        return $"/uploads/attachments/{folder}/{fileName}";
     }
 }
