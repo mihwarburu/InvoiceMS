@@ -21,8 +21,11 @@
 
             <div class="mb-3">
                 <label asp-for="InvoiceNumber" class="form-label">@T.Get("Invoice Number", lang)</label>
-                <input asp-for="InvoiceNumber" class="form-control" />
+                <input asp-for="InvoiceNumber" class="form-control" id="invoiceNumberInput" autocomplete="off" />
                 <span asp-validation-for="InvoiceNumber" class="text-danger"></span>
+                <div id="numberExistsWarning" class="text-warning small mt-1" style="display:none;">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>@(lang.StartsWith("ar") ? "رقم الفاتورة مستخدم مسبقاً" : "This invoice number already exists")
+                </div>
             </div>
 
             <div class="mb-3">
@@ -194,6 +197,25 @@
         if (!suggestions.contains(e.target) && e.target !== plateInput)
             suggestions.innerHTML = '';
     });
+
+    (function () {
+        var numInput  = document.getElementById('invoiceNumberInput');
+        var warning   = document.getElementById('numberExistsWarning');
+        var excludeId = '@Model.Id';
+        var timer;
+        numInput.addEventListener('input', function () {
+            clearTimeout(timer);
+            warning.style.display = 'none';
+            var val = this.value.trim();
+            if (!val) return;
+            timer = setTimeout(async function () {
+                var res = await fetch('/Invoices/CheckNumber?number=' + encodeURIComponent(val) + '&excludeId=' + excludeId);
+                if (!res.ok) return;
+                var data = await res.json();
+                warning.style.display = data.exists ? '' : 'none';
+            }, 400);
+        });
+    })();
 
     document.querySelectorAll('input[type="number"]').forEach(function (el) {
         el.addEventListener('focus', function () {

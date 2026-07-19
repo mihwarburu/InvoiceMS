@@ -120,6 +120,14 @@ public class InvoiceService : IInvoiceService
         };
     }
 
+    public async Task<bool> NumberExistsAsync(string number, Guid? excludeId = null)
+    {
+        var q = _db.Invoices.Where(i => i.InvoiceNumber == number);
+        if (excludeId.HasValue)
+            q = q.Where(i => i.Id != excludeId.Value);
+        return await q.AnyAsync();
+    }
+
     public async Task<Guid> CreateAsync(CreateInvoiceDto dto)
     {
         var exists = await _db.Invoices

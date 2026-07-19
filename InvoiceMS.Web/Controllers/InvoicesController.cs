@@ -261,6 +261,15 @@ public class InvoicesController : Controller
             new { Value = "OneEighth",   Text = "3/16" }
         }, "Value", "Text");
     }
+    [HttpGet]
+    public async Task<IActionResult> CheckNumber(string number, Guid? excludeId = null)
+    {
+        if (string.IsNullOrWhiteSpace(number))
+            return Json(new { exists = false });
+        var exists = await _invoiceService.NumberExistsAsync(number.Trim(), excludeId);
+        return Json(new { exists });
+    }
+
     public async Task<IActionResult> Print(Guid id)
     {
         if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
