@@ -33,21 +33,21 @@ public class VendorService : IVendorService
         {
             Id = Guid.NewGuid(),
             Name = dto.Name,
-            TaxId = dto.TaxId,
-            TaxNumber = dto.TaxNumber,
-            ContactInfo = dto.ContactInfo,
-            Address = dto.Address,
-            AddressCountry = dto.AddressCountry,
-            AddressState = dto.AddressState,
-            AddressDistrict = dto.AddressDistrict,
-            AddressStreet = dto.AddressStreet,
-            AddressPostalCode = dto.AddressPostalCode,
-            ShippingCountry = dto.ShippingCountry,
-            ShippingState = dto.ShippingState,
-            ShippingDistrict = dto.ShippingDistrict,
-            ShippingStreet = dto.ShippingStreet,
-            ShippingPostalCode = dto.ShippingPostalCode,
-            AttachmentPath = dto.AttachmentPath,
+            TaxId = dto.TaxId ?? string.Empty,
+            TaxNumber = dto.TaxNumber ?? string.Empty,
+            ContactInfo = dto.ContactInfo ?? string.Empty,
+            Address = dto.Address ?? string.Empty,
+            AddressCountry = dto.AddressCountry ?? string.Empty,
+            AddressState = dto.AddressState ?? string.Empty,
+            AddressDistrict = dto.AddressDistrict ?? string.Empty,
+            AddressStreet = dto.AddressStreet ?? string.Empty,
+            AddressPostalCode = dto.AddressPostalCode ?? string.Empty,
+            ShippingCountry = dto.ShippingCountry ?? string.Empty,
+            ShippingState = dto.ShippingState ?? string.Empty,
+            ShippingDistrict = dto.ShippingDistrict ?? string.Empty,
+            ShippingStreet = dto.ShippingStreet ?? string.Empty,
+            ShippingPostalCode = dto.ShippingPostalCode ?? string.Empty,
+            AttachmentPath = dto.AttachmentPath ?? string.Empty,
             IsActive = true
         });
         await _db.SaveChangesAsync();
@@ -59,20 +59,19 @@ public class VendorService : IVendorService
         if (v == null) return;
 
         v.Name = dto.Name;
-        v.TaxId = dto.TaxId;
-        v.TaxNumber = dto.TaxNumber;
-        v.ContactInfo = dto.ContactInfo;
-        v.Address = dto.Address;
-        v.AddressCountry = dto.AddressCountry;
-        v.AddressState = dto.AddressState;
-        v.AddressDistrict = dto.AddressDistrict;
-        v.AddressStreet = dto.AddressStreet;
-        v.AddressPostalCode = dto.AddressPostalCode;
-        v.ShippingCountry = dto.ShippingCountry;
-        v.ShippingState = dto.ShippingState;
-        v.ShippingDistrict = dto.ShippingDistrict;
-        v.ShippingStreet = dto.ShippingStreet;
-        v.ShippingPostalCode = dto.ShippingPostalCode;
+        v.TaxId = dto.TaxId ?? string.Empty;
+        v.TaxNumber = dto.TaxNumber ?? string.Empty;
+        v.ContactInfo = dto.ContactInfo ?? string.Empty;
+        v.AddressCountry = dto.AddressCountry ?? string.Empty;
+        v.AddressState = dto.AddressState ?? string.Empty;
+        v.AddressDistrict = dto.AddressDistrict ?? string.Empty;
+        v.AddressStreet = dto.AddressStreet ?? string.Empty;
+        v.AddressPostalCode = dto.AddressPostalCode ?? string.Empty;
+        v.ShippingCountry = dto.ShippingCountry ?? string.Empty;
+        v.ShippingState = dto.ShippingState ?? string.Empty;
+        v.ShippingDistrict = dto.ShippingDistrict ?? string.Empty;
+        v.ShippingStreet = dto.ShippingStreet ?? string.Empty;
+        v.ShippingPostalCode = dto.ShippingPostalCode ?? string.Empty;
         if (!string.IsNullOrEmpty(dto.AttachmentPath))
             v.AttachmentPath = dto.AttachmentPath;
 

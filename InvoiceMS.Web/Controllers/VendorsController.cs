@@ -74,17 +74,30 @@ public class VendorsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditVendorDto dto, IFormFile? attachment)
     {
-        if (!ModelState.IsValid) return View(dto);
-        var newPath = await SaveAttachmentAsync(attachment, "vendors");
-        if (!string.IsNullOrEmpty(newPath)) dto.AttachmentPath = newPath;
-        await _vendorService.UpdateAsync(dto);
-        await _audit.LogAsync(
-            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
-            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
-            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
-            "Updated", "Vendor", dto.Id.ToString(), dto.Name);
-        TempData["Success"] = "Vendor updated successfully.";
-        return RedirectToAction(nameof(Index));
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Error = string.Join(" | ", ModelState.Values
+                .SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            return View(dto);
+        }
+        try
+        {
+            var newPath = await SaveAttachmentAsync(attachment, "vendors");
+            if (!string.IsNullOrEmpty(newPath)) dto.AttachmentPath = newPath;
+            await _vendorService.UpdateAsync(dto);
+            await _audit.LogAsync(
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+                User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+                User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+                "Updated", "Vendor", dto.Id.ToString(), dto.Name);
+            TempData["Success"] = "Vendor updated successfully.";
+            return RedirectToAction(nameof(Index));
+        }
+        catch (Exception ex)
+        {
+            ViewBag.Error = ex.Message;
+            return View(dto);
+        }
     }
 
     [HttpPost]

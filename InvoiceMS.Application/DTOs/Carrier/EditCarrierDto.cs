@@ -10,25 +10,21 @@ public class EditCarrierDto
     [MaxLength(200)]
     public string Name { get; set; } = string.Empty;
 
-    [MaxLength(50)]
-    public string NationalId { get; set; } = string.Empty;
+    public string? NationalId { get; set; }
+    public string? TaxNumber { get; set; }
+    public string? ContactInfo { get; set; }
 
-    [RegularExpression(@"^(\d{15})?$", ErrorMessage = "Tax Number must be exactly 15 digits")]
-    public string TaxNumber { get; set; } = string.Empty;
+    public string? AddressCountry { get; set; }
+    public string? AddressState { get; set; }
+    public string? AddressDistrict { get; set; }
+    public string? AddressStreet { get; set; }
+    public string? AddressPostalCode { get; set; }
 
-    public string ContactInfo { get; set; } = string.Empty;
+    public string? ShippingCountry { get; set; }
+    public string? ShippingState { get; set; }
+    public string? ShippingDistrict { get; set; }
+    public string? ShippingStreet { get; set; }
+    public string? ShippingPostalCode { get; set; }
 
-    public string AddressCountry { get; set; } = string.Empty;
-    public string AddressState { get; set; } = string.Empty;
-    public string AddressDistrict { get; set; } = string.Empty;
-    public string AddressStreet { get; set; } = string.Empty;
-    public string AddressPostalCode { get; set; } = string.Empty;
-
-    public string ShippingCountry { get; set; } = string.Empty;
-    public string ShippingState { get; set; } = string.Empty;
-    public string ShippingDistrict { get; set; } = string.Empty;
-    public string ShippingStreet { get; set; } = string.Empty;
-    public string ShippingPostalCode { get; set; } = string.Empty;
-
-    public string AttachmentPath { get; set; } = string.Empty;
+    public string? AttachmentPath { get; set; }
 }

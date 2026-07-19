@@ -26,7 +26,7 @@
                         <th>@T.Get("Name", lang)</th>
                         <th>@T.Get("Tax ID", lang)</th>
                         <th>@T.Get("Contact Info", lang)</th>
-                        <th>@T.Get("Address", lang)</th>
+                        <th>@T.Get("City", lang)</th>
                         <th class="text-center">@T.Get("Status", lang)</th>
                         <th class="text-center">@T.Get("Actions", lang)</th>
                     </tr>
@@ -35,7 +35,7 @@
                     @foreach (var v in Model)
                     {
                         <tr class="@(v.IsActive ? "" : "table-secondary text-muted")">
-                            <td>@v.Name</td><td>@v.TaxId</td><td>@v.ContactInfo</td><td>@v.Address</td>
+                            <td>@v.Name</td><td>@v.TaxId</td><td>@v.ContactInfo</td><td>@(string.IsNullOrEmpty(v.AddressState) ? v.Address : v.AddressState)</td>
                             <td class="text-center">
                                 @if (v.IsActive) { <span class="badge bg-success">@T.Get("Active", lang)</span> }
                                 else { <span class="badge bg-secondary">@T.Get("Inactive", lang)</span> }
