@@ -157,7 +157,8 @@ public class ReportService : IReportService
     {
         var (dateFrom, dateTo) = filter.GetDateRange();
 
-        var query = _db.Invoices
+        // Base query shared by all three sections
+        var baseQuery = _db.Invoices
             .Include(i => i.Vendor)
             .Include(i => i.Carrier)
             .Include(i => i.Customer)
@@ -165,33 +166,33 @@ public class ReportService : IReportService
             .Where(i => i.InvoiceDate >= dateFrom && i.InvoiceDate <= dateTo);
 
         if (filter.MaterialType.HasValue)
-            query = query.Where(i => i.MaterialType == filter.MaterialType.Value);
+            baseQuery = baseQuery.Where(i => i.MaterialType == filter.MaterialType.Value);
 
+        // Each section applies only its own entity filter so they remain independent
+        var customerQuery = baseQuery.Where(i => i.InvoiceType == InvoiceType.Customer);
         if (filter.CustomerId.HasValue)
-            query = query.Where(i => i.CustomerId == filter.CustomerId.Value);
+            customerQuery = customerQuery.Where(i => i.CustomerId == filter.CustomerId.Value);
 
+        var vendorQuery = baseQuery.Where(i => i.InvoiceType == InvoiceType.Vendor);
         if (filter.VendorId.HasValue)
-            query = query.Where(i => i.VendorId == filter.VendorId.Value);
+            vendorQuery = vendorQuery.Where(i => i.VendorId == filter.VendorId.Value);
 
+        var carrierQuery = baseQuery.Where(i => i.InvoiceType == InvoiceType.Carrier);
         if (filter.CarrierId.HasValue)
-            query = query.Where(i => i.CarrierId == filter.CarrierId.Value);
+            carrierQuery = carrierQuery.Where(i => i.CarrierId == filter.CarrierId.Value);
 
-        var invoices = await query.ToListAsync();
+        var customerInvoices = await customerQuery.ToListAsync();
+        var vendorInvoices   = await vendorQuery.ToListAsync();
+        var carrierInvoices  = await carrierQuery.ToListAsync();
 
         return new MaterialReportResultDto
         {
-            Filter = filter,
-            DateFrom = dateFrom,
-            DateTo = dateTo,
-            ByCustomer = BuildRows(
-                invoices.Where(i => i.InvoiceType == InvoiceType.Customer),
-                i => i.Customer?.Name ?? string.Empty),
-            ByVendor = BuildRows(
-                invoices.Where(i => i.InvoiceType == InvoiceType.Vendor),
-                i => i.Vendor?.Name ?? string.Empty),
-            ByCarrier = BuildRows(
-                invoices.Where(i => i.InvoiceType == InvoiceType.Carrier),
-                i => i.Carrier?.Name ?? string.Empty)
+            Filter    = filter,
+            DateFrom  = dateFrom,
+            DateTo    = dateTo,
+            ByCustomer = BuildRows(customerInvoices, i => i.Customer?.Name ?? string.Empty),
+            ByVendor   = BuildRows(vendorInvoices,   i => i.Vendor?.Name   ?? string.Empty),
+            ByCarrier  = BuildRows(carrierInvoices,  i => i.Carrier?.Name  ?? string.Empty)
         };
     }
 

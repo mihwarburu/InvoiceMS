@@ -205,7 +205,7 @@
                     <div class="form-text">@T.Get("Password Hint", lang)</div>
                 </div>
 
-                <div class="mb-4 text-start">
+                <div class="mb-3 text-start">
                     <label class="form-label">@T.Get("Confirm Password", lang)</label>
                     <div style="position:relative">
                         <input type="password" name="confirmPassword" id="pw2" class="form-control"
@@ -219,6 +219,13 @@
                             <i class="bi bi-eye"></i>
                         </button>
                     </div>
+                </div>
+
+                <div class="mb-4 text-start">
+                    <label class="form-label">@(isAr ? "رقم الجوال" : "Phone Number")</label>
+                    <input type="tel" name="phoneNumber" class="form-control"
+                           placeholder="05xxxxxxxx" autocomplete="tel" required />
+                    <div class="form-text">@(isAr ? "يُستخدم للتحقق بخطوتين عند تسجيل الدخول" : "Used for OTP verification on login")</div>
                 </div>
 
                 <button type="submit" class="btn-register">@T.Get("Create Account", lang)</button>

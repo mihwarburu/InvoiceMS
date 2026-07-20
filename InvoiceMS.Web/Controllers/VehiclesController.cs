@@ -146,6 +146,15 @@ public class VehiclesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpGet]
+    public async Task<IActionResult> CheckPlate(string plate, Guid? excludeId = null)
+    {
+        if (string.IsNullOrWhiteSpace(plate)) return Json(new { exists = false });
+        var existing = await _vehicleService.GetByPlateAsync(plate.Trim());
+        var exists = existing != null && (!excludeId.HasValue || existing.Id != excludeId.Value);
+        return Json(new { exists });
+    }
+
     // API endpoint for invoice form — returns carrier info for a plate
     [HttpGet]
     public async Task<IActionResult> GetByPlate(string plate)

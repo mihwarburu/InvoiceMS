@@ -1,5 +1,6 @@
 @model InvoiceMS.Application.DTOs.Reports.MaterialReportResultDto
 @using InvoiceMS.Web.Helpers
+@using InvoiceMS.Domain.Enums
 @using Microsoft.AspNetCore.Mvc.Rendering
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
@@ -14,6 +15,15 @@
     var vendors   = ViewBag.Vendors   as List<SelectListItem> ?? new();
     var carriers  = ViewBag.Carriers  as List<SelectListItem> ?? new();
     var matTypes  = ViewBag.MaterialTypes as List<SelectListItem> ?? new();
+
+    // Column visibility based on selected material type filter
+    var mt = Model.Filter.MaterialType;
+    var showThree = mt == null || mt == MaterialType.ThreeEighths;  // 3/4
+    var showFour  = mt == null || mt == MaterialType.FourEighths;   // 3/8
+    var showOne   = mt == null || mt == MaterialType.OneEighth;     // 3/16
+    // colspan for the entity column when some material groups are hidden
+    int visibleGroups = (showThree ? 1 : 0) + (showFour ? 1 : 0) + (showOne ? 1 : 0);
+    int totalCols = 1 + visibleGroups * 2 + 2; // entity + groups×2 + TotalWeight + TotalAmount
 }
 
 <h2>@T.Get("Material Report", lang)</h2>
@@ -149,6 +159,30 @@
        class="btn btn-success btn-sm">📊 @T.Get("Export Excel", lang)</a>
 </div>
 
+<style>
+    .mat-table thead tr:first-child th {
+        border-bottom: 2px solid var(--bs-border-color, #dee2e6);
+        vertical-align: middle;
+        white-space: nowrap;
+    }
+    .mat-table thead tr:last-child th {
+        vertical-align: bottom;
+        white-space: nowrap;
+        font-size: .8rem;
+        color: #6c757d;
+    }
+    .mat-table th.group-header {
+        text-align: center;
+        border-inline-start: 2px solid var(--bs-border-color, #dee2e6);
+    }
+    .mat-table td.group-start,
+    .mat-table th.group-sub-start {
+        border-inline-start: 2px solid var(--bs-border-color, #dee2e6);
+    }
+    .mat-table th[rowspan] { vertical-align: middle; }
+    .mat-table td, .mat-table th { white-space: nowrap; }
+</style>
+
 @* ── By Customer ── *@
 <div class="card mb-4">
     <div class="card-header d-flex align-items-center gap-2">
@@ -156,20 +190,20 @@
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover table-sm mb-0">
+            <table class="table table-hover table-sm table-bordered mb-0 mat-table">
                 <thead>
                     <tr>
                         <th rowspan="2">@T.Get("Customer", lang)</th>
-                        <th colspan="2" class="text-center">3/4</th>
-                        <th colspan="2" class="text-center">3/8</th>
-                        <th colspan="2" class="text-center">3/16</th>
-                        <th rowspan="2" class="text-end">@T.Get("Total Weight", lang)</th>
-                        <th rowspan="2" class="text-end">@T.Get("Total Amount", lang)</th>
+                        @if (showThree) { <th colspan="2" class="group-header">3/4</th> }
+                        @if (showFour)  { <th colspan="2" class="group-header">3/8</th> }
+                        @if (showOne)   { <th colspan="2" class="group-header">3/16</th> }
+                        <th rowspan="2" class="text-end group-header">@T.Get("Total Weight", lang)</th>
+                        <th rowspan="2" class="text-end group-header">@T.Get("Total Amount", lang)</th>
                     </tr>
                     <tr>
-                        <th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th>
-                        <th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th>
-                        <th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th>
+                        @if (showThree) { <th class="text-end group-sub-start">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
+                        @if (showFour)  { <th class="text-end group-sub-start">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
+                        @if (showOne)   { <th class="text-end group-sub-start">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
                     </tr>
                 </thead>
                 <tbody>
@@ -179,31 +213,25 @@
                         {
                             <tr>
                                 <td>@row.EntityName</td>
-                                <td class="text-end">@row.ThreeEighthsWeight.ToString("N3")</td>
-                                <td class="text-end">@row.ThreeEighthsTotal.ToString("N2")</td>
-                                <td class="text-end">@row.FourEighthsWeight.ToString("N3")</td>
-                                <td class="text-end">@row.FourEighthsTotal.ToString("N2")</td>
-                                <td class="text-end">@row.OneEighthWeight.ToString("N3")</td>
-                                <td class="text-end">@row.OneEighthTotal.ToString("N2")</td>
-                                <td class="text-end"><strong>@row.TotalWeight.ToString("N3")</strong></td>
+                                @if (showThree) { <td class="text-end group-start">@row.ThreeEighthsWeight.ToString("N3")</td><td class="text-end">@row.ThreeEighthsTotal.ToString("N2")</td> }
+                                @if (showFour)  { <td class="text-end group-start">@row.FourEighthsWeight.ToString("N3")</td><td class="text-end">@row.FourEighthsTotal.ToString("N2")</td> }
+                                @if (showOne)   { <td class="text-end group-start">@row.OneEighthWeight.ToString("N3")</td><td class="text-end">@row.OneEighthTotal.ToString("N2")</td> }
+                                <td class="text-end group-start"><strong>@row.TotalWeight.ToString("N3")</strong></td>
                                 <td class="text-end"><strong>@row.TotalAmount.ToString("N2")</strong></td>
                             </tr>
                         }
                         <tr class="row-total">
                             <td>@T.Get("Total", lang)</td>
-                            <td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeEighthsWeight).ToString("N3")</td>
-                            <td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeEighthsTotal).ToString("N2")</td>
-                            <td class="text-end">@Model.ByCustomer.Sum(r => r.FourEighthsWeight).ToString("N3")</td>
-                            <td class="text-end">@Model.ByCustomer.Sum(r => r.FourEighthsTotal).ToString("N2")</td>
-                            <td class="text-end">@Model.ByCustomer.Sum(r => r.OneEighthWeight).ToString("N3")</td>
-                            <td class="text-end">@Model.ByCustomer.Sum(r => r.OneEighthTotal).ToString("N2")</td>
-                            <td class="text-end">@Model.ByCustomer.Sum(r => r.TotalWeight).ToString("N3")</td>
+                            @if (showThree) { <td class="text-end group-start">@Model.ByCustomer.Sum(r => r.ThreeEighthsWeight).ToString("N3")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeEighthsTotal).ToString("N2")</td> }
+                            @if (showFour)  { <td class="text-end group-start">@Model.ByCustomer.Sum(r => r.FourEighthsWeight).ToString("N3")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.FourEighthsTotal).ToString("N2")</td> }
+                            @if (showOne)   { <td class="text-end group-start">@Model.ByCustomer.Sum(r => r.OneEighthWeight).ToString("N3")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.OneEighthTotal).ToString("N2")</td> }
+                            <td class="text-end group-start">@Model.ByCustomer.Sum(r => r.TotalWeight).ToString("N3")</td>
                             <td class="text-end">@Model.ByCustomer.Sum(r => r.TotalAmount).ToString("N2")</td>
                         </tr>
                     }
                     else
                     {
-                        <tr><td colspan="9" class="text-center text-muted py-4">@T.Get("No customer data", lang)</td></tr>
+                        <tr><td colspan="@totalCols" class="text-center text-muted py-4">@T.Get("No customer data", lang)</td></tr>
                     }
                 </tbody>
             </table>
@@ -218,20 +246,20 @@
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover table-sm mb-0">
+            <table class="table table-hover table-sm table-bordered mb-0 mat-table">
                 <thead>
                     <tr>
                         <th rowspan="2">@T.Get("Vendor", lang)</th>
-                        <th colspan="2" class="text-center">3/4</th>
-                        <th colspan="2" class="text-center">3/8</th>
-                        <th colspan="2" class="text-center">3/16</th>
-                        <th rowspan="2" class="text-end">@T.Get("Total Weight", lang)</th>
-                        <th rowspan="2" class="text-end">@T.Get("Total Amount", lang)</th>
+                        @if (showThree) { <th colspan="2" class="group-header">3/4</th> }
+                        @if (showFour)  { <th colspan="2" class="group-header">3/8</th> }
+                        @if (showOne)   { <th colspan="2" class="group-header">3/16</th> }
+                        <th rowspan="2" class="text-end group-header">@T.Get("Total Weight", lang)</th>
+                        <th rowspan="2" class="text-end group-header">@T.Get("Total Amount", lang)</th>
                     </tr>
                     <tr>
-                        <th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th>
-                        <th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th>
-                        <th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th>
+                        @if (showThree) { <th class="text-end group-sub-start">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
+                        @if (showFour)  { <th class="text-end group-sub-start">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
+                        @if (showOne)   { <th class="text-end group-sub-start">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
                     </tr>
                 </thead>
                 <tbody>
@@ -241,31 +269,25 @@
                         {
                             <tr>
                                 <td>@row.EntityName</td>
-                                <td class="text-end">@row.ThreeEighthsWeight.ToString("N3")</td>
-                                <td class="text-end">@row.ThreeEighthsTotal.ToString("N2")</td>
-                                <td class="text-end">@row.FourEighthsWeight.ToString("N3")</td>
-                                <td class="text-end">@row.FourEighthsTotal.ToString("N2")</td>
-                                <td class="text-end">@row.OneEighthWeight.ToString("N3")</td>
-                                <td class="text-end">@row.OneEighthTotal.ToString("N2")</td>
-                                <td class="text-end"><strong>@row.TotalWeight.ToString("N3")</strong></td>
+                                @if (showThree) { <td class="text-end group-start">@row.ThreeEighthsWeight.ToString("N3")</td><td class="text-end">@row.ThreeEighthsTotal.ToString("N2")</td> }
+                                @if (showFour)  { <td class="text-end group-start">@row.FourEighthsWeight.ToString("N3")</td><td class="text-end">@row.FourEighthsTotal.ToString("N2")</td> }
+                                @if (showOne)   { <td class="text-end group-start">@row.OneEighthWeight.ToString("N3")</td><td class="text-end">@row.OneEighthTotal.ToString("N2")</td> }
+                                <td class="text-end group-start"><strong>@row.TotalWeight.ToString("N3")</strong></td>
                                 <td class="text-end"><strong>@row.TotalAmount.ToString("N2")</strong></td>
                             </tr>
                         }
                         <tr class="row-total">
                             <td>@T.Get("Total", lang)</td>
-                            <td class="text-end">@Model.ByVendor.Sum(r => r.ThreeEighthsWeight).ToString("N3")</td>
-                            <td class="text-end">@Model.ByVendor.Sum(r => r.ThreeEighthsTotal).ToString("N2")</td>
-                            <td class="text-end">@Model.ByVendor.Sum(r => r.FourEighthsWeight).ToString("N3")</td>
-                            <td class="text-end">@Model.ByVendor.Sum(r => r.FourEighthsTotal).ToString("N2")</td>
-                            <td class="text-end">@Model.ByVendor.Sum(r => r.OneEighthWeight).ToString("N3")</td>
-                            <td class="text-end">@Model.ByVendor.Sum(r => r.OneEighthTotal).ToString("N2")</td>
-                            <td class="text-end">@Model.ByVendor.Sum(r => r.TotalWeight).ToString("N3")</td>
+                            @if (showThree) { <td class="text-end group-start">@Model.ByVendor.Sum(r => r.ThreeEighthsWeight).ToString("N3")</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeEighthsTotal).ToString("N2")</td> }
+                            @if (showFour)  { <td class="text-end group-start">@Model.ByVendor.Sum(r => r.FourEighthsWeight).ToString("N3")</td><td class="text-end">@Model.ByVendor.Sum(r => r.FourEighthsTotal).ToString("N2")</td> }
+                            @if (showOne)   { <td class="text-end group-start">@Model.ByVendor.Sum(r => r.OneEighthWeight).ToString("N3")</td><td class="text-end">@Model.ByVendor.Sum(r => r.OneEighthTotal).ToString("N2")</td> }
+                            <td class="text-end group-start">@Model.ByVendor.Sum(r => r.TotalWeight).ToString("N3")</td>
                             <td class="text-end">@Model.ByVendor.Sum(r => r.TotalAmount).ToString("N2")</td>
                         </tr>
                     }
                     else
                     {
-                        <tr><td colspan="9" class="text-center text-muted py-4">@T.Get("No vendor data", lang)</td></tr>
+                        <tr><td colspan="@totalCols" class="text-center text-muted py-4">@T.Get("No vendor data", lang)</td></tr>
                     }
                 </tbody>
             </table>
@@ -280,20 +302,20 @@
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover table-sm mb-0">
+            <table class="table table-hover table-sm table-bordered mb-0 mat-table">
                 <thead>
                     <tr>
                         <th rowspan="2">@T.Get("Carrier", lang)</th>
-                        <th colspan="2" class="text-center">3/8</th>
-                        <th colspan="2" class="text-center">4/8</th>
-                        <th colspan="2" class="text-center">1/8</th>
-                        <th rowspan="2" class="text-end">@T.Get("Total Weight", lang)</th>
-                        <th rowspan="2" class="text-end">@T.Get("Total Amount", lang)</th>
+                        @if (showThree) { <th colspan="2" class="group-header">3/4</th> }
+                        @if (showFour)  { <th colspan="2" class="group-header">3/8</th> }
+                        @if (showOne)   { <th colspan="2" class="group-header">3/16</th> }
+                        <th rowspan="2" class="text-end group-header">@T.Get("Total Weight", lang)</th>
+                        <th rowspan="2" class="text-end group-header">@T.Get("Total Amount", lang)</th>
                     </tr>
                     <tr>
-                        <th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th>
-                        <th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th>
-                        <th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th>
+                        @if (showThree) { <th class="text-end group-sub-start">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
+                        @if (showFour)  { <th class="text-end group-sub-start">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
+                        @if (showOne)   { <th class="text-end group-sub-start">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
                     </tr>
                 </thead>
                 <tbody>
@@ -303,25 +325,19 @@
                         {
                             <tr>
                                 <td>@row.EntityName</td>
-                                <td class="text-end">@row.ThreeEighthsWeight.ToString("N3")</td>
-                                <td class="text-end">@row.ThreeEighthsTotal.ToString("N2")</td>
-                                <td class="text-end">@row.FourEighthsWeight.ToString("N3")</td>
-                                <td class="text-end">@row.FourEighthsTotal.ToString("N2")</td>
-                                <td class="text-end">@row.OneEighthWeight.ToString("N3")</td>
-                                <td class="text-end">@row.OneEighthTotal.ToString("N2")</td>
-                                <td class="text-end"><strong>@row.TotalWeight.ToString("N3")</strong></td>
+                                @if (showThree) { <td class="text-end group-start">@row.ThreeEighthsWeight.ToString("N3")</td><td class="text-end">@row.ThreeEighthsTotal.ToString("N2")</td> }
+                                @if (showFour)  { <td class="text-end group-start">@row.FourEighthsWeight.ToString("N3")</td><td class="text-end">@row.FourEighthsTotal.ToString("N2")</td> }
+                                @if (showOne)   { <td class="text-end group-start">@row.OneEighthWeight.ToString("N3")</td><td class="text-end">@row.OneEighthTotal.ToString("N2")</td> }
+                                <td class="text-end group-start"><strong>@row.TotalWeight.ToString("N3")</strong></td>
                                 <td class="text-end"><strong>@row.TotalAmount.ToString("N2")</strong></td>
                             </tr>
                         }
                         <tr class="row-total">
                             <td>@T.Get("Total", lang)</td>
-                            <td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeEighthsWeight).ToString("N3")</td>
-                            <td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeEighthsTotal).ToString("N2")</td>
-                            <td class="text-end">@Model.ByCarrier.Sum(r => r.FourEighthsWeight).ToString("N3")</td>
-                            <td class="text-end">@Model.ByCarrier.Sum(r => r.FourEighthsTotal).ToString("N2")</td>
-                            <td class="text-end">@Model.ByCarrier.Sum(r => r.OneEighthWeight).ToString("N3")</td>
-                            <td class="text-end">@Model.ByCarrier.Sum(r => r.OneEighthTotal).ToString("N2")</td>
-                            <td class="text-end">@Model.ByCarrier.Sum(r => r.TotalWeight).ToString("N3")</td>
+                            @if (showThree) { <td class="text-end group-start">@Model.ByCarrier.Sum(r => r.ThreeEighthsWeight).ToString("N3")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeEighthsTotal).ToString("N2")</td> }
+                            @if (showFour)  { <td class="text-end group-start">@Model.ByCarrier.Sum(r => r.FourEighthsWeight).ToString("N3")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.FourEighthsTotal).ToString("N2")</td> }
+                            @if (showOne)   { <td class="text-end group-start">@Model.ByCarrier.Sum(r => r.OneEighthWeight).ToString("N3")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.OneEighthTotal).ToString("N2")</td> }
+                            <td class="text-end group-start">@Model.ByCarrier.Sum(r => r.TotalWeight).ToString("N3")</td>
                             <td class="text-end">@Model.ByCarrier.Sum(r => r.TotalAmount).ToString("N2")</td>
                         </tr>
                     }

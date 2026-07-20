@@ -1,21 +1,34 @@
 using System.Security.Claims;
+using InvoiceMS.Application.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace InvoiceMS.Web.Controllers;
 
 public class AccountController : Controller
 {
     private readonly SignInManager<IdentityUser> _signInManager;
-    private readonly UserManager<IdentityUser> _userManager;
+    private readonly UserManager<IdentityUser>   _userManager;
+    private readonly IOtpService                 _otp;
+    private readonly IMemoryCache                _cache;
+
+    private sealed record PendingAuth(string UserId, string Phone, bool RememberMe, string ReturnUrl);
 
     public AccountController(
         SignInManager<IdentityUser> signInManager,
-        UserManager<IdentityUser> userManager)
+        UserManager<IdentityUser>   userManager,
+        IOtpService                 otp,
+        IMemoryCache                cache)
     {
         _signInManager = signInManager;
-        _userManager = userManager;
+        _userManager   = userManager;
+        _otp           = otp;
+        _cache         = cache;
     }
+
+    // ── Login ──────────────────────────────────────────────────────────────
 
     [HttpGet]
     public IActionResult Login(string? returnUrl = null)
@@ -29,24 +42,114 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(string email, string password,
-        bool rememberMe = false, string? returnUrl = null)
+    public async Task<IActionResult> Login(string phone, string? returnUrl = null)
     {
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(phone))
         {
-            ViewBag.Error = "Email and password are required.";
+            ViewBag.Error     = "Phone number is required.";
+            ViewBag.ReturnUrl = returnUrl;
             return View();
         }
 
-        var result = await _signInManager.PasswordSignInAsync(
-            email, password, rememberMe, lockoutOnFailure: false);
+        var input = phone.Trim();
 
-        if (result.Succeeded)
-            return LocalRedirect(returnUrl ?? "/");
+        // Try exact match, then try the 05xxx ↔ 9665xxx variant
+        var user = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == input);
+        if (user == null)
+        {
+            string alt;
+            if (input.StartsWith("0"))
+                alt = "966" + input[1..];
+            else if (input.StartsWith("966"))
+                alt = "0" + input[3..];
+            else
+                alt = input;
+            user = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == alt);
+        }
 
-        ViewBag.Error = "Invalid email or password.";
+        if (user == null)
+        {
+            ViewBag.Error     = "No account found with this phone number.";
+            ViewBag.ReturnUrl = returnUrl;
+            return View();
+        }
+
+        if (await _userManager.IsLockedOutAsync(user))
+        {
+            ViewBag.Error     = "Account is locked. Please contact an administrator.";
+            ViewBag.ReturnUrl = returnUrl;
+            return View();
+        }
+
+        // Send OTP and redirect to verification page
+        var token   = Guid.NewGuid().ToString("N");
+        var pending = new PendingAuth(user.Id, user.PhoneNumber!, false, returnUrl ?? "/");
+
+        _cache.Set($"pending_auth:{token}", pending,
+            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10) });
+
+        await _otp.GenerateAndSendAsync(user.PhoneNumber!);
+
+        return RedirectToAction(nameof(VerifyOtp), new { token });
+    }
+
+    // ── OTP Verification ───────────────────────────────────────────────────
+
+    [HttpGet]
+    public IActionResult VerifyOtp(string token)
+    {
+        if (!_cache.TryGetValue($"pending_auth:{token}", out PendingAuth? _))
+            return RedirectToAction(nameof(Login));
+
+        ViewBag.Token = token;
         return View();
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> VerifyOtp(string token, string code)
+    {
+        var cacheKey = $"pending_auth:{token}";
+
+        if (!_cache.TryGetValue(cacheKey, out PendingAuth? pending) || pending is null)
+        {
+            ViewBag.Error = "Session expired. Please log in again.";
+            ViewBag.Token = token;
+            return View();
+        }
+
+        if (string.IsNullOrWhiteSpace(code) || !_otp.Verify(pending.Phone, code))
+        {
+            ViewBag.Error = "Invalid or expired code. Please try again.";
+            ViewBag.Token = token;
+            return View();
+        }
+
+        _cache.Remove(cacheKey);
+
+        var user = await _userManager.FindByIdAsync(pending.UserId);
+        if (user is null)
+            return RedirectToAction(nameof(Login));
+
+        await _signInManager.SignInAsync(user, pending.RememberMe);
+        return LocalRedirect(pending.ReturnUrl);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendOtp(string token)
+    {
+        if (!_cache.TryGetValue($"pending_auth:{token}", out PendingAuth? pending) || pending is null)
+            return RedirectToAction(nameof(Login));
+
+        try { await _otp.GenerateAndSendAsync(pending.Phone); } catch { /* swallow */ }
+
+        ViewBag.Token   = token;
+        ViewBag.Success = "A new code has been sent.";
+        return View("VerifyOtp");
+    }
+
+    // ── Register ───────────────────────────────────────────────────────────
 
     [HttpGet]
     public IActionResult Register()
@@ -58,7 +161,8 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(string email, string password, string confirmPassword, string? fullName)
+    public async Task<IActionResult> Register(string email, string password, string confirmPassword,
+        string? fullName, string? phoneNumber)
     {
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(confirmPassword))
         {
@@ -72,11 +176,21 @@ public class AccountController : Controller
             return View();
         }
 
+        if (string.IsNullOrWhiteSpace(phoneNumber))
+        {
+            ViewBag.Error = "Phone number is required.";
+            return View();
+        }
+
+        var phone = phoneNumber.Trim();
+
         var user = new IdentityUser
         {
-            UserName = email,
-            Email = email,
-            EmailConfirmed = true
+            UserName              = email,
+            Email                 = email,
+            EmailConfirmed        = true,
+            PhoneNumber           = phone,
+            PhoneNumberConfirmed  = phone is not null
         };
 
         var result = await _userManager.CreateAsync(user, password);
@@ -94,6 +208,8 @@ public class AccountController : Controller
         ViewBag.Error = string.Join(" ", result.Errors.Select(e => e.Description));
         return View();
     }
+
+    // ── Impersonation / Logout ─────────────────────────────────────────────
 
     [HttpPost]
     [ValidateAntiForgeryToken]

@@ -91,6 +91,10 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddHealthChecks();
 
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<ISmsService, JawalyService>();
+builder.Services.AddScoped<IOtpService, OtpService>();
+
 builder.Services.AddScoped<IVendorService, VendorService>();
 builder.Services.AddScoped<ICarrierService, CarrierService>();
 builder.Services.AddScoped<ICustomerService, CustomerService>();
@@ -170,17 +174,27 @@ using (var scope = app.Services.CreateScope())
 
     var adminEmail    = builder.Configuration["Admin:Email"]    ?? "admin@invoicems.com";
     var adminPassword = builder.Configuration["Admin:Password"] ?? "Admin1234#";
+    var adminPhone    = builder.Configuration["Admin:Phone"];
 
     var adminUser = await userManager.FindByEmailAsync(adminEmail);
     if (adminUser == null)
     {
         adminUser = new IdentityUser
         {
-            UserName = adminEmail,
-            Email = adminEmail,
-            EmailConfirmed = true
+            UserName             = adminEmail,
+            Email                = adminEmail,
+            EmailConfirmed       = true,
+            PhoneNumber          = adminPhone,
+            PhoneNumberConfirmed = adminPhone is not null
         };
         await userManager.CreateAsync(adminUser, adminPassword);
+    }
+    else if (!string.IsNullOrWhiteSpace(adminPhone) && adminUser.PhoneNumber != adminPhone)
+    {
+        // Update phone if changed in config (e.g. first-time setup)
+        adminUser.PhoneNumber          = adminPhone;
+        adminUser.PhoneNumberConfirmed = true;
+        await userManager.UpdateAsync(adminUser);
     }
 
     if (!await userManager.IsInRoleAsync(adminUser, "Admin"))

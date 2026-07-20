@@ -2,6 +2,7 @@
 @using InvoiceMS.Web.Helpers
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
     ViewData["Title"] = T.Get("Edit Vehicle", lang);
 }
 <h2>@T.Get("Edit Vehicle", lang)</h2><hr />
@@ -11,7 +12,10 @@
         <input asp-for="Id" type="hidden" />
         <div class="mb-3">
             <label asp-for="PlateNumber" class="form-label">@T.Get("Plate Number", lang)</label>
-            <input asp-for="PlateNumber" class="form-control" />
+            <input asp-for="PlateNumber" class="form-control" id="plateInput" autocomplete="off" />
+            <div id="plateExistsWarning" class="text-warning small mt-1" style="display:none;">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>@(isAr ? "رقم اللوحة مسجّل مسبقاً" : "This plate number is already registered")
+            </div>
             <span asp-validation-for="PlateNumber" class="text-danger"></span>
         </div>
         <div class="mb-3">
@@ -29,3 +33,26 @@
         <a asp-action="Index" class="btn btn-secondary ms-2">@T.Get("Cancel", lang)</a>
     </form>
 </div></div>
+
+@section Scripts {
+<script>
+(function () {
+    var input     = document.getElementById('plateInput');
+    var warning   = document.getElementById('plateExistsWarning');
+    var excludeId = '@Model.Id';
+    var timer;
+    input.addEventListener('input', function () {
+        clearTimeout(timer);
+        warning.style.display = 'none';
+        var val = this.value.trim();
+        if (!val) return;
+        timer = setTimeout(async function () {
+            var res = await fetch('/Vehicles/CheckPlate?plate=' + encodeURIComponent(val) + '&excludeId=' + excludeId);
+            if (!res.ok) return;
+            var data = await res.json();
+            warning.style.display = data.exists ? '' : 'none';
+        }, 400);
+    });
+})();
+</script>
+}

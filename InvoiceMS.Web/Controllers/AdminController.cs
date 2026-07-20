@@ -40,12 +40,13 @@ public class AdminController : Controller
             var isAdmin = await _userManager.IsInRoleAsync(u, "Admin");
             models.Add(new UserRowViewModel
             {
-                Id         = u.Id,
-                Email      = u.Email ?? string.Empty,
-                FullName   = fullName,
-                AvatarPath = avatar,
-                IsAdmin    = isAdmin,
-                IsActive   = u.LockoutEnd == null || u.LockoutEnd <= DateTimeOffset.UtcNow,
+                Id          = u.Id,
+                Email       = u.Email ?? string.Empty,
+                FullName    = fullName,
+                AvatarPath  = avatar,
+                PhoneNumber = u.PhoneNumber,
+                IsAdmin     = isAdmin,
+                IsActive    = u.LockoutEnd == null || u.LockoutEnd <= DateTimeOffset.UtcNow,
             });
         }
 
@@ -72,6 +73,7 @@ public class AdminController : Controller
             Id                   = user.Id,
             Email                = user.Email ?? string.Empty,
             FullName             = fullName,
+            PhoneNumber          = user.PhoneNumber,
             AvatarPath           = avatar,
             IsAdmin              = isAdmin,
             IsActive             = user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
@@ -96,6 +98,20 @@ public class AdminController : Controller
             user.UserName = model.Email;
             user.NormalizedEmail    = model.Email.ToUpperInvariant();
             user.NormalizedUserName = model.Email.ToUpperInvariant();
+            await _userManager.UpdateAsync(user);
+        }
+
+        // Phone number (required for OTP 2FA)
+        if (string.IsNullOrWhiteSpace(model.PhoneNumber))
+        {
+            ModelState.AddModelError("PhoneNumber", "Phone number is required.");
+            return View(model);
+        }
+        var newPhone = model.PhoneNumber.Trim();
+        if (user.PhoneNumber != newPhone)
+        {
+            user.PhoneNumber          = newPhone;
+            user.PhoneNumberConfirmed = true;
             await _userManager.UpdateAsync(user);
         }
 
@@ -287,12 +303,13 @@ public class AdminController : Controller
 
 public class UserRowViewModel
 {
-    public string  Id         { get; set; } = string.Empty;
-    public string  Email      { get; set; } = string.Empty;
-    public string  FullName   { get; set; } = string.Empty;
-    public string? AvatarPath { get; set; }
-    public bool    IsAdmin    { get; set; }
-    public bool    IsActive   { get; set; }
+    public string  Id          { get; set; } = string.Empty;
+    public string  Email       { get; set; } = string.Empty;
+    public string  FullName    { get; set; } = string.Empty;
+    public string? AvatarPath  { get; set; }
+    public string? PhoneNumber { get; set; }
+    public bool    IsAdmin     { get; set; }
+    public bool    IsActive    { get; set; }
 }
 
 public class UserEditViewModel
@@ -300,6 +317,7 @@ public class UserEditViewModel
     public string       Id                  { get; set; } = string.Empty;
     public string       Email               { get; set; } = string.Empty;
     public string?      FullName            { get; set; }
+    public string?      PhoneNumber         { get; set; }
     public string?      NewPassword         { get; set; }
     public string?      AvatarPath          { get; set; }
     public bool         IsAdmin             { get; set; }

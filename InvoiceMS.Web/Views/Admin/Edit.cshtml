@@ -76,6 +76,13 @@
                     </div>
 
                     <div class="mb-3">
+                        <label class="form-label">@(lang.StartsWith("ar") ? "رقم الجوال" : "Phone Number")</label>
+                        <input type="tel" name="PhoneNumber" value="@Model.PhoneNumber"
+                               class="form-control" placeholder="05xxxxxxxx" required />
+                        <div class="form-text">@(lang.StartsWith("ar") ? "مطلوب للتحقق بخطوتين عند تسجيل الدخول" : "Required for OTP verification on login")</div>
+                    </div>
+
+                    <div class="mb-3">
                         <label class="form-label">
                             @T.Get("New Password", lang)
                             <span class="text-muted small">(@T.Get("Leave blank to keep current", lang))</span>

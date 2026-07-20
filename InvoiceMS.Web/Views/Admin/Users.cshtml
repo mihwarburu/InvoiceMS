@@ -20,6 +20,8 @@
                     <th style="width:40px"></th>
                     <th>@T.Get("Full Name", lang)</th>
                     <th>@T.Get("Email", lang)</th>
+                    <th>@(lang.StartsWith("ar") ? "رقم الجوال" : "Phone Number")</th>
+                    <th class="text-center">@(lang.StartsWith("ar") ? "رمز OTP" : "OTP")</th>
                     <th class="text-center">@T.Get("Role", lang)</th>
                     <th class="text-center">@T.Get("Status", lang)</th>
                     <th class="text-center">@T.Get("Actions", lang)</th>
@@ -55,6 +57,28 @@
                             { <span class="badge bg-info ms-1" style="font-size:10px">@T.Get("You", lang)</span> }
                         </td>
                         <td class="text-muted" style="font-size:13px">@user.Email</td>
+                        <td style="font-size:13px">
+                            @if (!string.IsNullOrEmpty(user.PhoneNumber))
+                            {
+                                <span><i class="bi bi-phone me-1 text-muted"></i>@user.PhoneNumber</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            @if (!string.IsNullOrEmpty(user.PhoneNumber))
+                            {
+                                <span class="badge bg-success">
+                                    <i class="bi bi-phone-fill me-1"></i>@(lang.StartsWith("ar") ? "مفعّل" : "On")
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-light text-muted border">@(lang.StartsWith("ar") ? "معطّل" : "Off")</span>
+                            }
+                        </td>
                         <td class="text-center">
                             @if (user.IsAdmin)
                             { <span class="badge bg-admin">@T.Get("Admin", lang)</span> }
