@@ -94,6 +94,8 @@ builder.Services.AddHealthChecks();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ISmsService, JawalyService>();
 builder.Services.AddScoped<IOtpService, OtpService>();
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<IEmailOtpService, EmailOtpService>();
 
 builder.Services.AddScoped<IVendorService, VendorService>();
 builder.Services.AddScoped<ICarrierService, CarrierService>();

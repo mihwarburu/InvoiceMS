@@ -134,8 +134,8 @@
             z-index: 999;
         }
 
-        /* Lottie spinner overlay */
-        #spinner-overlay { display:none; position:fixed; inset:0; z-index:99999; background:transparent; align-items:center; justify-content:center; pointer-events:none; }
+        /* Lottie spinner overlay — blocks all interaction when visible */
+        #spinner-overlay { display:none; position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,0.45); align-items:center; justify-content:center; cursor:not-allowed; }
         body.is-submitting #spinner-overlay { display:flex; }
         #lottie-spinner { width:120px; height:120px; }
     </style>
@@ -234,6 +234,8 @@
             var overlay = document.getElementById('spinner-overlay');
             if (overlay) overlay.style.display = 'none';
             _anim.stop();
+            var btn = document.querySelector('[type="submit"]');
+            if (btn) btn.disabled = false;
         });
     </script>
 </body>

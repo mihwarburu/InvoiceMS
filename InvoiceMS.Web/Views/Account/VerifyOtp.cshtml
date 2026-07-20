@@ -133,6 +133,10 @@
         .back-link a:hover { text-decoration: underline; }
 
         #countdown { color: rgba(255,255,255,.45); font-size: 13px; }
+
+        /* Full-screen blocking overlay — identical pattern to Login */
+        #spinner-overlay { display:none; position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,0.45); align-items:center; justify-content:center; cursor:not-allowed; }
+        #lottie-spinner  { width:120px; height:120px; }
     </style>
 </head>
 <body>
@@ -203,34 +207,89 @@
         </div>
     </div>
 
+    <div id="spinner-overlay" aria-hidden="true">
+        <div id="lottie-spinner"></div>
+    </div>
+
+    <script src="/lib/lottie/lottie.min.js"></script>
     <script>
-        function showSpinner() {
+        var _isAr = @(isAr ? "true" : "false");
+        var _submitted = false;
+
+        var _anim = lottie.loadAnimation({
+            container: document.getElementById('lottie-spinner'),
+            renderer: 'svg',
+            loop: true,
+            autoplay: false,
+            path: '/lottie/dripping-loader.json'
+        });
+
+        function lockForm() {
             document.getElementById('verifyBtn').disabled = true;
             document.getElementById('verifySpinner').style.display = 'inline-block';
             document.getElementById('verifyIcon').style.display = 'none';
-            document.getElementById('verifyLabel').textContent = @(isAr ? "'جارٍ التحقق...'" : "'Verifying...'");
+            document.getElementById('verifyLabel').textContent = _isAr ? 'جارٍ التحقق...' : 'Verifying...';
+            document.getElementById('otpInput').readOnly = true;  // readOnly keeps value in POST; disabled would drop it
+            var rb = document.getElementById('resendBtn');
+            if (rb) rb.disabled = true;
+            document.getElementById('spinner-overlay').style.display = 'flex';
+            _anim.play();
         }
 
-        // Auto-submit when 4 digits entered
+        function unlockForm() {
+            _submitted = false;
+            document.getElementById('verifyBtn').disabled = false;
+            document.getElementById('verifySpinner').style.display = 'none';
+            document.getElementById('verifyIcon').style.display = '';
+            document.getElementById('verifyLabel').textContent = _isAr ? 'تحقق' : 'Verify';
+            document.getElementById('otpInput').readOnly = false;
+            var rb = document.getElementById('resendBtn');
+            if (rb) rb.disabled = false;
+            document.getElementById('spinner-overlay').style.display = 'none';
+            _anim.stop();
+        }
+
+        // Single-submit guard on verify form
+        document.getElementById('otpForm').addEventListener('submit', function (e) {
+            if (_submitted) { e.preventDefault(); return; }
+            _submitted = true;
+            lockForm();
+        });
+
+        // Auto-submit when 4 digits entered — uses requestSubmit so the guard fires
         document.getElementById('otpInput').addEventListener('input', function () {
             this.value = this.value.replace(/\D/g, '').slice(0, 4);
             if (this.value.length === 4) {
-                showSpinner();
-                document.getElementById('otpForm').submit();
+                try {
+                    this.form.requestSubmit();
+                } catch (_) {
+                    // requestSubmit not supported (old browsers)
+                    if (!_submitted) { _submitted = true; lockForm(); this.form.submit(); }
+                }
             }
         });
 
-        document.getElementById('otpForm').addEventListener('submit', function () {
-            showSpinner();
-        });
+        // Single-submit guard on resend form too
+        var resendForm = document.getElementById('resendForm');
+        if (resendForm) {
+            resendForm.addEventListener('submit', function (e) {
+                if (_submitted) { e.preventDefault(); return; }
+                _submitted = true;
+                document.getElementById('spinner-overlay').style.display = 'flex';
+                _anim.play();
+            });
+        }
+
+        // Restore full UI on back-navigation (bfcache)
+        window.addEventListener('pageshow', unlockForm);
 
         // Resend countdown (60 seconds)
         (function () {
             var seconds = 60;
             var countdown = document.getElementById('countdown');
             var resendBtn = document.getElementById('resendBtn');
-            var label = @(isAr ? "'إعادة الإرسال خلال '" : "'Resend in '");
-            var s     = @(isAr ? "'ث'" : "'s'");
+            var label = _isAr ? 'إعادة الإرسال خلال ' : 'Resend in ';
+            var s     = _isAr ? 'ث' : 's';
 
             function tick() {
                 if (seconds > 0) {
@@ -239,7 +298,7 @@
                     setTimeout(tick, 1000);
                 } else {
                     countdown.textContent = '';
-                    resendBtn.style.display = '';
+                    if (resendBtn) resendBtn.style.display = '';
                 }
             }
             tick();

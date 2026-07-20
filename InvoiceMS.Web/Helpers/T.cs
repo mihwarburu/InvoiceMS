@@ -33,7 +33,6 @@ public static class T
         ["Match"] = new() { ["ar"] = "مطابقة", ["en"] = "Match" },
         ["Match Original"] = new() { ["ar"] = "مطابقة الأصل", ["en"] = "Match Original" },
         ["Confirm Match"] = new() { ["ar"] = "تأكيد المطابقة", ["en"] = "Confirm Match" },
-        ["Export Excel"] = new() { ["ar"] = "تصدير Excel", ["en"] = "Export Excel" },
         ["Export PDF"] = new() { ["ar"] = "تصدير PDF", ["en"] = "Export PDF" },
 
         // Status
@@ -95,7 +94,10 @@ public static class T
         ["All Statuses"] = new() { ["ar"] = "كل الحالات", ["en"] = "All Statuses" },
         ["Pricing"] = new() { ["ar"] = "التسعير", ["en"] = "Pricing" },
         ["Quick Actions"] = new() { ["ar"] = "إجراءات سريعة", ["en"] = "Quick Actions" },
+        ["View All"] = new() { ["ar"] = "عرض الكل", ["en"] = "View All" },
         ["View Reports"] = new() { ["ar"] = "عرض التقارير", ["en"] = "View Reports" },
+        ["Invoices Sales Report"] = new() { ["ar"] = "تقرير مبيعات الفواتير", ["en"] = "Invoices Sales Report" },
+        ["Invoices Weight Report"] = new() { ["ar"] = "تقرير أوزان الفواتير", ["en"] = "Invoices Weight Report" },
         ["By Vendor"] = new() { ["ar"] = "حسب المورد", ["en"] = "By Vendor" },
         ["By Carrier"] = new() { ["ar"] = "حسب الناقل", ["en"] = "By Carrier" },
         ["By Customer"] = new() { ["ar"] = "حسب العميل", ["en"] = "By Customer" },
@@ -149,6 +151,13 @@ public static class T
         ["Prepared By"] = new() { ["ar"] = "أعده", ["en"] = "Prepared By" },
         ["Approved By"] = new() { ["ar"] = "اعتمده", ["en"] = "Approved By" },
         ["Printed"] = new() { ["ar"] = "طُبع", ["en"] = "Printed" },
+
+        // Dashboard summary cards
+        ["Total Sales"] = new() { ["ar"] = "إجمالي المبيعات", ["en"] = "Total Sales" },
+        ["Total Buys"] = new() { ["ar"] = "إجمالي المشتريات", ["en"] = "Total Buys" },
+        ["Total Transport"] = new() { ["ar"] = "إجمالي النقل", ["en"] = "Total Transport" },
+        ["Currency SAR"] = new() { ["ar"] = "ريال", ["en"] = "SAR" },
+        ["Invoice Unit"] = new() { ["ar"] = "فاتورة", ["en"] = "invoices" },
 
         // Reports
         ["Total Invoices"] = new() { ["ar"] = "إجمالي الفواتير", ["en"] = "Total Invoices" },
