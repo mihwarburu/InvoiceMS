@@ -22,7 +22,7 @@
         <a asp-action="Print" asp-route-id="@Model.Id"
            target="_blank" class="btn btn-dark ms-2">🖨️ @T.Get("Print", lang)</a>
         <a asp-action="Index" class="btn btn-secondary ms-2">@T.Get("Back", lang)</a>
-        @if (User.IsInRole("Admin"))
+        @if (User.IsInRole("Admin") || User.HasPermission(Permissions.Invoices.Delete))
         {
             <button type="button" class="btn btn-danger ms-2"
                     data-bs-toggle="modal" data-bs-target="#deleteModal">
@@ -32,7 +32,7 @@
     </div>
 </div>
 
-@if (User.IsInRole("Admin"))
+@if (User.IsInRole("Admin") || User.HasPermission(Permissions.Invoices.Delete))
 {
     <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" style="max-width:400px">

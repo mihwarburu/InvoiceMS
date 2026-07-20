@@ -85,7 +85,7 @@
                                                     @(v.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
                                                 </button>
                                             </form>
-                                            @if (User.IsInRole("Admin"))
+                                            @if (User.IsInRole("Admin") || User.HasPermission(Permissions.Vehicles.Delete))
                                             {
                                                 <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline"
                                                       data-confirm="@(lang.StartsWith("ar") ? $"هل تريد حذف المركبة {v.PlateNumber}؟" : $"Delete vehicle {v.PlateNumber}?")">

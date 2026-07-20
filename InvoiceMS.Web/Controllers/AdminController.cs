@@ -102,17 +102,20 @@ public class AdminController : Controller
         }
 
         // Phone number (required for OTP 2FA)
+        // Re-fetch to avoid stale ConcurrencyStamp if the email UpdateAsync above already ran.
         if (string.IsNullOrWhiteSpace(model.PhoneNumber))
         {
             ModelState.AddModelError("PhoneNumber", "Phone number is required.");
             return View(model);
         }
         var newPhone = model.PhoneNumber.Trim();
-        if (user.PhoneNumber != newPhone)
+        var freshForPhone = await _userManager.FindByIdAsync(user.Id) ?? user;
+        if (freshForPhone.PhoneNumber != newPhone)
         {
-            user.PhoneNumber          = newPhone;
-            user.PhoneNumberConfirmed = true;
-            await _userManager.UpdateAsync(user);
+            freshForPhone.PhoneNumber          = newPhone;
+            freshForPhone.PhoneNumberConfirmed = true;
+            var phoneResult = await _userManager.UpdateAsync(freshForPhone);
+            if (phoneResult.Succeeded) user.PhoneNumber = newPhone;
         }
 
         // Full name claim

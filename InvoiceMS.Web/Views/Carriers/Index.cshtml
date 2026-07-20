@@ -49,7 +49,7 @@
                                             @(c.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
                                         </button>
                                     </form>
-                                    @if (User.IsInRole("Admin"))
+                                    @if (User.IsInRole("Admin") || User.HasPermission(Permissions.Carriers.Delete))
                                     {
                                         <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline"
                                               data-confirm="@(lang.StartsWith("ar") ? $"هل تريد حذف الناقل {c.Name}؟" : $"Delete carrier {c.Name}?")">

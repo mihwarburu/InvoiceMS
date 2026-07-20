@@ -161,7 +161,7 @@
                                     {
                                         <button class="btn btn-sm btn-success" disabled>@T.Get("Matched", lang)</button>
                                     }
-                                    @if (User.IsInRole("Admin"))
+                                    @if (User.IsInRole("Admin") || User.HasPermission(Permissions.Invoices.Delete))
                                     {
                                         <form asp-action="Delete" asp-route-id="@inv.Id" method="post"
                                               data-confirm="@(lang.StartsWith("ar") ? $"هل تريد حذف الفاتورة {inv.InvoiceNumber}؟" : $"Delete invoice {inv.InvoiceNumber}?")">
