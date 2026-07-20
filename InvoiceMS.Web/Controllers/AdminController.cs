@@ -168,20 +168,22 @@ public class AdminController : Controller
                 await _userManager.RemoveFromRoleAsync(user, "Admin");
         }
 
-        // Avatar upload
+        // Avatar upload — re-fetch user to get a clean EF Core tracking state
+        // after the multiple UpdateAsync calls above (phone, lockout, roles).
         if (avatarFile != null && avatarFile.Length > 0)
         {
             var allowed = new[] { ".jpg", ".jpeg", ".png", ".webp" };
             var ext = Path.GetExtension(avatarFile.FileName).ToLowerInvariant();
             if (allowed.Contains(ext) && avatarFile.Length <= 5 * 1024 * 1024)
             {
-                var avatarUrl      = await _storage.UploadAvatarAsync(user.Id, ext, avatarFile.OpenReadStream());
-                var existingClaims = await _userManager.GetClaimsAsync(user);
-                var avatarClaim    = existingClaims.FirstOrDefault(c => c.Type == "avatar");
+                var freshForAvatar  = await _userManager.FindByIdAsync(user.Id) ?? user;
+                var avatarUrl       = await _storage.UploadAvatarAsync(user.Id, ext, avatarFile.OpenReadStream());
+                var existingClaims  = await _userManager.GetClaimsAsync(freshForAvatar);
+                var avatarClaim     = existingClaims.FirstOrDefault(c => c.Type == "avatar");
                 if (avatarClaim != null)
-                    await _userManager.ReplaceClaimAsync(user, avatarClaim, new Claim("avatar", avatarUrl));
+                    await _userManager.ReplaceClaimAsync(freshForAvatar, avatarClaim, new Claim("avatar", avatarUrl));
                 else
-                    await _userManager.AddClaimAsync(user, new Claim("avatar", avatarUrl));
+                    await _userManager.AddClaimAsync(freshForAvatar, new Claim("avatar", avatarUrl));
             }
         }
 

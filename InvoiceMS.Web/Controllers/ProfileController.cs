@@ -111,12 +111,14 @@ public class ProfileController : Controller
                 return View(model);
             }
 
-            var avatarUrl   = await _storage.UploadAvatarAsync(user.Id, ext, avatarFile.OpenReadStream());
-            var avatarClaim = claims.FirstOrDefault(c => c.Type == "avatar");
+            var freshForAvatar  = await _userManager.FindByIdAsync(user.Id) ?? user;
+            var avatarUrl       = await _storage.UploadAvatarAsync(user.Id, ext, avatarFile.OpenReadStream());
+            var freshClaims     = await _userManager.GetClaimsAsync(freshForAvatar);
+            var avatarClaim     = freshClaims.FirstOrDefault(c => c.Type == "avatar");
             if (avatarClaim != null)
-                await _userManager.ReplaceClaimAsync(user, avatarClaim, new Claim("avatar", avatarUrl));
+                await _userManager.ReplaceClaimAsync(freshForAvatar, avatarClaim, new Claim("avatar", avatarUrl));
             else
-                await _userManager.AddClaimAsync(user, new Claim("avatar", avatarUrl));
+                await _userManager.AddClaimAsync(freshForAvatar, new Claim("avatar", avatarUrl));
 
             model.AvatarPath = avatarUrl;
         }

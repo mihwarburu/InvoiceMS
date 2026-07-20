@@ -154,7 +154,7 @@
 
 @section Scripts {
 <script>
-    const carrierLabel = '@T.Get("Carrier", lang)';
+    const carrierLabel = @Html.Raw(Json.Serialize(T.Get("Carrier", lang)));
     const plateInput = document.getElementById('plateInput');
     const vehicleIdInput = document.getElementById('vehicleId');
     const carrierIdInput = document.getElementById('carrierId');
@@ -164,7 +164,7 @@
     // Pre-populate with current vehicle on page load
     if ('@Model.VehiclePlateNumber' !== '') {
         plateInput.value = '@Model.VehiclePlateNumber';
-        carrierDisplay.textContent = `${carrierLabel}: @Model.CarrierName`;
+        carrierDisplay.textContent = `${carrierLabel}: ${@Html.Raw(Json.Serialize(Model.CarrierName ?? ""))}`;
     }
 
     plateInput.addEventListener('input', async function () {

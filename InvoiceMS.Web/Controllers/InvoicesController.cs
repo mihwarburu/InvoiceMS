@@ -54,7 +54,7 @@ public class InvoicesController : Controller
         var invoiceType = Enum.TryParse<InvoiceType>(type, out var t) ? t : InvoiceType.Vendor;
         var dto = new CreateInvoiceDto
         {
-            InvoiceNumber = await _invoiceService.GetNextNumberAsync(),
+            InvoiceNumber = string.Empty,
             InvoiceDate   = DateTime.Today,
             InvoiceType   = invoiceType
         };
