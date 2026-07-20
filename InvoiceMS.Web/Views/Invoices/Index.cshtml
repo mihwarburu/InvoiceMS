@@ -97,6 +97,7 @@
             <table class="table table-hover align-middle">
                 <thead>
                     <tr>
+                        <th class="text-muted" style="width:40px">#</th>
                         <th>@T.Get("Invoice Number", lang)</th>
                         <th>@T.Get("Type", lang)</th>
                         <th>@T.Get("Date", lang)</th>
@@ -112,9 +113,11 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @{ int rowIndex = 1; }
                     @foreach (var inv in Model)
                     {
                         <tr>
+                            <td class="text-muted" style="font-size:12px">@(rowIndex++)</td>
                             <td>@inv.InvoiceNumber</td>
                             <td>
                                 @if (inv.InvoiceType == InvoiceType.Vendor)
@@ -173,7 +176,7 @@
                         </tr>
                     }
                     @if (!Model.Any())
-                    { <tr><td colspan="12" class="text-center text-muted py-4">@T.Get("No invoices found", lang)</td></tr> }
+                    { <tr><td colspan="13" class="text-center text-muted py-4">@T.Get("No invoices found", lang)</td></tr> }
                 </tbody>
             </table>
         </div>

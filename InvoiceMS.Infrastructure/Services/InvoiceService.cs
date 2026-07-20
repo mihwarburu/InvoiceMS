@@ -51,7 +51,8 @@ public class InvoiceService : IInvoiceService
             query = query.Where(i => i.InvoiceDate <= filter.DateTo);
 
         return await query
-            .OrderByDescending(i => i.InvoiceDate)
+            .OrderBy(i => i.InvoiceNumber.Length)
+            .ThenBy(i => i.InvoiceNumber)
             .Select(i => new InvoiceDto
             {
                 Id = i.Id,
@@ -126,6 +127,24 @@ public class InvoiceService : IInvoiceService
         if (excludeId.HasValue)
             q = q.Where(i => i.Id != excludeId.Value);
         return await q.AnyAsync();
+    }
+
+    public async Task<string> GetNextNumberAsync()
+    {
+        const int startAt = 6900;
+
+        // Only consider purely numeric invoice numbers (exclude e.g. "6901-T")
+        var numbers = await _db.Invoices
+            .Select(i => i.InvoiceNumber)
+            .ToListAsync();
+
+        var max = numbers
+            .Where(n => int.TryParse(n, out _))
+            .Select(n => int.Parse(n))
+            .DefaultIfEmpty(startAt - 1)
+            .Max();
+
+        return (max + 1).ToString();
     }
 
     public async Task<Guid> CreateAsync(CreateInvoiceDto dto)
