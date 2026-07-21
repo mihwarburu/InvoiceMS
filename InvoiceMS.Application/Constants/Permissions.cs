@@ -60,7 +60,15 @@ public static class Permissions
         public const string Delete = "Reports.Delete";
     }
 
-    public static readonly string[] Modules    = ["Customers", "Vendors", "Carriers", "Invoices", "Vehicles", "Vouchers", "Reports"];
+    public static class Matching
+    {
+        public const string View   = "Matching.View";
+        public const string Add    = "Matching.Add";
+        public const string Edit   = "Matching.Edit";
+        public const string Delete = "Matching.Delete";
+    }
+
+    public static readonly string[] Modules    = ["Customers", "Vendors", "Carriers", "Invoices", "Vehicles", "Vouchers", "Reports", "Matching"];
     public static readonly string[] Operations = ["View", "Add", "Edit", "Delete"];
 
     public static string Build(string module, string operation) => $"{module}.{operation}";

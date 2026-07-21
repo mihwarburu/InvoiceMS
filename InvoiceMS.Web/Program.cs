@@ -38,6 +38,7 @@ var mvcBuilder = builder.Services.AddControllersWithViews(options =>
     // Always parse decimal/float form fields with invariant culture so that
     // values like "148.50" submitted by JavaScript work regardless of the
     // UI language (Arabic ICU locale on Linux uses a different decimal separator).
+    options.ModelBinderProviders.Insert(0, new InvoiceMS.Web.Infrastructure.InvariantDateTimeModelBinderProvider());
     options.ModelBinderProviders.Insert(0, new InvoiceMS.Web.Infrastructure.InvariantDecimalModelBinderProvider());
 });
 if (builder.Environment.IsDevelopment())

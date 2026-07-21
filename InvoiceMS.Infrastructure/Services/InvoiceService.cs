@@ -44,6 +44,9 @@ public class InvoiceService : IInvoiceService
         if (filter.InvoiceType.HasValue)
             query = query.Where(i => i.InvoiceType == filter.InvoiceType);
 
+        if (filter.MaterialType.HasValue)
+            query = query.Where(i => i.MaterialType == filter.MaterialType);
+
         if (filter.DateFrom.HasValue)
             query = query.Where(i => i.InvoiceDate >= filter.DateFrom);
 

@@ -8,5 +8,6 @@ public interface IAuditService
                   string action, string entityType, string entityId, string entityName);
 
     Task<List<AuditLog>> GetLogsAsync(string? userId = null, string? entityType = null,
-                                      DateTime? from = null, DateTime? to = null, int take = 500);
+                                      DateTime? from = null, DateTime? to = null, int take = 500,
+                                      string? invoiceNumber = null);
 }

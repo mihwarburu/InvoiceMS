@@ -286,20 +286,21 @@ public class AdminController : Controller
     [HttpGet]
     public async Task<IActionResult> ActivityLog(
         string? userId, string? entityType,
-        DateTime? from, DateTime? to, int take = 200)
+        DateTime? from, DateTime? to, int take = 200, string? invoiceNumber = null)
     {
-        var logs = await _audit.GetLogsAsync(userId, entityType, from, to, take);
+        var logs = await _audit.GetLogsAsync(userId, entityType, from, to, take, invoiceNumber);
 
         var users = await _userManager.Users.ToListAsync();
         ViewBag.Users      = users;
         ViewBag.EntityTypes = new[] { "Invoice", "Vendor", "Carrier", "Customer", "Vehicle" };
         ViewBag.Filter = new ActivityLogFilter
         {
-            UserId     = userId,
-            EntityType = entityType,
-            From       = from,
-            To         = to,
-            Take       = take
+            UserId        = userId,
+            EntityType    = entityType,
+            From          = from,
+            To            = to,
+            Take          = take,
+            InvoiceNumber = invoiceNumber
         };
 
         return View(logs);
@@ -332,9 +333,10 @@ public class UserEditViewModel
 
 public class ActivityLogFilter
 {
-    public string?   UserId     { get; set; }
-    public string?   EntityType { get; set; }
-    public DateTime? From       { get; set; }
-    public DateTime? To         { get; set; }
-    public int       Take       { get; set; } = 200;
+    public string?   UserId        { get; set; }
+    public string?   EntityType    { get; set; }
+    public DateTime? From          { get; set; }
+    public DateTime? To            { get; set; }
+    public int       Take          { get; set; } = 200;
+    public string?   InvoiceNumber { get; set; }
 }

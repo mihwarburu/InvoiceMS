@@ -49,7 +49,7 @@
                 <input type="hidden" name="InvoiceType" value="@filter.InvoiceType" />
             }
             <div class="row g-2 align-items-end">
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label small text-muted">@T.Get("Invoice Number", lang)</label>
                     <input type="text" name="InvoiceNumber" value="@filter.InvoiceNumber"
                            class="form-control" placeholder="@T.Get("Invoice Number", lang)"
@@ -64,11 +64,20 @@
                     </select>
                 </div>
                 <div class="col-md-2">
+                    <label class="form-label small text-muted">@T.Get("Material Type", lang)</label>
+                    <select name="MaterialType" class="form-select">
+                        <option value="">@(lang.StartsWith("ar") ? "— الكل —" : "— All —")</option>
+                        <option value="ThreeFourths"    selected="@(filter.MaterialType?.ToString() == "ThreeFourths")">3/4</option>
+                        <option value="ThreeEighths"    selected="@(filter.MaterialType?.ToString() == "ThreeEighths")">3/8</option>
+                        <option value="ThreeSixteenths" selected="@(filter.MaterialType?.ToString() == "ThreeSixteenths")">3/16</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
                     <label class="form-label small text-muted">@T.Get("Date From", lang)</label>
                     <input type="date" name="DateFrom" class="form-control"
                            value="@filter.DateFrom?.ToString("yyyy-MM-dd")" />
                 </div>
-                <div class="col-md-2">
+                <div class="col-md-1">
                     <label class="form-label small text-muted">@T.Get("Date To", lang)</label>
                     <input type="date" name="DateTo" class="form-control"
                            value="@filter.DateTo?.ToString("yyyy-MM-dd")" />

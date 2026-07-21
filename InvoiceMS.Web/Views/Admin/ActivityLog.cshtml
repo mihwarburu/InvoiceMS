@@ -63,6 +63,11 @@
                 </select>
             </div>
             <div class="col-md-2">
+                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "رقم الفاتورة" : "Invoice Number")</label>
+                <input type="text" name="invoiceNumber" class="form-control form-control-sm"
+                       value="@(filter.InvoiceNumber ?? "")" placeholder="@(isAr ? "ابحث برقم الفاتورة" : "Search invoice #")" />
+            </div>
+            <div class="col-md-2">
                 <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "من تاريخ" : "From")</label>
                 <input type="date" name="from" class="form-control form-control-sm"
                        value="@(filter.From?.ToString("yyyy-MM-dd") ?? "")" />
@@ -81,7 +86,7 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2 d-flex gap-2">
+            <div class="col-md-1 d-flex gap-2">
                 <button type="submit" class="btn btn-primary btn-sm px-3">
                     <i class="bi bi-filter"></i> @(isAr ? "تصفية" : "Filter")
                 </button>

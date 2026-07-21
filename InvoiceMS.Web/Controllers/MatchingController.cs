@@ -1,5 +1,7 @@
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Application.DTOs.Matching;
+using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,6 +20,7 @@ public class MatchingController : Controller
     // GET: /Matching/Match/id
     public async Task<IActionResult> Match(Guid id)
     {
+        if (!User.IsInRole("Admin") && !User.HasPermission(Permissions.Matching.View)) return Forbid();
         var dto = await _matchingService.GetForMatchingAsync(id);
         if (dto == null) return NotFound();
         return View(dto);
@@ -28,6 +31,7 @@ public class MatchingController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Match(Guid id, MatchInvoiceDto dto)
     {
+        if (!User.IsInRole("Admin") && !User.HasPermission(Permissions.Matching.Add)) return Forbid();
         // Always use the route id — never trust the hidden field
         dto.InvoiceId = id;
 
@@ -44,7 +48,23 @@ public class MatchingController : Controller
             return View(dto);
         }
 
-        await _matchingService.MatchAsync(dto);
+        try
+        {
+            await _matchingService.MatchAsync(dto);
+        }
+        catch (Exception ex)
+        {
+            ModelState.AddModelError(string.Empty, $"Matching failed: {ex.Message}");
+            var fresh = await _matchingService.GetForMatchingAsync(id);
+            if (fresh != null)
+            {
+                dto.InvoiceImagePath = fresh.InvoiceImagePath;
+                dto.VendorName = fresh.VendorName;
+                dto.CarrierName = fresh.CarrierName;
+                dto.CustomerName = fresh.CustomerName;
+            }
+            return View(dto);
+        }
         TempData["Success"] = "Invoice matched successfully.";
         return RedirectToAction("Details", "Invoices", new { id = dto.InvoiceId });
     }

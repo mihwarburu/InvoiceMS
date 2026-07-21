@@ -30,7 +30,8 @@ public class AuditService : IAuditService
     }
 
     public async Task<List<AuditLog>> GetLogsAsync(string? userId = null, string? entityType = null,
-                                                    DateTime? from = null, DateTime? to = null, int take = 500)
+                                                    DateTime? from = null, DateTime? to = null, int take = 500,
+                                                    string? invoiceNumber = null)
     {
         var q = _db.AuditLogs.AsNoTracking().AsQueryable();
 
@@ -45,6 +46,9 @@ public class AuditService : IAuditService
 
         if (to.HasValue)
             q = q.Where(a => a.Timestamp <= to.Value.AddDays(1));
+
+        if (!string.IsNullOrEmpty(invoiceNumber))
+            q = q.Where(a => a.EntityName.Contains(invoiceNumber));
 
         return await q.OrderByDescending(a => a.Timestamp).Take(take).ToListAsync();
     }
