@@ -143,8 +143,9 @@
         @Html.AntiForgeryToken()
         <input type="hidden" name="culture" value="@(isAr ? "en" : "ar")" />
         <input type="hidden" name="returnUrl" value="/Account/Register" />
-        <button type="submit" class="btn btn-sm btn-outline-light">
-            @(isAr ? "🇬🇧 English" : "🇸🇦 عربي")
+        <button type="submit" class="btn btn-sm btn-link p-1" title="@(isAr ? "English" : "عربي")"
+                style="font-size:20px; border:none; box-shadow:none; color:#fff;">
+            <i class="bi bi-translate"></i>
         </button>
     </form>
 

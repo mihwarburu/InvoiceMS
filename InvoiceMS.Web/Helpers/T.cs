@@ -254,13 +254,52 @@ public static class T
         ["Delete User Confirm"] = new() { ["ar"] = "هل أنت متأكد من حذف هذا المستخدم؟", ["en"] = "Are you sure you want to delete this user?" },
         ["Role"] = new() { ["ar"] = "الصلاحية", ["en"] = "Role" },
         ["Admin"] = new() { ["ar"] = "مدير", ["en"] = "Admin" },
+        ["User"] = new() { ["ar"] = "مستخدم", ["en"] = "User" },
+        ["Users"] = new() { ["ar"] = "مستخدمين", ["en"] = "Users" },
         ["You"] = new() { ["ar"] = "أنت", ["en"] = "You" },
         ["New Password"] = new() { ["ar"] = "كلمة مرور جديدة", ["en"] = "New Password" },
         ["Leave blank to keep current"] = new() { ["ar"] = "اتركه فارغاً للإبقاء على الحالي", ["en"] = "Leave blank to keep current" },
         ["Cannot change own role"] = new() { ["ar"] = "لا يمكن تغيير صلاحيتك الخاصة", ["en"] = "Cannot change your own role" },
         ["Cannot deactivate own account"] = new() { ["ar"] = "لا يمكن تعطيل حسابك الخاص", ["en"] = "Cannot deactivate your own account" },
         ["Password Hint"] = new() { ["ar"] = "٦ أحرف على الأقل، تشمل حرفاً كبيراً ورقماً ورمزاً.", ["en"] = "Min 6 characters, include uppercase, number & symbol." },
+        ["Phone Number"] = new() { ["ar"] = "رقم الجوال", ["en"] = "Phone Number" },
+        ["Phone OTP Hint"] = new() { ["ar"] = "مطلوب للتحقق بخطوتين عند تسجيل الدخول", ["en"] = "Required for OTP verification on login" },
+        ["Permissions"] = new() { ["ar"] = "الصلاحيات", ["en"] = "Permissions" },
+        ["Select All"] = new() { ["ar"] = "تحديد الكل", ["en"] = "Select All" },
+        ["Clear All"] = new() { ["ar"] = "إلغاء الكل", ["en"] = "Clear All" },
+        ["Module"] = new() { ["ar"] = "الوحدة", ["en"] = "Module" },
+
+        // Permissions — operations (View/Edit/Delete already defined above)
+        ["Add"] = new() { ["ar"] = "إضافة", ["en"] = "Add" },
+
+        // Permissions — modules
+        ["Vouchers"] = new() { ["ar"] = "السندات",  ["en"] = "Vouchers" },
+        ["Matching"] = new() { ["ar"] = "المطابقة", ["en"] = "Matching" },
         ["Dashboard Disabled"] = new() { ["ar"] = "لوحة التحكم غير متاحة حالياً.", ["en"] = "The dashboard is currently unavailable." },
+        ["Go to Dashboard"] = new() { ["ar"] = "الذهاب إلى لوحة التحكم", ["en"] = "Go to Dashboard" },
+        ["Error"] = new() { ["ar"] = "خطأ", ["en"] = "Error" },
+        ["Something went wrong"] = new() { ["ar"] = "حدث خطأ ما", ["en"] = "Something went wrong" },
+        ["Delete Invoice"] = new() { ["ar"] = "حذف الفاتورة", ["en"] = "Delete Invoice" },
+        ["Are you sure you want to delete invoice"] = new() { ["ar"] = "هل أنت متأكد من حذف الفاتورة", ["en"] = "Are you sure you want to delete invoice" },
+        ["The linked carrier invoice will also be deleted."] = new() { ["ar"] = "سيتم حذف فاتورة الناقل المرتبطة أيضاً.", ["en"] = "The linked carrier invoice will also be deleted." },
+
+        // Activity Log
+        ["Activity Log"] = new() { ["ar"] = "سجل النشاط", ["en"] = "Activity Log" },
+        ["Log Entries"] = new() { ["ar"] = "إجراء", ["en"] = "entries" },
+        ["All Users"] = new() { ["ar"] = "— الكل —", ["en"] = "— All users —" },
+        ["All Entity Types"] = new() { ["ar"] = "— الكل —", ["en"] = "— All types —" },
+        ["Time"] = new() { ["ar"] = "الوقت", ["en"] = "Time" },
+        ["Action"] = new() { ["ar"] = "الإجراء", ["en"] = "Action" },
+        ["Name / Number"] = new() { ["ar"] = "الاسم / الرقم", ["en"] = "Name / Number" },
+        ["No activity records"] = new() { ["ar"] = "لا توجد سجلات", ["en"] = "No activity records found" },
+        ["Limit"] = new() { ["ar"] = "الحد الأقصى", ["en"] = "Limit" },
+        ["From"] = new() { ["ar"] = "من تاريخ", ["en"] = "From" },
+        ["To"] = new() { ["ar"] = "إلى تاريخ", ["en"] = "To" },
+        ["Created"] = new() { ["ar"] = "أُنشئ", ["en"] = "Created" },
+        ["Updated"] = new() { ["ar"] = "حُدِّث", ["en"] = "Updated" },
+        ["Deleted"] = new() { ["ar"] = "حُذف", ["en"] = "Deleted" },
+        ["Vehicle"] = new() { ["ar"] = "مركبة", ["en"] = "Vehicle" },
+        ["Invoice"] = new() { ["ar"] = "فاتورة", ["en"] = "Invoice" },
     };
 
     public static string Get(string key, string culture)

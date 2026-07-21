@@ -256,10 +256,10 @@
 
         #themeToggleBtn {
             color: var(--text-secondary);
-            border-color: var(--border-color);
+            border: none;
         }
         #themeToggleBtn:hover {
-            background: var(--bg-surface-alt);
+            background: transparent;
             color: var(--text-primary);
         }
 
@@ -931,17 +931,17 @@
                     var isArabic = currentCulture.StartsWith("ar");
                 }
 
-                <button type="button" id="themeToggleBtn" class="btn btn-sm btn-outline-secondary me-2"
-                        title="@(isArabic ? "تبديل المظهر" : "Toggle theme")" onclick="window.__toggleTheme()">
-                    <i class="bi bi-moon-stars-fill" id="themeToggleIcon"></i>
+                <button type="button" id="themeToggleBtn" class="btn btn-sm btn-link p-1 me-2"
+                        title="@(isArabic ? "تبديل المظهر" : "Toggle theme")" onclick="window.__toggleTheme()" style="font-size:18px; border:none; box-shadow:none; color:rgb(10,41,71);">
+                    <i class="bi bi-circle-half" id="themeToggleIcon"></i>
                 </button>
 
                 <form asp-controller="Language" asp-action="Switch" method="post" class="d-inline me-2 no-loader">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="culture" value="@(isArabic ? "en" : "ar")" />
                     <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
-                    <button type="submit" class="btn btn-sm btn-outline-secondary">
-                        @(isArabic ? "🇬🇧 English" : "🇸🇦 عربي")
+                    <button type="submit" class="btn btn-sm btn-link p-1" title="@(isArabic ? "English" : "عربي")" style="font-size:18px; border:none; box-shadow:none; color:rgb(10,41,71);">
+                        <i class="bi bi-translate"></i>
                     </button>
                 </form>
 
@@ -951,7 +951,7 @@
                                        ?? User.Identity.Name;
                     <a asp-controller="Profile" asp-action="Index"
                        class="d-none d-md-inline-flex align-items-center gap-2 me-2"
-                       style="color:var(--text-secondary);font-size:14px;text-decoration:none;">
+                       style="color:rgb(10,41,71);font-size:14px;text-decoration:none;font-weight:600;">
                         <div style="position:relative;width:28px;height:28px">
                             <div style="position:absolute;inset:0;z-index:0;border-radius:50%;background:#e2e8f0;
                                         display:flex;align-items:center;justify-content:center;
@@ -967,10 +967,11 @@
                         </div>
                         @_displayName
                     </a>
-                    <button type="button" class="btn btn-sm btn-outline-danger"
-                            data-bs-toggle="modal" data-bs-target="#logoutModal">
+                    <button type="button" class="btn btn-sm btn-link p-1"
+                            data-bs-toggle="modal" data-bs-target="#logoutModal"
+                            title="@(isArabic ? "تسجيل الخروج" : "Sign out")"
+                            style="font-size:18px; border:none; box-shadow:none; color:rgb(10,41,71);">
                         <i class="bi bi-box-arrow-right"></i>
-                        @(isArabic ? "تسجيل الخروج" : "Logout")
                     </button>
                     <form id="logoutForm" asp-controller="Account" asp-action="Logout" method="post" class="d-none">
                         @Html.AntiForgeryToken()

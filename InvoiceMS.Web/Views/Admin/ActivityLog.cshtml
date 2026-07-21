@@ -4,9 +4,8 @@
 @using Microsoft.AspNetCore.Identity
 @{
     var lang   = System.Globalization.CultureInfo.CurrentCulture.Name;
-    var isAr   = lang.StartsWith("ar");
     var filter = ViewBag.Filter as ActivityLogFilter ?? new ActivityLogFilter();
-    ViewData["Title"] = isAr ? "سجل النشاط" : "Activity Log";
+    ViewData["Title"] = T.Get("Activity Log", lang);
 
     var actionColors = new Dictionary<string, string>
     {
@@ -14,27 +13,11 @@
         ["Updated"] = "warning",
         ["Deleted"] = "danger",
     };
-
-    var actionLabels = new Dictionary<string, string>
-    {
-        ["Created"] = "أُنشئ",
-        ["Updated"] = "حُدِّث",
-        ["Deleted"] = "حُذف",
-    };
-
-    var entityLabels = new Dictionary<string, string>
-    {
-        ["Invoice"]  = "فاتورة",
-        ["Vendor"]   = "مورد",
-        ["Carrier"]  = "ناقل",
-        ["Customer"] = "عميل",
-        ["Vehicle"]  = "مركبة",
-    };
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-journal-text me-2"></i>@(isAr ? "سجل النشاط" : "Activity Log")</h2>
-    <span class="badge bg-secondary fs-6">@Model.Count @(isAr ? "إجراء" : "entries")</span>
+    <h2><i class="bi bi-journal-text me-2"></i>@T.Get("Activity Log", lang)</h2>
+    <span class="badge bg-secondary fs-6">@Model.Count @T.Get("Log Entries", lang)</span>
 </div>
 
 @* Filter form *@
@@ -42,9 +25,9 @@
     <div class="card-body">
         <form method="get" asp-action="ActivityLog" class="row g-3 align-items-end">
             <div class="col-md-3">
-                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "المستخدم" : "User")</label>
+                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("User", lang)</label>
                 <select name="userId" class="form-select form-select-sm">
-                    <option value="">@(isAr ? "— الكل —" : "— All users —")</option>
+                    <option value="">@T.Get("All Users", lang)</option>
                     @foreach (var u in (ViewBag.Users as List<IdentityUser> ?? new List<IdentityUser>()))
                     {
                         <option value="@u.Id" selected="@(filter.UserId == u.Id ? "selected" : null)">@u.Email</option>
@@ -52,33 +35,32 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "نوع الكيان" : "Entity Type")</label>
+                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("Entity Type", lang)</label>
                 <select name="entityType" class="form-select form-select-sm">
-                    <option value="">@(isAr ? "— الكل —" : "— All types —")</option>
+                    <option value="">@T.Get("All Entity Types", lang)</option>
                     @foreach (var et in (ViewBag.EntityTypes as IEnumerable<string> ?? Enumerable.Empty<string>()))
                     {
-                        var etDisplay = isAr && entityLabels.TryGetValue(et, out var etLabel) ? etLabel : et;
-                        <option value="@et" selected="@(filter.EntityType == et ? "selected" : null)">@etDisplay</option>
+                        <option value="@et" selected="@(filter.EntityType == et ? "selected" : null)">@T.Get(et, lang)</option>
                     }
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "رقم الفاتورة" : "Invoice Number")</label>
+                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("Invoice Number", lang)</label>
                 <input type="text" name="invoiceNumber" class="form-control form-control-sm"
-                       value="@(filter.InvoiceNumber ?? "")" placeholder="@(isAr ? "ابحث برقم الفاتورة" : "Search invoice #")" />
+                       value="@(filter.InvoiceNumber ?? "")" placeholder="@T.Get("Invoice Number", lang)" />
             </div>
             <div class="col-md-2">
-                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "من تاريخ" : "From")</label>
+                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("From", lang)</label>
                 <input type="date" name="from" class="form-control form-control-sm"
                        value="@(filter.From?.ToString("yyyy-MM-dd") ?? "")" />
             </div>
             <div class="col-md-2">
-                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "إلى تاريخ" : "To")</label>
+                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("To", lang)</label>
                 <input type="date" name="to" class="form-control form-control-sm"
                        value="@(filter.To?.ToString("yyyy-MM-dd") ?? "")" />
             </div>
             <div class="col-md-1">
-                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "الحد الأقصى" : "Limit")</label>
+                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("Limit", lang)</label>
                 <select name="take" class="form-select form-select-sm">
                     @foreach (var n in new[] { 50, 100, 200, 500 })
                     {
@@ -88,10 +70,10 @@
             </div>
             <div class="col-md-1 d-flex gap-2">
                 <button type="submit" class="btn btn-primary btn-sm px-3">
-                    <i class="bi bi-filter"></i> @(isAr ? "تصفية" : "Filter")
+                    <i class="bi bi-filter"></i> @T.Get("Filter", lang)
                 </button>
                 <a asp-action="ActivityLog" class="btn btn-outline-secondary btn-sm px-3">
-                    <i class="bi bi-x-circle"></i> @(isAr ? "مسح" : "Clear")
+                    <i class="bi bi-x-circle"></i> @T.Get("Clear", lang)
                 </a>
             </div>
         </form>
@@ -105,11 +87,11 @@
             <table class="table table-hover align-middle mb-0" style="font-size:13.5px">
                 <thead class="table-light">
                     <tr>
-                        <th style="width:155px">@(isAr ? "الوقت" : "Time")</th>
-                        <th>@(isAr ? "المستخدم" : "User")</th>
-                        <th style="width:90px" class="text-center">@(isAr ? "الإجراء" : "Action")</th>
-                        <th style="width:100px" class="text-center">@(isAr ? "الكيان" : "Entity")</th>
-                        <th>@(isAr ? "الاسم / الرقم" : "Name / Number")</th>
+                        <th style="width:155px">@T.Get("Time", lang)</th>
+                        <th>@T.Get("User", lang)</th>
+                        <th style="width:90px" class="text-center">@T.Get("Action", lang)</th>
+                        <th style="width:100px" class="text-center">@T.Get("Entity", lang)</th>
+                        <th>@T.Get("Name / Number", lang)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -118,7 +100,7 @@
                         <tr>
                             <td colspan="5" class="text-center text-muted py-5">
                                 <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                                @(isAr ? "لا توجد سجلات" : "No activity records found")
+                                @T.Get("No activity records", lang)
                             </td>
                         </tr>
                     }
@@ -141,12 +123,12 @@
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-@color">
-                                    @(isAr && actionLabels.TryGetValue(log.Action, out var aLabel) ? aLabel : log.Action)
+                                    @T.Get(log.Action, lang)
                                 </span>
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-light text-dark border">
-                                    @(isAr && entityLabels.TryGetValue(log.EntityType, out var eLabel) ? eLabel : log.EntityType)
+                                    @T.Get(log.EntityType, lang)
                                 </span>
                             </td>
                             <td class="fw-semibold">@log.EntityName</td>

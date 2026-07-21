@@ -76,10 +76,10 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">@(lang.StartsWith("ar") ? "رقم الجوال" : "Phone Number")</label>
+                        <label class="form-label">@T.Get("Phone Number", lang)</label>
                         <input type="tel" name="PhoneNumber" value="@Model.PhoneNumber"
                                class="form-control" placeholder="05xxxxxxxx" required />
-                        <div class="form-text">@(lang.StartsWith("ar") ? "مطلوب للتحقق بخطوتين عند تسجيل الدخول" : "Required for OTP verification on login")</div>
+                        <div class="form-text">@T.Get("Phone OTP Hint", lang)</div>
                     </div>
 
                     <div class="mb-3">
@@ -164,6 +164,7 @@
                                     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setAllPermissions(true)">@T.Get("Select All", lang)</button>
                                     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setAllPermissions(false)">@T.Get("Clear All", lang)</button>
                                 </div>
+
                             </div>
                             <div class="table-responsive">
                                 <table class="table table-bordered table-sm align-middle text-center" style="font-size:.85rem">
@@ -172,7 +173,7 @@
                                             <th class="text-start">@T.Get("Module", lang)</th>
                                             @foreach (var op in Permissions.Operations)
                                             {
-                                                <th>@op</th>
+                                                <th>@T.Get(op, lang)</th>
                                             }
                                         </tr>
                                     </thead>
@@ -180,7 +181,7 @@
                                         @foreach (var module in Permissions.Modules)
                                         {
                                             <tr>
-                                                <td class="text-start fw-semibold">@module</td>
+                                                <td class="text-start fw-semibold">@T.Get(module, lang)</td>
                                                 @foreach (var op in Permissions.Operations)
                                                 {
                                                     var perm = Permissions.Build(module, op);
