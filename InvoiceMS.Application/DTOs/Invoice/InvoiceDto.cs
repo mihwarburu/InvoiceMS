@@ -11,9 +11,9 @@ public class InvoiceDto
     public MaterialType MaterialType { get; set; }
     public string MaterialTypeDisplay => MaterialType switch
     {
-        MaterialType.ThreeEighths => "3/4",
-        MaterialType.FourEighths => "3/8",
-        MaterialType.OneEighth => "3/16",
+        MaterialType.ThreeFourths => "3/4",
+        MaterialType.ThreeEighths => "3/8",
+        MaterialType.ThreeSixteenths => "3/16",
         _ => string.Empty
     };
     public string Description { get; set; } = string.Empty;

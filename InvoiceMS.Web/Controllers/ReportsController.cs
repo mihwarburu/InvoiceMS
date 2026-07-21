@@ -47,9 +47,9 @@ public class ReportsController : Controller
             .Select(c => new SelectListItem(c.Name, c.Id.ToString())).ToList();
         ViewBag.MaterialTypes = new List<SelectListItem>
         {
-            new("3/4", "ThreeEighths"),
-            new("3/8", "FourEighths"),
-            new("3/16", "OneEighth"),
+            new("3/4",  "ThreeFourths"),
+            new("3/8",  "ThreeEighths"),
+            new("3/16", "ThreeSixteenths"),
         };
     }
 
@@ -458,23 +458,23 @@ public class ReportsController : Controller
         foreach (var r in rows)
         {
             ws.Cell(row, 1).Value = r.EntityName;
-            ws.Cell(row, 2).Value = r.ThreeEighthsWeight;
-            ws.Cell(row, 3).Value = r.ThreeEighthsTotal;
-            ws.Cell(row, 4).Value = r.FourEighthsWeight;
-            ws.Cell(row, 5).Value = r.FourEighthsTotal;
-            ws.Cell(row, 6).Value = r.OneEighthWeight;
-            ws.Cell(row, 7).Value = r.OneEighthTotal;
+            ws.Cell(row, 2).Value = r.ThreeFourthsWeight;
+            ws.Cell(row, 3).Value = r.ThreeFourthsTotal;
+            ws.Cell(row, 4).Value = r.ThreeEighthsWeight;
+            ws.Cell(row, 5).Value = r.ThreeEighthsTotal;
+            ws.Cell(row, 6).Value = r.ThreeSixteenthsWeight;
+            ws.Cell(row, 7).Value = r.ThreeSixteenthsTotal;
             ws.Cell(row, 8).Value = r.TotalWeight;
             ws.Cell(row, 9).Value = r.TotalAmount;
             row++;
         }
         ws.Cell(row, 1).Value = L("Total", "الإجمالي");
-        ws.Cell(row, 2).Value = rows.Sum(r => r.ThreeEighthsWeight);
-        ws.Cell(row, 3).Value = rows.Sum(r => r.ThreeEighthsTotal);
-        ws.Cell(row, 4).Value = rows.Sum(r => r.FourEighthsWeight);
-        ws.Cell(row, 5).Value = rows.Sum(r => r.FourEighthsTotal);
-        ws.Cell(row, 6).Value = rows.Sum(r => r.OneEighthWeight);
-        ws.Cell(row, 7).Value = rows.Sum(r => r.OneEighthTotal);
+        ws.Cell(row, 2).Value = rows.Sum(r => r.ThreeFourthsWeight);
+        ws.Cell(row, 3).Value = rows.Sum(r => r.ThreeFourthsTotal);
+        ws.Cell(row, 4).Value = rows.Sum(r => r.ThreeEighthsWeight);
+        ws.Cell(row, 5).Value = rows.Sum(r => r.ThreeEighthsTotal);
+        ws.Cell(row, 6).Value = rows.Sum(r => r.ThreeSixteenthsWeight);
+        ws.Cell(row, 7).Value = rows.Sum(r => r.ThreeSixteenthsTotal);
         ws.Cell(row, 8).Value = rows.Sum(r => r.TotalWeight);
         ws.Cell(row, 9).Value = rows.Sum(r => r.TotalAmount);
         ws.Row(row).Style.Font.Bold = true;

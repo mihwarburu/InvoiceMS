@@ -206,12 +206,12 @@ public class ReportService : IReportService
             .Select(g => new MaterialReportRowDto
             {
                 EntityName = g.Key,
-                ThreeEighthsWeight = g.Where(i => i.MaterialType == MaterialType.ThreeEighths).Sum(i => i.Weight),
-                ThreeEighthsTotal  = g.Where(i => i.MaterialType == MaterialType.ThreeEighths).Sum(i => i.TotalAfterTax),
-                FourEighthsWeight  = g.Where(i => i.MaterialType == MaterialType.FourEighths).Sum(i => i.Weight),
-                FourEighthsTotal   = g.Where(i => i.MaterialType == MaterialType.FourEighths).Sum(i => i.TotalAfterTax),
-                OneEighthWeight    = g.Where(i => i.MaterialType == MaterialType.OneEighth).Sum(i => i.Weight),
-                OneEighthTotal     = g.Where(i => i.MaterialType == MaterialType.OneEighth).Sum(i => i.TotalAfterTax),
+                ThreeFourthsWeight    = g.Where(i => i.MaterialType == MaterialType.ThreeFourths).Sum(i => i.Weight),
+                ThreeFourthsTotal     = g.Where(i => i.MaterialType == MaterialType.ThreeFourths).Sum(i => i.TotalAfterTax),
+                ThreeEighthsWeight    = g.Where(i => i.MaterialType == MaterialType.ThreeEighths).Sum(i => i.Weight),
+                ThreeEighthsTotal     = g.Where(i => i.MaterialType == MaterialType.ThreeEighths).Sum(i => i.TotalAfterTax),
+                ThreeSixteenthsWeight = g.Where(i => i.MaterialType == MaterialType.ThreeSixteenths).Sum(i => i.Weight),
+                ThreeSixteenthsTotal  = g.Where(i => i.MaterialType == MaterialType.ThreeSixteenths).Sum(i => i.TotalAfterTax),
             })
             .OrderBy(r => r.EntityName)
             .ToList();
@@ -261,9 +261,9 @@ public class ReportService : IReportService
 
         var materialGroups = new[]
         {
-            (MaterialType.ThreeEighths, "3/4"),
-            (MaterialType.FourEighths,  "3/8"),
-            (MaterialType.OneEighth,    "3/16"),
+            (MaterialType.ThreeFourths,    "3/4"),
+            (MaterialType.ThreeEighths,   "3/8"),
+            (MaterialType.ThreeSixteenths, "3/16"),
         };
 
         var rows = materialGroups

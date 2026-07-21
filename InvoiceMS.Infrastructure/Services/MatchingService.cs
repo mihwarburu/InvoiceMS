@@ -35,8 +35,8 @@ public class MatchingService : IMatchingService
             TotalAmount = invoice.TotalAfterTax,
             Description = invoice.Description,
             InvoiceImagePath = invoice.ImagePath,
-            VendorName = invoice.Vendor.Name,
-            CarrierName = invoice.Carrier.Name,
+            VendorName = invoice.Vendor?.Name ?? string.Empty,
+            CarrierName = invoice.Carrier?.Name ?? string.Empty,
             CustomerName = invoice.Customer != null ? invoice.Customer.Name : string.Empty,
             OriginalReceived = true
         };

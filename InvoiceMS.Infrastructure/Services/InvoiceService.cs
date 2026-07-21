@@ -110,13 +110,13 @@ public class InvoiceService : IInvoiceService
             ImagePath = i.ImagePath,
             Status = i.Status,
             VendorId = i.VendorId,
-            VendorName = i.Vendor.Name,
+            VendorName = i.Vendor?.Name ?? string.Empty,
             CarrierId = i.CarrierId,
-            CarrierName = i.Carrier.Name,
+            CarrierName = i.Carrier?.Name ?? string.Empty,
             VehicleId = i.VehicleId,
-            CarrierVehicleNumber = i.Vehicle.PlateNumber,
+            CarrierVehicleNumber = i.Vehicle?.PlateNumber ?? string.Empty,
             CustomerId = i.CustomerId ?? Guid.Empty,
-            CustomerName = i.Customer != null ? i.Customer.Name : string.Empty,
+            CustomerName = i.Customer?.Name ?? string.Empty,
             ParentInvoiceId = i.ParentInvoiceId
         };
     }

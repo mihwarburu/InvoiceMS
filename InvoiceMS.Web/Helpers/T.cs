@@ -109,6 +109,16 @@ public static class T
         ["Invoice Data"] = new() { ["ar"] = "بيانات الفاتورة", ["en"] = "Invoice Data" },
         ["Auto Generated Carrier Invoice"] = new() { ["ar"] = "فاتورة الناقل المُنشأة تلقائياً", ["en"] = "Auto-Generated Carrier Invoice" },
 
+        // Entity detail page titles
+        ["Vendor Details"] = new() { ["ar"] = "تفاصيل المورد", ["en"] = "Vendor Details" },
+        ["Carrier Details"] = new() { ["ar"] = "تفاصيل الناقل", ["en"] = "Carrier Details" },
+        ["Customer Details"] = new() { ["ar"] = "تفاصيل العميل", ["en"] = "Customer Details" },
+
+        // Common UI labels
+        ["View"] = new() { ["ar"] = "عرض", ["en"] = "View" },
+        ["City"] = new() { ["ar"] = "المدينة", ["en"] = "City" },
+        ["Opening Balance"] = new() { ["ar"] = "الرصيد الافتتاحي", ["en"] = "Opening Balance" },
+
         // Page titles — CRUD
         ["New Vendor"] = new() { ["ar"] = "مورد جديد", ["en"] = "New Vendor" },
         ["Edit Vendor"] = new() { ["ar"] = "تعديل المورد", ["en"] = "Edit Vendor" },

@@ -257,9 +257,9 @@ public class InvoicesController : Controller
             await _customerService.GetAllAsync(), "Id", "Name");
         ViewBag.MaterialTypes = new SelectList(new[]
         {
-            new { Value = "ThreeEighths", Text = "3/4" },
-            new { Value = "FourEighths", Text = "3/8" },
-            new { Value = "OneEighth",   Text = "3/16" }
+            new { Value = "ThreeFourths",    Text = "3/4" },
+            new { Value = "ThreeEighths",    Text = "3/8" },
+            new { Value = "ThreeSixteenths", Text = "3/16" }
         }, "Value", "Text");
     }
     [HttpGet]
