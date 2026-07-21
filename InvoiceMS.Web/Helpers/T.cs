@@ -243,6 +243,8 @@ public static class T
         ["Basic Info"] = new() { ["ar"] = "المعلومات الأساسية", ["en"] = "Basic Info" },
         ["Email cannot be changed here"] = new() { ["ar"] = "لا يمكن تغيير البريد الإلكتروني من هنا", ["en"] = "Email cannot be changed here" },
         ["Change Password"] = new() { ["ar"] = "تغيير كلمة المرور", ["en"] = "Change Password" },
+        ["Change Email"] = new() { ["ar"] = "تغيير البريد الإلكتروني", ["en"] = "Change Email" },
+        ["Change"] = new() { ["ar"] = "تغيير", ["en"] = "Change" },
         ["Current Password"] = new() { ["ar"] = "كلمة المرور الحالية", ["en"] = "Current Password" },
         ["Confirm New Password"] = new() { ["ar"] = "تأكيد كلمة المرور الجديدة", ["en"] = "Confirm New Password" },
         ["Leave blank to keep current password"] = new() { ["ar"] = "اتركها فارغة للإبقاء على كلمة المرور الحالية", ["en"] = "Leave blank to keep current password" },

@@ -1,0 +1,47 @@
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = T.Get("Change Email", lang);
+}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-@(isAr ? "right" : "left")"></i>
+    </a>
+    <h2 class="mb-0">@T.Get("Change Email", lang)</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger" style="font-size:13px">@ViewBag.Error</div>
+                }
+
+                <p class="text-muted" style="font-size:14px">
+                    @(isAr
+                        ? "أدخل بريدك الإلكتروني الجديد. سيتم إرسال رمز تحقق إليه."
+                        : "Enter your new email address. A verification code will be sent to it.")
+                </p>
+
+                <form method="post" asp-action="ChangeEmail">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-4">
+                        <label class="form-label">@T.Get("Email", lang)</label>
+                        <input type="email" name="newEmail" class="form-control"
+                               placeholder="example@domain.com" required autofocus autocomplete="email" />
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-send me-1"></i>
+                        @(isAr ? "إرسال الرمز" : "Send Code")
+                    </button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>

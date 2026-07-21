@@ -392,8 +392,13 @@ public class AccountController : Controller
                 await _userManager.AddClaimAsync(user, new Claim(ClaimTypes.GivenName, fullName.Trim()));
 
             await _userManager.AddToRoleAsync(user, "User");
-            await _signInManager.SignInAsync(user, isPersistent: false);
-            return RedirectToAction("Index", "Home");
+
+            var token   = Guid.NewGuid().ToString("N");
+            var pending = new PendingEmailAuth(user.Id, email, false, "/");
+            _cache.Set($"pending_email_auth:{token}", pending,
+                new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15) });
+            await _emailOtp.GenerateAndSendAsync(email);
+            return RedirectToAction(nameof(VerifyEmailOtp), new { token });
         }
 
         ViewBag.Error = string.Join(" ", result.Errors.Select(e => e.Description));

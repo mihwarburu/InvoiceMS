@@ -66,10 +66,18 @@
                         <input type="text" name="FullName" value="@Model.FullName"
                                class="form-control" placeholder="@T.Get("Full Name", lang)" />
                     </div>
-                    <div class="mb-0">
+                    <div class="mb-3">
                         <label class="form-label">@T.Get("Email", lang)</label>
-                        <input type="email" class="form-control" value="@Model.Email" disabled />
-                        <div class="form-text text-muted">@T.Get("Email cannot be changed here", lang)</div>
+                        <div class="input-group">
+                            <input type="email" class="form-control" value="@Model.Email" disabled />
+                            <a asp-action="ChangeEmail" class="btn btn-outline-secondary">
+                                <i class="bi bi-pencil me-1"></i>@T.Get("Change", lang)
+                            </a>
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">@T.Get("Phone Number", lang)</label>
+                        <input type="tel" class="form-control" value="@Model.PhoneNumber" disabled />
                     </div>
                 </div>
             </div>
