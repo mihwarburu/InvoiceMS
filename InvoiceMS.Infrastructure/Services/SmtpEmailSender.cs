@@ -29,8 +29,9 @@ public class SmtpEmailSender : IEmailSender
         using var message = new MailMessage(from, to, subject, htmlBody) { IsBodyHtml = true };
         using var client  = new SmtpClient(host, port)
         {
-            Credentials = new NetworkCredential(username, password),
-            EnableSsl   = enableSsl,
+            UseDefaultCredentials = false,
+            Credentials           = new NetworkCredential(username, password),
+            EnableSsl             = enableSsl,
         };
 
         try
