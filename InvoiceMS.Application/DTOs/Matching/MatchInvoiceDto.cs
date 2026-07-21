@@ -16,17 +16,17 @@ public class MatchInvoiceDto
     [Range(0.01, double.MaxValue, ErrorMessage = "Amount must be greater than 0")]
     public decimal TotalAmount { get; set; }
 
-    public string Description { get; set; } = string.Empty;
+    public string? Description { get; set; }
 
     public bool OriginalReceived { get; set; } = true;
 
-    public string Discrepancies { get; set; } = string.Empty;
+    public string? Discrepancies { get; set; }
 
-    public string Notes { get; set; } = string.Empty;
+    public string? Notes { get; set; }
 
     // Read-only display fields
-    public string InvoiceImagePath { get; set; } = string.Empty;
-    public string VendorName { get; set; } = string.Empty;
-    public string CarrierName { get; set; } = string.Empty;
-    public string CustomerName { get; set; } = string.Empty;
+    public string? InvoiceImagePath { get; set; }
+    public string? VendorName { get; set; }
+    public string? CarrierName { get; set; }
+    public string? CustomerName { get; set; }
 }

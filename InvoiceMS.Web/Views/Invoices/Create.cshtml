@@ -106,8 +106,9 @@
             {
                 <div class="mb-3">
                     <label asp-for="UnitPrice" class="form-label">@T.Get("Buying Price", lang)</label>
-                    <input asp-for="UnitPrice" type="number" step="0.01"
-                           class="form-control" id="unitPrice" oninput="calcTotal()" />
+                    <select asp-for="UnitPrice" id="unitPrice" class="form-select" onchange="calcTotal()">
+                        <option value="">@(lang.StartsWith("ar") ? "— اختر المادة أولاً —" : "— Select material first —")</option>
+                    </select>
                     <span asp-validation-for="UnitPrice" class="text-danger"></span>
                 </div>
             }
@@ -115,8 +116,9 @@
             {
                 <div class="mb-3">
                     <label asp-for="UnitPrice" class="form-label">@T.Get("Selling Price", lang)</label>
-                    <input asp-for="UnitPrice" type="number" step="0.01"
-                           class="form-control" id="unitPrice" oninput="calcTotal()" />
+                    <select asp-for="UnitPrice" id="unitPrice" class="form-select" onchange="calcTotal()">
+                        <option value="">@(lang.StartsWith("ar") ? "— اختر المادة أولاً —" : "— Select material first —")</option>
+                    </select>
                     <span asp-validation-for="UnitPrice" class="text-danger"></span>
                 </div>
                 <div class="mb-3">
@@ -252,6 +254,45 @@
             if (+this.value === 0) this.value = '';
         });
     });
+
+    // ── Price list by invoice type + material type ──────────────────────────
+    const invoiceType = '@Model.InvoiceType';
+    const priceLists = {
+        Vendor: {
+            ThreeFourths:    [9, 10, 11],
+            ThreeEighths:    [13, 14, 15, 16],
+            ThreeSixteenths: [13, 14, 15, 16]
+        },
+        Customer: {
+            ThreeFourths:    [36, 37, 38, 39],
+            ThreeEighths:    [39, 40, 41, 42],
+            ThreeSixteenths: [39, 40, 41, 42]
+        }
+    };
+    const savedPrice = @Model.UnitPrice;
+    const materialSel = document.querySelector('select[name="MaterialType"]');
+    const priceSel    = document.getElementById('unitPrice');
+    const placeholder = priceSel.options[0].text;
+
+    function buildPriceOptions() {
+        const mat    = materialSel.value;
+        const prices = (priceLists[invoiceType] || {})[mat] || [];
+        priceSel.innerHTML = '';
+        const empty = document.createElement('option');
+        empty.value = '';
+        empty.textContent = placeholder;
+        priceSel.appendChild(empty);
+        prices.forEach(function (p) {
+            const o = document.createElement('option');
+            o.value = p; o.textContent = p;
+            if (p === savedPrice) o.selected = true;
+            priceSel.appendChild(o);
+        });
+        calcTotal();
+    }
+
+    materialSel.addEventListener('change', buildPriceOptions);
+    if (materialSel.value) buildPriceOptions();
 
     function calcTotal() {
         const weight = parseFloat(document.getElementById('weight')?.value) || 0;

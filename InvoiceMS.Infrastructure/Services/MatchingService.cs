@@ -63,8 +63,8 @@ public class MatchingService : IMatchingService
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(m => m.MatchedAt, DateTime.UtcNow)
                     .SetProperty(m => m.OriginalReceived, dto.OriginalReceived)
-                    .SetProperty(m => m.Discrepancies, dto.Discrepancies)
-                    .SetProperty(m => m.Notes, dto.Notes)
+                    .SetProperty(m => m.Discrepancies, dto.Discrepancies ?? string.Empty)
+                    .SetProperty(m => m.Notes, dto.Notes ?? string.Empty)
                 );
         }
         else
@@ -76,7 +76,7 @@ public class MatchingService : IMatchingService
                 MatchedAt = DateTime.UtcNow,
                 OriginalReceived = dto.OriginalReceived,
                 Discrepancies = dto.Discrepancies ?? string.Empty,
-                Notes = dto.Notes ?? string.Empty
+                Notes        = dto.Notes         ?? string.Empty
             };
             _db.MatchingLogs.Add(log);
             await _db.SaveChangesAsync();

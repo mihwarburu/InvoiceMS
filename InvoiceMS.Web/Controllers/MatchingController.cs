@@ -32,7 +32,6 @@ public class MatchingController : Controller
     public async Task<IActionResult> Match(Guid id, MatchInvoiceDto dto)
     {
         if (!User.IsInRole("Admin") && !User.HasPermission(Permissions.Matching.Add)) return Forbid();
-        // Always use the route id — never trust the hidden field
         dto.InvoiceId = id;
 
         if (!ModelState.IsValid)
@@ -41,9 +40,9 @@ public class MatchingController : Controller
             if (fresh != null)
             {
                 dto.InvoiceImagePath = fresh.InvoiceImagePath;
-                dto.VendorName = fresh.VendorName;
-                dto.CarrierName = fresh.CarrierName;
-                dto.CustomerName = fresh.CustomerName;
+                dto.VendorName       = fresh.VendorName;
+                dto.CarrierName      = fresh.CarrierName;
+                dto.CustomerName     = fresh.CustomerName;
             }
             return View(dto);
         }
@@ -59,12 +58,13 @@ public class MatchingController : Controller
             if (fresh != null)
             {
                 dto.InvoiceImagePath = fresh.InvoiceImagePath;
-                dto.VendorName = fresh.VendorName;
-                dto.CarrierName = fresh.CarrierName;
-                dto.CustomerName = fresh.CustomerName;
+                dto.VendorName       = fresh.VendorName;
+                dto.CarrierName      = fresh.CarrierName;
+                dto.CustomerName     = fresh.CustomerName;
             }
             return View(dto);
         }
+
         TempData["Success"] = "Invoice matched successfully.";
         return RedirectToAction("Details", "Invoices", new { id = dto.InvoiceId });
     }

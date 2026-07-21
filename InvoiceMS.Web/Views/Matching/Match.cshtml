@@ -20,7 +20,7 @@
         <div class="card">
             <div class="card-header bg-primary text-white">@T.Get("Invoice Data", lang)</div>
             <div class="card-body">
-                <form asp-action="Match" asp-route-id="@Model.InvoiceId" method="post">
+                <form asp-action="Match" asp-route-id="@Model.InvoiceId" method="post" class="no-loader">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="InvoiceId" value="@Model.InvoiceId" />
                     <input asp-for="InvoiceImagePath" type="hidden" />

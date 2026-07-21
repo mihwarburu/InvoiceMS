@@ -114,7 +114,10 @@
                         <th>@T.Get("Vendors", lang)</th>
                         <th>@T.Get("Carriers", lang)</th>
                         <th>@T.Get("Plate", lang)</th>
-                        <th>@T.Get("Customers", lang)</th>
+                        @if (filter.InvoiceType != InvoiceType.Vendor)
+                        {
+                            <th>@T.Get("Customers", lang)</th>
+                        }
                         <th class="text-end">@T.Get("Weight", lang)</th>
                         <th class="text-end">@T.Get("Total After Tax", lang)</th>
                         <th class="text-center">@T.Get("Status", lang)</th>
@@ -141,7 +144,10 @@
                             <td>@inv.VendorName</td>
                             <td>@inv.CarrierName</td>
                             <td>@inv.CarrierVehicleNumber</td>
-                            <td>@inv.CustomerName</td>
+                            @if (filter.InvoiceType != InvoiceType.Vendor)
+                            {
+                                <td>@inv.CustomerName</td>
+                            }
                             <td class="text-end">@inv.Weight.ToString("N3")</td>
                             <td class="text-end">@inv.TotalAfterTax.ToString("N2")</td>
                             <td class="text-center">
@@ -185,7 +191,7 @@
                         </tr>
                     }
                     @if (!Model.Any())
-                    { <tr><td colspan="13" class="text-center text-muted py-4">@T.Get("No invoices found", lang)</td></tr> }
+                    { <tr><td colspan="@(filter.InvoiceType == InvoiceType.Vendor ? 12 : 13)" class="text-center text-muted py-4">@T.Get("No invoices found", lang)</td></tr> }
                 </tbody>
             </table>
         </div>

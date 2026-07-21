@@ -1332,7 +1332,7 @@
         form.querySelectorAll('input[type="text"], input[type="number"]').forEach(function (el) {
             el.addEventListener('input', function () {
                 clearTimeout(timers[el.name]);
-                timers[el.name] = setTimeout(submit, 600);
+                timers[el.name] = setTimeout(submit, 1000);
             });
             el.addEventListener('keydown', function (e) {
                 if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timers[el.name]); submit(); }
