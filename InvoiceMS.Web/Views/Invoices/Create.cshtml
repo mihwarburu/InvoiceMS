@@ -106,24 +106,28 @@
             {
                 <div class="mb-3">
                     <label asp-for="UnitPrice" class="form-label">@T.Get("Buying Price", lang)</label>
-                    <select asp-for="UnitPrice" id="unitPrice" class="form-select" onchange="calcTotal()">
-                        <option value="">@(lang.StartsWith("ar") ? "— اختر المادة أولاً —" : "— Select material first —")</option>
-                    </select>
+                    <input asp-for="UnitPrice" type="number" step="0.01" min="0"
+                           class="form-control" id="unitPrice" placeholder="0.00" />
                     <span asp-validation-for="UnitPrice" class="text-danger"></span>
                 </div>
             }
             else
             {
                 <div class="mb-3">
-                    <label asp-for="UnitPrice" class="form-label">@T.Get("Selling Price", lang)</label>
-                    <select asp-for="UnitPrice" id="unitPrice" class="form-select" onchange="calcTotal()">
-                        <option value="">@(lang.StartsWith("ar") ? "— اختر المادة أولاً —" : "— Select material first —")</option>
-                    </select>
+                    <label asp-for="UnitPrice" class="form-label">
+                        @T.Get("Selling Price", lang)
+                        <span id="priceBadge" class="badge text-bg-info ms-2" style="display:none;font-size:11px">
+                            @(lang.StartsWith("ar") ? "سعر العميل" : "Customer price")
+                        </span>
+                    </label>
+                    <input asp-for="UnitPrice" type="number" step="0.01" min="0"
+                           class="form-control" id="unitPrice" placeholder="0.00" />
                     <span asp-validation-for="UnitPrice" class="text-danger"></span>
                 </div>
                 <div class="mb-3">
                     <label asp-for="TransportPrice" class="form-label">@T.Get("Transport Price", lang)</label>
-                    <input asp-for="TransportPrice" type="number" step="0.01" class="form-control" />
+                    <input asp-for="TransportPrice" type="number" step="0.01" min="0"
+                           class="form-control" id="transportPrice" placeholder="0.00" />
                 </div>
             }
 
@@ -255,55 +259,54 @@
         });
     });
 
-    // ── Price list by invoice type + material type ──────────────────────────
-    const invoiceType = '@Model.InvoiceType';
-    const priceLists = {
-        Vendor: {
-            ThreeFourths:    [9, 10, 11],
-            ThreeEighths:    [13, 14, 15, 16],
-            ThreeSixteenths: [13, 14, 15, 16]
-        },
-        Customer: {
-            ThreeFourths:    [36, 37, 38, 39],
-            ThreeEighths:    [39, 40, 41, 42],
-            ThreeSixteenths: [39, 40, 41, 42]
-        }
-    };
-    const savedPrice = @Model.UnitPrice;
-    const materialSel = document.querySelector('select[name="MaterialType"]');
-    const priceSel    = document.getElementById('unitPrice');
-    const placeholder = priceSel.options[0].text;
-
-    function buildPriceOptions() {
-        const mat    = materialSel.value;
-        const prices = (priceLists[invoiceType] || {})[mat] || [];
-        priceSel.innerHTML = '';
-        const empty = document.createElement('option');
-        empty.value = '';
-        empty.textContent = placeholder;
-        priceSel.appendChild(empty);
-        prices.forEach(function (p) {
-            const o = document.createElement('option');
-            o.value = p; o.textContent = p;
-            if (p === savedPrice) o.selected = true;
-            priceSel.appendChild(o);
-        });
-        calcTotal();
-    }
-
-    materialSel.addEventListener('change', buildPriceOptions);
-    if (materialSel.value) buildPriceOptions();
-
+    // ── Total calculation ───────────────────────────────────────────────────
     function calcTotal() {
         const weight = parseFloat(document.getElementById('weight')?.value) || 0;
-        const price = parseFloat(document.getElementById('unitPrice')?.value) || 0;
-        const total = weight * price;
-        const tax = Math.round(total * 0.15 * 100) / 100;
-        const totalAfterTax = total + tax;
-        document.getElementById('totalDisplay').value = total.toFixed(2);
-        document.getElementById('taxDisplay').value = tax.toFixed(2);
-        document.getElementById('totalAfterTaxDisplay').value = totalAfterTax.toFixed(2);
+        const price  = parseFloat(document.getElementById('unitPrice')?.value) || 0;
+        const total  = weight * price;
+        const tax    = Math.round(total * 0.15 * 100) / 100;
+        document.getElementById('totalDisplay').value         = total.toFixed(2);
+        document.getElementById('taxDisplay').value           = tax.toFixed(2);
+        document.getElementById('totalAfterTaxDisplay').value = (total + tax).toFixed(2);
     }
+    document.getElementById('weight')?.addEventListener('input', calcTotal);
+    document.getElementById('unitPrice')?.addEventListener('input', calcTotal);
+
+    // ── Auto-fill price from pricing table (Customer invoices only) ─────────
+    @if (Model.InvoiceType == InvoiceType.Customer)
+    {
+        <text>
+    async function fetchAndSetPrice() {
+        const customerSel  = document.querySelector('select[name="CustomerId"]');
+        const materialSel  = document.querySelector('select[name="MaterialType"]');
+        const unitPriceInp = document.getElementById('unitPrice');
+        const badge        = document.getElementById('priceBadge');
+        if (!customerSel || !materialSel || !unitPriceInp) return;
+        const customerId   = customerSel.value;
+        const materialType = materialSel.value;
+        if (!customerId || !materialType) return;
+        try {
+            const res  = await fetch(`/Invoices/GetCustomerPrice?customerId=${encodeURIComponent(customerId)}&materialType=${encodeURIComponent(materialType)}`);
+            const data = await res.json();
+            if (data.price != null) {
+                unitPriceInp.value = data.price;
+                if (badge) badge.style.display = '';
+                calcTotal();
+            } else {
+                if (badge) badge.style.display = 'none';
+            }
+        } catch {}
+    }
+    document.querySelector('select[name="CustomerId"]')?.addEventListener('change', fetchAndSetPrice);
+    document.querySelector('select[name="MaterialType"]')?.addEventListener('change', fetchAndSetPrice);
+        </text>
+    }
+
+    // ── Clear zeros on focus ────────────────────────────────────────────────
+    document.querySelectorAll('input[type="number"]').forEach(function (el) {
+        el.addEventListener('focus', function () { if (+this.value === 0) this.value = ''; });
+        el.addEventListener('blur',  function () { if (this.value === '') this.value = '0'; });
+    });
 
     function previewImage(event) {
         const file = event.target.files[0];

@@ -1,148 +1,185 @@
 @model InvoiceMS.Application.DTOs.Invoice.EditInvoiceDto
 @using InvoiceMS.Domain.Enums
 @using InvoiceMS.Web.Helpers
+@using System.Globalization
 @{
-    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var lang  = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr  = lang.StartsWith("ar");
     ViewData["Title"] = T.Get("Edit Invoice", lang);
+    var inv = CultureInfo.InvariantCulture;
 }
 
-<h2>@T.Get("Edit Invoice", lang) — @Model.InvoiceNumber</h2>
-<hr />
+<div class="page-header mb-4">
+    <h1>@T.Get("Edit Invoice", lang) — @Model.InvoiceNumber</h1>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>@(isAr ? "رجوع" : "Back")
+    </a>
+</div>
 
-<div class="row">
+<div class="row g-4">
     <div class="col-md-6">
-        <form asp-action="Edit" method="post" enctype="multipart/form-data">
-            @Html.AntiForgeryToken()
-            <div asp-validation-summary="All" class="alert alert-danger mb-3"></div>
-            <input asp-for="Id" type="hidden" />
-            <input asp-for="InvoiceType" type="hidden" />
-            <input asp-for="ImagePath" type="hidden" />
-            <input asp-for="CarrierId" type="hidden" id="carrierId" />
+        <div class="card">
+            <div class="card-body p-4">
+                <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="All" class="alert alert-danger mb-3"></div>
+                    <input asp-for="Id"          type="hidden" />
+                    <input asp-for="InvoiceType" type="hidden" />
+                    <input asp-for="ImagePath"   type="hidden" />
+                    <input asp-for="CarrierId"   type="hidden" id="carrierId" />
 
-            <div class="mb-3">
-                <label asp-for="InvoiceNumber" class="form-label">@T.Get("Invoice Number", lang)</label>
-                <input asp-for="InvoiceNumber" class="form-control" id="invoiceNumberInput" autocomplete="off" />
-                <span asp-validation-for="InvoiceNumber" class="text-danger"></span>
-                <div id="numberExistsWarning" class="text-warning small mt-1" style="display:none;">
-                    <i class="bi bi-exclamation-triangle-fill me-1"></i>@(lang.StartsWith("ar") ? "رقم الفاتورة مستخدم مسبقاً" : "This invoice number already exists")
-                </div>
+                    <div class="mb-3">
+                        <label asp-for="InvoiceNumber" class="form-label">@T.Get("Invoice Number", lang)</label>
+                        <input asp-for="InvoiceNumber" class="form-control" id="invoiceNumberInput" autocomplete="off" />
+                        <div id="numberExistsWarning" class="text-warning small mt-1" style="display:none;">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            @(isAr ? "رقم الفاتورة مستخدم مسبقاً" : "This invoice number already exists")
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="InvoiceDate" class="form-label">@T.Get("Invoice Date", lang)</label>
+                        <input asp-for="InvoiceDate" type="date" class="form-control"
+                               max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="MaterialType" class="form-label">@T.Get("Material Type", lang)</label>
+                        <select asp-for="MaterialType" asp-items="ViewBag.MaterialTypes"
+                                class="form-select" id="materialTypeSel"></select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="VendorId" class="form-label">@T.Get("Vendor", lang)</label>
+                        <select asp-for="VendorId" asp-items="ViewBag.Vendors" class="form-select"></select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@T.Get("Plate Number", lang)</label>
+                        <div class="input-group">
+                            <input type="text" id="plateInput" class="form-control" autocomplete="off"
+                                   value="@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.VehiclePlateNumber).Trim('"'))" />
+                            <span class="input-group-text" id="carrierDisplay">
+                                @T.Get("Carrier", lang): @(string.IsNullOrEmpty(Model.CarrierName) ? "—" : Model.CarrierName)
+                            </span>
+                        </div>
+                        <input asp-for="VehicleId" type="hidden" id="vehicleId" />
+                        <div id="plateSuggestions" class="list-group position-absolute"
+                             style="z-index:1000; max-height:200px; overflow-y:auto;"></div>
+                    </div>
+
+                    @if (Model.InvoiceType == InvoiceType.Customer)
+                    {
+                        <div class="mb-3">
+                            <label asp-for="CustomerId" class="form-label">@T.Get("Customer", lang)</label>
+                            <select asp-for="CustomerId" asp-items="ViewBag.Customers"
+                                    class="form-select" id="customerSel"></select>
+                        </div>
+                    }
+
+                    <hr />
+                    <h6 class="text-muted">@T.Get("Pricing", lang)</h6>
+
+                    <div class="mb-3">
+                        <label asp-for="Weight" class="form-label">@T.Get("Weight", lang)</label>
+                        <input asp-for="Weight" type="number" step="0.001"
+                               class="form-control" id="weight" />
+                    </div>
+
+                    @if (Model.InvoiceType == InvoiceType.Vendor)
+                    {
+                        <div class="mb-3">
+                            <label asp-for="UnitPrice" class="form-label">@T.Get("Buying Price", lang)</label>
+                            <input asp-for="UnitPrice" type="number" step="0.01" min="0"
+                                   class="form-control" id="unitPrice"
+                                   value="@Model.UnitPrice.ToString(inv)" />
+                        </div>
+                    }
+                    else if (Model.InvoiceType == InvoiceType.Customer)
+                    {
+                        <div class="mb-3">
+                            <label asp-for="UnitPrice" class="form-label">
+                                @T.Get("Selling Price", lang)
+                                <span id="priceBadge" class="badge text-bg-info ms-2" style="display:none;font-size:11px">
+                                    @(isAr ? "سعر العميل" : "Customer price")
+                                </span>
+                            </label>
+                            <input asp-for="UnitPrice" type="number" step="0.01" min="0"
+                                   class="form-control" id="unitPrice"
+                                   value="@Model.UnitPrice.ToString(inv)" />
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="TransportPrice" class="form-label">@T.Get("Transport Price", lang)</label>
+                            <input asp-for="TransportPrice" type="number" step="0.01" min="0"
+                                   class="form-control" id="transportPrice"
+                                   value="@Model.TransportPrice.ToString(inv)" />
+                        </div>
+                    }
+                    else @* Carrier *@
+                    {
+                        <div class="mb-3">
+                            <label asp-for="UnitPrice" class="form-label">@(isAr ? "سعر النقل" : "Transport Price")</label>
+                            <input asp-for="UnitPrice" type="number" step="0.01" min="0"
+                                   class="form-control" id="unitPrice"
+                                   value="@Model.UnitPrice.ToString(inv)" />
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label class="form-label">@T.Get("Price x Weight", lang)</label>
+                        <input type="text" id="totalDisplay" class="form-control"
+                               readonly value="@Model.Total.ToString("N2", inv)" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@T.Get("Tax", lang)</label>
+                        <input type="text" id="taxDisplay" class="form-control"
+                               readonly value="@Model.Tax.ToString("N2", inv)" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">@T.Get("Total After Tax", lang)</label>
+                        <input type="text" id="totalAfterTaxDisplay" class="form-control fw-bold"
+                               readonly value="@Model.TotalAfterTax.ToString("N2", inv)" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">@T.Get("Description", lang)</label>
+                        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">@T.Get("Replace Image", lang)</label>
+                        <input type="file" name="imageFile" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-floppy me-1"></i>@T.Get("Update", lang)
+                    </button>
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary ms-2">
+                        @T.Get("Cancel", lang)
+                    </a>
+                </form>
             </div>
-
-            <div class="mb-3">
-                <label asp-for="InvoiceDate" class="form-label">@T.Get("Invoice Date", lang)</label>
-                <input asp-for="InvoiceDate" type="date" class="form-control"
-                       max="@DateTime.Today.ToString("yyyy-MM-dd")" />
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="MaterialType" class="form-label">@T.Get("Material Type", lang)</label>
-                <select asp-for="MaterialType" asp-items="ViewBag.MaterialTypes" class="form-select"></select>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="VendorId" class="form-label">@T.Get("Vendor", lang)</label>
-                <select asp-for="VendorId" asp-items="ViewBag.Vendors" class="form-select"></select>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">@T.Get("Plate Number", lang)</label>
-                <div class="input-group">
-                    <input type="text" id="plateInput" class="form-control" autocomplete="off" />
-                    <span class="input-group-text" id="carrierDisplay">@T.Get("Carrier", lang): —</span>
-                </div>
-                <input asp-for="VehicleId" type="hidden" id="vehicleId" />
-                <div id="plateSuggestions" class="list-group position-absolute"
-                     style="z-index:1000; max-height:200px; overflow-y:auto;"></div>
-            </div>
-
-            @if (Model.InvoiceType == InvoiceType.Customer)
-            {
-                <div class="mb-3">
-                    <label asp-for="CustomerId" class="form-label">@T.Get("Customer", lang)</label>
-                    <select asp-for="CustomerId" asp-items="ViewBag.Customers" class="form-select"></select>
-                </div>
-            }
-
-            <hr />
-            <h6 class="text-muted">@T.Get("Pricing", lang)</h6>
-
-            <div class="mb-3">
-                <label asp-for="Weight" class="form-label">@T.Get("Weight", lang)</label>
-                <input asp-for="Weight" type="number" step="0.001"
-                       class="form-control" id="weight" oninput="calcTotal()" />
-            </div>
-
-            @if (Model.InvoiceType == InvoiceType.Vendor)
-            {
-                <div class="mb-3">
-                    <label asp-for="UnitPrice" class="form-label">@T.Get("Buying Price", lang)</label>
-                    <select asp-for="UnitPrice" id="unitPrice" class="form-select" onchange="calcTotal()">
-                        <option value="">@(lang.StartsWith("ar") ? "— اختر المادة أولاً —" : "— Select material first —")</option>
-                    </select>
-                </div>
-            }
-            else if (Model.InvoiceType == InvoiceType.Customer)
-            {
-                <div class="mb-3">
-                    <label asp-for="UnitPrice" class="form-label">@T.Get("Selling Price", lang)</label>
-                    <select asp-for="UnitPrice" id="unitPrice" class="form-select" onchange="calcTotal()">
-                        <option value="">@(lang.StartsWith("ar") ? "— اختر المادة أولاً —" : "— Select material first —")</option>
-                    </select>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="TransportPrice" class="form-label">@T.Get("Transport Price", lang)</label>
-                    <input asp-for="TransportPrice" type="number" step="0.01" class="form-control" />
-                </div>
-            }
-
-            <div class="mb-3">
-                <label class="form-label">@T.Get("Price x Weight", lang)</label>
-                <input type="text" id="totalDisplay" class="form-control bg-light"
-                       readonly value="@Model.Total.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)" />
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">@T.Get("Tax", lang)</label>
-                <input type="text" id="taxDisplay" class="form-control bg-light"
-                       readonly value="@Model.Tax.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)" />
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label fw-bold">@T.Get("Total After Tax", lang)</label>
-                <input type="text" id="totalAfterTaxDisplay" class="form-control bg-light fw-bold"
-                       readonly value="@Model.TotalAfterTax.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)" />
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Description" class="form-label">@T.Get("Description", lang)</label>
-                <textarea asp-for="Description" class="form-control" rows="2"></textarea>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label">@T.Get("Replace Image", lang)</label>
-                <input type="file" name="imageFile" class="form-control"
-                       accept=".jpg,.jpeg,.png,.pdf" />
-            </div>
-
-            <button type="submit" class="btn btn-primary">@T.Get("Update", lang)</button>
-            <a asp-action="Index" class="btn btn-secondary ms-2">@T.Get("Cancel", lang)</a>
-        </form>
+        </div>
     </div>
 
     <div class="col-md-6">
         <div class="card">
             <div class="card-header">@T.Get("Current Image", lang)</div>
-            <div class="card-body bg-light d-flex align-items-center justify-content-center">
+            <div class="card-body d-flex align-items-center justify-content-center" style="min-height:200px">
                 @if (!string.IsNullOrEmpty(Model.ImagePath))
                 {
                     @if (Model.ImagePath.EndsWith(".pdf"))
                     {
-                        <a href="@Model.ImagePath" target="_blank"
-                           class="btn btn-outline-primary">📄 @T.Get("View PDF", lang)</a>
+                        <a href="@Model.ImagePath" target="_blank" class="btn btn-outline-primary">
+                            <i class="bi bi-file-earmark-pdf me-1"></i>@T.Get("View PDF", lang)
+                        </a>
                     }
                     else
                     {
-                        <img src="@Model.ImagePath" class="img-fluid" loading="lazy" onerror="this.style.display='none'" style="max-height:400px;" />
+                        <img src="@Model.ImagePath" class="img-fluid" loading="lazy"
+                             onerror="this.style.display='none'" style="max-height:400px;" />
                     }
                 }
                 else
@@ -156,24 +193,20 @@
 
 @section Scripts {
 <script>
-    const carrierLabel = @Html.Raw(Json.Serialize(T.Get("Carrier", lang)));
-    const plateInput = document.getElementById('plateInput');
-    const vehicleIdInput = document.getElementById('vehicleId');
-    const carrierIdInput = document.getElementById('carrierId');
-    const carrierDisplay = document.getElementById('carrierDisplay');
-    const suggestions = document.getElementById('plateSuggestions');
-
-    // Pre-populate with current vehicle on page load
-    if ('@Model.VehiclePlateNumber' !== '') {
-        plateInput.value = '@Model.VehiclePlateNumber';
-        carrierDisplay.textContent = `${carrierLabel}: ${@Html.Raw(Json.Serialize(Model.CarrierName ?? ""))}`;
-    }
+(function () {
+    // ── Plate autocomplete ──────────────────────────────────────────────────
+    const carrierLabel  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Get("Carrier", lang)));
+    const plateInput    = document.getElementById('plateInput');
+    const vehicleIdInp  = document.getElementById('vehicleId');
+    const carrierIdInp  = document.getElementById('carrierId');
+    const carrierDisp   = document.getElementById('carrierDisplay');
+    const suggestions   = document.getElementById('plateSuggestions');
 
     plateInput.addEventListener('input', async function () {
         const val = this.value.trim();
         suggestions.innerHTML = '';
         if (val.length < 1) return;
-        suggestions.innerHTML = '<div class="list-group-item"><div class="skeleton-line w-75"></div></div><div class="list-group-item"><div class="skeleton-line w-50"></div></div>';
+        suggestions.innerHTML = '<div class="list-group-item"><div class="skeleton-line w-75"></div></div>';
         const res = await fetch(`/Vehicles/SearchPlate?term=${encodeURIComponent(val)}`);
         suggestions.innerHTML = '';
         if (!res.ok) return;
@@ -185,10 +218,10 @@
             item.href = '#';
             item.addEventListener('click', e => {
                 e.preventDefault();
-                plateInput.value = v.plateNumber;
-                vehicleIdInput.value = v.id;
-                carrierIdInput.value = v.carrierId;
-                carrierDisplay.textContent = `${carrierLabel}: ${v.carrierName}`;
+                plateInput.value      = v.plateNumber;
+                vehicleIdInp.value    = v.id;
+                carrierIdInp.value    = v.carrierId;
+                carrierDisp.textContent = `${carrierLabel}: ${v.carrierName}`;
                 suggestions.innerHTML = '';
             });
             suggestions.appendChild(item);
@@ -200,78 +233,75 @@
             suggestions.innerHTML = '';
     });
 
+    // ── Invoice-number duplicate check ──────────────────────────────────────
     (function () {
-        var numInput  = document.getElementById('invoiceNumberInput');
-        var warning   = document.getElementById('numberExistsWarning');
-        var excludeId = '@Model.Id';
-        var timer;
+        const numInput = document.getElementById('invoiceNumberInput');
+        const warning  = document.getElementById('numberExistsWarning');
+        const excludeId = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Id.ToString()));
+        let timer;
         numInput.addEventListener('input', function () {
             clearTimeout(timer);
             warning.style.display = 'none';
-            var val = this.value.trim();
+            const val = this.value.trim();
             if (!val) return;
             timer = setTimeout(async function () {
-                var res = await fetch('/Invoices/CheckNumber?number=' + encodeURIComponent(val) + '&excludeId=' + excludeId);
+                const res = await fetch('/Invoices/CheckNumber?number=' + encodeURIComponent(val) + '&excludeId=' + excludeId);
                 if (!res.ok) return;
-                var data = await res.json();
+                const data = await res.json();
                 warning.style.display = data.exists ? '' : 'none';
             }, 400);
         });
     })();
 
-    document.querySelectorAll('input[type="number"]').forEach(function (el) {
-        el.addEventListener('focus', function () {
-            if (+this.value === 0) this.value = '';
-        });
-    });
-
-    // ── Price list by invoice type + material type ──────────────────────────
-    const invoiceType = '@Model.InvoiceType';
-    const priceLists = {
-        Vendor: {
-            ThreeFourths:    [9, 10, 11],
-            ThreeEighths:    [13, 14, 15, 16],
-            ThreeSixteenths: [13, 14, 15, 16]
-        },
-        Customer: {
-            ThreeFourths:    [36, 37, 38, 39],
-            ThreeEighths:    [39, 40, 41, 42],
-            ThreeSixteenths: [39, 40, 41, 42]
-        }
-    };
-    const savedPrice = @Model.UnitPrice;
-    const materialSel = document.querySelector('select[name="MaterialType"]');
-    const priceSel    = document.getElementById('unitPrice');
-    const placeholder = priceSel.options[0].text;
-
-    function buildPriceOptions() {
-        const mat    = materialSel.value;
-        const prices = (priceLists[invoiceType] || {})[mat] || [];
-        priceSel.innerHTML = '';
-        const empty = document.createElement('option');
-        empty.value = ''; empty.textContent = placeholder;
-        priceSel.appendChild(empty);
-        prices.forEach(function (p) {
-            const o = document.createElement('option');
-            o.value = p; o.textContent = p;
-            if (p === savedPrice) o.selected = true;
-            priceSel.appendChild(o);
-        });
-        calcTotal();
-    }
-
-    materialSel.addEventListener('change', buildPriceOptions);
-    if (materialSel.value) buildPriceOptions();
-
+    // ── Total calculation ───────────────────────────────────────────────────
     function calcTotal() {
         const weight = parseFloat(document.getElementById('weight')?.value) || 0;
-        const price = parseFloat(document.getElementById('unitPrice')?.value) || 0;
-        const total = weight * price;
-        const tax = Math.round(total * 0.15 * 100) / 100;
-        const totalAfterTax = total + tax;
-        document.getElementById('totalDisplay').value = total.toFixed(2);
-        document.getElementById('taxDisplay').value = tax.toFixed(2);
-        document.getElementById('totalAfterTaxDisplay').value = totalAfterTax.toFixed(2);
+        const price  = parseFloat(document.getElementById('unitPrice')?.value) || 0;
+        const total  = weight * price;
+        const tax    = Math.round(total * 0.15 * 100) / 100;
+        document.getElementById('totalDisplay').value        = total.toFixed(2);
+        document.getElementById('taxDisplay').value          = tax.toFixed(2);
+        document.getElementById('totalAfterTaxDisplay').value = (total + tax).toFixed(2);
     }
+
+    document.getElementById('weight')?.addEventListener('input', calcTotal);
+    document.getElementById('unitPrice')?.addEventListener('input', calcTotal);
+
+    // ── Auto-fill price from pricing table (Customer invoices only) ─────────
+    @if (Model.InvoiceType == InvoiceType.Customer)
+    {
+        <text>
+    async function fetchAndSetPrice() {
+        const customerSel  = document.getElementById('customerSel');
+        const materialSel  = document.getElementById('materialTypeSel');
+        const unitPriceInp = document.getElementById('unitPrice');
+        const badge        = document.getElementById('priceBadge');
+        if (!customerSel || !materialSel || !unitPriceInp) return;
+        const customerId   = customerSel.value;
+        const materialType = materialSel.value;
+        if (!customerId || !materialType) return;
+        try {
+            const res  = await fetch(`/Invoices/GetCustomerPrice?customerId=${encodeURIComponent(customerId)}&materialType=${encodeURIComponent(materialType)}`);
+            const data = await res.json();
+            if (data.price != null) {
+                unitPriceInp.value = data.price;
+                if (badge) badge.style.display = '';
+                calcTotal();
+            } else {
+                if (badge) badge.style.display = 'none';
+            }
+        } catch {}
+    }
+    document.getElementById('customerSel')?.addEventListener('change', fetchAndSetPrice);
+    document.getElementById('materialTypeSel')?.addEventListener('change', fetchAndSetPrice);
+        </text>
+    }
+
+    // ── Clear zeros on focus ────────────────────────────────────────────────
+    document.querySelectorAll('input[type="number"]').forEach(function (el) {
+        el.addEventListener('focus', function () { if (+this.value === 0) this.value = ''; });
+        el.addEventListener('blur',  function () { if (this.value === '') this.value = '0'; });
+    });
+})();
 </script>
 }

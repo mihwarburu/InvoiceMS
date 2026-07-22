@@ -195,6 +195,11 @@
         </div>
 
         <p class="register-link">
+            @(isAr ? "تفضّل تسجيل الدخول بالبريد الإلكتروني؟" : "Prefer to sign in with email?")
+            <a asp-action="LoginWithEmail">@(isAr ? "استخدم البريد الإلكتروني" : "Use Email OTP")</a>
+        </p>
+
+        <p class="register-link">
             @T.Get("Don't have an account", lang)
             <a asp-action="Register">@T.Get("Register", lang)</a>
         </p>

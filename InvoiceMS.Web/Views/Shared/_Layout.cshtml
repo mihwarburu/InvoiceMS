@@ -794,13 +794,32 @@
             </a> *@
             @if (User.IsInRole("Admin"))
             {
+                var _adminCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Admin";
+                var _adminAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+                var _adminOpen   = _adminCtrl;
                 <div class="sidebar-section-label">@(_isAr ? "الإدارة" : "Administration")</div>
-                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" && ViewContext.RouteData.Values["action"]?.ToString() == "Users" ? "active" : "")" asp-controller="Admin" asp-action="Users">
-                    <i class="bi bi-people-fill"></i> @(_isAr ? "إدارة المستخدمين" : "User Management")
-                </a>
-                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" && ViewContext.RouteData.Values["action"]?.ToString() == "ActivityLog" ? "active" : "")" asp-controller="Admin" asp-action="ActivityLog">
-                    <i class="bi bi-journal-text"></i> @(_isAr ? "سجل النشاط" : "Activity Log")
-                </a>
+                <div class="sidebar-dropdown @(_adminOpen ? "open" : "")">
+                    <a class="sidebar-link has-submenu @(_adminOpen ? "active" : "")"
+                       href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
+                        <i class="bi bi-shield-lock-fill"></i>
+                        @(_isAr ? "الإدارة" : "Admin Panel")
+                        <i class="bi bi-chevron-down sidebar-chevron"></i>
+                    </a>
+                    <div class="sidebar-submenu">
+                        <a class="sidebar-link sidebar-sublink @(_adminCtrl && _adminAction == "Users" ? "active" : "")"
+                           asp-controller="Admin" asp-action="Users">
+                            <i class="bi bi-people-fill"></i> @(_isAr ? "إدارة المستخدمين" : "User Management")
+                        </a>
+                        <a class="sidebar-link sidebar-sublink @(_adminCtrl && _adminAction == "ActivityLog" ? "active" : "")"
+                           asp-controller="Admin" asp-action="ActivityLog">
+                            <i class="bi bi-journal-text"></i> @(_isAr ? "سجل النشاط" : "Activity Log")
+                        </a>
+                        <a class="sidebar-link sidebar-sublink @(_adminCtrl && _adminAction == "Pricing" ? "active" : "")"
+                           asp-controller="Admin" asp-action="Pricing">
+                            <i class="bi bi-tags-fill"></i> @(_isAr ? "لوحة الأسعار" : "Pricing")
+                        </a>
+                    </div>
+                </div>
             }
             <div class="sidebar-section-label">@(_isAr ? "البيانات الأساسية" : "Master Data")</div>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vendors" ? "active" : "")" asp-controller="Vendors" asp-action="Index"

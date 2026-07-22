@@ -69,17 +69,58 @@ public class MatchingService : IMatchingService
         }
         else
         {
-            var log = new MatchingLog
+            _db.MatchingLogs.Add(new MatchingLog
             {
-                Id = Guid.NewGuid(),
-                InvoiceId = dto.InvoiceId,
-                MatchedAt = DateTime.UtcNow,
+                Id               = Guid.NewGuid(),
+                InvoiceId        = dto.InvoiceId,
+                MatchedAt        = DateTime.UtcNow,
                 OriginalReceived = dto.OriginalReceived,
-                Discrepancies = dto.Discrepancies ?? string.Empty,
-                Notes        = dto.Notes         ?? string.Empty
-            };
-            _db.MatchingLogs.Add(log);
+                Discrepancies    = dto.Discrepancies ?? string.Empty,
+                Notes            = dto.Notes         ?? string.Empty
+            });
             await _db.SaveChangesAsync();
+        }
+
+        // Auto-match the linked carrier invoice (if this is a customer invoice)
+        var carrierInvoice = await _db.Invoices
+            .FirstOrDefaultAsync(i => i.ParentInvoiceId == dto.InvoiceId && i.InvoiceType == InvoiceType.Carrier);
+
+        if (carrierInvoice != null)
+        {
+            await _db.Invoices
+                .Where(i => i.Id == carrierInvoice.Id)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(i => i.InvoiceNumber, dto.InvoiceNumber + "-T")
+                    .SetProperty(i => i.InvoiceDate, dto.InvoiceDate)
+                    .SetProperty(i => i.Description, dto.Description)
+                    .SetProperty(i => i.Status, InvoiceStatus.Matched)
+                );
+
+            var carrierLogExists = await _db.MatchingLogs.AnyAsync(m => m.InvoiceId == carrierInvoice.Id);
+            if (carrierLogExists)
+            {
+                await _db.MatchingLogs
+                    .Where(m => m.InvoiceId == carrierInvoice.Id)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(m => m.MatchedAt, DateTime.UtcNow)
+                        .SetProperty(m => m.OriginalReceived, dto.OriginalReceived)
+                        .SetProperty(m => m.Discrepancies, dto.Discrepancies ?? string.Empty)
+                        .SetProperty(m => m.Notes, dto.Notes ?? string.Empty)
+                    );
+            }
+            else
+            {
+                _db.MatchingLogs.Add(new MatchingLog
+                {
+                    Id               = Guid.NewGuid(),
+                    InvoiceId        = carrierInvoice.Id,
+                    MatchedAt        = DateTime.UtcNow,
+                    OriginalReceived = dto.OriginalReceived,
+                    Discrepancies    = dto.Discrepancies ?? string.Empty,
+                    Notes            = dto.Notes         ?? string.Empty
+                });
+                await _db.SaveChangesAsync();
+            }
         }
     }
 }

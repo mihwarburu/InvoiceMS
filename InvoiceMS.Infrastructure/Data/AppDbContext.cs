@@ -22,6 +22,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<CashReceipt>   CashReceipts   { get; set; }
     public DbSet<VendorPayment> VendorPayments { get; set; }
     public DbSet<CarrierPayment> CarrierPayments { get; set; }
+    public DbSet<CustomerMaterialPrice> CustomerMaterialPrices { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -176,6 +177,18 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .WithMany()
              .HasForeignKey(p => p.CarrierId)
              .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<CustomerMaterialPrice>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.Property(p => p.SalePrice).HasColumnType("decimal(18,2)");
+            e.Property(p => p.MaterialType).HasConversion<string>();
+            e.HasIndex(p => new { p.CustomerId, p.MaterialType }).IsUnique();
+            e.HasOne(p => p.Customer)
+             .WithMany()
+             .HasForeignKey(p => p.CustomerId)
+             .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

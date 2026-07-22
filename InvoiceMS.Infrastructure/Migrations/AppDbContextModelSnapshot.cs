@@ -320,6 +320,30 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.CustomerMaterialPrice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("MaterialType")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<decimal>("SalePrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId", "MaterialType")
+                        .IsUnique();
+
+                    b.ToTable("CustomerMaterialPrices");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Invoice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -824,6 +848,17 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.CustomerMaterialPrice", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Customer");

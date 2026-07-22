@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -16,15 +17,20 @@ public class AdminController : Controller
     private readonly SignInManager<IdentityUser> _signInManager;
     private readonly IStorageService            _storage;
     private readonly IAuditService              _audit;
+    private readonly IPricingService            _pricing;
+    private readonly ICustomerService           _customers;
 
     public AdminController(UserManager<IdentityUser> userManager, RoleManager<IdentityRole> roleManager,
-        SignInManager<IdentityUser> signInManager, IStorageService storage, IAuditService audit)
+        SignInManager<IdentityUser> signInManager, IStorageService storage, IAuditService audit,
+        IPricingService pricing, ICustomerService customers)
     {
         _userManager   = userManager;
         _roleManager   = roleManager;
         _signInManager = signInManager;
         _storage       = storage;
         _audit         = audit;
+        _pricing       = pricing;
+        _customers     = customers;
     }
 
     public async Task<IActionResult> Users()
@@ -284,6 +290,39 @@ public class AdminController : Controller
     }
 
     [HttpGet]
+    public async Task<IActionResult> Pricing()
+    {
+        var customers = await _customers.GetAllAsync();
+        var prices    = await _pricing.GetAllAsync();
+        var rows = customers.Select(c => new CustomerPricingRow
+        {
+            CustomerId            = c.Id,
+            CustomerName          = c.Name,
+            ThreeFourthsPrice     = prices.TryGetValue((c.Id, MaterialType.ThreeFourths),     out var p1) ? p1 : 0m,
+            ThreeEighthsPrice     = prices.TryGetValue((c.Id, MaterialType.ThreeEighths),     out var p2) ? p2 : 0m,
+            ThreeSixteenthsPrice  = prices.TryGetValue((c.Id, MaterialType.ThreeSixteenths),  out var p3) ? p3 : 0m,
+        }).ToList();
+
+        return View(new PricingDashboardViewModel { Rows = rows });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Pricing(PricingDashboardViewModel model)
+    {
+        var entries = new List<(Guid, MaterialType, decimal)>();
+        foreach (var row in model.Rows)
+        {
+            entries.Add((row.CustomerId, MaterialType.ThreeFourths,    row.ThreeFourthsPrice));
+            entries.Add((row.CustomerId, MaterialType.ThreeEighths,    row.ThreeEighthsPrice));
+            entries.Add((row.CustomerId, MaterialType.ThreeSixteenths, row.ThreeSixteenthsPrice));
+        }
+        await _pricing.SaveAllAsync(entries);
+        TempData["Success"] = "Prices saved successfully.";
+        return RedirectToAction(nameof(Pricing));
+    }
+
+    [HttpGet]
     public async Task<IActionResult> ActivityLog(
         string? userId, string? entityType,
         DateTime? from, DateTime? to, int take = 200, string? invoiceNumber = null)
@@ -339,4 +378,18 @@ public class ActivityLogFilter
     public DateTime? To            { get; set; }
     public int       Take          { get; set; } = 200;
     public string?   InvoiceNumber { get; set; }
+}
+
+public class PricingDashboardViewModel
+{
+    public List<CustomerPricingRow> Rows { get; set; } = [];
+}
+
+public class CustomerPricingRow
+{
+    public Guid   CustomerId           { get; set; }
+    public string CustomerName         { get; set; } = string.Empty;
+    public decimal ThreeFourthsPrice   { get; set; }
+    public decimal ThreeEighthsPrice   { get; set; }
+    public decimal ThreeSixteenthsPrice { get; set; }
 }

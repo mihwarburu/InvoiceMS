@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 
 namespace InvoiceMS.Web.Controllers;
 
@@ -92,7 +93,18 @@ public class AccountController : Controller
         _cache.Set($"pending_auth:{token}", pending,
             new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10) });
 
-        await _otp.GenerateAndSendAsync(user.PhoneNumber!);
+        try
+        {
+            await _otp.GenerateAndSendAsync(user.PhoneNumber!);
+        }
+        catch (Exception ex)
+        {
+            // SMS delivery failed — the OTP code is still cached, so let the user
+            // proceed to the verify page where they can request a resend.
+            var logger = HttpContext.RequestServices.GetRequiredService<ILogger<AccountController>>();
+            logger.LogError(ex, "Failed to send OTP SMS to {Phone}", user.PhoneNumber);
+            TempData["Error"] = "Could not send SMS. Please use the resend button on the next page.";
+        }
 
         return RedirectToAction(nameof(VerifyOtp), new { token });
     }

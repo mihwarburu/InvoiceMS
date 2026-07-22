@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceMS.Web.Controllers;
 
-[Authorize]
+ [Authorize]
 public class CarriersController : Controller
 {
     private readonly ICarrierService _carrierService;

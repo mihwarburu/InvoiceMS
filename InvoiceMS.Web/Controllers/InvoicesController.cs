@@ -17,6 +17,7 @@ public class InvoicesController : Controller
     private readonly IVendorService _vendorService;
     private readonly ICarrierService _carrierService;
     private readonly ICustomerService _customerService;
+    private readonly IPricingService _pricing;
     private readonly IWebHostEnvironment _env;
     private readonly ILogger<InvoicesController> _logger;
     private readonly IAuditService _audit;
@@ -26,6 +27,7 @@ public class InvoicesController : Controller
         IVendorService vendorService,
         ICarrierService carrierService,
         ICustomerService customerService,
+        IPricingService pricing,
         IWebHostEnvironment env,
         ILogger<InvoicesController> logger,
         IAuditService audit)
@@ -34,6 +36,7 @@ public class InvoicesController : Controller
         _vendorService = vendorService;
         _carrierService = carrierService;
         _customerService = customerService;
+        _pricing = pricing;
         _env = env;
         _logger = logger;
         _audit = audit;
@@ -262,6 +265,16 @@ public class InvoicesController : Controller
             new { Value = "ThreeSixteenths", Text = "3/16" }
         }, "Value", "Text");
     }
+    [HttpGet]
+    public async Task<IActionResult> GetCustomerPrice(Guid customerId, string materialType)
+    {
+        if (!Enum.TryParse<MaterialType>(materialType, out var mt))
+            return Json(new { price = (decimal?)null });
+        var prices = await _pricing.GetAllAsync();
+        prices.TryGetValue((customerId, mt), out var price);
+        return Json(new { price = price > 0 ? price : (decimal?)null });
+    }
+
     [HttpGet]
     public async Task<IActionResult> CheckNumber(string number, Guid? excludeId = null)
     {

@@ -8,8 +8,8 @@ namespace InvoiceMS.Infrastructure.Services;
 
 public class JawalyService : ISmsService
 {
-    // Static HttpClient — safe to share across requests
-    private static readonly HttpClient _http = new();
+    // Static HttpClient — safe to share across requests; 12 s timeout so a slow SMS API never freezes login
+    private static readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(12) };
 
     private readonly ILogger<JawalyService> _logger;
     private readonly string _baseUrl;
