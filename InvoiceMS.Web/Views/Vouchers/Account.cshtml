@@ -157,7 +157,7 @@
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "إجمالي المديونية (مدين)" : "Total Debit")</div>
                     <div class="fw-bold fs-4" style="color:#dc2626"><span class="countup">@totalDebit.ToString("N2", numFmt)</span></div>
-                    <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                    <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                 </div>
             </div>
         </div>
@@ -166,7 +166,7 @@
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "إجمالي المدفوعات (دائن)" : "Total Credit")</div>
                     <div class="fw-bold fs-4" style="color:#16a34a"><span class="countup">@totalCredit.ToString("N2", numFmt)</span></div>
-                    <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                    <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                 </div>
             </div>
         </div>
@@ -177,7 +177,7 @@
                     <div class="fw-bold fs-4" style="color:@(netBalance > 0 ? "#ca8a04" : "#16a34a")">
                         <span class="countup">@netBalance.ToString("N2", numFmt)</span>
                     </div>
-                    <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                    <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                     @if (effectiveOb != 0)
                     {
                         <div class="small mt-1" style="color:#6b7280">

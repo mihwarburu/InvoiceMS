@@ -71,7 +71,7 @@
             </div>
             <div class="text-end">
                 <div class="text-muted small mb-1">@(isAr ? "إجمالي الفواتير" : "Total Invoices")</div>
-                <div class="fw-bold fs-5 text-warning">@vendorTotal.ToString("N2") @(isAr ? "ريال" : "SAR")</div>
+                <div class="fw-bold fs-5 text-warning">@vendorTotal.ToString("N2") <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                 <div class="text-muted small">@Model.Count @(isAr ? "فاتورة" : "invoice(s)")</div>
             </div>
         </div>
