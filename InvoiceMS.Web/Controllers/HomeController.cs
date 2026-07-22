@@ -32,6 +32,9 @@ public class HomeController : Controller
         ViewBag.VendorInvoiceTotal   = stats.VendorInvoiceTotal;
         ViewBag.CustomerInvoiceTotal = stats.CustomerInvoiceTotal;
         ViewBag.CarrierInvoiceTotal  = stats.CarrierInvoiceTotal;
+        ViewBag.NetProfit            = stats.NetProfit;
+        ViewBag.ProfitMargin         = stats.ProfitMargin;
+        ViewBag.MonthlyStats         = stats.MonthlyStats;
         ViewBag.RecentPending        = stats.RecentPending;
 
         return View();

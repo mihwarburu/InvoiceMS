@@ -168,6 +168,10 @@ public static class T
         ["Total Transport"] = new() { ["ar"] = "إجمالي النقل", ["en"] = "Total Transport" },
         ["Currency SAR"] = new() { ["ar"] = "ريال", ["en"] = "SAR" },
         ["Invoice Unit"] = new() { ["ar"] = "فاتورة", ["en"] = "invoices" },
+        ["Net Profit"] = new() { ["ar"] = "صافي الربح", ["en"] = "Net Profit" },
+        ["Profit Margin"] = new() { ["ar"] = "هامش الربح", ["en"] = "Profit Margin" },
+        ["Revenue Breakdown"] = new() { ["ar"] = "توزيع الإيرادات", ["en"] = "Revenue Breakdown" },
+        ["Monthly Trend"] = new() { ["ar"] = "الاتجاه الشهري", ["en"] = "Monthly Trend" },
 
         // Reports
         ["Total Invoices"] = new() { ["ar"] = "إجمالي الفواتير", ["en"] = "Total Invoices" },

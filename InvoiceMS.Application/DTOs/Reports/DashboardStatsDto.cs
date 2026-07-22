@@ -18,4 +18,7 @@ public class DashboardStatsDto
     public decimal CustomerInvoiceTotal { get; set; }
     public decimal CarrierInvoiceTotal { get; set; }
     public List<InvoiceDto> RecentPending { get; set; } = new();
+    public decimal NetProfit { get; set; }
+    public decimal ProfitMargin { get; set; }
+    public List<MonthlyProfitDto> MonthlyStats { get; set; } = new();
 }

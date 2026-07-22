@@ -178,6 +178,81 @@
 
 </div>
 
+@{
+    var nfi      = System.Globalization.CultureInfo.InvariantCulture;
+    var monthly   = ViewBag.MonthlyStats as List<InvoiceMS.Application.DTOs.Reports.MonthlyProfitDto>
+                    ?? new List<InvoiceMS.Application.DTOs.Reports.MonthlyProfitDto>();
+    var netProfit = (decimal)ViewBag.NetProfit;
+    var profitPct = (decimal)ViewBag.ProfitMargin;
+    var salesAmt  = (decimal)ViewBag.CustomerInvoiceTotal;
+    var buysAmt   = (decimal)ViewBag.VendorInvoiceTotal;
+    var trspAmt   = (decimal)ViewBag.CarrierInvoiceTotal;
+    var isGain    = netProfit >= 0;
+    var colorClass = isGain ? "success" : "danger";
+    var iconName   = isGain ? "graph-up-arrow" : "graph-down-arrow";
+    var lblSales   = T.Get("Total Sales", lang);
+    var lblBuys    = T.Get("Total Buys", lang);
+    var lblTrsp    = T.Get("Total Transport", lang);
+    var lblProfit  = T.Get("Net Profit", lang);
+}
+
+<div class="row g-2 mb-3">
+    <div class="col-12">
+        <div class="card border-@colorClass shadow-sm">
+            <div class="card-body py-2 px-3 d-flex align-items-center gap-3 flex-wrap">
+                <div style="width:40px;height:40px;min-width:40px;background:rgba(@(isGain?"25,135,84":"220,53,69"),.12);border-radius:10px;display:flex;align-items:center;justify-content:center">
+                    <i class="bi bi-@iconName fs-4 text-@colorClass"></i>
+                </div>
+                <div>
+                    <div class="text-muted" style="font-size:11px">@lblProfit</div>
+                    <div class="fw-bold fs-5 text-@colorClass">
+                        @netProfit.ToString("N2", nfi) <small class="fw-normal" style="font-size:.7rem">@T.Get("Currency SAR", lang)</small>
+                    </div>
+                </div>
+                <div class="vr mx-1 d-none d-md-block"></div>
+                <div class="text-muted small d-none d-md-block">
+                    @salesAmt.ToString("N2", nfi) &minus; @buysAmt.ToString("N2", nfi) &minus; @trspAmt.ToString("N2", nfi) = @netProfit.ToString("N2", nfi)
+                </div>
+                <div class="ms-auto">
+                    <span class="badge px-3 py-2 bg-@colorClass-subtle text-@colorClass">
+                        @T.Get("Profit Margin", lang): @profitPct.ToString("N1", nfi)%
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header" style="background:#e2e8f0;color:#212529">
+                <strong>@T.Get("Revenue Breakdown", lang)</strong>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                @if (salesAmt == 0)
+                {
+                    <p class="text-muted mb-0">@T.Get("No invoices found", lang)</p>
+                }
+                else
+                {
+                    <canvas id="donutChart" style="max-height:260px"></canvas>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card h-100">
+            <div class="card-header" style="background:#e2e8f0;color:#212529">
+                <strong>@T.Get("Monthly Trend", lang)</strong>
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="row g-3 mb-4">
     <div class="col-md-4">
         <div class="card h-100">
@@ -303,5 +378,89 @@
                 }
             </tbody>
         </table>
-    </div> 
+    </div>
 </div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    var isRtl = document.documentElement.dir === 'rtl';
+
+    // Donut — Revenue breakdown
+    var donutEl = document.getElementById('donutChart');
+    if (donutEl) {
+        new Chart(donutEl, {
+            type: 'doughnut',
+            data: {
+                labels: ['@Html.Raw(lblBuys)', '@Html.Raw(lblTrsp)', '@Html.Raw(lblProfit)'],
+                datasets: [{
+                    data: [
+                        @buysAmt.ToString("F2", nfi),
+                        @trspAmt.ToString("F2", nfi),
+                        @Math.Max(netProfit, 0m).ToString("F2", nfi)
+                    ],
+                    backgroundColor: ['#0d6efd', '#ffc107', '#198754'],
+                    borderColor: ['#fff', '#fff', '#fff'],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                cutout: '65%',
+                plugins: {
+                    legend: { position: 'bottom', rtl: isRtl }
+                }
+            }
+        });
+    }
+
+    // Bar + Line — 6-month trend
+    var monthlyEl = document.getElementById('monthlyChart');
+    if (monthlyEl) {
+        new Chart(monthlyEl, {
+            data: {
+                labels: [@Html.Raw(string.Join(",", monthly.Select(m => $"\"{m.Label}\"")))],
+                datasets: [
+                    {
+                        type: 'bar',
+                        label: '@Html.Raw(lblSales)',
+                        data: [@Html.Raw(string.Join(",", monthly.Select(m => m.Revenue.ToString("F2", nfi))))],
+                        backgroundColor: 'rgba(25,135,84,0.65)',
+                        order: 2
+                    },
+                    {
+                        type: 'bar',
+                        label: '@Html.Raw(lblBuys + " + " + lblTrsp)',
+                        data: [@Html.Raw(string.Join(",", monthly.Select(m => (m.Buys + m.Transport).ToString("F2", nfi))))],
+                        backgroundColor: 'rgba(220,53,69,0.55)',
+                        order: 3
+                    },
+                    {
+                        type: 'line',
+                        label: '@Html.Raw(lblProfit)',
+                        data: [@Html.Raw(string.Join(",", monthly.Select(m => m.Profit.ToString("F2", nfi))))],
+                        borderColor: '#198754',
+                        backgroundColor: 'rgba(25,135,84,0.1)',
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        tension: 0.3,
+                        fill: false,
+                        order: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'top', rtl: isRtl }
+                },
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+    }
+})();
+</script>
+}

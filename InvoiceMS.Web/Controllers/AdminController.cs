@@ -2,6 +2,7 @@ using System.Security.Claims;
 using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Enums;
+using InvoiceMS.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -19,10 +20,11 @@ public class AdminController : Controller
     private readonly IAuditService              _audit;
     private readonly IPricingService            _pricing;
     private readonly ICustomerService           _customers;
+    private readonly AppDbContext               _db;
 
     public AdminController(UserManager<IdentityUser> userManager, RoleManager<IdentityRole> roleManager,
         SignInManager<IdentityUser> signInManager, IStorageService storage, IAuditService audit,
-        IPricingService pricing, ICustomerService customers)
+        IPricingService pricing, ICustomerService customers, AppDbContext db)
     {
         _userManager   = userManager;
         _roleManager   = roleManager;
@@ -31,6 +33,7 @@ public class AdminController : Controller
         _audit         = audit;
         _pricing       = pricing;
         _customers     = customers;
+        _db            = db;
     }
 
     public async Task<IActionResult> Users()
@@ -177,22 +180,23 @@ public class AdminController : Controller
                 await _userManager.RemoveFromRoleAsync(user, "Admin");
         }
 
-        // Avatar upload — re-fetch user to get a clean EF Core tracking state
-        // after the multiple UpdateAsync calls above (phone, lockout, roles).
+        // Avatar upload
         if (avatarFile != null && avatarFile.Length > 0)
         {
             var allowed = new[] { ".jpg", ".jpeg", ".png", ".webp" };
             var ext = Path.GetExtension(avatarFile.FileName).ToLowerInvariant();
             if (allowed.Contains(ext) && avatarFile.Length <= 5 * 1024 * 1024)
             {
-                var freshForAvatar  = await _userManager.FindByIdAsync(user.Id) ?? user;
-                var avatarUrl       = await _storage.UploadAvatarAsync(user.Id, ext, avatarFile.OpenReadStream());
-                var existingClaims  = await _userManager.GetClaimsAsync(freshForAvatar);
-                var avatarClaim     = existingClaims.FirstOrDefault(c => c.Type == "avatar");
-                if (avatarClaim != null)
-                    await _userManager.ReplaceClaimAsync(freshForAvatar, avatarClaim, new Claim("avatar", avatarUrl));
+                var avatarUrl = await _storage.UploadAvatarAsync(user.Id, ext, avatarFile.OpenReadStream());
+
+                var dbClaim = await _db.UserClaims
+                    .FirstOrDefaultAsync(c => c.UserId == user.Id && c.ClaimType == "avatar");
+                if (dbClaim != null)
+                    dbClaim.ClaimValue = avatarUrl;
                 else
-                    await _userManager.AddClaimAsync(freshForAvatar, new Claim("avatar", avatarUrl));
+                    _db.UserClaims.Add(new IdentityUserClaim<string>
+                        { UserId = user.Id, ClaimType = "avatar", ClaimValue = avatarUrl });
+                await _db.SaveChangesAsync();
             }
         }
 

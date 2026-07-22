@@ -19,10 +19,10 @@ public class ReportService : IReportService
 
     public async Task<DashboardStatsDto> GetDashboardStatsAsync()
     {
-        // Fetch only the 4 columns needed for aggregation — no JOINs, no full entity load
+        // Fetch only the columns needed for aggregation — no JOINs, no full entity load
         var invoiceData = await _db.Invoices
             .AsNoTracking()
-            .Select(i => new { i.Status, i.InvoiceType, i.TotalAfterTax, i.Weight })
+            .Select(i => new { i.Status, i.InvoiceType, i.TotalAfterTax, i.Weight, i.InvoiceDate })
             .ToListAsync();
 
         // Three COUNT(*) queries — each is a single fast round-trip
@@ -49,6 +49,26 @@ public class ReportService : IReportService
             })
             .ToListAsync();
 
+        var customerTotal = invoiceData.Where(i => i.InvoiceType == InvoiceType.Customer).Sum(i => i.TotalAfterTax);
+        var vendorTotal   = invoiceData.Where(i => i.InvoiceType == InvoiceType.Vendor).Sum(i => i.TotalAfterTax);
+        var carrierTotal  = invoiceData.Where(i => i.InvoiceType == InvoiceType.Carrier).Sum(i => i.TotalAfterTax);
+        var netProfit     = customerTotal - vendorTotal - carrierTotal;
+
+        var monthlyStats = Enumerable.Range(0, 6)
+            .Select(offset => DateTime.Today.AddMonths(-5 + offset))
+            .Select(d =>
+            {
+                var m = invoiceData.Where(x => x.InvoiceDate.Year == d.Year && x.InvoiceDate.Month == d.Month).ToList();
+                return new MonthlyProfitDto
+                {
+                    Label     = d.ToString("MMM yyyy", System.Globalization.CultureInfo.InvariantCulture),
+                    Revenue   = m.Where(x => x.InvoiceType == InvoiceType.Customer).Sum(x => x.TotalAfterTax),
+                    Buys      = m.Where(x => x.InvoiceType == InvoiceType.Vendor).Sum(x => x.TotalAfterTax),
+                    Transport = m.Where(x => x.InvoiceType == InvoiceType.Carrier).Sum(x => x.TotalAfterTax),
+                };
+            })
+            .ToList();
+
         return new DashboardStatsDto
         {
             PendingCount         = invoiceData.Count(i => i.Status == InvoiceStatus.AwaitingOriginal),
@@ -61,9 +81,12 @@ public class ReportService : IReportService
             VendorInvoiceCount   = invoiceData.Count(i => i.InvoiceType == InvoiceType.Vendor),
             CustomerInvoiceCount = invoiceData.Count(i => i.InvoiceType == InvoiceType.Customer),
             CarrierInvoiceCount  = invoiceData.Count(i => i.InvoiceType == InvoiceType.Carrier),
-            VendorInvoiceTotal   = invoiceData.Where(i => i.InvoiceType == InvoiceType.Vendor).Sum(i => i.TotalAfterTax),
-            CustomerInvoiceTotal = invoiceData.Where(i => i.InvoiceType == InvoiceType.Customer).Sum(i => i.TotalAfterTax),
-            CarrierInvoiceTotal  = invoiceData.Where(i => i.InvoiceType == InvoiceType.Carrier).Sum(i => i.TotalAfterTax),
+            VendorInvoiceTotal   = vendorTotal,
+            CustomerInvoiceTotal = customerTotal,
+            CarrierInvoiceTotal  = carrierTotal,
+            NetProfit            = netProfit,
+            ProfitMargin         = customerTotal > 0 ? Math.Round(netProfit / customerTotal * 100, 1) : 0,
+            MonthlyStats         = monthlyStats,
             RecentPending        = recentPending
         };
     }
@@ -203,15 +226,24 @@ public class ReportService : IReportService
         return invoices
             .GroupBy(nameSelector)
             .Where(g => !string.IsNullOrEmpty(g.Key))
-            .Select(g => new MaterialReportRowDto
+            .Select(g =>
             {
-                EntityName = g.Key,
-                ThreeFourthsWeight    = g.Where(i => i.MaterialType == MaterialType.ThreeFourths).Sum(i => i.Weight),
-                ThreeFourthsTotal     = g.Where(i => i.MaterialType == MaterialType.ThreeFourths).Sum(i => i.TotalAfterTax),
-                ThreeEighthsWeight    = g.Where(i => i.MaterialType == MaterialType.ThreeEighths).Sum(i => i.Weight),
-                ThreeEighthsTotal     = g.Where(i => i.MaterialType == MaterialType.ThreeEighths).Sum(i => i.TotalAfterTax),
-                ThreeSixteenthsWeight = g.Where(i => i.MaterialType == MaterialType.ThreeSixteenths).Sum(i => i.Weight),
-                ThreeSixteenthsTotal  = g.Where(i => i.MaterialType == MaterialType.ThreeSixteenths).Sum(i => i.TotalAfterTax),
+                var t34  = g.Where(i => i.MaterialType == MaterialType.ThreeFourths).ToList();
+                var t38  = g.Where(i => i.MaterialType == MaterialType.ThreeEighths).ToList();
+                var t316 = g.Where(i => i.MaterialType == MaterialType.ThreeSixteenths).ToList();
+                return new MaterialReportRowDto
+                {
+                    EntityName            = g.Key,
+                    ThreeFourthsCount     = t34.Count,
+                    ThreeFourthsWeight    = t34.Sum(i => i.Weight),
+                    ThreeFourthsTotal     = t34.Sum(i => i.TotalAfterTax),
+                    ThreeEighthsCount     = t38.Count,
+                    ThreeEighthsWeight    = t38.Sum(i => i.Weight),
+                    ThreeEighthsTotal     = t38.Sum(i => i.TotalAfterTax),
+                    ThreeSixteenthsCount  = t316.Count,
+                    ThreeSixteenthsWeight = t316.Sum(i => i.Weight),
+                    ThreeSixteenthsTotal  = t316.Sum(i => i.TotalAfterTax),
+                };
             })
             .OrderBy(r => r.EntityName)
             .ToList();
