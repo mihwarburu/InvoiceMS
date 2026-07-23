@@ -607,43 +607,60 @@
         #sidebar-backdrop.show { display: block; }
 
         @@media (max-width: 768px) {
-            body { overflow-x: hidden; }
+            /* Prevent ANY element from blowing out the viewport width */
+            html, body { overflow-x: hidden; max-width: 100vw; }
+            *, *::before, *::after { max-width: 100%; box-sizing: border-box; }
 
             /* Sidebar — slides off in the correct direction per text dir */
             [dir="ltr"] #sidebar { transform: translateX(-110%); }
             [dir="rtl"] #sidebar { transform: translateX(110%); }
             #sidebar.open  { transform: translateX(0) !important; }
 
-            [dir="rtl"] #main-wrapper { margin-right: 0 !important; }
-            [dir="ltr"] #main-wrapper { margin-left:  0 !important; }
+            [dir="rtl"] #main-wrapper { margin-right: 0 !important; margin-left: 0 !important; }
+            [dir="ltr"] #main-wrapper { margin-left:  0 !important; margin-right: 0 !important; }
 
-            #topbar { padding: 0 12px; }
+            #topbar { padding: 0 12px; min-height: 52px; }
             #topbar .sidebar-toggle { display: block; }
             #topbar .page-title { font-size: 14px; }
 
-            #content { padding: 12px 8px; }
+            /* Base font slightly larger so text is readable without zooming */
+            html { font-size: 15px; }
 
-            /* Stack page-header buttons on small screens */
-            .d-flex.justify-content-between.align-items-center { flex-wrap: wrap; gap: 8px; }
+            #content { padding: 12px 10px; }
 
-            /* Make action buttons full-width-friendly */
-            .card-action { font-size: .8rem; }
+            /* All images and media scale down */
+            img, video, iframe, svg { max-width: 100% !important; height: auto; }
 
-            /* Ensure tables scroll horizontally */
-            .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            /* Tables — horizontal scroll only, never overflow the card */
+            .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+            .table { min-width: 480px; }
 
-            /* Filter rows: always stack on mobile */
-            .row.g-2 > [class*="col-md-"] { width: 100%; }
+            /* All column widths reset so Bootstrap stacks them */
+            .row > [class*="col-"] { width: 100% !important; }
 
-            /* Stat cards: 2 per row on mobile */
-            .row.g-3 > .col-md-2 { width: 50%; }
-            .row.g-3 > .col-md-4,
-            .row.g-3 > .col-md-6 { width: 100%; }
+            /* Stat cards: 2-per-row */
+            .row.g-3 > .col-md-2 { width: 50% !important; }
 
-            /* Tap target minimum */
-            .btn, .sidebar-link { min-height: 40px; }
+            /* Page header / action row wraps */
+            .d-flex.justify-content-between { flex-wrap: wrap; gap: 8px; }
+            .d-flex.gap-2 { flex-wrap: wrap; }
+
+            /* Tap targets */
+            .btn { min-height: 42px; font-size: 14px; padding: 8px 14px; }
+            .btn-sm { min-height: 34px; font-size: 12px; }
+
+            /* Card actions */
+            .card-action { font-size: .85rem; }
 
             h2 { font-size: 1.2rem; }
+            .card-header { font-size: 13px !important; }
+
+            /* Forms */
+            .form-control, .form-select { font-size: 15px; } /* prevents iOS auto-zoom on focus */
+            .input-group { flex-wrap: nowrap; }
+
+            /* Fixed-width filter forms */
+            form[style*="max-width"] { max-width: 100% !important; }
         }
 
         /* ── Print: hide chrome, reset layout so only page content prints ── */
