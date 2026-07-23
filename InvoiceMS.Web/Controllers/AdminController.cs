@@ -348,6 +348,17 @@ public class AdminController : Controller
 
         return View(logs);
     }
+
+    [HttpPost]
+    public IActionResult ToggleLock([FromServices] InvoiceMS.Web.Services.SystemLockService lockService)
+    {
+        if (lockService.IsLocked)
+            lockService.Unlock();
+        else
+            lockService.Lock();
+
+        return RedirectToAction("Users");
+    }
 }
 
 public class UserRowViewModel

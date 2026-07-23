@@ -6,7 +6,7 @@
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>@T.Get("Vendors", lang)</h2>
-    <a asp-action="Create" class="btn btn-primary">+ @T.Get("New Vendor", lang)</a>
+    <a asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Vendor", lang)</a>
 </div>
 <form method="get" class="mb-3" style="max-width:380px">
     <div class="input-group">
@@ -35,7 +35,7 @@
                     @foreach (var v in Model)
                     {
                         <tr class="@(v.IsActive ? "" : "table-secondary text-muted")">
-                            <td>@v.Name</td><td>@v.TaxId</td><td>@v.ContactInfo</td><td>@(string.IsNullOrEmpty(v.AddressState) ? v.Address : v.AddressState)</td>
+                            <td><span title="@v.Name">@T.ShortName(v.Name)</span></td><td>@v.TaxId</td><td>@v.ContactInfo</td><td>@(string.IsNullOrEmpty(v.AddressState) ? v.Address : v.AddressState)</td>
                             <td class="text-center">
                                 @if (v.IsActive) { <span class="badge bg-success">@T.Get("Active", lang)</span> }
                                 else { <span class="badge bg-secondary">@T.Get("Inactive", lang)</span> }

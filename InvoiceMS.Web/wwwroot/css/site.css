@@ -33,6 +33,19 @@ html {
   background-color: #d4c192;
   border-color: #d4c192;
 }
+.card-action {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  cursor: pointer;
+}
+.card-action:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.18) !important;
+}
+.card-action:active {
+  transform: translateY(-1px);
+  box-shadow: 0 0.4rem 0.8rem rgba(0, 0, 0, 0.15) !important;
+}
+
 html {
   position: relative;
   min-height: 100%;

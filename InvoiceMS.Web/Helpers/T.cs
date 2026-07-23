@@ -45,8 +45,8 @@ public static class T
         ["Vendor Invoice"] = new() { ["ar"] = "فاتورة مورد", ["en"] = "Vendor Invoice" },
         ["Customer Invoice"] = new() { ["ar"] = "فاتورة عميل", ["en"] = "Customer Invoice" },
         ["Carrier Invoice"] = new() { ["ar"] = "فاتورة ناقل", ["en"] = "Carrier Invoice" },
-        ["New Vendor Invoice"] = new() { ["ar"] = "+ فاتورة مورد", ["en"] = "+ Vendor Invoice" },
-        ["New Customer Invoice"] = new() { ["ar"] = "+ فاتورة عميل", ["en"] = "+ Customer Invoice" },
+        ["New Vendor Invoice"] = new() { ["ar"] = " فاتورة مورد", ["en"] = "+ Vendor Invoice" },
+        ["New Customer Invoice"] = new() { ["ar"] = " فاتورة عميل", ["en"] = "+ Customer Invoice" },
         ["Vendor"] = new() { ["ar"] = "مورد", ["en"] = "Vendor" },
         ["Customer"] = new() { ["ar"] = "عميل", ["en"] = "Customer" },
         ["Carrier"] = new() { ["ar"] = "ناقل", ["en"] = "Carrier" },
@@ -307,6 +307,13 @@ public static class T
         ["Vehicle"] = new() { ["ar"] = "مركبة", ["en"] = "Vehicle" },
         ["Invoice"] = new() { ["ar"] = "فاتورة", ["en"] = "Invoice" },
     };
+
+    public static string ShortName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return name ?? "";
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length <= 2 ? name : string.Join(" ", parts.Skip(1).Take(2));
+    }
 
     public static string Get(string key, string culture)
     {

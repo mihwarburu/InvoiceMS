@@ -107,6 +107,7 @@ builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IStorageService, StorageService>();
+builder.Services.AddSingleton<InvoiceMS.Web.Services.SystemLockService>();
 builder.Services.AddScoped<ICashReceiptService, CashReceiptService>();
 builder.Services.AddScoped<IVendorPaymentService, VendorPaymentService>();
 builder.Services.AddScoped<ICarrierPaymentService, CarrierPaymentService>();
@@ -128,6 +129,7 @@ app.UseRequestLocalization();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<InvoiceMS.Web.Infrastructure.SystemLockMiddleware>();
 
 app.MapHealthChecks("/health");
 

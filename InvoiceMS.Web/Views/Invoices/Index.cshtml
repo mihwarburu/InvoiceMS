@@ -11,8 +11,9 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>@T.Get("Invoices", lang)</h2>
     <div class="d-flex gap-2">
-        <a asp-action="Create" asp-route-type="Vendor" class="btn btn-primary">@T.Get("New Vendor Invoice", lang)</a>
-        <a asp-action="Create" asp-route-type="Customer" class="btn btn-success">@T.Get("New Customer Invoice", lang)</a>
+               <a asp-action="Create" asp-route-type="Customer" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-success d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Customer Invoice", lang)</a>
+               <a asp-action="Create" asp-route-type="Vendor" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Vendor Invoice", lang)</a>
+
     </div>
 </div>
 
@@ -141,12 +142,12 @@
                             </td>
                             <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
                             <td>@inv.MaterialTypeDisplay</td>
-                            <td>@inv.VendorName</td>
-                            <td>@inv.CarrierName</td>
+                            <td><span title="@inv.VendorName">@T.ShortName(inv.VendorName)</span></td>
+                            <td><span title="@inv.CarrierName">@T.ShortName(inv.CarrierName)</span></td>
                             <td>@inv.CarrierVehicleNumber</td>
                             @if (filter.InvoiceType != InvoiceType.Vendor)
                             {
-                                <td>@inv.CustomerName</td>
+                                <td><span title="@inv.CustomerName">@T.ShortName(inv.CustomerName)</span></td>
                             }
                             <td class="text-end">@inv.Weight.ToString("N3")</td>
                             <td class="text-end">@inv.TotalAfterTax.ToString("N2")</td>

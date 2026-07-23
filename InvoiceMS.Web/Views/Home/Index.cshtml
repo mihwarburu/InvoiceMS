@@ -315,12 +315,12 @@
 <div class="card mb-4">
     <div class="card-header"><strong>@T.Get("Quick Actions", lang)</strong></div>
     <div class="card-body d-flex gap-2 flex-wrap">
-        <a asp-controller="Invoices" asp-action="Create" asp-route-type="Vendor" class="btn btn-primary">@T.Get("New Vendor Invoice", lang)</a>
-        <a asp-controller="Invoices" asp-action="Create" asp-route-type="Customer" class="btn btn-success">@T.Get("New Customer Invoice", lang)</a>
-        <a asp-controller="Vendors" asp-action="Create" class="btn btn-outline-secondary">+ @T.Get("Vendors", lang)</a>
-        <a asp-controller="Carriers" asp-action="Create" class="btn btn-outline-secondary">+ @T.Get("Carriers", lang)</a>
-        <a asp-controller="Vehicles" asp-action="Create" class="btn btn-outline-secondary">+ @T.Get("Vehicles", lang)</a>
-        <a asp-controller="Customers" asp-action="Create" class="btn btn-outline-secondary">+ @T.Get("Customers", lang)</a>
+        <a asp-controller="Invoices" asp-action="Create" asp-route-type="Vendor" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Vendor Invoice", lang)</a>
+        <a asp-controller="Invoices" asp-action="Create" asp-route-type="Customer" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-success d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Customer Invoice", lang)</a>
+        <a asp-controller="Vendors" asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-secondary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("Vendors", lang)</a>
+        <a asp-controller="Carriers" asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-secondary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("Carriers", lang)</a>
+        <a asp-controller="Vehicles" asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-secondary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("Vehicles", lang)</a>
+        <a asp-controller="Customers" asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-secondary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("Customers", lang)</a>
         <a asp-controller="Reports" asp-action="Index" class="btn btn-outline-info">@T.Get("View Reports", lang)</a>
     </div>
 </div>
@@ -356,8 +356,8 @@
                             { <span class="badge bg-warning text-dark">@T.Get("Carrier", lang)</span> }
                         </td>
                         <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
-                        <td>@inv.VendorName</td>
-                        <td>@inv.CustomerName</td>
+                        <td><span title="@inv.VendorName">@T.ShortName(inv.VendorName)</span></td>
+                        <td><span title="@inv.CustomerName">@T.ShortName(inv.CustomerName)</span></td>
                         <td>@inv.Weight.ToString("N3")</td>
                         <td>@inv.TotalAfterTax.ToString("N2")</td>
                         <td>

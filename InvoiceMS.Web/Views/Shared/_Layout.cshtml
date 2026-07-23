@@ -1,3 +1,4 @@
+@inject Microsoft.AspNetCore.Identity.UserManager<Microsoft.AspNetCore.Identity.IdentityUser> _layoutUserManager
 <!DOCTYPE html>
 <html lang="@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar") ? "ar" : "en")"
       dir="@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar") ? "rtl" : "ltr")">
@@ -818,6 +819,22 @@
                            asp-controller="Admin" asp-action="Pricing">
                             <i class="bi bi-tags-fill"></i> @(_isAr ? "لوحة الأسعار" : "Pricing")
                         </a>
+                        @{
+                            var _layoutCurrentUser = await _layoutUserManager.GetUserAsync(User);
+                            var _canToggleLock = _layoutCurrentUser?.PhoneNumber == "0534186864";
+                            var _lockService = (InvoiceMS.Web.Services.SystemLockService?)Context.RequestServices.GetService(typeof(InvoiceMS.Web.Services.SystemLockService));
+                            var _isLocked = _lockService?.IsLocked ?? false;
+                        }
+                        @if (_canToggleLock)
+                        {
+                        <form asp-controller="Admin" asp-action="ToggleLock" method="post" class="d-contents">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="sidebar-link sidebar-sublink border-0 bg-transparent w-100 text-start @(_isLocked ? "text-danger" : "text-warning")">
+                                <i class="bi @(_isLocked ? "bi-unlock-fill" : "bi-lock-fill")"></i>
+                                @(_isLocked ? (_isAr ? "رفع الإغلاق" : "Unlock System") : (_isAr ? "قفل النظام" : "Lock System"))
+                            </button>
+                        </form>
+                        }
                     </div>
                 </div>
             }
