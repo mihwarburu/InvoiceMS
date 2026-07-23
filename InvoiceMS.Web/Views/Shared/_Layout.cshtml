@@ -596,12 +596,54 @@
         body.is-impersonating #main-wrapper { padding-top: 40px; }
 
         /* ── Responsive ── */
+        #sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.45);
+            z-index: 999;
+            backdrop-filter: blur(2px);
+        }
+        #sidebar-backdrop.show { display: block; }
+
         @@media (max-width: 768px) {
-            #sidebar { transform: translateX(-100%); }
-            #sidebar.open { transform: translateX(0); }
-            #main-wrapper { margin-left: 0; }
+            body { overflow-x: hidden; }
+
+            /* Sidebar — slides off in the correct direction per text dir */
+            [dir="ltr"] #sidebar { transform: translateX(-110%); }
+            [dir="rtl"] #sidebar { transform: translateX(110%); }
+            #sidebar.open  { transform: translateX(0) !important; }
+
+            [dir="rtl"] #main-wrapper { margin-right: 0 !important; }
+            [dir="ltr"] #main-wrapper { margin-left:  0 !important; }
+
+            #topbar { padding: 0 12px; }
             #topbar .sidebar-toggle { display: block; }
-            #content { padding: 16px; }
+            #topbar .page-title { font-size: 14px; }
+
+            #content { padding: 12px 8px; }
+
+            /* Stack page-header buttons on small screens */
+            .d-flex.justify-content-between.align-items-center { flex-wrap: wrap; gap: 8px; }
+
+            /* Make action buttons full-width-friendly */
+            .card-action { font-size: .8rem; }
+
+            /* Ensure tables scroll horizontally */
+            .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+            /* Filter rows: always stack on mobile */
+            .row.g-2 > [class*="col-md-"] { width: 100%; }
+
+            /* Stat cards: 2 per row on mobile */
+            .row.g-3 > .col-md-2 { width: 50%; }
+            .row.g-3 > .col-md-4,
+            .row.g-3 > .col-md-6 { width: 100%; }
+
+            /* Tap target minimum */
+            .btn, .sidebar-link { min-height: 40px; }
+
+            h2 { font-size: 1.2rem; }
         }
 
         /* ── Print: hide chrome, reset layout so only page content prints ── */
@@ -827,13 +869,13 @@
                         }
                         @if (_canToggleLock)
                         {
-                        <form asp-controller="Admin" asp-action="ToggleLock" method="post" class="d-contents">
+                        @* <form asp-controller="Admin" asp-action="ToggleLock" method="post" class="d-contents">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="sidebar-link sidebar-sublink border-0 bg-transparent w-100 text-start @(_isLocked ? "text-danger" : "text-warning")">
                                 <i class="bi @(_isLocked ? "bi-unlock-fill" : "bi-lock-fill")"></i>
                                 @(_isLocked ? (_isAr ? "رفع الإغلاق" : "Unlock System") : (_isAr ? "قفل النظام" : "Lock System"))
                             </button>
-                        </form>
+                        </form> *@
                         }
                     </div>
                 </div>
@@ -960,12 +1002,14 @@
     </div>
 </nav>
 
+<div id="sidebar-backdrop" onclick="window.__closeSidebar()"></div>
+
 <!-- Main wrapper -->
 <div id="main-wrapper">
 
     <!-- Top bar -->
             <div id="topbar">
-                <button class="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+                <button class="sidebar-toggle" onclick="window.__toggleSidebar()">
                     <i class="bi bi-list"></i>
                 </button>
                 <div class="flex-grow-1">
@@ -1189,6 +1233,30 @@
     window.toggleSidebarDropdown = function (el) {
         el.closest('.sidebar-dropdown').classList.toggle('open');
     };
+
+    var _sidebar   = document.getElementById('sidebar');
+    var _backdrop  = document.getElementById('sidebar-backdrop');
+
+    window.__openSidebar = function () {
+        _sidebar.classList.add('open');
+        _backdrop.classList.add('show');
+        document.body.style.overflow = 'hidden';
+    };
+    window.__closeSidebar = function () {
+        _sidebar.classList.remove('open');
+        _backdrop.classList.remove('show');
+        document.body.style.overflow = '';
+    };
+    window.__toggleSidebar = function () {
+        _sidebar.classList.contains('open') ? window.__closeSidebar() : window.__openSidebar();
+    };
+
+    /* Auto-close sidebar on mobile when a real nav link is tapped */
+    _sidebar.querySelectorAll('a[href]:not([href="javascript:void(0)"])').forEach(function (link) {
+        link.addEventListener('click', function () {
+            if (window.innerWidth <= 768) window.__closeSidebar();
+        });
+    });
 
     var _counterTick = null;
     var _counterVal  = 0;
