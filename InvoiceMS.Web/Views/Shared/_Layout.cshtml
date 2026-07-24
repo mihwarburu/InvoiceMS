@@ -789,7 +789,7 @@
                     <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" && _invoiceTypeQuery == "Vendor" ? "active" : "")"
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Vendor">
                         <i class="bi bi-building"></i>
-                        @(_isAr ? "الموردون" : "Vendor")
+                        @(_isAr ? "المصانع" : "Vendor")
                     </a>
                     <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" && _invoiceTypeQuery == "Carrier" ? "active" : "")"
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Carrier">
