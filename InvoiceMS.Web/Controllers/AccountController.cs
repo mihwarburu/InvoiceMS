@@ -41,6 +41,11 @@ public class AccountController : Controller
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToAction("Index", "Home");
 
+        // Prevent bfcache so iOS never restores this page with a stale antiforgery token
+        Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+        Response.Headers["Pragma"]        = "no-cache";
+
+        if (TempData["Error"] is string err) ViewBag.Error = err;
         ViewBag.ReturnUrl = returnUrl;
         return View();
     }
@@ -97,7 +102,7 @@ public class AccountController : Controller
 
         // Send OTP and redirect to verification page
         var token   = Guid.NewGuid().ToString("N");
-        var pending = new PendingAuth(user.Id, user.PhoneNumber!, false, returnUrl ?? "/");
+        var pending = new PendingAuth(user.Id, user.PhoneNumber!, false, string.IsNullOrEmpty(returnUrl) ? "/" : returnUrl);
 
         _cache.Set($"pending_auth:{token}", pending,
             new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10) });
@@ -126,8 +131,15 @@ public class AccountController : Controller
     [HttpGet]
     public IActionResult VerifyOtp(string token)
     {
+        // Prevent bfcache so the OTP page is never served stale
+        Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+        Response.Headers["Pragma"]        = "no-cache";
+
         if (!_cache.TryGetValue($"pending_auth:{token}", out PendingAuth? _))
+        {
+            TempData["Error"] = "انتهت صلاحية الجلسة، يرجى المحاولة مجدداً. / Session expired. Please try again.";
             return RedirectToAction(nameof(Login));
+        }
 
         ViewBag.Token = token;
         if (TempData["Error"]   is string err) ViewBag.Error   = err;

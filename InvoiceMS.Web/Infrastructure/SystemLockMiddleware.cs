@@ -5,7 +5,7 @@ namespace InvoiceMS.Web.Infrastructure;
 public class SystemLockMiddleware(RequestDelegate next, SystemLockService lockService)
 {
     private static readonly string[] _allowed =
-        ["/lock", "/account/login", "/account/logout", "/health", "/css", "/js", "/lib", "/assets", "/favicon"];
+        ["/lock", "/account/", "/health", "/css", "/js", "/lib", "/assets", "/favicon", "/uploads"];
 
     public async Task InvokeAsync(HttpContext context)
     {
