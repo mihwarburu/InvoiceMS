@@ -88,10 +88,12 @@ public class AccountController : Controller
 
         // Rate-limit: one OTP per phone per 60 seconds
         var rateLimitKey = $"otp_ratelimit:{user.PhoneNumber}";
-        if (_cache.TryGetValue(rateLimitKey, out string? existingToken))
+        if (_cache.TryGetValue(rateLimitKey, out string? existingToken)
+            && _cache.TryGetValue($"pending_auth:{existingToken}", out _))
         {
             return RedirectToAction(nameof(VerifyOtp), new { token = existingToken });
         }
+        _cache.Remove(rateLimitKey);
 
         // Send OTP and redirect to verification page
         var token   = Guid.NewGuid().ToString("N");
