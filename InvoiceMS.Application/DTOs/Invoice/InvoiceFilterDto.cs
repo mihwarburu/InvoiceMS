@@ -13,4 +13,5 @@ public class InvoiceFilterDto
     public MaterialType? MaterialType { get; set; }
     public DateTime? DateFrom { get; set; }
     public DateTime? DateTo { get; set; }
+    public int Page { get; set; } = 0; // 0 = no pagination (returns all)
 }

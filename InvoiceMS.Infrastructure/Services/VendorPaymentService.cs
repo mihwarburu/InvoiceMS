@@ -12,46 +12,44 @@ public class VendorPaymentService : IVendorPaymentService
 
     public VendorPaymentService(AppDbContext db) => _db = db;
 
-    public async Task<List<VendorPaymentDto>> GetAllAsync()
+    private const int PageSize = 20;
+
+    private IQueryable<VendorPayment> FilteredQuery(Guid? vendorId) =>
+        vendorId.HasValue
+            ? _db.VendorPayments.Where(p => p.VendorId == vendorId.Value)
+            : _db.VendorPayments;
+
+    public Task<int> CountAsync(Guid? vendorId = null) => FilteredQuery(vendorId).CountAsync();
+    public async Task<decimal> SumAmountAsync(Guid? vendorId = null) =>
+        await FilteredQuery(vendorId).SumAsync(p => (decimal?)p.Amount) ?? 0m;
+
+    private async Task<List<VendorPaymentDto>> FetchAsync(Guid? vendorId, int page)
     {
-        return await _db.VendorPayments
+        IQueryable<VendorPayment> query = _db.VendorPayments
             .Include(p => p.Vendor)
-            .OrderBy(p => p.Date)
-            .Select(p => new VendorPaymentDto
-            {
-                Id              = p.Id,
-                ReferenceNumber = p.ReferenceNumber,
-                Date            = p.Date,
-                PaymentMethod   = p.PaymentMethod,
-                BankName        = p.BankName,
-                Amount          = p.Amount,
-                Notes           = p.Notes,
-                VendorId        = p.VendorId,
-                VendorName      = p.Vendor.Name
-            })
-            .ToListAsync();
+            .Where(p => !vendorId.HasValue || p.VendorId == vendorId)
+            .OrderByDescending(p => p.Date)
+            .ThenByDescending(p => p.Id);
+
+        if (page > 0)
+            query = query.Skip((page - 1) * PageSize).Take(PageSize);
+
+        return await query.Select(p => new VendorPaymentDto
+        {
+            Id              = p.Id,
+            ReferenceNumber = p.ReferenceNumber,
+            Date            = p.Date,
+            PaymentMethod   = p.PaymentMethod,
+            BankName        = p.BankName,
+            Amount          = p.Amount,
+            Notes           = p.Notes,
+            VendorId        = p.VendorId,
+            VendorName      = p.Vendor.Name
+        }).ToListAsync();
     }
 
-    public async Task<List<VendorPaymentDto>> GetByVendorAsync(Guid vendorId)
-    {
-        return await _db.VendorPayments
-            .Include(p => p.Vendor)
-            .Where(p => p.VendorId == vendorId)
-            .OrderBy(p => p.Date)
-            .Select(p => new VendorPaymentDto
-            {
-                Id              = p.Id,
-                ReferenceNumber = p.ReferenceNumber,
-                Date            = p.Date,
-                PaymentMethod   = p.PaymentMethod,
-                BankName        = p.BankName,
-                Amount          = p.Amount,
-                Notes           = p.Notes,
-                VendorId        = p.VendorId,
-                VendorName      = p.Vendor.Name
-            })
-            .ToListAsync();
-    }
+    public Task<List<VendorPaymentDto>> GetAllAsync(int page = 0)                      => FetchAsync(null, page);
+    public Task<List<VendorPaymentDto>> GetByVendorAsync(Guid vendorId, int page = 0)  => FetchAsync(vendorId, page);
 
     public async Task<VendorPaymentDto?> GetByIdAsync(Guid id)
     {

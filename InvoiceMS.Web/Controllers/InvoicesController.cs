@@ -42,11 +42,23 @@ public class InvoicesController : Controller
         _audit = audit;
     }
 
+    private const int InvoicePageSize = 20;
+
     public async Task<IActionResult> Index(InvoiceFilterDto filter)
     {
         if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
+
+        if (filter.Page < 1) filter.Page = 1;
+
+        var totalCount = await _invoiceService.CountAsync(filter);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)InvoicePageSize);
+        filter.Page = Math.Max(1, Math.Min(filter.Page, Math.Max(1, totalPages)));
+
         var invoices = await _invoiceService.GetAllAsync(filter);
-        ViewBag.Filter = filter;
+
+        ViewBag.Filter     = filter;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalCount = totalCount;
         return View(invoices);
     }
 

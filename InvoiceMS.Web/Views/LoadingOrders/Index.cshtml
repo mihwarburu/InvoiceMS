@@ -1,0 +1,149 @@
+@model List<InvoiceMS.Domain.Entities.LoadingOrder>
+@using InvoiceMS.Web.Helpers
+@{
+    var lang       = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr       = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "أوامر التحميل" : "Loading Orders";
+    int page       = ViewBag.Page       ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    int totalCount = ViewBag.TotalCount ?? 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@ViewData["Title"]</h2>
+    <a asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1">
+        <i class="bi bi-plus-circle-fill fs-6"></i>
+        @(isAr ? "أمر تحميل جديد" : "New Loading Order")
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm"
+                       placeholder="@(isAr ? "بحث برقم الأمر / المورد / الإيصال" : "Search by order #, supplier, receipt...")" />
+            </div>
+            <div class="col-md-3">
+                <input type="date" name="dateFrom" value="@ViewBag.DateFrom" class="form-control form-control-sm" placeholder="@(isAr ? "من" : "From")" />
+            </div>
+            <div class="col-md-3">
+                <input type="date" name="dateTo" value="@ViewBag.DateTo" class="form-control form-control-sm" placeholder="@(isAr ? "إلى" : "To")" />
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="bi bi-search"></i></button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary flex-fill">✕</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@(isAr ? "رقم الأمر" : "Order #")</th>
+                        <th>@(isAr ? "التاريخ" : "Date")</th>
+                        <th>@(isAr ? "اسم المورد" : "Supplier")</th>
+                        <th>@(isAr ? "رقم الإيصال" : "Receipt #")</th>
+                        <th>@(isAr ? "شركة النقل " : "Crusher")</th>
+                        <th class="text-center">@(isAr ? "الإجمالي" : "Total")</th>
+                        <th class="text-center">@(isAr ? "إجراءات" : "Actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-4">@(isAr ? "لا توجد أوامر تحميل" : "No loading orders found")</td></tr>
+                    }
+                    @foreach (var o in Model)
+                    {
+                        <tr>
+                            <td><strong>@o.OrderNumber</strong></td>
+                            <td>@o.Date.ToString("yyyy-MM-dd")</td>
+                            <td>@o.SupplierName</td>
+                            <td>@o.ReceiptNumber</td>
+                            <td>@o.CrusherName</td>
+                            <td class="text-center fw-semibold">@o.Items.Sum(i => i.Total).ToString("N2")</td>
+                            <td class="text-center">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <a asp-action="Details" asp-route-id="@o.Id" class="btn btn-sm btn-info text-white" title="@(isAr ? "عرض" : "View")">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@o.Id" class="btn btn-sm btn-warning text-white" title="@(isAr ? "تعديل" : "Edit")">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a asp-action="ExportPdf" asp-route-id="@o.Id" class="btn btn-sm btn-danger" target="_blank" title="PDF">
+                                        <i class="bi bi-file-earmark-pdf"></i>
+                                    </a>
+                                    <form asp-action="Delete" asp-route-id="@o.Id" method="post" class="d-inline"
+                                          data-confirm="@(isAr ? $"هل تريد حذف أمر التحميل {o.OrderNumber}؟" : $"Delete loading order {o.OrderNumber}?")">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="@(isAr ? "حذف" : "Delete")"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (totalPages > 1)
+{
+    <div class="d-flex flex-column align-items-center gap-2 mt-4">
+        <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
+            @if (isAr)
+            { @($"عرض {Math.Min((page - 1) * 15 + 1, totalCount)}–{Math.Min(page * 15, totalCount)} من {totalCount}") }
+            else
+            { @($"Showing {Math.Min((page - 1) * 15 + 1, totalCount)}–{Math.Min(page * 15, totalCount)} of {totalCount}") }
+        </span>
+        <nav>
+            <ul class="pagination mb-0" style="gap:4px;">
+                <li class="page-item @(page == 1 ? "disabled" : "")">
+                    <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                       style="background:#f8f9fa;color:#495057;"
+                       asp-action="Index"
+                       asp-route-page="@(page - 1)"
+                       asp-route-search="@ViewBag.Search"
+                       asp-route-dateFrom="@ViewBag.DateFrom"
+                       asp-route-dateTo="@ViewBag.DateTo">
+                        <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+                    </a>
+                </li>
+                @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
+                {
+                    <li class="page-item">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                           asp-action="Index"
+                           asp-route-page="@p"
+                           asp-route-search="@ViewBag.Search"
+                           asp-route-dateFrom="@ViewBag.DateFrom"
+                           asp-route-dateTo="@ViewBag.DateTo">@p</a>
+                    </li>
+                }
+                <li class="page-item @(page == totalPages ? "disabled" : "")">
+                    <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                       style="background:#f8f9fa;color:#495057;"
+                       asp-action="Index"
+                       asp-route-page="@(page + 1)"
+                       asp-route-search="@ViewBag.Search"
+                       asp-route-dateFrom="@ViewBag.DateFrom"
+                       asp-route-dateTo="@ViewBag.DateTo">
+                        <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+}

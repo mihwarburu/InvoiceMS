@@ -1,0 +1,484 @@
+using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Domain.Entities;
+using InvoiceMS.Domain.Enums;
+using InvoiceMS.Infrastructure.Data;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace InvoiceMS.Web.Controllers;
+
+[Authorize(Roles = "Admin")]
+public class LoadingOrdersController : Controller
+{
+    private readonly AppDbContext        _db;
+    private readonly IVendorService      _vendorService;
+    private readonly IConfiguration      _config;
+    private readonly IWebHostEnvironment _env;
+
+    public LoadingOrdersController(AppDbContext db, IVendorService vendorService,
+                                   IConfiguration config, IWebHostEnvironment env)
+    {
+        _db            = db;
+        _vendorService = vendorService;
+        _config        = config;
+        _env           = env;
+    }
+
+    // ── Index ──────────────────────────────────────────────────────────────
+
+    private const int PageSize = 15;
+
+    public async Task<IActionResult> Index(string? search, DateTime? dateFrom, DateTime? dateTo, int page = 1)
+    {
+        var query = _db.LoadingOrders.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+            query = query.Where(o => o.OrderNumber.Contains(search)
+                                  || o.SupplierName.Contains(search)
+                                  || o.ReceiptNumber.Contains(search));
+        if (dateFrom.HasValue) query = query.Where(o => o.Date >= dateFrom.Value);
+        if (dateTo.HasValue)   query = query.Where(o => o.Date <= dateTo.Value);
+
+        var totalCount = await query.CountAsync();
+        var totalPages = (int)Math.Ceiling(totalCount / (double)PageSize);
+        page = Math.Max(1, Math.Min(page, Math.Max(1, totalPages)));
+
+        var orders = await query
+            .Include(o => o.Items)
+            .OrderByDescending(o => o.Date).ThenByDescending(o => o.CreatedAt)
+            .Skip((page - 1) * PageSize).Take(PageSize)
+            .ToListAsync();
+
+        ViewBag.Search     = search;
+        ViewBag.DateFrom   = dateFrom?.ToString("yyyy-MM-dd");
+        ViewBag.DateTo     = dateTo?.ToString("yyyy-MM-dd");
+        ViewBag.Page       = page;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalCount = totalCount;
+        return View(orders);
+    }
+
+    // ── Create ─────────────────────────────────────────────────────────────
+
+    [HttpGet]
+    public async Task<IActionResult> Create()
+    {
+        ViewBag.NextNumber = await NextOrderNumberAsync();
+        await PopulateVendorsAsync();
+        return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(
+        string orderNumber, DateTime date,
+        Guid? vendorId, string? supplierRef,
+        string? receiptNumber, string? crusherName, string? screenNumber, string? notes,
+        // line items posted as arrays
+        List<string>?  materialType,
+        List<string>?  unit,
+        List<decimal>? quantity,
+        List<decimal>? price)
+    {
+        if (string.IsNullOrWhiteSpace(orderNumber))
+            ModelState.AddModelError("orderNumber", "رقم الأمر مطلوب / Order number is required.");
+
+        if (await _db.LoadingOrders.AnyAsync(o => o.OrderNumber == orderNumber.Trim()))
+            ModelState.AddModelError("orderNumber", "رقم الأمر مستخدم مسبقاً / Order number already exists.");
+
+        // Resolve vendor name from selected vendor
+        var vendors      = await _vendorService.GetAllAsync();
+        var vendor       = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId.Value) : null;
+        var supplierName = vendor?.Name ?? "";
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.NextNumber = orderNumber;
+            await PopulateVendorsAsync(vendorId);
+            return View();
+        }
+
+        var order = new LoadingOrder
+        {
+            Id            = Guid.NewGuid(),
+            OrderNumber   = orderNumber.Trim(),
+            Date          = date,
+            SupplierName  = supplierName,
+            SupplierRef   = supplierRef?.Trim()    ?? "",
+            ReceiptNumber = receiptNumber?.Trim()  ?? "",
+            CrusherName   = crusherName?.Trim()    ?? "",
+            ScreenNumber  = screenNumber?.Trim()   ?? "",
+            Notes         = notes?.Trim()          ?? "",
+            CreatedAt     = DateTime.UtcNow
+        };
+
+        int count = materialType?.Count ?? 0;
+        for (int i = 0; i < count; i++)
+        {
+            var mtStr = materialType![i];
+            if (string.IsNullOrEmpty(mtStr)) continue;
+            if (!Enum.TryParse<MaterialType>(mtStr, out var mt)) continue;
+
+            var qty = quantity?[i] ?? 0;
+            var prc = price?[i]    ?? 0;
+            order.Items.Add(new LoadingOrderItem
+            {
+                Id             = Guid.NewGuid(),
+                LoadingOrderId = order.Id,
+                MaterialType   = mt,
+                Unit           = unit?[i]?.Trim() ?? "",
+                Quantity       = qty,
+                Price          = prc,
+                Total          = Math.Round(qty * prc, 2)
+            });
+        }
+
+        _db.LoadingOrders.Add(order);
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = "تم حفظ أمر التحميل / Loading order saved.";
+        return RedirectToAction(nameof(Details), new { id = order.Id });
+    }
+
+    // ── Details ────────────────────────────────────────────────────────────
+
+    public async Task<IActionResult> Details(Guid id)
+    {
+        var order = await _db.LoadingOrders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id);
+        if (order == null) return NotFound();
+        return View(order);
+    }
+
+    // ── Edit ───────────────────────────────────────────────────────────────
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(Guid id)
+    {
+        var order = await _db.LoadingOrders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id);
+        if (order == null) return NotFound();
+
+        var vendors = await _vendorService.GetAllAsync();
+        var matched = vendors.FirstOrDefault(v => v.Name == order.SupplierName);
+        await PopulateVendorsAsync(matched?.Id);
+        return View(order);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(
+        Guid id,
+        string orderNumber, DateTime date,
+        Guid? vendorId, string? supplierRef,
+        string? receiptNumber, string? crusherName, string? screenNumber, string? notes,
+        List<string>?  materialType,
+        List<string>?  unit,
+        List<decimal>? quantity,
+        List<decimal>? price)
+    {
+        var order = await _db.LoadingOrders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id);
+        if (order == null) return NotFound();
+
+        if (string.IsNullOrWhiteSpace(orderNumber))
+            ModelState.AddModelError("orderNumber", "رقم الأمر مطلوب / Order number is required.");
+
+        if (await _db.LoadingOrders.AnyAsync(o => o.OrderNumber == orderNumber.Trim() && o.Id != id))
+            ModelState.AddModelError("orderNumber", "رقم الأمر مستخدم مسبقاً / Order number already exists.");
+
+        var vendors     = await _vendorService.GetAllAsync();
+        var vendor      = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId.Value) : null;
+        var supplierName = vendor?.Name ?? order.SupplierName;
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateVendorsAsync(vendorId);
+            return View(order);
+        }
+
+        order.OrderNumber   = orderNumber.Trim();
+        order.Date          = date;
+        order.SupplierName  = supplierName;
+        order.SupplierRef   = supplierRef?.Trim()   ?? "";
+        order.ReceiptNumber = receiptNumber?.Trim() ?? "";
+        order.CrusherName   = crusherName?.Trim()   ?? "";
+        order.ScreenNumber  = screenNumber?.Trim()  ?? "";
+        order.Notes         = notes?.Trim()         ?? "";
+
+        _db.LoadingOrderItems.RemoveRange(order.Items);
+        order.Items.Clear();
+
+        int count = materialType?.Count ?? 0;
+        for (int i = 0; i < count; i++)
+        {
+            var mtStr = materialType![i];
+            if (string.IsNullOrEmpty(mtStr)) continue;
+            if (!Enum.TryParse<MaterialType>(mtStr, out var mt)) continue;
+
+            var qty = quantity?[i] ?? 0;
+            var prc = price?[i]    ?? 0;
+            order.Items.Add(new LoadingOrderItem
+            {
+                Id             = Guid.NewGuid(),
+                LoadingOrderId = order.Id,
+                MaterialType   = mt,
+                Unit           = unit?[i]?.Trim() ?? "",
+                Quantity       = qty,
+                Price          = prc,
+                Total          = Math.Round(qty * prc, 2)
+            });
+        }
+
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "تم تحديث أمر التحميل / Loading order updated.";
+        return RedirectToAction(nameof(Details), new { id = order.Id });
+    }
+
+    // ── Delete ─────────────────────────────────────────────────────────────
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        var order = await _db.LoadingOrders.FindAsync(id);
+        if (order != null)
+        {
+            _db.LoadingOrders.Remove(order);
+            await _db.SaveChangesAsync();
+        }
+        TempData["Success"] = "تم الحذف / Deleted.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ── Export PDF ─────────────────────────────────────────────────────────
+
+    public async Task<IActionResult> ExportPdf(Guid id)
+    {
+        var order = await _db.LoadingOrders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id);
+        if (order == null) return NotFound();
+
+        QuestPDF.Settings.License = LicenseType.Community;
+
+        var isAr        = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        var companyName = isAr ? (_config["CompanyInfo:NameAr"] ?? "") : (_config["CompanyInfo:NameEn"] ?? "");
+        var companyTax  = _config["CompanyInfo:TaxNumber"] ?? "";
+        var companyPhone= _config["CompanyInfo:Phone"]     ?? "";
+        var logoPath    = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
+
+        var grandTotal  = order.Items.Sum(i => i.Total);
+
+        var headers = isAr
+            ? new[] { "الاسم", "الوحدة", "الكمية", "السعر", "الإجمالي" }
+            : new[] { "Material", "Unit", "Qty", "Price", "Total" };
+
+        var pdf = Document.Create(container => container.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(28);
+            page.DefaultTextStyle(x => x.FontSize(10).FontFamily("Amiri"));
+
+            // ── Header ──
+            page.Header().Column(col =>
+            {
+                // Row 1: full-width centered title banner
+                col.Item().Background(Colors.Teal.Darken2).Padding(8)
+                    .AlignCenter().Text(isAr ? "أمر تحميل" : "Loading Order")
+                    .FontColor(Colors.White).Bold().FontSize(16);
+
+                // Row 2: logo + company info (language side) | order #/date (opposite side)
+                col.Item().PaddingTop(6).Row(row =>
+                {
+                    if (isAr)
+                    {
+                        // Arabic: logo on left, company details + order info on right
+                        if (System.IO.File.Exists(logoPath))
+                            row.ConstantItem(150).PaddingRight(10).Image(logoPath).FitWidth();
+                        row.RelativeItem().Column(c =>
+                        {
+                            c.Item().AlignRight().Text(companyName).Bold().FontSize(13);
+                            if (!string.IsNullOrEmpty(companyTax))
+                                c.Item().AlignRight().Text($"الرقم الضريبي: {companyTax}").FontSize(9);
+                            if (!string.IsNullOrEmpty(companyPhone))
+                                c.Item().AlignRight().Text($"الهاتف: {companyPhone}").FontSize(9);
+                            c.Item().AlignRight().PaddingTop(4).Text(t =>
+                            {
+                                t.Span("رقم الأمر: ").Bold().FontSize(9);
+                                t.Span(order.OrderNumber).FontSize(9);
+                            });
+                            c.Item().AlignRight().Text(t =>
+                            {
+                                t.Span("التاريخ: ").Bold().FontSize(9);
+                                t.Span(order.Date.ToString("yyyy-MM-dd")).FontSize(9);
+                            });
+                        });
+                    }
+                    else
+                    {
+                        // English: logo + company on left, order info on right
+                        if (System.IO.File.Exists(logoPath))
+                            row.ConstantItem(150).PaddingRight(10).Image(logoPath).FitWidth();
+                        row.RelativeItem().Column(c =>
+                        {
+                            c.Item().Text(companyName).Bold().FontSize(13);
+                            if (!string.IsNullOrEmpty(companyTax))
+                                c.Item().Text($"Tax #: {companyTax}").FontSize(9);
+                            if (!string.IsNullOrEmpty(companyPhone))
+                                c.Item().Text($"Phone: {companyPhone}").FontSize(9);
+                        });
+                        row.ConstantItem(150).Column(c =>
+                        {
+                            c.Item().AlignRight().Text(t =>
+                            {
+                                t.Span("Order #: ").Bold().FontSize(9);
+                                t.Span(order.OrderNumber).FontSize(9);
+                            });
+                            c.Item().AlignRight().Text(t =>
+                            {
+                                t.Span("Date: ").Bold().FontSize(9);
+                                t.Span(order.Date.ToString("yyyy-MM-dd")).FontSize(9);
+                            });
+                        });
+                    }
+                });
+
+                col.Item().PaddingTop(6).LineHorizontal(1.5f).LineColor(Colors.Teal.Darken2);
+            });
+
+            // ── Body ──
+            var body = isAr ? page.Content().ContentFromRightToLeft() : page.Content();
+            body.PaddingTop(10).Column(col =>
+            {
+                // Info grid
+                col.Item().PaddingBottom(10).Table(t =>
+                {
+                    t.ColumnsDefinition(c => { c.RelativeColumn(); c.RelativeColumn(); });
+
+                    void InfoRow(string label, string value)
+                    {
+                        t.Cell().PaddingVertical(3).PaddingHorizontal(4)
+                            .Text(label).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
+                        t.Cell().PaddingVertical(3).PaddingHorizontal(4)
+                            .Text(value).FontSize(9);
+                    }
+
+                    InfoRow(isAr ? "اسم المورد :"    : "Supplier:",       order.SupplierName);
+                    InfoRow(isAr ? "رقم المورد :"    : "Supplier Ref:",   order.SupplierRef);
+                    InfoRow(isAr ? "رقم الإيصال :"   : "Receipt #:",      order.ReceiptNumber);
+                    InfoRow(isAr ? "شركة النقل :"    : "Crusher:",        order.CrusherName);
+                    InfoRow(isAr ? "رقم الشاحنة :"    : "Screen #:",       order.ScreenNumber);
+                    if (!string.IsNullOrEmpty(order.Notes))
+                        InfoRow(isAr ? "ملاحظات :" : "Notes:", order.Notes);
+                });
+
+                col.Item().LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten1);
+                col.Item().PaddingTop(6);
+
+                // Items table
+                col.Item().Table(t =>
+                {
+                    t.ColumnsDefinition(c =>
+                    {
+                        c.RelativeColumn(3);  // Material
+                        c.RelativeColumn(1);  // Unit
+                        c.RelativeColumn(1.5f); // Qty
+                        c.RelativeColumn(1.5f); // Price
+                        c.RelativeColumn(2);  // Total
+                    });
+
+                    // Table header
+                    t.Header(hdr =>
+                    {
+                        foreach (var h in headers)
+                            hdr.Cell().Background(Colors.Teal.Darken2).Padding(5).AlignCenter()
+                                .Text(h).FontColor(Colors.White).Bold().FontSize(9);
+                    });
+
+                    int row = 0;
+                    foreach (var item in order.Items)
+                    {
+                        row++;
+                        var bg = row % 2 == 0 ? Colors.Grey.Lighten4 : Colors.White;
+                        t.Cell().Background(bg).Padding(5).AlignCenter().Text(MaterialLabel(item.MaterialType)).FontSize(9);
+                        t.Cell().Background(bg).Padding(5).AlignCenter().Text(item.Unit).FontSize(9);
+                        t.Cell().Background(bg).Padding(5).AlignCenter().Text(item.Quantity.ToString("N3")).FontSize(9);
+                        t.Cell().Background(bg).Padding(5).AlignCenter().Text(item.Price.ToString("N2")).FontSize(9);
+                        t.Cell().Background(bg).Padding(5).AlignCenter().Text(item.Total.ToString("N2")).FontSize(9).Bold();
+                    }
+
+                    // Total row
+                    t.Cell().ColumnSpan(4).Background(Colors.Teal.Lighten4).Padding(5).AlignCenter()
+                        .Text(isAr ? "الإجمالي الكلي" : "Grand Total").Bold().FontSize(9);
+                    t.Cell().Background(Colors.Teal.Lighten4).Padding(5).AlignCenter()
+                        .Text(grandTotal.ToString("N2")).Bold().FontSize(10);
+                });
+
+                // Signatures
+                col.Item().PaddingTop(30).Row(r =>
+                {
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().AlignCenter().Text(isAr ? "المستلم" : "Received By").FontSize(9).Bold();
+                        c.Item().PaddingTop(24).LineHorizontal(0.5f).LineColor(Colors.Grey.Darken1);
+                    });
+                    r.ConstantItem(40);
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().AlignCenter().Text(isAr ? "المرسل" : "Issued By").FontSize(9).Bold();
+                        c.Item().PaddingTop(24).LineHorizontal(0.5f).LineColor(Colors.Grey.Darken1);
+                    });
+                    r.ConstantItem(40);
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().AlignCenter().Text(isAr ? "المدير" : "Manager").FontSize(9).Bold();
+                        c.Item().PaddingTop(24).LineHorizontal(0.5f).LineColor(Colors.Grey.Darken1);
+                    });
+                });
+            });
+
+            // ── Footer ──
+            page.Footer().AlignCenter().Text(x =>
+            {
+                x.Span(isAr ? "صفحة " : "Page "); x.CurrentPageNumber();
+                x.Span(isAr ? " من " : " of ");   x.TotalPages();
+            });
+        }));
+
+        return File(pdf.GeneratePdf(), "application/pdf",
+            $"LoadingOrder_{order.OrderNumber}_{order.Date:yyyy-MM-dd}.pdf");
+    }
+
+    // ── Helpers ────────────────────────────────────────────────────────────
+
+    private static string MaterialLabel(MaterialType mt) => mt switch
+    {
+        MaterialType.ThreeFourths    => "3/4",
+        MaterialType.ThreeEighths    => "3/8",
+        MaterialType.ThreeSixteenths => "3/16",
+        _                            => mt.ToString()
+    };
+
+    private async Task PopulateVendorsAsync(Guid? selectedId = null)
+    {
+        var vendors = await _vendorService.GetAllAsync();
+        ViewBag.Vendors = new SelectList(vendors, "Id", "Name", selectedId);
+        // Pass vendor data as JSON so JS can auto-fill TaxNumber
+        ViewBag.VendorsJson = System.Text.Json.JsonSerializer.Serialize(
+            vendors.Select(v => new { id = v.Id, name = v.Name, taxNumber = v.TaxNumber }));
+    }
+
+    private async Task<string> NextOrderNumberAsync()
+    {
+        var last = await _db.LoadingOrders
+            .OrderByDescending(o => o.CreatedAt)
+            .Select(o => o.OrderNumber)
+            .FirstOrDefaultAsync();
+
+        if (last != null && int.TryParse(last, out int n))
+            return (n + 1).ToString();
+
+        return (await _db.LoadingOrders.CountAsync() + 1).ToString();
+    }
+}

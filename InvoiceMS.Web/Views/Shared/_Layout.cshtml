@@ -878,6 +878,10 @@
                            asp-controller="Admin" asp-action="Pricing">
                             <i class="bi bi-tags-fill"></i> @(_isAr ? "لوحة الأسعار" : "Pricing")
                         </a>
+                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "LoadingOrders" ? "active" : "")"
+                           asp-controller="LoadingOrders" asp-action="Index">
+                            <i class="bi bi-truck-flatbed"></i> @(_isAr ? "أوامر التحميل" : "Loading Orders")
+                        </a>
                         @{
                             var _layoutCurrentUser = await _layoutUserManager.GetUserAsync(User);
                             var _canToggleLock = _layoutCurrentUser?.PhoneNumber == "0534186864";

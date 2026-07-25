@@ -105,20 +105,28 @@ public class VouchersController : Controller
 
     // ── Cash Receipt Vouchers ──────────────────────────────────────────────────
 
-    [HttpGet]
-    public async Task<IActionResult> Receipts(Guid? customerId)
+    private const int ReceiptPageSize = 20;
+
+    public async Task<IActionResult> Receipts(Guid? customerId, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var customers = await _customerService.GetAllAsync();
         ViewBag.Customers          = customers;
         ViewBag.SelectedCustomerId = customerId;
+        ViewBag.SelectedCustomer   = customerId.HasValue ? customers.FirstOrDefault(c => c.Id == customerId) : null;
 
-        ViewBag.SelectedCustomer = customerId.HasValue ? customers.FirstOrDefault(c => c.Id == customerId) : null;
+        var totalCount = await _receiptService.CountAsync(customerId);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)ReceiptPageSize);
+        page = Math.Max(1, Math.Min(page, Math.Max(1, totalPages)));
 
         var receipts = customerId.HasValue
-            ? await _receiptService.GetByCustomerAsync(customerId.Value)
-            : await _receiptService.GetAllAsync();
-        ViewBag.TotalPaid = receipts.Sum(r => r.Amount);
+            ? await _receiptService.GetByCustomerAsync(customerId.Value, page)
+            : await _receiptService.GetAllAsync(page);
+
+        ViewBag.TotalPaid  = await _receiptService.SumAmountAsync(customerId);
+        ViewBag.Page       = page;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalCount = totalCount;
 
         ViewBag.NewReceipt = new CreateCashReceiptDto
         {
@@ -324,20 +332,28 @@ public class VouchersController : Controller
 
     // ── Vendor Payment Vouchers ────────────────────────────────────────────────
 
-    [HttpGet]
-    public async Task<IActionResult> VendorPayments(Guid? vendorId)
+    private const int VendorPaymentPageSize = 20;
+
+    public async Task<IActionResult> VendorPayments(Guid? vendorId, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var vendors = await _vendorService.GetAllAsync();
         ViewBag.Vendors          = vendors;
         ViewBag.SelectedVendorId = vendorId;
+        ViewBag.SelectedVendor   = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId) : null;
 
-        ViewBag.SelectedVendor = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId) : null;
+        var totalCount = await _vendorPaymentService.CountAsync(vendorId);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)VendorPaymentPageSize);
+        page = Math.Max(1, Math.Min(page, Math.Max(1, totalPages)));
 
         var payments = vendorId.HasValue
-            ? await _vendorPaymentService.GetByVendorAsync(vendorId.Value)
-            : await _vendorPaymentService.GetAllAsync();
-        ViewBag.TotalPaid = payments.Sum(p => p.Amount);
+            ? await _vendorPaymentService.GetByVendorAsync(vendorId.Value, page)
+            : await _vendorPaymentService.GetAllAsync(page);
+
+        ViewBag.TotalPaid  = await _vendorPaymentService.SumAmountAsync(vendorId);
+        ViewBag.Page       = page;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalCount = totalCount;
 
         ViewBag.NewPayment = new CreateVendorPaymentDto
         {
@@ -544,20 +560,28 @@ public class VouchersController : Controller
 
     // ── Carrier Payment Vouchers ───────────────────────────────────────────────
 
-    [HttpGet]
-    public async Task<IActionResult> CarrierPayments(Guid? carrierId)
+    private const int CarrierPaymentPageSize = 20;
+
+    public async Task<IActionResult> CarrierPayments(Guid? carrierId, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var carriers = await _carrierService.GetAllAsync();
         ViewBag.Carriers          = carriers;
         ViewBag.SelectedCarrierId = carrierId;
+        ViewBag.SelectedCarrier   = carrierId.HasValue ? carriers.FirstOrDefault(c => c.Id == carrierId) : null;
 
-        ViewBag.SelectedCarrier = carrierId.HasValue ? carriers.FirstOrDefault(c => c.Id == carrierId) : null;
+        var totalCount = await _carrierPaymentService.CountAsync(carrierId);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)CarrierPaymentPageSize);
+        page = Math.Max(1, Math.Min(page, Math.Max(1, totalPages)));
 
         var payments = carrierId.HasValue
-            ? await _carrierPaymentService.GetByCarrierAsync(carrierId.Value)
-            : await _carrierPaymentService.GetAllAsync();
-        ViewBag.TotalPaid = payments.Sum(p => p.Amount);
+            ? await _carrierPaymentService.GetByCarrierAsync(carrierId.Value, page)
+            : await _carrierPaymentService.GetAllAsync(page);
+
+        ViewBag.TotalPaid  = await _carrierPaymentService.SumAmountAsync(carrierId);
+        ViewBag.Page       = page;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalCount = totalCount;
 
         ViewBag.NewPayment = new CreateCarrierPaymentDto
         {
@@ -909,36 +933,61 @@ public class VouchersController : Controller
             page.Margin(20);
             page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Amiri"));
 
-            var logoPath = System.IO.Path.Combine(_env.WebRootPath, "uploads", "LOGO.png");
+            var logoPath = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
 
-            page.Header().Column(col =>
+            page.Header().ShowOnce().Column(col =>
             {
-                col.Item().PaddingBottom(3).AlignCenter().Text(isAr ? "كشف حساب الناقل" : "Carrier Account Statement").FontSize(16).Bold();
-                col.Item().Row(r =>
+                col.Item().Background(Colors.Teal.Darken2).Padding(8).AlignCenter()
+                    .Text(isAr ? "كشف حساب الناقل" : "Carrier Account Statement")
+                    .FontColor(Colors.White).Bold().FontSize(14);
+
+                col.Item().PaddingTop(6).Row(r =>
                 {
-                    r.ConstantItem(70).PaddingRight(8).Image(logoPath).FitWidth();
-                    r.RelativeItem().Column(c =>
+                    r.ConstantItem(150).Image(logoPath).FitWidth();
+                    r.RelativeItem().AlignRight().Column(c =>
                     {
-                        c.Item().Text(companyName).Bold();
+                        c.Item().AlignRight().Text(t => t.Span(companyName).Bold().FontSize(11));
                         if (!string.IsNullOrEmpty(companyTax))
-                            c.Item().Text(isAr ? $"{companyTax} :الرقم الضريبي" : $"Tax #: {companyTax}");
-                    });
-                    r.RelativeItem().Column(c =>
-                    {
-                        c.Item().Text(isAr ? $"{entityName} :الناقل" : $"Carrier: {entityName}").Bold();
+                            c.Item().PaddingTop(2).AlignRight().Text(t =>
+                            {
+                                t.Span(isAr ? "الرقم الضريبي: " : "Tax #: ").Bold().FontSize(9);
+                                t.Span(companyTax).FontSize(9);
+                            });
+                        c.Item().PaddingTop(4).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "الناقل: " : "Carrier: ").Bold().FontSize(9);
+                            t.Span(entityName).FontSize(9);
+                        });
                         if (!string.IsNullOrEmpty(carrier?.NationalId))
-                            c.Item().Text(isAr ? $"{carrier.NationalId} :رقم الهوية" : $"National ID: {carrier.NationalId}");
+                            c.Item().PaddingTop(2).AlignRight().Text(t =>
+                            {
+                                t.Span(isAr ? "رقم الهوية: " : "National ID: ").Bold().FontSize(9);
+                                t.Span(carrier.NationalId).FontSize(9);
+                            });
                         if (!string.IsNullOrEmpty(carrier?.ContactInfo))
-                            c.Item().Text(isAr ? $"{carrier.ContactInfo} :التواصل" : $"Contact: {carrier.ContactInfo}");
-                    });
-                    r.RelativeItem().Column(c =>
-                    {
-                        c.Item().Text(isAr ? $"{dateFrom?.ToString("yyyy-MM-dd") ?? "—"} :من" : $"From: {dateFrom?.ToString("yyyy-MM-dd") ?? "—"}");
-                        c.Item().Text(isAr ? $"{dateTo?.ToString("yyyy-MM-dd") ?? "—"} :إلى"   : $"To: {dateTo?.ToString("yyyy-MM-dd") ?? "—"}");
-                        c.Item().Text(isAr ? $"{DateTime.Now:yyyy-MM-dd} :تاريخ الطباعة"        : $"Printed: {DateTime.Now:yyyy-MM-dd}");
+                            c.Item().PaddingTop(2).AlignRight().Text(t =>
+                            {
+                                t.Span(isAr ? "التواصل: " : "Contact: ").Bold().FontSize(9);
+                                t.Span(carrier.ContactInfo).FontSize(9);
+                            });
+                        c.Item().PaddingTop(4).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "من: " : "From: ").Bold().FontSize(9);
+                            t.Span(dateFrom?.ToString("yyyy-MM-dd") ?? "—").FontSize(9);
+                        });
+                        c.Item().PaddingTop(2).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "إلى: " : "To: ").Bold().FontSize(9);
+                            t.Span(dateTo?.ToString("yyyy-MM-dd") ?? "—").FontSize(9);
+                        });
+                        c.Item().PaddingTop(2).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "تاريخ الطباعة: " : "Printed: ").Bold().FontSize(9);
+                            t.Span(DateTime.Now.ToString("yyyy-MM-dd")).FontSize(9);
+                        });
                     });
                 });
-                col.Item().PaddingTop(2).LineHorizontal(1).LineColor(Colors.Cyan.Darken2);
+                col.Item().PaddingTop(4).LineHorizontal(1).LineColor(Colors.Teal.Darken2);
             });
 
             var carrierContent = isAr ? page.Content().ContentFromRightToLeft() : page.Content();
@@ -1113,34 +1162,55 @@ public class VouchersController : Controller
             page.Margin(20);
             page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Amiri"));
 
-            var logoPath = System.IO.Path.Combine(_env.WebRootPath, "uploads", "LOGO.png");
+            var logoPath = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
 
-            page.Header().Column(col =>
+            page.Header().ShowOnce().Column(col =>
             {
-                col.Item().PaddingBottom(3).AlignCenter().Text(isAr ? "كشف حساب العميل" : "Customer Account Statement").FontSize(16).Bold();
-                col.Item().Row(r =>
+                col.Item().Background(Colors.Blue.Darken4).Padding(8).AlignCenter()
+                    .Text(isAr ? "كشف حساب العميل" : "Customer Account Statement")
+                    .FontColor(Colors.White).Bold().FontSize(14);
+
+                col.Item().PaddingTop(6).Row(r =>
                 {
-                    r.ConstantItem(70).PaddingRight(8).Image(logoPath).FitWidth();
-                    r.RelativeItem().Column(c =>
+                    r.ConstantItem(150).Image(logoPath).FitWidth();
+                    r.RelativeItem().AlignRight().Column(c =>
                     {
-                        c.Item().Text(companyName).Bold();
+                        c.Item().AlignRight().Text(t => t.Span(companyName).Bold().FontSize(11));
                         if (!string.IsNullOrEmpty(companyTax))
-                            c.Item().Text(isAr ? $"{companyTax} :الرقم الضريبي" : $"Tax #: {companyTax}");
-                    });
-                    r.RelativeItem().Column(c =>
-                    {
-                        c.Item().Text(isAr ? $"{entityName} :العميل" : $"Customer: {entityName}").Bold();
+                            c.Item().PaddingTop(2).AlignRight().Text(t =>
+                            {
+                                t.Span(isAr ? "الرقم الضريبي: " : "Tax #: ").Bold().FontSize(9);
+                                t.Span(companyTax).FontSize(9);
+                            });
+                        c.Item().PaddingTop(4).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "العميل: " : "Customer: ").Bold().FontSize(9);
+                            t.Span(entityName).FontSize(9);
+                        });
                         if (!string.IsNullOrEmpty(customer?.TaxId))
-                            c.Item().Text(isAr ? $"{customer.TaxId} :الرقم الضريبي" : $"Tax ID: {customer.TaxId}");
-                    });
-                    r.RelativeItem().Column(c =>
-                    {
-                        c.Item().Text(isAr ? $"{dateFrom?.ToString("yyyy-MM-dd") ?? "—"} :من" : $"From: {dateFrom?.ToString("yyyy-MM-dd") ?? "—"}");
-                        c.Item().Text(isAr ? $"{dateTo?.ToString("yyyy-MM-dd") ?? "—"} :إلى"   : $"To: {dateTo?.ToString("yyyy-MM-dd") ?? "—"}");
-                        c.Item().Text(isAr ? $"{DateTime.Now:yyyy-MM-dd} :تاريخ الطباعة"        : $"Printed: {DateTime.Now:yyyy-MM-dd}");
+                            c.Item().PaddingTop(2).AlignRight().Text(t =>
+                            {
+                                t.Span(isAr ? "الرقم الضريبي: " : "Tax ID: ").Bold().FontSize(9);
+                                t.Span(customer.TaxId).FontSize(9);
+                            });
+                        c.Item().PaddingTop(4).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "من: " : "From: ").Bold().FontSize(9);
+                            t.Span(dateFrom?.ToString("yyyy-MM-dd") ?? "—").FontSize(9);
+                        });
+                        c.Item().PaddingTop(2).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "إلى: " : "To: ").Bold().FontSize(9);
+                            t.Span(dateTo?.ToString("yyyy-MM-dd") ?? "—").FontSize(9);
+                        });
+                        c.Item().PaddingTop(2).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "تاريخ الطباعة: " : "Printed: ").Bold().FontSize(9);
+                            t.Span(DateTime.Now.ToString("yyyy-MM-dd")).FontSize(9);
+                        });
                     });
                 });
-                col.Item().PaddingTop(2).LineHorizontal(1).LineColor(Colors.Blue.Darken4);
+                col.Item().PaddingTop(4).LineHorizontal(1).LineColor(Colors.Blue.Darken4);
             });
 
             var customerContent = isAr ? page.Content().ContentFromRightToLeft() : page.Content();
@@ -1298,34 +1368,55 @@ public class VouchersController : Controller
             page.Margin(20);
             page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Amiri"));
 
-            var logoPath = System.IO.Path.Combine(_env.WebRootPath, "uploads", "LOGO.png");
+            var logoPath = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
 
-            page.Header().Column(col =>
+            page.Header().ShowOnce().Column(col =>
             {
-                col.Item().PaddingBottom(3).AlignCenter().Text(isAr ? "كشف حساب المورد" : "Vendor Account Statement").FontSize(16).Bold();
-                col.Item().Row(r =>
+                col.Item().Background(Colors.Orange.Darken2).Padding(8).AlignCenter()
+                    .Text(isAr ? "كشف حساب المورد" : "Vendor Account Statement")
+                    .FontColor(Colors.White).Bold().FontSize(14);
+
+                col.Item().PaddingTop(6).Row(r =>
                 {
-                    r.ConstantItem(70).PaddingRight(8).Image(logoPath).FitWidth();
-                    r.RelativeItem().Column(c =>
+                    r.ConstantItem(150).Image(logoPath).FitWidth();
+                    r.RelativeItem().AlignRight().Column(c =>
                     {
-                        c.Item().Text(companyName).Bold();
+                        c.Item().AlignRight().Text(t => t.Span(companyName).Bold().FontSize(11));
                         if (!string.IsNullOrEmpty(companyTax))
-                            c.Item().Text(isAr ? $"{companyTax} :الرقم الضريبي" : $"Tax #: {companyTax}");
-                    });
-                    r.RelativeItem().Column(c =>
-                    {
-                        c.Item().Text(isAr ? $"{entityName} :المورد" : $"Vendor: {entityName}").Bold();
+                            c.Item().PaddingTop(2).AlignRight().Text(t =>
+                            {
+                                t.Span(isAr ? "الرقم الضريبي: " : "Tax #: ").Bold().FontSize(9);
+                                t.Span(companyTax).FontSize(9);
+                            });
+                        c.Item().PaddingTop(4).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "المورد: " : "Vendor: ").Bold().FontSize(9);
+                            t.Span(entityName).FontSize(9);
+                        });
                         if (!string.IsNullOrEmpty(vendor?.TaxId))
-                            c.Item().Text(isAr ? $"{vendor.TaxId} :الرقم الضريبي" : $"Tax ID: {vendor.TaxId}");
-                    });
-                    r.RelativeItem().Column(c =>
-                    {
-                        c.Item().Text(isAr ? $"{dateFrom?.ToString("yyyy-MM-dd") ?? "—"} :من" : $"From: {dateFrom?.ToString("yyyy-MM-dd") ?? "—"}");
-                        c.Item().Text(isAr ? $"{dateTo?.ToString("yyyy-MM-dd") ?? "—"} :إلى"   : $"To: {dateTo?.ToString("yyyy-MM-dd") ?? "—"}");
-                        c.Item().Text(isAr ? $"{DateTime.Now:yyyy-MM-dd} :تاريخ الطباعة"        : $"Printed: {DateTime.Now:yyyy-MM-dd}");
+                            c.Item().PaddingTop(2).AlignRight().Text(t =>
+                            {
+                                t.Span(isAr ? "الرقم الضريبي: " : "Tax ID: ").Bold().FontSize(9);
+                                t.Span(vendor.TaxId).FontSize(9);
+                            });
+                        c.Item().PaddingTop(4).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "من: " : "From: ").Bold().FontSize(9);
+                            t.Span(dateFrom?.ToString("yyyy-MM-dd") ?? "—").FontSize(9);
+                        });
+                        c.Item().PaddingTop(2).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "إلى: " : "To: ").Bold().FontSize(9);
+                            t.Span(dateTo?.ToString("yyyy-MM-dd") ?? "—").FontSize(9);
+                        });
+                        c.Item().PaddingTop(2).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "تاريخ الطباعة: " : "Printed: ").Bold().FontSize(9);
+                            t.Span(DateTime.Now.ToString("yyyy-MM-dd")).FontSize(9);
+                        });
                     });
                 });
-                col.Item().PaddingTop(2).LineHorizontal(1).LineColor(Colors.Orange.Darken2);
+                col.Item().PaddingTop(4).LineHorizontal(1).LineColor(Colors.Orange.Darken2);
             });
 
             var vendorContent = isAr ? page.Content().ContentFromRightToLeft() : page.Content();

@@ -12,46 +12,44 @@ public class CarrierPaymentService : ICarrierPaymentService
 
     public CarrierPaymentService(AppDbContext db) => _db = db;
 
-    public async Task<List<CarrierPaymentDto>> GetAllAsync()
+    private const int PageSize = 20;
+
+    private IQueryable<CarrierPayment> FilteredQuery(Guid? carrierId) =>
+        carrierId.HasValue
+            ? _db.CarrierPayments.Where(p => p.CarrierId == carrierId.Value)
+            : _db.CarrierPayments;
+
+    public Task<int> CountAsync(Guid? carrierId = null) => FilteredQuery(carrierId).CountAsync();
+    public async Task<decimal> SumAmountAsync(Guid? carrierId = null) =>
+        await FilteredQuery(carrierId).SumAsync(p => (decimal?)p.Amount) ?? 0m;
+
+    private async Task<List<CarrierPaymentDto>> FetchAsync(Guid? carrierId, int page)
     {
-        return await _db.CarrierPayments
+        IQueryable<CarrierPayment> query = _db.CarrierPayments
             .Include(p => p.Carrier)
-            .OrderBy(p => p.Date)
-            .Select(p => new CarrierPaymentDto
-            {
-                Id              = p.Id,
-                ReferenceNumber = p.ReferenceNumber,
-                Date            = p.Date,
-                PaymentMethod   = p.PaymentMethod,
-                BankName        = p.BankName,
-                Amount          = p.Amount,
-                Notes           = p.Notes,
-                CarrierId       = p.CarrierId,
-                CarrierName     = p.Carrier.Name
-            })
-            .ToListAsync();
+            .Where(p => !carrierId.HasValue || p.CarrierId == carrierId)
+            .OrderByDescending(p => p.Date)
+            .ThenByDescending(p => p.Id);
+
+        if (page > 0)
+            query = query.Skip((page - 1) * PageSize).Take(PageSize);
+
+        return await query.Select(p => new CarrierPaymentDto
+        {
+            Id              = p.Id,
+            ReferenceNumber = p.ReferenceNumber,
+            Date            = p.Date,
+            PaymentMethod   = p.PaymentMethod,
+            BankName        = p.BankName,
+            Amount          = p.Amount,
+            Notes           = p.Notes,
+            CarrierId       = p.CarrierId,
+            CarrierName     = p.Carrier.Name
+        }).ToListAsync();
     }
 
-    public async Task<List<CarrierPaymentDto>> GetByCarrierAsync(Guid carrierId)
-    {
-        return await _db.CarrierPayments
-            .Include(p => p.Carrier)
-            .Where(p => p.CarrierId == carrierId)
-            .OrderBy(p => p.Date)
-            .Select(p => new CarrierPaymentDto
-            {
-                Id              = p.Id,
-                ReferenceNumber = p.ReferenceNumber,
-                Date            = p.Date,
-                PaymentMethod   = p.PaymentMethod,
-                BankName        = p.BankName,
-                Amount          = p.Amount,
-                Notes           = p.Notes,
-                CarrierId       = p.CarrierId,
-                CarrierName     = p.Carrier.Name
-            })
-            .ToListAsync();
-    }
+    public Task<List<CarrierPaymentDto>> GetAllAsync(int page = 0)                       => FetchAsync(null, page);
+    public Task<List<CarrierPaymentDto>> GetByCarrierAsync(Guid carrierId, int page = 0) => FetchAsync(carrierId, page);
 
     public async Task<CarrierPaymentDto?> GetByIdAsync(Guid id)
     {

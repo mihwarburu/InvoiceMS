@@ -23,6 +23,8 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<VendorPayment> VendorPayments { get; set; }
     public DbSet<CarrierPayment> CarrierPayments { get; set; }
     public DbSet<CustomerMaterialPrice> CustomerMaterialPrices { get; set; }
+    public DbSet<LoadingOrder>     LoadingOrders     { get; set; }
+    public DbSet<LoadingOrderItem> LoadingOrderItems { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -177,6 +179,34 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .WithMany()
              .HasForeignKey(p => p.CarrierId)
              .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<LoadingOrder>(e =>
+        {
+            e.HasKey(o => o.Id);
+            e.Property(o => o.OrderNumber).IsRequired().HasMaxLength(100);
+            e.Property(o => o.SupplierName).HasMaxLength(200);
+            e.Property(o => o.SupplierRef).HasMaxLength(100);
+            e.Property(o => o.ReceiptNumber).HasMaxLength(100);
+            e.Property(o => o.CrusherName).HasMaxLength(200);
+            e.Property(o => o.ScreenNumber).HasMaxLength(50);
+            e.Property(o => o.Notes).HasMaxLength(500);
+            e.HasIndex(o => o.OrderNumber).IsUnique();
+            e.HasIndex(o => o.Date);
+        });
+
+        modelBuilder.Entity<LoadingOrderItem>(e =>
+        {
+            e.HasKey(i => i.Id);
+            e.Property(i => i.MaterialType).HasConversion<string>().HasMaxLength(50);
+            e.Property(i => i.Unit).HasMaxLength(50);
+            e.Property(i => i.Quantity).HasColumnType("decimal(18,3)");
+            e.Property(i => i.Price).HasColumnType("decimal(18,2)");
+            e.Property(i => i.Total).HasColumnType("decimal(18,2)");
+            e.HasOne(i => i.LoadingOrder)
+             .WithMany(o => o.Items)
+             .HasForeignKey(i => i.LoadingOrderId)
+             .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<CustomerMaterialPrice>(e =>

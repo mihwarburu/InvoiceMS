@@ -12,46 +12,44 @@ public class CashReceiptService : ICashReceiptService
 
     public CashReceiptService(AppDbContext db) => _db = db;
 
-    public async Task<List<CashReceiptDto>> GetAllAsync()
+    private const int ReceiptPageSize = 20;
+
+    private IQueryable<CashReceipt> FilteredQuery(Guid? customerId) =>
+        customerId.HasValue
+            ? _db.CashReceipts.Where(r => r.CustomerId == customerId.Value)
+            : _db.CashReceipts;
+
+    public Task<int> CountAsync(Guid? customerId = null) => FilteredQuery(customerId).CountAsync();
+    public async Task<decimal> SumAmountAsync(Guid? customerId = null) =>
+        await FilteredQuery(customerId).SumAsync(r => (decimal?)r.Amount) ?? 0m;
+
+    private async Task<List<CashReceiptDto>> FetchAsync(Guid? customerId, int page)
     {
-        return await _db.CashReceipts
+        IQueryable<CashReceipt> query = _db.CashReceipts
             .Include(r => r.Customer)
-            .OrderBy(r => r.Date)
-            .Select(r => new CashReceiptDto
-            {
-                Id              = r.Id,
-                ReferenceNumber = r.ReferenceNumber,
-                Date            = r.Date,
-                PaymentMethod   = r.PaymentMethod,
-                BankName        = r.BankName,
-                Amount          = r.Amount,
-                Notes           = r.Notes,
-                CustomerId      = r.CustomerId,
-                CustomerName    = r.Customer.Name
-            })
-            .ToListAsync();
+            .Where(r => !customerId.HasValue || r.CustomerId == customerId)
+            .OrderByDescending(r => r.Date)
+            .ThenByDescending(r => r.Id);
+
+        if (page > 0)
+            query = query.Skip((page - 1) * ReceiptPageSize).Take(ReceiptPageSize);
+
+        return await query.Select(r => new CashReceiptDto
+        {
+            Id              = r.Id,
+            ReferenceNumber = r.ReferenceNumber,
+            Date            = r.Date,
+            PaymentMethod   = r.PaymentMethod,
+            BankName        = r.BankName,
+            Amount          = r.Amount,
+            Notes           = r.Notes,
+            CustomerId      = r.CustomerId,
+            CustomerName    = r.Customer.Name
+        }).ToListAsync();
     }
 
-    public async Task<List<CashReceiptDto>> GetByCustomerAsync(Guid customerId)
-    {
-        return await _db.CashReceipts
-            .Include(r => r.Customer)
-            .Where(r => r.CustomerId == customerId)
-            .OrderBy(r => r.Date)
-            .Select(r => new CashReceiptDto
-            {
-                Id              = r.Id,
-                ReferenceNumber = r.ReferenceNumber,
-                Date            = r.Date,
-                PaymentMethod   = r.PaymentMethod,
-                BankName        = r.BankName,
-                Amount          = r.Amount,
-                Notes           = r.Notes,
-                CustomerId      = r.CustomerId,
-                CustomerName    = r.Customer.Name
-            })
-            .ToListAsync();
-    }
+    public Task<List<CashReceiptDto>> GetAllAsync(int page = 0)                        => FetchAsync(null, page);
+    public Task<List<CashReceiptDto>> GetByCustomerAsync(Guid customerId, int page = 0) => FetchAsync(customerId, page);
 
     public async Task<CashReceiptDto?> GetByIdAsync(Guid id)
     {

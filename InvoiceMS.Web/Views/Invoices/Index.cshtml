@@ -3,9 +3,13 @@
 @using InvoiceMS.Web.Helpers
 @{
     ViewData["Title"] = T.Get("Invoices", System.Globalization.CultureInfo.CurrentCulture.Name);
-    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
-    var filter = ViewBag.Filter as InvoiceMS.Application.DTOs.Invoice.InvoiceFilterDto
-                 ?? new InvoiceMS.Application.DTOs.Invoice.InvoiceFilterDto();
+    var lang       = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr       = lang.StartsWith("ar");
+    var filter     = ViewBag.Filter as InvoiceMS.Application.DTOs.Invoice.InvoiceFilterDto
+                     ?? new InvoiceMS.Application.DTOs.Invoice.InvoiceFilterDto();
+    int page       = filter.Page > 0 ? filter.Page : 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    int totalCount = ViewBag.TotalCount ?? 0;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -198,3 +202,68 @@
         </div>
     </div>
 </div>
+
+@if (totalPages > 1)
+{
+    <div class="d-flex flex-column align-items-center gap-2 mt-4">
+        <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
+            @if (isAr)
+            { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
+            else
+            { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} of {totalCount}") }
+        </span>
+        <nav>
+            <ul class="pagination mb-0" style="gap:4px;">
+                <li class="page-item @(page == 1 ? "disabled" : "")">
+                    <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                       style="background:#f8f9fa;color:#495057;"
+                       asp-action="Index" asp-route-Page="@(page - 1)"
+                       asp-route-InvoiceNumber="@filter.InvoiceNumber"
+                       asp-route-VendorId="@filter.VendorId"
+                       asp-route-CarrierId="@filter.CarrierId"
+                       asp-route-CustomerId="@filter.CustomerId"
+                       asp-route-Status="@filter.Status"
+                       asp-route-InvoiceType="@filter.InvoiceType"
+                       asp-route-MaterialType="@filter.MaterialType"
+                       asp-route-DateFrom="@filter.DateFrom?.ToString("yyyy-MM-dd")"
+                       asp-route-DateTo="@filter.DateTo?.ToString("yyyy-MM-dd")">
+                        <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+                    </a>
+                </li>
+                @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
+                {
+                    <li class="page-item">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                           asp-action="Index" asp-route-Page="@p"
+                           asp-route-InvoiceNumber="@filter.InvoiceNumber"
+                           asp-route-VendorId="@filter.VendorId"
+                           asp-route-CarrierId="@filter.CarrierId"
+                           asp-route-CustomerId="@filter.CustomerId"
+                           asp-route-Status="@filter.Status"
+                           asp-route-InvoiceType="@filter.InvoiceType"
+                           asp-route-MaterialType="@filter.MaterialType"
+                           asp-route-DateFrom="@filter.DateFrom?.ToString("yyyy-MM-dd")"
+                           asp-route-DateTo="@filter.DateTo?.ToString("yyyy-MM-dd")">@p</a>
+                    </li>
+                }
+                <li class="page-item @(page == totalPages ? "disabled" : "")">
+                    <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                       style="background:#f8f9fa;color:#495057;"
+                       asp-action="Index" asp-route-Page="@(page + 1)"
+                       asp-route-InvoiceNumber="@filter.InvoiceNumber"
+                       asp-route-VendorId="@filter.VendorId"
+                       asp-route-CarrierId="@filter.CarrierId"
+                       asp-route-CustomerId="@filter.CustomerId"
+                       asp-route-Status="@filter.Status"
+                       asp-route-InvoiceType="@filter.InvoiceType"
+                       asp-route-MaterialType="@filter.MaterialType"
+                       asp-route-DateFrom="@filter.DateFrom?.ToString("yyyy-MM-dd")"
+                       asp-route-DateTo="@filter.DateTo?.ToString("yyyy-MM-dd")">
+                        <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+}

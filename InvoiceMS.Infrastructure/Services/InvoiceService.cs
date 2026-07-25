@@ -17,7 +17,9 @@ public class InvoiceService : IInvoiceService
         _db = db;
     }
 
-    public async Task<List<InvoiceDto>> GetAllAsync(InvoiceFilterDto filter)
+    private const int InvoicePageSize = 20;
+
+    private IQueryable<Invoice> BuildFilteredQuery(InvoiceFilterDto filter)
     {
         var query = _db.Invoices
             .Include(i => i.Vendor)
@@ -28,35 +30,40 @@ public class InvoiceService : IInvoiceService
 
         if (!string.IsNullOrWhiteSpace(filter.InvoiceNumber))
             query = query.Where(i => i.InvoiceNumber.Contains(filter.InvoiceNumber));
-
         if (filter.VendorId.HasValue)
             query = query.Where(i => i.VendorId == filter.VendorId);
-
         if (filter.CarrierId.HasValue)
             query = query.Where(i => i.CarrierId == filter.CarrierId);
-
         if (filter.CustomerId.HasValue)
             query = query.Where(i => i.CustomerId == filter.CustomerId);
-
         if (filter.Status.HasValue)
             query = query.Where(i => i.Status == filter.Status);
-
         if (filter.InvoiceType.HasValue)
             query = query.Where(i => i.InvoiceType == filter.InvoiceType);
-
         if (filter.MaterialType.HasValue)
             query = query.Where(i => i.MaterialType == filter.MaterialType);
-
         if (filter.DateFrom.HasValue)
             query = query.Where(i => i.InvoiceDate >= filter.DateFrom);
-
         if (filter.DateTo.HasValue)
             query = query.Where(i => i.InvoiceDate <= filter.DateTo);
 
-        return await query
+        return query;
+    }
+
+    public async Task<int> CountAsync(InvoiceFilterDto filter)
+        => await BuildFilteredQuery(filter).CountAsync();
+
+    public async Task<List<InvoiceDto>> GetAllAsync(InvoiceFilterDto filter)
+    {
+        var query = BuildFilteredQuery(filter)
             .OrderBy(i => i.InvoiceNumber.Length)
-            .ThenBy(i => i.InvoiceNumber)
-            .Select(i => new InvoiceDto
+            .ThenBy(i => i.InvoiceNumber);
+
+        var paged = filter.Page > 0
+            ? query.Skip((filter.Page - 1) * InvoicePageSize).Take(InvoicePageSize)
+            : query;
+
+        return await paged.Select(i => new InvoiceDto
             {
                 Id = i.Id,
                 InvoiceNumber = i.InvoiceNumber,

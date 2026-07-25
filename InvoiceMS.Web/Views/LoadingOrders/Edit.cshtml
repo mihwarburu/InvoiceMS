@@ -1,0 +1,248 @@
+@model InvoiceMS.Domain.Entities.LoadingOrder
+@using InvoiceMS.Domain.Enums
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = (isAr ? "تعديل أمر التحميل رقم " : "Edit Loading Order #") + Model.OrderNumber;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@ViewData["Title"]</h2>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-@(isAr ? "right" : "left")"></i> @(isAr ? "العودة" : "Back")
+    </a>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger">
+        <ul class="mb-0">
+            @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            { <li>@err.ErrorMessage</li> }
+        </ul>
+    </div>
+}
+
+<form method="post" asp-action="Edit" asp-route-id="@Model.Id" id="loForm">
+    @Html.AntiForgeryToken()
+
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">
+            <i class="bi bi-info-circle me-1"></i>
+            @(isAr ? "بيانات الأمر" : "Order Details")
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-2">
+                    <label class="form-label">@(isAr ? "رقم الأمر" : "Order #") <span class="text-danger">*</span></label>
+                    <input type="text" name="orderNumber" value="@Model.OrderNumber" class="form-control" required autocomplete="off" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">@(isAr ? "التاريخ" : "Date") <span class="text-danger">*</span></label>
+                    <input type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@(isAr ? "اسم المورد" : "Supplier Name")</label>
+                    @Html.DropDownList("vendorId",
+                        (IEnumerable<SelectListItem>)ViewBag.Vendors,
+                        isAr ? "— اختر موردًا —" : "— Select vendor —",
+                        new { id = "vendorSelect", @class = "form-select" })
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">@(isAr ? "رقم المورد" : "Supplier Ref")</label>
+                    <input type="text" name="supplierRef" id="supplierRef" value="@Model.SupplierRef" class="form-control" autocomplete="off" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">@(isAr ? "رقم الإيصال" : "Receipt #")</label>
+                    <input type="text" name="receiptNumber" value="@Model.ReceiptNumber" class="form-control" autocomplete="off" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@(isAr ? "شركة النقل" : "Crusher Name")</label>
+                    <input type="text" name="crusherName" id="crusherName" value="@Model.CrusherName" class="form-control" autocomplete="off" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">@(isAr ? "رقم الشاحنة" : "Screen #")</label>
+                    <div class="position-relative">
+                        <input type="text" name="screenNumber" id="screenNumber" value="@Model.ScreenNumber" class="form-control" autocomplete="off" />
+                        <div id="plateSuggestions" class="list-group shadow-sm position-absolute w-100" style="z-index:1000;display:none;max-height:200px;overflow-y:auto;top:100%;left:0"></div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">@(isAr ? "ملاحظات" : "Notes")</label>
+                    <input type="text" name="notes" value="@Model.Notes" class="form-control" autocomplete="off" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center fw-semibold">
+            <span><i class="bi bi-list-ul me-1"></i>@(isAr ? "أصناف الأمر" : "Order Items")</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addRowBtn">
+                <i class="bi bi-plus-circle"></i> @(isAr ? "إضافة صنف" : "Add Item")
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0" id="itemsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@(isAr ? "الصنف" : "Material")</th>
+                            <th style="width:120px">@(isAr ? "الوحدة" : "Unit")</th>
+                            <th style="width:130px">@(isAr ? "الكمية" : "Quantity")</th>
+                            <th style="width:130px">@(isAr ? "السعر" : "Price")</th>
+                            <th style="width:140px">@(isAr ? "الإجمالي" : "Total")</th>
+                            <th style="width:48px"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsBody">
+                        @if (Model.Items.Any())
+                        {
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr class="item-row">
+                                    <td>
+                                        <select name="materialType" class="form-select form-select-sm">
+                                            @Html.Raw("<option value=\"\">—</option>")
+                                            @Html.Raw($"<option value=\"ThreeFourths\"{(item.MaterialType == MaterialType.ThreeFourths ? " selected" : "")}>3/4</option>")
+                                            @Html.Raw($"<option value=\"ThreeEighths\"{(item.MaterialType == MaterialType.ThreeEighths ? " selected" : "")}>3/8</option>")
+                                            @Html.Raw($"<option value=\"ThreeSixteenths\"{(item.MaterialType == MaterialType.ThreeSixteenths ? " selected" : "")}>3/16</option>")
+                                        </select>
+                                    </td>
+                                    <td><input type="text" name="unit" value="@item.Unit" class="form-control form-control-sm" autocomplete="off" /></td>
+                                    <td><input type="number" name="quantity" step="0.001" min="0" class="form-control form-control-sm qty" value="@item.Quantity.ToString("F3")" /></td>
+                                    <td><input type="number" name="price" step="0.01" min="0" class="form-control form-control-sm prc" value="@item.Price.ToString("F2")" /></td>
+                                    <td><input type="text" class="form-control form-control-sm total-display bg-light" readonly value="@item.Total.ToString("F2")" /></td>
+                                    <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-x"></i></button></td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr class="item-row">
+                                <td>
+                                    <select name="materialType" class="form-select form-select-sm">
+                                        <option value="">—</option>
+                                        <option value="ThreeFourths">3/4</option>
+                                        <option value="ThreeEighths">3/8</option>
+                                        <option value="ThreeSixteenths">3/16</option>
+                                    </select>
+                                </td>
+                                <td><input type="text" name="unit" class="form-control form-control-sm" autocomplete="off" /></td>
+                                <td><input type="number" name="quantity" step="0.001" min="0" class="form-control form-control-sm qty" value="0" /></td>
+                                <td><input type="number" name="price" step="0.01" min="0" class="form-control form-control-sm prc" value="0" /></td>
+                                <td><input type="text" class="form-control form-control-sm total-display bg-light" readonly value="0.00" /></td>
+                                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-x"></i></button></td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light fw-semibold">
+                            <td colspan="4" class="text-@(isAr ? "start" : "end") px-3">@(isAr ? "الإجمالي الكلي" : "Grand Total")</td>
+                            <td><input type="text" id="grandTotal" class="form-control form-control-sm bg-light fw-bold" readonly value="0.00" /></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-save me-1"></i> @(isAr ? "حفظ التعديلات" : "Save Changes")
+        </button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">@(isAr ? "إلغاء" : "Cancel")</a>
+    </div>
+</form>
+
+<script>
+    var _vendors = @Html.Raw(ViewBag.VendorsJson ?? "[]");
+    document.getElementById('vendorSelect').addEventListener('change', function () {
+        var id = this.value;
+        var v  = _vendors.find(function (x) { return x.id === id; });
+        document.getElementById('supplierRef').value = v ? (v.taxNumber || '') : '';
+    });
+
+    var _rowTemplate = (function () {
+        var t = document.createElement('tr');
+        t.className = 'item-row';
+        t.innerHTML = '<td><select name="materialType" class="form-select form-select-sm"><option value="">—</option><option value="ThreeFourths">3/4</option><option value="ThreeEighths">3/8</option><option value="ThreeSixteenths">3/16</option></select></td>' +
+            '<td><input type="text" name="unit" class="form-control form-control-sm" autocomplete="off"/></td>' +
+            '<td><input type="number" name="quantity" step="0.001" min="0" class="form-control form-control-sm qty" value="0"/></td>' +
+            '<td><input type="number" name="price" step="0.01" min="0" class="form-control form-control-sm prc" value="0"/></td>' +
+            '<td><input type="text" class="form-control form-control-sm total-display bg-light" readonly value="0.00"/></td>' +
+            '<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-x"></i></button></td>';
+        return t;
+    })();
+
+    function calcRow(row) {
+        var qty   = parseFloat(row.querySelector('.qty').value) || 0;
+        var prc   = parseFloat(row.querySelector('.prc').value) || 0;
+        row.querySelector('.total-display').value = (qty * prc).toFixed(2);
+        calcGrand();
+    }
+
+    function calcGrand() {
+        var sum = 0;
+        document.querySelectorAll('.total-display').forEach(function (el) { sum += parseFloat(el.value) || 0; });
+        document.getElementById('grandTotal').value = sum.toFixed(2);
+    }
+
+    function bindRow(row) {
+        row.querySelector('.qty').addEventListener('input', function () { calcRow(row); });
+        row.querySelector('.prc').addEventListener('input', function () { calcRow(row); });
+        row.querySelector('.remove-row').addEventListener('click', function () {
+            if (document.querySelectorAll('.item-row').length > 1) { row.remove(); calcGrand(); }
+        });
+    }
+
+    document.querySelectorAll('.item-row').forEach(bindRow);
+    calcGrand();
+
+    document.getElementById('addRowBtn').addEventListener('click', function () {
+        var newRow = _rowTemplate.cloneNode(true);
+        document.getElementById('itemsBody').appendChild(newRow);
+        bindRow(newRow);
+        newRow.querySelector('select[name="materialType"]').focus();
+    });
+
+    // Plate autocomplete
+    var _plateInput       = document.getElementById('screenNumber');
+    var _crusherInput     = document.getElementById('crusherName');
+    var _plateSuggestions = document.getElementById('plateSuggestions');
+    var _plateTimer;
+
+    _plateInput.addEventListener('input', function () {
+        clearTimeout(_plateTimer);
+        var val = this.value.trim();
+        if (val.length < 1) { _plateSuggestions.style.display = 'none'; return; }
+        _plateTimer = setTimeout(async function () {
+            try {
+                var res  = await fetch('/Vehicles/SearchPlate?term=' + encodeURIComponent(val));
+                var data = await res.json();
+                _plateSuggestions.innerHTML = '';
+                if (!data.length) { _plateSuggestions.style.display = 'none'; return; }
+                data.forEach(function (v) {
+                    var a = document.createElement('a');
+                    a.className = 'list-group-item list-group-item-action py-1 px-2';
+                    a.textContent = v.plateNumber + ' — ' + v.carrierName;
+                    a.href = '#';
+                    a.addEventListener('mousedown', function (e) {
+                        e.preventDefault();
+                        _plateInput.value   = v.plateNumber;
+                        _crusherInput.value = v.carrierName;
+                        _plateSuggestions.style.display = 'none';
+                    });
+                    _plateSuggestions.appendChild(a);
+                });
+                _plateSuggestions.style.display = 'block';
+            } catch (e) { _plateSuggestions.style.display = 'none'; }
+        }, 250);
+    });
+
+    _plateInput.addEventListener('blur', function () {
+        setTimeout(function () { _plateSuggestions.style.display = 'none'; }, 200);
+    });
+</script>
