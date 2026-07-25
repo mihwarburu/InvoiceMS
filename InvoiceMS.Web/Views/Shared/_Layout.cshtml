@@ -886,13 +886,13 @@
                         }
                         @if (_canToggleLock)
                         {
-                        @* <form asp-controller="Admin" asp-action="ToggleLock" method="post" class="d-contents">
+                        <form asp-controller="Admin" asp-action="ToggleLock" method="post" class="d-contents">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="sidebar-link sidebar-sublink border-0 bg-transparent w-100 text-start @(_isLocked ? "text-danger" : "text-warning")">
                                 <i class="bi @(_isLocked ? "bi-unlock-fill" : "bi-lock-fill")"></i>
-                                @(_isLocked ? (_isAr ? "رفع الإغلاق" : "Unlock System") : (_isAr ? "قفل النظام" : "Lock System"))
+                                @(_isLocked ? (_isAr ? "Unlock System" : "Unlock System") : (_isAr ? "Lock System" : "Lock System"))
                             </button>
-                        </form> *@
+                        </form>
                         }
                     </div>
                 </div>
