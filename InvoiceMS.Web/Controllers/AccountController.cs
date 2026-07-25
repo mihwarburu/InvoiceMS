@@ -86,12 +86,22 @@ public class AccountController : Controller
             return View();
         }
 
+        // Rate-limit: one OTP per phone per 60 seconds
+        var rateLimitKey = $"otp_ratelimit:{user.PhoneNumber}";
+        if (_cache.TryGetValue(rateLimitKey, out string? existingToken))
+        {
+            return RedirectToAction(nameof(VerifyOtp), new { token = existingToken });
+        }
+
         // Send OTP and redirect to verification page
         var token   = Guid.NewGuid().ToString("N");
         var pending = new PendingAuth(user.Id, user.PhoneNumber!, false, returnUrl ?? "/");
 
         _cache.Set($"pending_auth:{token}", pending,
             new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10) });
+
+        _cache.Set(rateLimitKey, token,
+            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60) });
 
         try
         {
