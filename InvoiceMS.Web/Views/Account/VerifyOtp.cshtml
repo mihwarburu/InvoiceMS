@@ -2,7 +2,7 @@
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr = lang.StartsWith("ar");
-    ViewData["Title"] = isAr ? "التحقق بالرمز" : "Verify OTP";
+    ViewData["Title"] = isAr ? "التحقق بالرمز" : "Verify Code";
     Layout = null;
 }
 <!DOCTYPE html>
@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet" />
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
             font-family: 'Tajawal', sans-serif;
@@ -36,107 +36,108 @@
 
         .otp-card {
             width: 100%;
-            max-width: 400px;
+            max-width: 420px;
         }
 
         .otp-box {
-            background: rgba(255, 255, 255, 0.07);
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.15);
             border-radius: 20px;
-            padding: 36px 32px 32px;
+            padding: 40px 32px 36px;
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+            box-shadow: 0 24px 64px rgba(0,0,0,0.4);
             text-align: center;
         }
 
         .otp-icon {
-            width: 64px; height: 64px;
-            background: rgba(59,130,246,.18);
+            width: 68px; height: 68px;
+            background: rgba(59,130,246,.15);
+            border: 1px solid rgba(59,130,246,.3);
             border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
-            margin: 0 auto 20px;
-            font-size: 28px;
+            margin: 0 auto 24px;
+            font-size: 30px;
             color: #93c5fd;
         }
 
-        h2 { color: #fff; font-size: 22px; font-weight: 700; margin-bottom: 8px; }
-        .subtitle { color: rgba(255,255,255,.55); font-size: 13.5px; margin-bottom: 28px; line-height: 1.5; }
+        .otp-title  { color: #fff; font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+        .otp-sub    { color: rgba(255,255,255,.5); font-size: 13.5px; line-height: 1.6; margin-bottom: 32px; }
 
-        .form-label { color: rgba(255,255,255,.75); font-size: 13px; text-align: start; display: block; }
-
-        .form-control {
-            background: transparent !important;
-            border: 1px solid rgba(255,255,255,.25);
-            border-radius: 10px;
-            color: #ffffff !important;
-            font-family: 'Tajawal', sans-serif;
-            font-size: 28px;
+        /* 4-digit boxes */
+        .digit-row {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+        .digit-box {
+            width: 64px;
+            height: 72px;
+            background: rgba(255,255,255,0.06);
+            border: 2px solid rgba(255,255,255,.2);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 32px;
             font-weight: 700;
-            letter-spacing: 12px;
             text-align: center;
-            padding: 14px;
-            transition: border-color .2s;
+            font-family: 'Tajawal', monospace;
+            caret-color: #3b82f6;
+            transition: border-color .2s, box-shadow .2s;
+            -webkit-appearance: none;
         }
-        .form-control:focus {
-            background: transparent !important;
-            border-color: rgba(255,255,255,.6);
-            box-shadow: 0 0 0 3px rgba(255,255,255,.1);
-            color: #ffffff !important;
+        .digit-box:focus {
             outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,.25);
+            background: rgba(255,255,255,0.1);
         }
-        .form-control::placeholder { color: rgba(255,255,255,.2); letter-spacing: 8px; }
+        .digit-box.filled { border-color: rgba(255,255,255,.45); }
 
-        .form-control:-webkit-autofill,
-        .form-control:-webkit-autofill:focus {
-            -webkit-box-shadow: 0 0 0 1000px rgba(10,25,50,0.6) inset !important;
-            -webkit-text-fill-color: #ffffff !important;
-        }
-
+        /* Verify button */
         .btn-verify {
+            width: 100%;
             background: linear-gradient(135deg, #1e40af, #3b82f6);
             border: none;
             border-radius: 10px;
             color: #fff;
             font-size: 15px;
             font-weight: 600;
-            padding: 12px;
-            width: 100%;
+            padding: 13px;
             cursor: pointer;
             transition: opacity .2s, transform .15s;
             font-family: 'Tajawal', sans-serif;
-            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
         }
-        .btn-verify:hover { opacity: .92; transform: translateY(-1px); }
-        .btn-verify:disabled { opacity: .6; cursor: not-allowed; }
+        .btn-verify:hover    { opacity: .9; transform: translateY(-1px); }
+        .btn-verify:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 
-        .spinner {
-            display: inline-block;
-            width: 16px; height: 16px;
-            border: 2px solid rgba(255,255,255,.35);
+        .btn-spinner {
+            display: none;
+            width: 18px; height: 18px;
+            border: 2px solid rgba(255,255,255,.4);
             border-top-color: #fff;
             border-radius: 50%;
             animation: spin .7s linear infinite;
-            vertical-align: middle;
-            margin-inline-end: 6px;
         }
         @@keyframes spin { to { transform: rotate(360deg); } }
 
-        .resend-row { margin-top: 20px; }
-        .resend-row a, .resend-row button {
-            color: #93c5fd; font-size: 13px; text-decoration: none;
-            background: none; border: none; cursor: pointer; font-family: 'Tajawal', sans-serif;
+        .resend-area  { color: rgba(255,255,255,.5); font-size: 13px; margin-bottom: 16px; }
+        .resend-btn   {
+            background: none; border: none; padding: 0;
+            color: #93c5fd; font-size: 13px; font-weight: 600;
+            cursor: pointer; font-family: 'Tajawal', sans-serif;
+            text-decoration: underline;
         }
-        .resend-row a:hover, .resend-row button:hover { text-decoration: underline; }
-        .back-link { color: rgba(255,255,255,.45); font-size: 13px; margin-top: 16px; display: block; }
+        .resend-btn:disabled { opacity: .4; cursor: not-allowed; text-decoration: none; }
+
+        .back-link { color: rgba(255,255,255,.45); font-size: 13px; }
         .back-link a { color: rgba(255,255,255,.6); text-decoration: none; }
         .back-link a:hover { text-decoration: underline; }
-
-        #countdown { color: rgba(255,255,255,.45); font-size: 13px; }
-
-        /* Full-screen blocking overlay — identical pattern to Login */
-        #spinner-overlay { display:none; position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,0.45); align-items:center; justify-content:center; cursor:not-allowed; }
-        #lottie-spinner  { width:120px; height:120px; }
     </style>
 </head>
 <body>
@@ -144,161 +145,178 @@
     <div class="otp-card">
         <div class="otp-box">
 
-            <div class="otp-icon"><i class="bi bi-phone"></i></div>
-
-            <h2>@(isAr ? "أدخل رمز التحقق" : "Enter Verification Code")</h2>
-            <p class="subtitle">
-                @(isAr
-                    ? "تم إرسال رمز مكوّن من 4 أرقام إلى رقم جوالك المسجّل."
-                    : "A 4-digit code was sent to your registered phone number.")
-            </p>
+            <div class="otp-icon"><i class="bi bi-shield-lock"></i></div>
+            <div class="otp-title">@(isAr ? "أدخل رمز التحقق" : "Enter Verification Code")</div>
+            <div class="otp-sub">@(isAr ? "تم إرسال رمز مكوّن من 4 أرقام إلى رقم جوالك المسجّل" : "A 4-digit code was sent to your registered phone number")</div>
 
             @if (ViewBag.Error != null)
             {
-                <div class="alert alert-danger mb-3" style="font-size:13px;text-align:start">@ViewBag.Error</div>
+                <div class="alert alert-danger mb-4" style="font-size:13px;text-align:start;border-radius:10px">@ViewBag.Error</div>
             }
             @if (ViewBag.Success != null)
             {
-                <div class="alert alert-success mb-3" style="font-size:13px;text-align:start">@ViewBag.Success</div>
+                <div class="alert alert-success mb-4" style="font-size:13px;text-align:start;border-radius:10px">@ViewBag.Success</div>
             }
 
             <form method="post" asp-action="VerifyOtp" id="otpForm">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="token" value="@ViewBag.Token" />
+                <input type="hidden" name="code"  id="codeHidden" />
 
-                <div class="mb-4 text-start">
-                    <label class="form-label">@(isAr ? "الرمز" : "Code")</label>
-                    <input type="text" name="code" id="otpInput"
-                           class="form-control"
-                           placeholder="0000"
-                           maxlength="4"
-                           inputmode="numeric"
-                           pattern="[0-9]{4}"
-                           autocomplete="one-time-code"
-                           autofocus
-                           required />
+                <div class="digit-row">
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d0" />
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d1" />
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d2" />
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d3" />
                 </div>
 
-                <button type="submit" class="btn-verify" id="verifyBtn">
-                    <span id="verifySpinner" class="spinner" style="display:none"></span>
-                    <i class="bi bi-shield-check" id="verifyIcon" style="margin-inline-end:4px"></i>
+                <button type="submit" class="btn-verify" id="verifyBtn" disabled>
+                    <span class="btn-spinner" id="verifySpinner"></span>
                     <span id="verifyLabel">@(isAr ? "تحقق" : "Verify")</span>
                 </button>
             </form>
 
-            <div class="resend-row">
-                <span id="countdown"></span>
+            <div class="resend-area">
+                <span id="countdownText"></span>
                 <form method="post" asp-action="ResendOtp" id="resendForm" style="display:inline">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="token" value="@ViewBag.Token" />
-                    <button type="submit" id="resendBtn" style="display:none">
-                        @(isAr ? "إعادة الإرسال" : "Resend code")
+                    <button type="submit" class="resend-btn" id="resendBtn" style="display:none" disabled>
+                        @(isAr ? "إعادة إرسال الرمز" : "Resend code")
                     </button>
                 </form>
             </div>
 
-            <span class="back-link">
+            <div class="back-link">
                 <a asp-action="Login">
                     <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>
                     @(isAr ? "العودة لتسجيل الدخول" : "Back to login")
                 </a>
-            </span>
+            </div>
 
         </div>
     </div>
 
-    <div id="spinner-overlay" aria-hidden="true">
-        <div id="lottie-spinner"></div>
-    </div>
-
-    <script src="/lib/lottie/lottie.min.js"></script>
     <script>
-        var _isAr = @(isAr ? "true" : "false");
+        var _isAr        = @(isAr ? "true" : "false");
+        var _digits      = [0,1,2,3].map(function(i){ return document.getElementById('d'+i); });
+        var _hidden      = document.getElementById('codeHidden');
+        var _form        = document.getElementById('otpForm');
+        var _verifyBtn      = document.getElementById('verifyBtn');
+        var _verifySpinner  = document.getElementById('verifySpinner');
+        var _verifyLabel    = document.getElementById('verifyLabel');
+        var _defaultLabel   = _verifyLabel.textContent;
         var _submitted = false;
 
-        var _anim = lottie.loadAnimation({
-            container: document.getElementById('lottie-spinner'),
-            renderer: 'svg',
-            loop: true,
-            autoplay: false,
-            path: '/lottie/dripping-loader.json'
-        });
+        /* Focus first box on load */
+        _digits[0].focus();
 
-        function lockForm() {
-            document.getElementById('verifyBtn').disabled = true;
-            document.getElementById('verifySpinner').style.display = 'inline-block';
-            document.getElementById('verifyIcon').style.display = 'none';
-            document.getElementById('verifyLabel').textContent = _isAr ? 'جارٍ التحقق...' : 'Verifying...';
-            document.getElementById('otpInput').readOnly = true;  // readOnly keeps value in POST; disabled would drop it
-            var rb = document.getElementById('resendBtn');
-            if (rb) rb.disabled = true;
-            document.getElementById('spinner-overlay').style.display = 'flex';
-            _anim.play();
+        function getCode() {
+            return _digits.map(function(d){ return d.value; }).join('');
         }
 
-        function unlockForm() {
-            _submitted = false;
-            document.getElementById('verifyBtn').disabled = false;
-            document.getElementById('verifySpinner').style.display = 'none';
-            document.getElementById('verifyIcon').style.display = '';
-            document.getElementById('verifyLabel').textContent = _isAr ? 'تحقق' : 'Verify';
-            document.getElementById('otpInput').readOnly = false;
-            var rb = document.getElementById('resendBtn');
-            if (rb) rb.disabled = false;
-            document.getElementById('spinner-overlay').style.display = 'none';
-            _anim.stop();
-        }
-
-        // Single-submit guard on verify form
-        document.getElementById('otpForm').addEventListener('submit', function (e) {
-            if (_submitted) { e.preventDefault(); return; }
-            _submitted = true;
-            lockForm();
-        });
-
-        // Auto-submit when 4 digits entered — uses requestSubmit so the guard fires
-        document.getElementById('otpInput').addEventListener('input', function () {
-            this.value = this.value.replace(/\D/g, '').slice(0, 4);
-            if (this.value.length === 4) {
-                try {
-                    this.form.requestSubmit();
-                } catch (_) {
-                    // requestSubmit not supported (old browsers)
-                    if (!_submitted) { _submitted = true; lockForm(); this.form.submit(); }
-                }
-            }
-        });
-
-        // Single-submit guard on resend form too
-        var resendForm = document.getElementById('resendForm');
-        if (resendForm) {
-            resendForm.addEventListener('submit', function (e) {
-                if (_submitted) { e.preventDefault(); return; }
-                _submitted = true;
-                document.getElementById('spinner-overlay').style.display = 'flex';
-                _anim.play();
+        function updateSubmitState() {
+            var code = getCode();
+            _verifyBtn.disabled = (code.length !== 4 || _submitted);
+            _digits.forEach(function(d){
+                d.classList.toggle('filled', d.value !== '');
             });
         }
 
-        // Restore full UI on back-navigation (bfcache)
-        window.addEventListener('pageshow', unlockForm);
+        function submitCode() {
+            if (_submitted) return;
+            var code = getCode();
+            if (code.length !== 4) return;
+            _submitted = true;
+            _hidden.value = code;
+            _verifyBtn.disabled = true;
+            _verifySpinner.style.display = 'block';
+            _verifyLabel.textContent = _isAr ? 'جارٍ التحقق...' : 'Verifying...';
+            _digits.forEach(function(d){ d.readOnly = true; });
+            _form.submit();
+        }
 
-        // Resend countdown (60 seconds)
-        (function () {
-            var seconds = 60;
-            var countdown = document.getElementById('countdown');
-            var resendBtn = document.getElementById('resendBtn');
-            var label = _isAr ? 'إعادة الإرسال خلال ' : 'Resend in ';
-            var s     = _isAr ? 'ث' : 's';
+        _digits.forEach(function(box, idx) {
+            box.addEventListener('keydown', function(e) {
+                /* Allow: digits, backspace, delete, arrows, tab */
+                if (!/^\d$/.test(e.key) && !['Backspace','Delete','ArrowLeft','ArrowRight','Tab'].includes(e.key)) {
+                    e.preventDefault();
+                }
+                if (e.key === 'Backspace' && box.value === '' && idx > 0) {
+                    _digits[idx - 1].focus();
+                    _digits[idx - 1].value = '';
+                    updateSubmitState();
+                }
+            });
+
+            box.addEventListener('input', function() {
+                /* Keep only last digit typed */
+                box.value = box.value.replace(/\D/g, '').slice(-1);
+                updateSubmitState();
+                if (box.value && idx < 3) {
+                    _digits[idx + 1].focus();
+                }
+                if (getCode().length === 4) {
+                    submitCode();
+                }
+            });
+
+            box.addEventListener('paste', function(e) {
+                e.preventDefault();
+                var pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 4);
+                pasted.split('').forEach(function(ch, i) {
+                    if (_digits[i]) _digits[i].value = ch;
+                });
+                updateSubmitState();
+                var next = Math.min(pasted.length, 3);
+                _digits[next].focus();
+                if (pasted.length === 4) submitCode();
+            });
+
+            box.addEventListener('focus', function() { box.select(); });
+        });
+
+        _form.addEventListener('submit', function(e) {
+            if (_submitted) { e.preventDefault(); return; }
+            _submitted = true;
+            _hidden.value = getCode();
+            _verifyBtn.disabled = true;
+            _verifySpinner.style.display = 'block';
+            _verifyLabel.textContent = _isAr ? 'جارٍ التحقق...' : 'Verifying...';
+        });
+
+        /* Resend form guard */
+        document.getElementById('resendForm').addEventListener('submit', function(e) {
+            if (_submitted) { e.preventDefault(); return; }
+            _submitted = true;
+        });
+
+        /* Reset on bfcache restore */
+        window.addEventListener('pageshow', function() {
+            _submitted = false;
+            _digits.forEach(function(d){ d.value = ''; d.readOnly = false; d.classList.remove('filled'); });
+            _hidden.value = '';
+            _verifyBtn.disabled = true;
+            _verifySpinner.style.display = 'none';
+            _verifyLabel.textContent = _defaultLabel;
+            _digits[0].focus();
+        });
+
+        /* 60-second resend countdown */
+        (function() {
+            var secs = 60;
+            var countdownEl = document.getElementById('countdownText');
+            var resendBtn   = document.getElementById('resendBtn');
 
             function tick() {
-                if (seconds > 0) {
-                    countdown.textContent = label + seconds + s;
-                    seconds--;
+                if (secs > 0) {
+                    countdownEl.textContent = (_isAr ? 'إعادة الإرسال خلال ' : 'Resend in ') + secs + (_isAr ? 'ث' : 's');
+                    secs--;
                     setTimeout(tick, 1000);
                 } else {
-                    countdown.textContent = '';
-                    if (resendBtn) resendBtn.style.display = '';
+                    countdownEl.textContent = '';
+                    resendBtn.style.display = '';
+                    resendBtn.disabled = false;
                 }
             }
             tick();
