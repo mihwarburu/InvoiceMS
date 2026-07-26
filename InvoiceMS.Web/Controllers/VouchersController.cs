@@ -289,6 +289,38 @@ public class VouchersController : Controller
 
     // ── Vendor Receipt Vouchers (from vendor invoices) ─────────────────────────
 
+    public async Task<IActionResult> VendorBalances()
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+
+        var vendors  = await _vendorService.GetAllAsync();
+        var allInvoices  = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Vendor });
+        var allPayments  = await _vendorPaymentService.GetAllAsync();
+
+        var invoicesByVendor  = allInvoices.GroupBy(i => i.VendorId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var paymentsByVendor  = allPayments.GroupBy(p => p.VendorId)
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+
+        var rows = vendors.Select(v =>
+        {
+            var totalInvoices = invoicesByVendor.GetValueOrDefault(v.Id, 0m);
+            var totalPaid     = paymentsByVendor.GetValueOrDefault(v.Id, 0m);
+            return new VendorBalanceVm
+            {
+                VendorId      = v.Id,
+                VendorName    = v.Name,
+                TotalInvoices = totalInvoices,
+                TotalPaid     = totalPaid,
+                Balance       = totalInvoices - totalPaid
+            };
+        })
+        .OrderByDescending(r => r.Balance)
+        .ToList();
+
+        return View(rows);
+    }
+
     public async Task<IActionResult> VendorIndex(Guid? vendorId, DateTime? dateFrom, DateTime? dateTo)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
@@ -1705,4 +1737,13 @@ public class AccountEntryVm
     public decimal? UnitPrice     { get; set; }
     public decimal? BeforeTax     { get; set; }
     public decimal? Vat           { get; set; }
+}
+
+public class VendorBalanceVm
+{
+    public Guid    VendorId      { get; set; }
+    public string  VendorName    { get; set; } = string.Empty;
+    public decimal TotalInvoices { get; set; }
+    public decimal TotalPaid     { get; set; }
+    public decimal Balance       { get; set; }
 }

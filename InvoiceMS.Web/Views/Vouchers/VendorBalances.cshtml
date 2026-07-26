@@ -1,0 +1,76 @@
+@model List<VendorBalanceVm>
+@{
+    var lang  = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr  = lang.StartsWith("ar");
+    var numFmt = new System.Globalization.CultureInfo("en-US");
+    ViewData["Title"] = isAr ? "أرصدة الموردين" : "Vendor Balances";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">
+        <i class="bi bi-people-fill me-2" style="color:#0a2947"></i>
+        @(isAr ? "أرصدة الموردين" : "Vendor Balances")
+    </h2>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-inbox display-4 d-block mb-2"></i>
+            @(isAr ? "لا يوجد موردون" : "No vendors found")
+        </div>
+    </div>
+}
+
+@foreach (var v in Model)
+{
+    var balance = v.Balance;
+    <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0 fw-bold" style="color:#0a2947">@v.VendorName</h5>
+            <a asp-action="VendorAccount" asp-route-vendorId="@v.VendorId"
+               class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-card-list me-1"></i>@(isAr ? "كشف الحساب" : "Statement")
+            </a>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="card border-0" style="background:#fef9c3">
+                    <div class="card-body text-center">
+                        <div class="small text-muted mb-1">@(isAr ? "إجمالي الفواتير (دائن)" : "Total Invoices (Credit)")</div>
+                        <div class="fw-bold fs-4" style="color:#ca8a04">@v.TotalInvoices.ToString("N2", numFmt)</div>
+                        <div class="small text-muted">
+                            <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0" style="background:#fee2e2">
+                    <div class="card-body text-center">
+                        <div class="small text-muted mb-1">@(isAr ? "إجمالي المدفوعات (مدين)" : "Total Payments (Debit)")</div>
+                        <div class="fw-bold fs-4" style="color:#dc2626">@v.TotalPaid.ToString("N2", numFmt)</div>
+                        <div class="small text-muted">
+                            <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0" style="background:@(balance > 0 ? "#fef9c3" : "#f0fdf4")">
+                    <div class="card-body text-center">
+                        <div class="small text-muted mb-1">@(isAr ? "الرصيد الختامي" : "Closing Balance")</div>
+                        <div class="fw-bold fs-4" style="color:@(balance > 0 ? "#ca8a04" : "#16a34a")">
+                            @balance.ToString("N2", numFmt)
+                        </div>
+                        <div class="small text-muted">
+                            <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <hr class="my-3" />
+}
