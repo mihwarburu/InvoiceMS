@@ -23,54 +23,37 @@
     </div>
 }
 
-@foreach (var v in Model)
-{
-    var balance = v.Balance;
-    <div class="mb-4">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h5 class="mb-0 fw-bold" style="color:#0a2947">@v.VendorName</h5>
-            <a asp-action="VendorAccount" asp-route-vendorId="@v.VendorId"
-               class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-card-list me-1"></i>@(isAr ? "كشف الحساب" : "Statement")
-            </a>
-        </div>
-        <div class="row g-3">
-            <div class="col-md-4">
-                <div class="card border-0" style="background:#fef9c3">
-                    <div class="card-body text-center">
-                        <div class="small text-muted mb-1">@(isAr ? "إجمالي الفواتير (دائن)" : "Total Invoices (Credit)")</div>
-                        <div class="fw-bold fs-4" style="color:#ca8a04">@v.TotalInvoices.ToString("N2", numFmt)</div>
-                        <div class="small text-muted">
-                            <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;">
+<table class="table table-borderless align-middle">
+    <thead>
+        <tr>
+            <th style="color:#0a2947">@(isAr ? "المورد" : "Vendor")</th>
+            <th>@(isAr ? "الرصيد الختامي" : "Closing Balance")</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var v in Model)
+        {
+            var balance = v.Balance;
+            <tr>
+                <td class="fw-bold" style="color:#0a2947">@v.VendorName</td>
+                <td>
+                    <div class="card border-0 d-inline-block mb-0" style="background:@(balance > 0 ? "#fef9c3" : "#f0fdf4"); min-width:160px">
+                        <div class="card-body py-2 px-3 text-center">
+                            <div class="fw-bold fs-5" style="color:@(balance > 0 ? "#ca8a04" : "#16a34a")">
+                                @balance.ToString("N2", numFmt)
+                                <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;">
+                            </div>
                         </div>
                     </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card border-0" style="background:#fee2e2">
-                    <div class="card-body text-center">
-                        <div class="small text-muted mb-1">@(isAr ? "إجمالي المدفوعات (مدين)" : "Total Payments (Debit)")</div>
-                        <div class="fw-bold fs-4" style="color:#dc2626">@v.TotalPaid.ToString("N2", numFmt)</div>
-                        <div class="small text-muted">
-                            <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;">
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card border-0" style="background:@(balance > 0 ? "#fef9c3" : "#f0fdf4")">
-                    <div class="card-body text-center">
-                        <div class="small text-muted mb-1">@(isAr ? "الرصيد الختامي" : "Closing Balance")</div>
-                        <div class="fw-bold fs-4" style="color:@(balance > 0 ? "#ca8a04" : "#16a34a")">
-                            @balance.ToString("N2", numFmt)
-                        </div>
-                        <div class="small text-muted">
-                            <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;">
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <hr class="my-3" />
-}
+                </td>
+                <td class="text-end">
+                    <a asp-action="VendorAccount" asp-route-vendorId="@v.VendorId"
+                       class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-card-list me-1"></i>@(isAr ? "كشف الحساب" : "Statement")
+                    </a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
