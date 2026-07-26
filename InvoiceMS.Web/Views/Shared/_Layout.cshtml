@@ -878,9 +878,13 @@
                            asp-controller="Admin" asp-action="Pricing">
                             <i class="bi bi-tags-fill"></i> @(_isAr ? "لوحة الأسعار" : "Pricing")
                         </a>
-                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "LoadingOrders" ? "active" : "")"
+                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "LoadingOrders" && ViewContext.RouteData.Values["action"]?.ToString() != "Reconcile" ? "active" : "")"
                            asp-controller="LoadingOrders" asp-action="Index">
                             <i class="bi bi-truck-flatbed"></i> @(_isAr ? "أوامر التحميل" : "Loading Orders")
+                        </a>
+                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["action"]?.ToString() == "Reconcile" ? "active" : "")"
+                           asp-controller="LoadingOrders" asp-action="Reconcile">
+                            <i class="bi bi-clipboard2-check"></i> @(_isAr ? "مطابقة الفواتير" : "Reconciliation")
                         </a>
                         @{
                             var _layoutCurrentUser = await _layoutUserManager.GetUserAsync(User);

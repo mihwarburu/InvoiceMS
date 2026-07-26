@@ -3,10 +3,12 @@ using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.Invoice;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Enums;
+using InvoiceMS.Infrastructure.Data;
 using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 
 namespace InvoiceMS.Web.Controllers;
 
@@ -21,6 +23,7 @@ public class InvoicesController : Controller
     private readonly IWebHostEnvironment _env;
     private readonly ILogger<InvoicesController> _logger;
     private readonly IAuditService _audit;
+    private readonly AppDbContext _db;
 
     public InvoicesController(
         IInvoiceService invoiceService,
@@ -30,7 +33,8 @@ public class InvoicesController : Controller
         IPricingService pricing,
         IWebHostEnvironment env,
         ILogger<InvoicesController> logger,
-        IAuditService audit)
+        IAuditService audit,
+        AppDbContext db)
     {
         _invoiceService = invoiceService;
         _vendorService = vendorService;
@@ -40,6 +44,7 @@ public class InvoicesController : Controller
         _env = env;
         _logger = logger;
         _audit = audit;
+        _db = db;
     }
 
     private const int InvoicePageSize = 20;
@@ -54,11 +59,13 @@ public class InvoicesController : Controller
         var totalPages = (int)Math.Ceiling(totalCount / (double)InvoicePageSize);
         filter.Page = Math.Max(1, Math.Min(filter.Page, Math.Max(1, totalPages)));
 
-        var invoices = await _invoiceService.GetAllAsync(filter);
+        var invoices    = await _invoiceService.GetAllAsync(filter);
+        var grandTotal  = await _invoiceService.GetTotalAsync(filter);
 
-        ViewBag.Filter     = filter;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = totalCount;
+        ViewBag.Filter      = filter;
+        ViewBag.TotalPages  = totalPages;
+        ViewBag.TotalCount  = totalCount;
+        ViewBag.GrandTotal  = grandTotal;
         return View(invoices);
     }
 
@@ -122,6 +129,36 @@ public class InvoicesController : Controller
         try
         {
             var id = await _invoiceService.CreateAsync(dto);
+
+            if (dto.InvoiceType == InvoiceType.Vendor && !string.IsNullOrWhiteSpace(dto.InvoiceNumber))
+            {
+                try
+                {
+                    var trimmed = dto.InvoiceNumber.Trim();
+                    var allOrders = await _db.LoadingOrders
+                        .Where(o => !o.IsMatched)
+                        .ToListAsync();
+                    var toMatch = allOrders
+                        .Where(o => string.Equals(o.ReceiptNumber.Trim(), trimmed, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+                    _logger.LogInformation("Auto-match: invoice={Number}, candidates={Count}, matched={MatchCount}",
+                        trimmed, allOrders.Count, toMatch.Count);
+                    if (toMatch.Any())
+                    {
+                        foreach (var lo in toMatch)
+                        {
+                            lo.IsMatched = true;
+                            lo.MatchedAt = DateTime.UtcNow;
+                        }
+                        await _db.SaveChangesAsync();
+                    }
+                }
+                catch (Exception matchEx)
+                {
+                    _logger.LogError(matchEx, "Auto-match loading orders failed for invoice {Number}", dto.InvoiceNumber);
+                }
+            }
+
             _logger.LogInformation("Invoice created successfully: Id={Id}", id);
             await _audit.LogAsync(
                 User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
@@ -258,8 +295,46 @@ public class InvoicesController : Controller
             User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
             User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
             "Deleted", "Invoice", id.ToString(), id.ToString());
-        TempData["Success"] = "Invoice deleted successfully.";
+        TempData["Success"] = "Invoice moved to trash.";
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Deleted()
+    {
+        if (!User.HasPermission(Permissions.Invoices.Delete)) return Forbid();
+        var invoices = await _invoiceService.GetDeletedAsync();
+        return View(invoices);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Restore(Guid id)
+    {
+        if (!User.HasPermission(Permissions.Invoices.Delete)) return Forbid();
+        await _invoiceService.RestoreAsync(id);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Restored", "Invoice", id.ToString(), id.ToString());
+        TempData["Success"] = "Invoice restored successfully.";
+        return RedirectToAction(nameof(Deleted));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PermanentDelete(Guid id)
+    {
+        if (!User.HasPermission(Permissions.Invoices.Delete)) return Forbid();
+        await _invoiceService.PermanentDeleteAsync(id);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "PermanentlyDeleted", "Invoice", id.ToString(), id.ToString());
+        TempData["Success"] = "Invoice permanently deleted.";
+        return RedirectToAction(nameof(Deleted));
     }
 
     private async Task PopulateDropdownsAsync()

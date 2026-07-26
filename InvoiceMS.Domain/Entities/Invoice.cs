@@ -42,4 +42,7 @@ public class Invoice
     public Invoice? CarrierInvoice { get; set; }
 
     public MatchingLog? MatchingLog { get; set; }
+
+    public bool IsDeleted { get; set; } = false;
+    public DateTime? DeletedAt { get; set; }
 }

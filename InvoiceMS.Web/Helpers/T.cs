@@ -63,6 +63,7 @@ public static class T
         ["Total"] = new() { ["ar"] = "الإجمالي", ["en"] = "Total" },
         ["Tax"] = new() { ["ar"] = "الضريبة (15%)", ["en"] = "Tax (15%)" },
         ["Total After Tax"] = new() { ["ar"] = "الإجمالي بعد الضريبة", ["en"] = "Total After Tax" },
+        ["Total Excl Tax"] = new() { ["ar"] = "الإجمالي (بدون ضريبة)", ["en"] = "Total (Excl. Tax)" },
         ["Price x Weight"] = new() { ["ar"] = "الإجمالي (السعر × الوزن)", ["en"] = "Total (Price × Weight)" },
         ["Description"] = new() { ["ar"] = "الوصف", ["en"] = "Description" },
         ["Name"] = new() { ["ar"] = "الاسم", ["en"] = "Name" },

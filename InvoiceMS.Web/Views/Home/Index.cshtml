@@ -2,6 +2,7 @@
 @using InvoiceMS.Web.Helpers
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
     ViewData["Title"] = T.Get("Dashboard", lang);
 }
 
@@ -89,7 +90,7 @@
                 <span class="badge bg-primary-subtle text-primary mb-2">
                     @T.Get("Invoices Sales Report", lang)
                 </span>
-                <h6 class="text-muted mb-1">@T.Get("Total After Tax", lang)</h6>
+                <h6 class="text-muted mb-1">@(isAr ? "بدون ضريبة" : "Excl. Tax")</h6>
                 <h3 class="text-primary mb-0"><span class="countup">@(((decimal)ViewBag.TotalAmount).ToString("N2"))</span> <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
             </div>
             <a asp-controller="Invoices" asp-action="Index"
@@ -120,7 +121,7 @@
                     <i class="bi bi-cart-check-fill fs-5 text-success"></i>
                 </div>
                 <div class="flex-grow-1 overflow-hidden">
-                    <div class="text-muted" style="font-size:11px;line-height:1.2">@T.Get("Total Sales", lang) &middot; @T.Get("Total After Tax", lang)</div>
+                    <div class="text-muted" style="font-size:11px;line-height:1.2">@T.Get("Total Sales", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")</div>
                     <div class="fw-bold text-success" style="font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                         <span class="countup">@(((decimal)ViewBag.CustomerInvoiceTotal).ToString("N2"))</span>
                         <small class="fw-normal ms-1" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
@@ -141,7 +142,7 @@
                     <i class="bi bi-box-seam-fill fs-5 text-primary"></i>
                 </div>
                 <div class="flex-grow-1 overflow-hidden">
-                    <div class="text-muted" style="font-size:11px;line-height:1.2">@T.Get("Total Buys", lang) &middot; @T.Get("Total After Tax", lang)</div>
+                    <div class="text-muted" style="font-size:11px;line-height:1.2">@T.Get("Total Buys", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")</div>
                     <div class="fw-bold text-primary" style="font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                         <span class="countup">@(((decimal)ViewBag.VendorInvoiceTotal).ToString("N2"))</span>
                         <small class="fw-normal ms-1" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
@@ -162,7 +163,7 @@
                     <i class="bi bi-truck-flatbed fs-5 text-warning"></i>
                 </div>
                 <div class="flex-grow-1 overflow-hidden">
-                    <div class="text-muted" style="font-size:11px;line-height:1.2">@T.Get("Total Transport", lang) &middot; @T.Get("Total After Tax", lang)</div>
+                    <div class="text-muted" style="font-size:11px;line-height:1.2">@T.Get("Total Transport", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")</div>
                     <div class="fw-bold text-warning" style="font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                         <span class="countup">@(((decimal)ViewBag.CarrierInvoiceTotal).ToString("N2"))</span>
                         <small class="fw-normal ms-1" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
@@ -262,7 +263,7 @@
             <div class="card-body">
                 <table class="table table-sm mb-0">
                     <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.VendorInvoiceCount</td></tr>
-                    <tr><th>@T.Get("Total After Tax", lang)</th><td>@(((decimal)ViewBag.VendorInvoiceTotal).ToString("N2"))</td></tr>
+                    <tr><th>@(isAr ? "بدون ضريبة" : "Excl. Tax")</th><td>@(((decimal)ViewBag.VendorInvoiceTotal).ToString("N2"))</td></tr>
                 </table>
                 <div class="d-flex gap-2 mt-2">
                     <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Vendor"
@@ -281,7 +282,7 @@
             <div class="card-body">
                 <table class="table table-sm mb-0">
                     <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.CustomerInvoiceCount</td></tr>
-                    <tr><th>@T.Get("Total After Tax", lang)</th><td>@(((decimal)ViewBag.CustomerInvoiceTotal).ToString("N2"))</td></tr>
+                    <tr><th>@(isAr ? "بدون ضريبة" : "Excl. Tax")</th><td>@(((decimal)ViewBag.CustomerInvoiceTotal).ToString("N2"))</td></tr>
                 </table>
                 <div class="d-flex gap-2 mt-2">
                     <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Customer"
@@ -300,7 +301,7 @@
             <div class="card-body">
                 <table class="table table-sm mb-0">
                     <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.CarrierInvoiceCount</td></tr>
-                    <tr><th>@T.Get("Total After Tax", lang)</th><td>@(((decimal)ViewBag.CarrierInvoiceTotal).ToString("N2"))</td></tr>
+                    <tr><th>@(isAr ? "بدون ضريبة" : "Excl. Tax")</th><td>@(((decimal)ViewBag.CarrierInvoiceTotal).ToString("N2"))</td></tr>
                 </table>
                 <div class="d-flex gap-2 mt-2">
                     <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Carrier"
@@ -338,7 +339,7 @@
                     <th>@T.Get("Vendors", lang)</th>
                     <th>@T.Get("Customers", lang)</th>
                     <th>@T.Get("Weight", lang)</th>
-                    <th>@T.Get("Total After Tax", lang)</th>
+                    <th>@(isAr ? "بدون ضريبة" : "Excl. Tax")</th>
                     <th></th>
                 </tr>
             </thead>

@@ -89,11 +89,11 @@ public class ReportsController : Controller
             ws1.Cell(row, 3).Value = inv.VendorName;
             ws1.Cell(row, 4).Value = inv.CarrierName;
             ws1.Cell(row, 5).Value = inv.CustomerName;
-            ws1.Cell(row, 6).Value = inv.TotalAfterTax;
+            ws1.Cell(row, 6).Value = inv.Total;
             row++;
         }
         ws1.Cell(row, 1).Value = L("Total", "الإجمالي");
-        ws1.Cell(row, 6).Value = result.PendingInvoices.Sum(i => i.TotalAfterTax);
+        ws1.Cell(row, 6).Value = result.PendingInvoices.Sum(i => i.Total);
         ws1.Row(row).Style.Font.Bold = true;
         ws1.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
         ws1.Columns().AdjustToContents();
@@ -117,11 +117,11 @@ public class ReportsController : Controller
             ws2.Cell(row, 3).Value = inv.VendorName;
             ws2.Cell(row, 4).Value = inv.CarrierName;
             ws2.Cell(row, 5).Value = inv.CustomerName;
-            ws2.Cell(row, 6).Value = inv.TotalAfterTax;
+            ws2.Cell(row, 6).Value = inv.Total;
             row++;
         }
         ws2.Cell(row, 1).Value = L("Total", "الإجمالي");
-        ws2.Cell(row, 6).Value = result.MatchedInvoices.Sum(i => i.TotalAfterTax);
+        ws2.Cell(row, 6).Value = result.MatchedInvoices.Sum(i => i.Total);
         ws2.Row(row).Style.Font.Bold = true;
         ws2.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
         ws2.Columns().AdjustToContents();
@@ -569,12 +569,12 @@ public class ReportsController : Controller
                                 table.Cell().Padding(3).Text(inv.VendorName).FontSize(8);
                                 table.Cell().Padding(3).Text(inv.CarrierName).FontSize(8);
                                 table.Cell().Padding(3).Text(inv.CustomerName).FontSize(8);
-                                table.Cell().Padding(3).Text(inv.TotalAfterTax.ToString("N2")).FontSize(8);
+                                table.Cell().Padding(3).Text(inv.Total.ToString("N2")).FontSize(8);
                             }
                             table.Cell().ColumnSpan(5).Background(Colors.Yellow.Lighten3)
                                 .Padding(3).Text(L("Total", "الإجمالي")).Bold().FontSize(8);
                             table.Cell().Background(Colors.Yellow.Lighten3)
-                                .Padding(3).Text(result.PendingInvoices.Sum(i => i.TotalAfterTax).ToString("N2")).Bold().FontSize(8);
+                                .Padding(3).Text(result.PendingInvoices.Sum(i => i.Total).ToString("N2")).Bold().FontSize(8);
                         });
                     }
 
@@ -612,12 +612,12 @@ public class ReportsController : Controller
                                 table.Cell().Padding(3).Text(inv.VendorName).FontSize(8);
                                 table.Cell().Padding(3).Text(inv.CarrierName).FontSize(8);
                                 table.Cell().Padding(3).Text(inv.CustomerName).FontSize(8);
-                                table.Cell().Padding(3).Text(inv.TotalAfterTax.ToString("N2")).FontSize(8);
+                                table.Cell().Padding(3).Text(inv.Total.ToString("N2")).FontSize(8);
                             }
                             table.Cell().ColumnSpan(5).Background(Colors.Yellow.Lighten3)
                                 .Padding(3).Text(L("Total", "الإجمالي")).Bold().FontSize(8);
                             table.Cell().Background(Colors.Yellow.Lighten3)
-                                .Padding(3).Text(result.MatchedInvoices.Sum(i => i.TotalAfterTax).ToString("N2")).Bold().FontSize(8);
+                                .Padding(3).Text(result.MatchedInvoices.Sum(i => i.Total).ToString("N2")).Bold().FontSize(8);
                         });
                     }
 

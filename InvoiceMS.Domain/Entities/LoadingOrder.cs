@@ -13,6 +13,8 @@ public class LoadingOrder
     public string CrusherName  { get; set; } = string.Empty;
     public string ScreenNumber { get; set; } = string.Empty;
     public string Notes        { get; set; } = string.Empty;
+    public bool IsMatched      { get; set; } = false;
+    public DateTime? MatchedAt { get; set; }
     public DateTime CreatedAt  { get; set; } = DateTime.UtcNow;
 
     public ICollection<LoadingOrderItem> Items { get; set; } = new List<LoadingOrderItem>();

@@ -15,9 +15,11 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>@T.Get("Invoices", lang)</h2>
     <div class="d-flex gap-2">
-               <a asp-action="Create" asp-route-type="Customer" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-success d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Customer Invoice", lang)</a>
-               <a asp-action="Create" asp-route-type="Vendor" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Vendor Invoice", lang)</a>
-
+        <a asp-action="Deleted" class="card border-0 text-decoration-none shadow card-action fw-semibold small d-flex flex-row align-items-center gap-2 px-3 py-1" style="color:#dc2626;">
+            <i class="bi bi-trash3 fs-6"></i>@(isAr ? "المحذوفات" : "Trash")
+        </a>
+        <a asp-action="Create" asp-route-type="Customer" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-success d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Customer Invoice", lang)</a>
+        <a asp-action="Create" asp-route-type="Vendor" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Vendor Invoice", lang)</a>
     </div>
 </div>
 
@@ -28,8 +30,8 @@
                 <span class="badge bg-primary-subtle text-primary mb-2">
                     @(lang.StartsWith("ar") ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")
                 </span>
-                <h6 class="text-muted mb-1">@T.Get("Total After Tax", lang)</h6>
-                <h3 class="text-primary mb-0">@Model.Sum(i => i.TotalAfterTax).ToString("N2") <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
+                <h6 class="text-muted mb-1">@(isAr ? "الإجمالي (بدون ضريبة)" : "Total (Excl. Tax)")</h6>
+                <h3 class="text-primary mb-0">@(((decimal)ViewBag.GrandTotal).ToString("N2")) <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
             </div>
         </div>
     </div>

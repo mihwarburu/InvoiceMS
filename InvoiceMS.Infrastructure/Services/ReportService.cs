@@ -22,7 +22,8 @@ public class ReportService : IReportService
         // Fetch only the columns needed for aggregation — no JOINs, no full entity load
         var invoiceData = await _db.Invoices
             .AsNoTracking()
-            .Select(i => new { i.Status, i.InvoiceType, i.TotalAfterTax, i.Weight, i.InvoiceDate })
+            .Where(i => !i.IsDeleted)
+            .Select(i => new { i.Status, i.InvoiceType, i.Total, i.TotalAfterTax, i.Weight, i.InvoiceDate })
             .ToListAsync();
 
         // Three COUNT(*) queries — each is a single fast round-trip
@@ -33,7 +34,7 @@ public class ReportService : IReportService
         // TOP 5 pending with only the columns the dashboard table needs
         var recentPending = await _db.Invoices
             .AsNoTracking()
-            .Where(i => i.Status == InvoiceStatus.AwaitingOriginal)
+            .Where(i => !i.IsDeleted && i.Status == InvoiceStatus.AwaitingOriginal)
             .OrderByDescending(i => i.InvoiceDate)
             .Take(5)
             .Select(i => new InvoiceDto
@@ -49,9 +50,9 @@ public class ReportService : IReportService
             })
             .ToListAsync();
 
-        var customerTotal = invoiceData.Where(i => i.InvoiceType == InvoiceType.Customer).Sum(i => i.TotalAfterTax);
-        var vendorTotal   = invoiceData.Where(i => i.InvoiceType == InvoiceType.Vendor).Sum(i => i.TotalAfterTax);
-        var carrierTotal  = invoiceData.Where(i => i.InvoiceType == InvoiceType.Carrier).Sum(i => i.TotalAfterTax);
+        var customerTotal = invoiceData.Where(i => i.InvoiceType == InvoiceType.Customer).Sum(i => i.Total);
+        var vendorTotal   = invoiceData.Where(i => i.InvoiceType == InvoiceType.Vendor).Sum(i => i.Total);
+        var carrierTotal  = invoiceData.Where(i => i.InvoiceType == InvoiceType.Carrier).Sum(i => i.Total);
         var netProfit     = customerTotal - vendorTotal - carrierTotal;
 
         var monthlyStats = Enumerable.Range(0, 6)
@@ -62,9 +63,9 @@ public class ReportService : IReportService
                 return new MonthlyProfitDto
                 {
                     Label     = d.ToString("MMM yyyy", System.Globalization.CultureInfo.InvariantCulture),
-                    Revenue   = m.Where(x => x.InvoiceType == InvoiceType.Customer).Sum(x => x.TotalAfterTax),
-                    Buys      = m.Where(x => x.InvoiceType == InvoiceType.Vendor).Sum(x => x.TotalAfterTax),
-                    Transport = m.Where(x => x.InvoiceType == InvoiceType.Carrier).Sum(x => x.TotalAfterTax),
+                    Revenue   = m.Where(x => x.InvoiceType == InvoiceType.Customer).Sum(x => x.Total),
+                    Buys      = m.Where(x => x.InvoiceType == InvoiceType.Vendor).Sum(x => x.Total),
+                    Transport = m.Where(x => x.InvoiceType == InvoiceType.Carrier).Sum(x => x.Total),
                 };
             })
             .ToList();
@@ -73,7 +74,7 @@ public class ReportService : IReportService
         {
             PendingCount         = invoiceData.Count(i => i.Status == InvoiceStatus.AwaitingOriginal),
             MatchedCount         = invoiceData.Count(i => i.Status == InvoiceStatus.Matched),
-            TotalAmount          = invoiceData.Sum(i => i.TotalAfterTax),
+            TotalAmount          = invoiceData.Sum(i => i.Total),
             TotalWeight          = invoiceData.Where(i => i.InvoiceType != InvoiceType.Carrier).Sum(i => i.Weight),
             VendorCount          = vendorCount,
             CarrierCount         = carrierCount,
@@ -98,6 +99,7 @@ public class ReportService : IReportService
             .Include(i => i.Carrier)
             .Include(i => i.Customer)
             .AsNoTracking()
+            .Where(i => !i.IsDeleted)
             .AsQueryable();
 
         if (filter.DateFrom.HasValue)
@@ -148,7 +150,7 @@ public class ReportService : IReportService
                 {
                     Name = g.Key,
                     InvoiceCount = g.Count(),
-                    TotalAmount = g.Sum(i => i.TotalAfterTax),
+                    TotalAmount = g.Sum(i => i.Total),
                     TotalWeight = g.Sum(i => i.Weight)
                 })
                 .OrderByDescending(x => x.TotalAmount).ToList(),
@@ -158,7 +160,7 @@ public class ReportService : IReportService
                 {
                     Name = g.Key,
                     InvoiceCount = g.Count(),
-                    TotalAmount = g.Sum(i => i.TotalAfterTax),
+                    TotalAmount = g.Sum(i => i.Total),
                     TotalWeight = g.Sum(i => i.Weight)
                 })
                 .OrderByDescending(x => x.TotalAmount).ToList(),
@@ -169,7 +171,7 @@ public class ReportService : IReportService
                 {
                     Name = g.Key,
                     InvoiceCount = g.Count(),
-                    TotalAmount = g.Sum(i => i.TotalAfterTax),
+                    TotalAmount = g.Sum(i => i.Total),
                     TotalWeight = g.Sum(i => i.Weight)
                 })
                 .OrderByDescending(x => x.TotalAmount).ToList()
@@ -186,7 +188,7 @@ public class ReportService : IReportService
             .Include(i => i.Carrier)
             .Include(i => i.Customer)
             .AsNoTracking()
-            .Where(i => i.InvoiceDate >= dateFrom && i.InvoiceDate <= dateTo);
+            .Where(i => !i.IsDeleted && i.InvoiceDate >= dateFrom && i.InvoiceDate <= dateTo);
 
         if (filter.MaterialType.HasValue)
             baseQuery = baseQuery.Where(i => i.MaterialType == filter.MaterialType.Value);
@@ -236,13 +238,13 @@ public class ReportService : IReportService
                     EntityName            = g.Key,
                     ThreeFourthsCount     = t34.Count,
                     ThreeFourthsWeight    = t34.Sum(i => i.Weight),
-                    ThreeFourthsTotal     = t34.Sum(i => i.TotalAfterTax),
+                    ThreeFourthsTotal     = t34.Sum(i => i.Total),
                     ThreeEighthsCount     = t38.Count,
                     ThreeEighthsWeight    = t38.Sum(i => i.Weight),
-                    ThreeEighthsTotal     = t38.Sum(i => i.TotalAfterTax),
+                    ThreeEighthsTotal     = t38.Sum(i => i.Total),
                     ThreeSixteenthsCount  = t316.Count,
                     ThreeSixteenthsWeight = t316.Sum(i => i.Weight),
-                    ThreeSixteenthsTotal  = t316.Sum(i => i.TotalAfterTax),
+                    ThreeSixteenthsTotal  = t316.Sum(i => i.Total),
                 };
             })
             .OrderBy(r => r.EntityName)
@@ -258,6 +260,7 @@ public class ReportService : IReportService
             .Include(i => i.Carrier)
             .Include(i => i.Customer)
             .AsNoTracking()
+            .Where(i => !i.IsDeleted)
             .AsQueryable();
 
         if (dateFrom != DateTime.MinValue)
@@ -309,7 +312,7 @@ public class ReportService : IReportService
                     Weight        = group.Sum(i => i.Weight),
                     Total         = group.Sum(i => i.Total),
                     Tax           = group.Sum(i => i.Tax),
-                    TotalAfterTax = group.Sum(i => i.TotalAfterTax),
+                    TotalAfterTax = group.Sum(i => i.Total),
                 };
             })
             .ToList();

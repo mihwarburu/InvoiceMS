@@ -356,6 +356,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<Guid?>("CustomerId")
                         .HasColumnType("char(36)");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -375,6 +378,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<string>("InvoiceType")
                         .IsRequired()
                         .HasColumnType("varchar(255)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("MaterialType")
                         .IsRequired()
@@ -417,8 +423,7 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.HasIndex("CustomerId");
 
-                    b.HasIndex("InvoiceNumber")
-                        .IsUnique();
+                    b.HasIndex("InvoiceNumber");
 
                     b.HasIndex("InvoiceType");
 
@@ -449,6 +454,12 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .HasColumnType("varchar(200)");
 
                     b.Property<DateTime>("Date")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("IsMatched")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime?>("MatchedAt")
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("Notes")

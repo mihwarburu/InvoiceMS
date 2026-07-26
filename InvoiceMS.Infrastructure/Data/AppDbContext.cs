@@ -79,7 +79,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.Property(i => i.InvoiceType).HasConversion<string>();
             e.Property(i => i.MaterialType).HasConversion<string>();
 
-            e.HasIndex(i => i.InvoiceNumber).IsUnique();
+            e.HasIndex(i => i.InvoiceNumber);
             e.HasIndex(i => i.Status);
             e.HasIndex(i => i.InvoiceType);
             e.HasIndex(i => i.VendorId);

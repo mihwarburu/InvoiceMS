@@ -40,4 +40,6 @@ public class InvoiceDto
     public string CustomerName { get; set; } = string.Empty;
 
     public Guid? ParentInvoiceId { get; set; }
+
+    public DateTime? DeletedAt { get; set; }
 }

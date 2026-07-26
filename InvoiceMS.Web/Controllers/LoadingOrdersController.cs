@@ -172,35 +172,43 @@ public class LoadingOrdersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
         Guid id,
-        string orderNumber, DateTime date,
+        string? orderNumber, string? date,
         Guid? vendorId, string? supplierRef,
         string? receiptNumber, string? crusherName, string? screenNumber, string? notes,
-        List<string>?  materialType,
-        List<string>?  unit,
-        List<decimal>? quantity,
-        List<decimal>? price)
+        List<string>? materialType,
+        List<string>? unit,
+        List<string>? quantity,
+        List<string>? price)
     {
-        var order = await _db.LoadingOrders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id);
+        var order = await _db.LoadingOrders.FirstOrDefaultAsync(o => o.Id == id);
         if (order == null) return NotFound();
 
-        if (string.IsNullOrWhiteSpace(orderNumber))
-            ModelState.AddModelError("orderNumber", "رقم الأمر مطلوب / Order number is required.");
+        var trimmedNumber = orderNumber?.Trim() ?? "";
 
-        if (await _db.LoadingOrders.AnyAsync(o => o.OrderNumber == orderNumber.Trim() && o.Id != id))
+        if (string.IsNullOrWhiteSpace(trimmedNumber))
+            ModelState.AddModelError("orderNumber", "رقم الأمر مطلوب / Order number is required.");
+        else if (await _db.LoadingOrders.AnyAsync(o => o.OrderNumber == trimmedNumber && o.Id != id))
             ModelState.AddModelError("orderNumber", "رقم الأمر مستخدم مسبقاً / Order number already exists.");
 
-        var vendors     = await _vendorService.GetAllAsync();
-        var vendor      = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId.Value) : null;
+        if (!DateTime.TryParseExact(date, "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var parsedDate))
+            ModelState.AddModelError("date", "التاريخ غير صالح / Invalid date.");
+
+        var vendors      = await _vendorService.GetAllAsync();
+        var vendor       = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId.Value) : null;
         var supplierName = vendor?.Name ?? order.SupplierName;
 
         if (!ModelState.IsValid)
         {
+            order.Items = await _db.LoadingOrderItems.Where(i => i.LoadingOrderId == id).ToListAsync();
             await PopulateVendorsAsync(vendorId);
             return View(order);
         }
 
-        order.OrderNumber   = orderNumber.Trim();
-        order.Date          = date;
+        // Update header fields
+        order.OrderNumber   = trimmedNumber;
+        order.Date          = parsedDate;
         order.SupplierName  = supplierName;
         order.SupplierRef   = supplierRef?.Trim()   ?? "";
         order.ReceiptNumber = receiptNumber?.Trim() ?? "";
@@ -208,8 +216,9 @@ public class LoadingOrdersController : Controller
         order.ScreenNumber  = screenNumber?.Trim()  ?? "";
         order.Notes         = notes?.Trim()         ?? "";
 
-        _db.LoadingOrderItems.RemoveRange(order.Items);
-        order.Items.Clear();
+        // Replace items — reload from DB then delete, to avoid EF tracking conflicts
+        var existingItems = await _db.LoadingOrderItems.Where(i => i.LoadingOrderId == id).ToListAsync();
+        _db.LoadingOrderItems.RemoveRange(existingItems);
 
         int count = materialType?.Count ?? 0;
         for (int i = 0; i < count; i++)
@@ -218,9 +227,12 @@ public class LoadingOrdersController : Controller
             if (string.IsNullOrEmpty(mtStr)) continue;
             if (!Enum.TryParse<MaterialType>(mtStr, out var mt)) continue;
 
-            var qty = quantity?[i] ?? 0;
-            var prc = price?[i]    ?? 0;
-            order.Items.Add(new LoadingOrderItem
+            decimal.TryParse(quantity?[i], System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture, out var qty);
+            decimal.TryParse(price?[i], System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture, out var prc);
+
+            _db.LoadingOrderItems.Add(new LoadingOrderItem
             {
                 Id             = Guid.NewGuid(),
                 LoadingOrderId = order.Id,
@@ -460,6 +472,34 @@ public class LoadingOrdersController : Controller
         _                            => mt.ToString()
     };
 
+    private IQueryable<LoadingOrder> BuildReconcileQuery(string? date, string? dateFrom, string? dateTo)
+    {
+        var q = _db.LoadingOrders.Include(o => o.Items).AsQueryable();
+        if (!string.IsNullOrEmpty(date) &&
+            DateTime.TryParseExact(date, "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var d))
+            return q.Where(o => o.Date.Date == d.Date);
+        if (!string.IsNullOrEmpty(dateFrom) &&
+            DateTime.TryParseExact(dateFrom, "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var df))
+            q = q.Where(o => o.Date.Date >= df.Date);
+        if (!string.IsNullOrEmpty(dateTo) &&
+            DateTime.TryParseExact(dateTo, "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var dt))
+            q = q.Where(o => o.Date.Date <= dt.Date);
+        return q;
+    }
+
+    private static HashSet<string> ParseInvoiceNumbers(string? raw) =>
+        (raw ?? "")
+            .Split(new[] { '\n', '\r', ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim())
+            .Where(s => !string.IsNullOrEmpty(s))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     private async Task PopulateVendorsAsync(Guid? selectedId = null)
     {
         var vendors = await _vendorService.GetAllAsync();
@@ -480,5 +520,196 @@ public class LoadingOrdersController : Controller
             return (n + 1).ToString();
 
         return (await _db.LoadingOrders.CountAsync() + 1).ToString();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Reconcile(string? date, string? dateFrom, string? dateTo)
+    {
+        var orders = await BuildReconcileQuery(date, dateFrom, dateTo)
+            .OrderBy(o => o.IsMatched).ThenBy(o => o.Date).ThenBy(o => o.OrderNumber)
+            .ToListAsync();
+
+        ViewBag.Date     = date;
+        ViewBag.DateFrom = dateFrom;
+        ViewBag.DateTo   = dateTo;
+        return View(orders);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MatchInvoice(
+        string? invoiceNumber, string? date, string? dateFrom, string? dateTo)
+    {
+        var trimmed = invoiceNumber?.Trim() ?? "";
+        if (!string.IsNullOrEmpty(trimmed))
+        {
+            var orders = await _db.LoadingOrders
+                .Where(o => o.ReceiptNumber == trimmed)
+                .ToListAsync();
+
+            if (orders.Any())
+            {
+                foreach (var o in orders) { o.IsMatched = true; o.MatchedAt = DateTime.UtcNow; }
+                await _db.SaveChangesAsync();
+                TempData["MatchSuccess"] = trimmed;
+            }
+            else
+            {
+                TempData["MatchNotFound"] = trimmed;
+            }
+        }
+        return RedirectToAction(nameof(Reconcile), new { date, dateFrom, dateTo });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UnmatchOrder(Guid id, string? date, string? dateFrom, string? dateTo)
+    {
+        var order = await _db.LoadingOrders.FindAsync(id);
+        if (order != null) { order.IsMatched = false; order.MatchedAt = null; await _db.SaveChangesAsync(); }
+        return RedirectToAction(nameof(Reconcile), new { date, dateFrom, dateTo });
+    }
+
+    public async Task<IActionResult> ReconcilePdf(string? date, string? dateFrom, string? dateTo)
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+
+        var loadingOrders = await BuildReconcileQuery(date, dateFrom, dateTo)
+            .OrderBy(o => o.IsMatched).ThenBy(o => o.Date).ThenBy(o => o.OrderNumber)
+            .ToListAsync();
+
+        var missing = loadingOrders.Where(o => !string.IsNullOrEmpty(o.ReceiptNumber) && !o.IsMatched).ToList();
+        var matched = loadingOrders.Where(o => !string.IsNullOrEmpty(o.ReceiptNumber) &&  o.IsMatched).ToList();
+
+        var companyName = isAr ? (_config["CompanyInfo:NameAr"] ?? "") : (_config["CompanyInfo:NameEn"] ?? "");
+        var companyTax  = _config["CompanyInfo:TaxNumber"] ?? "";
+        var logoPath    = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
+
+        string dateLabel = !string.IsNullOrEmpty(date)
+            ? date
+            : $"{dateFrom ?? "—"}  →  {dateTo ?? "—"}";
+
+        var headers = isAr
+            ? new[] { "رقم الإيصال", "رقم الأمر", "التاريخ", "المورد", "شركة النقل", "إجمالي الأمر" }
+            : new[] { "Receipt #", "Order #", "Date", "Supplier", "Carrier", "Total" };
+
+        var pdf = Document.Create(container => container.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(25);
+            page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Amiri"));
+
+            page.Header().ShowOnce().Column(col =>
+            {
+                col.Item().Background("#0a2947").Padding(10).AlignCenter()
+                    .Text(isAr ? "تقرير مطابقة الفواتير" : "Invoice Reconciliation Report")
+                    .FontColor(Colors.White).Bold().FontSize(14);
+
+                col.Item().PaddingTop(8).Row(r =>
+                {
+                    r.ConstantItem(100).Image(logoPath).FitWidth();
+                    r.RelativeItem().AlignRight().Column(c =>
+                    {
+                        c.Item().AlignRight().Text(t => t.Span(companyName).Bold().FontSize(11));
+                        if (!string.IsNullOrEmpty(companyTax))
+                            c.Item().PaddingTop(2).AlignRight().Text(t =>
+                            {
+                                t.Span(isAr ? "الرقم الضريبي: " : "Tax #: ").Bold().FontSize(9);
+                                t.Span(companyTax).FontSize(9);
+                            });
+                        c.Item().PaddingTop(6).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "التاريخ: " : "Date: ").Bold().FontSize(9);
+                            t.Span(dateLabel).FontSize(9);
+                        });
+                        c.Item().PaddingTop(2).AlignRight().Text(t =>
+                        {
+                            t.Span(isAr ? "تاريخ الطباعة: " : "Printed: ").Bold().FontSize(9);
+                            t.Span(DateTime.Now.ToString("yyyy-MM-dd")).FontSize(9);
+                        });
+                    });
+                });
+
+                // Summary row
+                col.Item().PaddingTop(10).Row(r =>
+                {
+                    void SummaryBox(RowDescriptor row, string label, string value, string bg, string fg)
+                        => row.RelativeItem().Padding(2).Background(bg)
+                              .Border(1).BorderColor("#e5e7eb")
+                              .Padding(8).Column(c =>
+                              {
+                                  c.Item().AlignCenter().Text(label).FontSize(8).FontColor(fg);
+                                  c.Item().AlignCenter().Text(value).Bold().FontSize(16).FontColor(fg);
+                              });
+
+                    SummaryBox(r, isAr ? "الإجمالي المتوقع" : "Total Expected", loadingOrders.Count.ToString(), "#e8eef5", "#0a2947");
+                    SummaryBox(r, isAr ? "مطابقة"           : "Matched",        matched.Count.ToString(),       "#f0fdf4", "#16a34a");
+                    SummaryBox(r, isAr ? "غير مسجلة"           : "Missing",         missing.Count.ToString(),       "#fff5f5", "#dc2626");
+                });
+
+                col.Item().PaddingTop(8).LineHorizontal(1).LineColor("#0a2947");
+            });
+
+            var content = isAr ? page.Content().ContentFromRightToLeft() : page.Content();
+            content.PaddingTop(4).Column(col =>
+            {
+                void RenderTable(ColumnDescriptor col, List<LoadingOrder> rows, string sectionTitle, string headerBg)
+                {
+                    if (!rows.Any()) return;
+
+                    col.Item().PaddingTop(10).PaddingBottom(4)
+                        .Text(sectionTitle).Bold().FontSize(10)
+                        .FontColor(headerBg);
+
+                    col.Item().Table(t =>
+                    {
+                        t.ColumnsDefinition(c =>
+                        {
+                            c.ConstantColumn(55); // Receipt
+                            c.ConstantColumn(45); // Order
+                            c.ConstantColumn(55); // Date
+                            c.RelativeColumn(2);  // Supplier
+                            c.RelativeColumn(2);  // Carrier
+                            c.ConstantColumn(55); // Total
+                        });
+
+                        t.Header(h =>
+                        {
+                            foreach (var hdr in headers)
+                                h.Cell().Background(headerBg)
+                                    .Padding(4).AlignCenter()
+                                    .Text(hdr).FontColor(Colors.White).Bold().FontSize(8);
+                        });
+
+                        int n = 0;
+                        foreach (var o in rows)
+                        {
+                            n++;
+                            var bg = n % 2 == 0 ? Colors.Grey.Lighten5 : Colors.White;
+                            t.Cell().Background(bg).Padding(4).AlignCenter().Text(o.ReceiptNumber).FontSize(8).Bold();
+                            t.Cell().Background(bg).Padding(4).AlignCenter().Text(o.OrderNumber).FontSize(8);
+                            t.Cell().Background(bg).Padding(4).AlignCenter().Text(o.Date.ToString("yyyy-MM-dd")).FontSize(8);
+                            t.Cell().Background(bg).Padding(4).AlignCenter().Text(o.SupplierName).FontSize(8);
+                            t.Cell().Background(bg).Padding(4).AlignCenter().Text(o.CrusherName).FontSize(8);
+                            t.Cell().Background(bg).Padding(4).AlignCenter().Text(o.Items.Sum(i => i.Total).ToString("N2")).FontSize(8);
+                        }
+                    });
+                }
+
+                RenderTable(col, missing, isAr ? "الفواتير المفقودة" : "Missing Invoices", "#dc2626");
+                RenderTable(col, matched, isAr ? "الفواتير المطابقة" : "Matched Invoices",  "#16a34a");
+
+            });
+
+            page.Footer().AlignCenter().Text(x =>
+            {
+                x.Span(isAr ? "صفحة " : "Page "); x.CurrentPageNumber();
+                x.Span(isAr ? " من " : " of "); x.TotalPages();
+            });
+        }));
+
+        return File(pdf.GeneratePdf(), "application/pdf",
+            $"Reconciliation_{DateTime.Today:yyyy-MM-dd}.pdf");
     }
 }

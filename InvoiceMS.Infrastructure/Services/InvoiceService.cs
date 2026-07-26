@@ -26,6 +26,7 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.Carrier)
             .Include(i => i.Vehicle)
             .Include(i => i.Customer)
+            .Where(i => !i.IsDeleted)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(filter.InvoiceNumber))
@@ -52,6 +53,9 @@ public class InvoiceService : IInvoiceService
 
     public async Task<int> CountAsync(InvoiceFilterDto filter)
         => await BuildFilteredQuery(filter).CountAsync();
+
+    public async Task<decimal> GetTotalAsync(InvoiceFilterDto filter)
+        => await BuildFilteredQuery(filter).SumAsync(i => i.Total);
 
     public async Task<List<InvoiceDto>> GetAllAsync(InvoiceFilterDto filter)
     {
@@ -99,7 +103,7 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.Vehicle)
             .Include(i => i.Customer)
             .Include(i => i.MatchingLog)
-            .FirstOrDefaultAsync(i => i.Id == id);
+            .FirstOrDefaultAsync(i => i.Id == id && !i.IsDeleted);
 
         if (i == null) return null;
 
@@ -133,7 +137,7 @@ public class InvoiceService : IInvoiceService
 
     public async Task<bool> NumberExistsAsync(string number, Guid? excludeId = null)
     {
-        var q = _db.Invoices.Where(i => i.InvoiceNumber == number);
+        var q = _db.Invoices.Where(i => i.InvoiceNumber == number && !i.IsDeleted);
         if (excludeId.HasValue)
             q = q.Where(i => i.Id != excludeId.Value);
         return await q.AnyAsync();
@@ -145,6 +149,7 @@ public class InvoiceService : IInvoiceService
 
         // Only consider purely numeric invoice numbers (exclude e.g. "6901-T")
         var numbers = await _db.Invoices
+            .Where(i => !i.IsDeleted)
             .Select(i => i.InvoiceNumber)
             .ToListAsync();
 
@@ -160,7 +165,7 @@ public class InvoiceService : IInvoiceService
     public async Task<Guid> CreateAsync(CreateInvoiceDto dto)
     {
         var exists = await _db.Invoices
-            .AnyAsync(i => i.InvoiceNumber == dto.InvoiceNumber);
+            .AnyAsync(i => i.InvoiceNumber == dto.InvoiceNumber && !i.IsDeleted);
         if (exists)
             throw new InvalidOperationException(
                 $"Invoice number '{dto.InvoiceNumber}' already exists.");
@@ -294,15 +299,115 @@ public class InvoiceService : IInvoiceService
     {
         var invoice = await _db.Invoices
             .Include(i => i.CarrierInvoice)
+            .FirstOrDefaultAsync(i => i.Id == id && !i.IsDeleted);
+
+        if (invoice == null) return;
+
+        invoice.IsDeleted = true;
+        invoice.DeletedAt = DateTime.UtcNow;
+
+        if (invoice.CarrierInvoice != null)
+        {
+            invoice.CarrierInvoice.IsDeleted = true;
+            invoice.CarrierInvoice.DeletedAt = DateTime.UtcNow;
+        }
+
+        if (invoice.InvoiceType == InvoiceType.Vendor && !string.IsNullOrWhiteSpace(invoice.InvoiceNumber))
+        {
+            var orders = await _db.LoadingOrders
+                .Where(o => o.ReceiptNumber == invoice.InvoiceNumber && o.IsMatched)
+                .ToListAsync();
+            foreach (var o in orders) { o.IsMatched = false; o.MatchedAt = null; }
+        }
+
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task RestoreAsync(Guid id)
+    {
+        var invoice = await _db.Invoices
+            .Include(i => i.CarrierInvoice)
+            .FirstOrDefaultAsync(i => i.Id == id && i.IsDeleted);
+
+        if (invoice == null) return;
+
+        invoice.IsDeleted = false;
+        invoice.DeletedAt = null;
+
+        if (invoice.CarrierInvoice != null)
+        {
+            invoice.CarrierInvoice.IsDeleted = false;
+            invoice.CarrierInvoice.DeletedAt = null;
+        }
+
+        if (invoice.InvoiceType == InvoiceType.Vendor && !string.IsNullOrWhiteSpace(invoice.InvoiceNumber))
+        {
+            var orders = await _db.LoadingOrders
+                .Where(o => o.ReceiptNumber == invoice.InvoiceNumber && !o.IsMatched)
+                .ToListAsync();
+            foreach (var o in orders) { o.IsMatched = true; o.MatchedAt = DateTime.UtcNow; }
+        }
+
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task PermanentDeleteAsync(Guid id)
+    {
+        var invoice = await _db.Invoices
+            .Include(i => i.CarrierInvoice)
             .FirstOrDefaultAsync(i => i.Id == id);
 
         if (invoice == null) return;
 
-        // If this is a Customer invoice, delete the auto-generated Carrier invoice first
+        if (invoice.InvoiceType == InvoiceType.Vendor && !string.IsNullOrWhiteSpace(invoice.InvoiceNumber))
+        {
+            var orders = await _db.LoadingOrders
+                .Where(o => o.ReceiptNumber == invoice.InvoiceNumber && o.IsMatched)
+                .ToListAsync();
+            foreach (var o in orders) { o.IsMatched = false; o.MatchedAt = null; }
+        }
+
         if (invoice.CarrierInvoice != null)
             _db.Invoices.Remove(invoice.CarrierInvoice);
 
         _db.Invoices.Remove(invoice);
         await _db.SaveChangesAsync();
+    }
+
+    public async Task<List<InvoiceDto>> GetDeletedAsync()
+    {
+        return await _db.Invoices
+            .Include(i => i.Vendor)
+            .Include(i => i.Carrier)
+            .Include(i => i.Vehicle)
+            .Include(i => i.Customer)
+            .Where(i => i.IsDeleted)
+            .OrderByDescending(i => i.DeletedAt)
+            .Select(i => new InvoiceDto
+            {
+                Id = i.Id,
+                InvoiceNumber = i.InvoiceNumber,
+                InvoiceDate = i.InvoiceDate,
+                InvoiceType = i.InvoiceType,
+                MaterialType = i.MaterialType,
+                Weight = i.Weight,
+                UnitPrice = i.UnitPrice,
+                Total = i.Total,
+                Tax = i.Tax,
+                TotalAfterTax = i.TotalAfterTax,
+                Description = i.Description,
+                ImagePath = i.ImagePath,
+                Status = i.Status,
+                VendorId = i.VendorId,
+                VendorName = i.Vendor.Name,
+                CarrierId = i.CarrierId,
+                CarrierName = i.Carrier.Name,
+                VehicleId = i.VehicleId,
+                CarrierVehicleNumber = i.Vehicle.PlateNumber,
+                CustomerId = i.CustomerId ?? Guid.Empty,
+                CustomerName = i.Customer != null ? i.Customer.Name : string.Empty,
+                ParentInvoiceId = i.ParentInvoiceId
+            })
+            .ToListAsync();
     }
 }
