@@ -47,7 +47,7 @@
             <div class="col-md-2">
                 <label class="form-label fw-semibold" style="font-size:13px">@T.Get("Action", lang)</label>
                 <select name="logAction" class="form-select form-select-sm">
-                    <option value="">@(lang.StartsWith("ar") ? "— الكل —" : "— All actions —")</option>
+                    <option value="all" selected="@(filter.Action == null ? "selected" : null)">@(lang.StartsWith("ar") ? "— الكل —" : "— All actions —")</option>
                     @foreach (var a in (ViewBag.Actions as IEnumerable<string> ?? Enumerable.Empty<string>()))
                     {
                         <option value="@a" selected="@(filter.Action == a ? "selected" : null)">@T.Get(a, lang)</option>

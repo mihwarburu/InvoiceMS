@@ -331,7 +331,8 @@ public class AdminController : Controller
         string? userId, string? entityType, string? logAction,
         DateTime? from, DateTime? to, int take = 200, string? invoiceNumber = null)
     {
-        logAction ??= "Updated";
+        if (logAction == "all") logAction = null;
+        else logAction ??= "Updated";
         var logs = await _audit.GetLogsAsync(userId, entityType, from, to, take, invoiceNumber, logAction);
 
         var users = await _userManager.Users.ToListAsync();
