@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -174,6 +175,16 @@ public class AccountController : Controller
             return RedirectToAction(nameof(Login));
 
         await _signInManager.SignInAsync(user, pending.RememberMe);
+
+        var isAdmin = await _userManager.IsInRoleAsync(user, "Admin");
+        if (!isAdmin)
+        {
+            var userClaims = await _userManager.GetClaimsAsync(user);
+            var perms = userClaims.Where(c => c.Type == Permissions.ClaimType).Select(c => c.Value).ToList();
+            if (perms.Any(p => p.StartsWith("LoadingOrders.")) && !perms.Any(p => !p.StartsWith("LoadingOrders.")))
+                return RedirectToAction("Index", "LoadingOrders");
+        }
+
         return LocalRedirect(pending.ReturnUrl);
     }
 

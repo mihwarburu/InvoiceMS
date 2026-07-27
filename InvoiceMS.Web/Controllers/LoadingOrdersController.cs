@@ -1,7 +1,9 @@
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Entities;
 using InvoiceMS.Domain.Enums;
 using InvoiceMS.Infrastructure.Data;
+using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -12,7 +14,7 @@ using QuestPDF.Infrastructure;
 
 namespace InvoiceMS.Web.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize]
 public class LoadingOrdersController : Controller
 {
     private readonly AppDbContext        _db;
@@ -35,6 +37,7 @@ public class LoadingOrdersController : Controller
 
     public async Task<IActionResult> Index(string? search, DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
+        if (!User.HasPermission(Permissions.LoadingOrders.View)) return Forbid();
         var query = _db.LoadingOrders.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -68,6 +71,7 @@ public class LoadingOrdersController : Controller
     [HttpGet]
     public async Task<IActionResult> Create()
     {
+        if (!User.HasPermission(Permissions.LoadingOrders.Add)) return Forbid();
         ViewBag.NextNumber = await NextOrderNumberAsync();
         await PopulateVendorsAsync();
         return View();
@@ -85,6 +89,7 @@ public class LoadingOrdersController : Controller
         List<decimal>? quantity,
         List<decimal>? price)
     {
+        if (!User.HasPermission(Permissions.LoadingOrders.Add)) return Forbid();
         if (string.IsNullOrWhiteSpace(orderNumber))
             ModelState.AddModelError("orderNumber", "رقم الأمر مطلوب / Order number is required.");
 
@@ -149,6 +154,7 @@ public class LoadingOrdersController : Controller
 
     public async Task<IActionResult> Details(Guid id)
     {
+        if (!User.HasPermission(Permissions.LoadingOrders.View)) return Forbid();
         var order = await _db.LoadingOrders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id);
         if (order == null) return NotFound();
         return View(order);
@@ -159,6 +165,7 @@ public class LoadingOrdersController : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(Guid id)
     {
+        if (!User.HasPermission(Permissions.LoadingOrders.Edit)) return Forbid();
         var order = await _db.LoadingOrders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id);
         if (order == null) return NotFound();
 
@@ -180,6 +187,7 @@ public class LoadingOrdersController : Controller
         List<string>? quantity,
         List<string>? price)
     {
+        if (!User.HasPermission(Permissions.LoadingOrders.Edit)) return Forbid();
         var order = await _db.LoadingOrders.FirstOrDefaultAsync(o => o.Id == id);
         if (order == null) return NotFound();
 
@@ -255,6 +263,7 @@ public class LoadingOrdersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)
     {
+        if (!User.HasPermission(Permissions.LoadingOrders.Delete)) return Forbid();
         var order = await _db.LoadingOrders.FindAsync(id);
         if (order != null)
         {
@@ -269,6 +278,7 @@ public class LoadingOrdersController : Controller
 
     public async Task<IActionResult> ExportPdf(Guid id)
     {
+        if (!User.HasPermission(Permissions.LoadingOrders.View)) return Forbid();
         var order = await _db.LoadingOrders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id);
         if (order == null) return NotFound();
 
@@ -525,6 +535,7 @@ public class LoadingOrdersController : Controller
     [HttpGet]
     public async Task<IActionResult> Reconcile(string? date, string? dateFrom, string? dateTo)
     {
+        if (!User.HasPermission(Permissions.Matching.View)) return Forbid();
         var orders = await BuildReconcileQuery(date, dateFrom, dateTo)
             .OrderBy(o => o.IsMatched).ThenBy(o => o.Date).ThenBy(o => o.OrderNumber)
             .ToListAsync();
@@ -540,6 +551,7 @@ public class LoadingOrdersController : Controller
     public async Task<IActionResult> MatchInvoice(
         string? invoiceNumber, string? date, string? dateFrom, string? dateTo)
     {
+        if (!User.HasPermission(Permissions.Matching.Add)) return Forbid();
         var trimmed = invoiceNumber?.Trim() ?? "";
         if (!string.IsNullOrEmpty(trimmed))
         {
@@ -565,6 +577,7 @@ public class LoadingOrdersController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UnmatchOrder(Guid id, string? date, string? dateFrom, string? dateTo)
     {
+        if (!User.HasPermission(Permissions.Matching.Add)) return Forbid();
         var order = await _db.LoadingOrders.FindAsync(id);
         if (order != null) { order.IsMatched = false; order.MatchedAt = null; await _db.SaveChangesAsync(); }
         return RedirectToAction(nameof(Reconcile), new { date, dateFrom, dateTo });
@@ -572,6 +585,7 @@ public class LoadingOrdersController : Controller
 
     public async Task<IActionResult> ReconcilePdf(string? date, string? dateFrom, string? dateTo)
     {
+        if (!User.HasPermission(Permissions.Matching.View)) return Forbid();
         QuestPDF.Settings.License = LicenseType.Community;
         var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
 

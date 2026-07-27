@@ -33,7 +33,7 @@ public class CreateInvoiceDto
     public decimal TotalAfterTax { get; set; }
     public decimal TransportPrice { get; set; }
 
-    public string Description { get; set; } = string.Empty;
+    public string? Description { get; set; }
 
     [Required(ErrorMessage = "Vendor is required")]
     public Guid VendorId { get; set; }

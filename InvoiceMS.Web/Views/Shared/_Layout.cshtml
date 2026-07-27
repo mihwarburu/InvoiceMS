@@ -767,12 +767,18 @@
                 <div class="sidebar-brand-sub">@T.Get("Invoice Management System", _lang)</div>
             </div>
     </a>
+        @{ var _isLoadingOrdersOnly = !User.IsInRole("Admin") && User.HasPermission(Permissions.LoadingOrders.View) && !User.HasPermission(Permissions.Invoices.View); }
         <div class="sidebar-nav">
+            @if (!_isLoadingOrdersOnly)
+            {
             <div class="sidebar-section-label">@(_isAr ? "الرئيسية" : "Main")</div>
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")"
                asp-controller="Home" asp-action="Index">
                 <i class="bi bi-grid-1x2"></i> @(_isAr ? "لوحة التحكم" : "Dashboard")
             </a>
+            }
+            @if (User.HasPermission(Permissions.Invoices.View))
+            {
             <div class="sidebar-dropdown @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" ? "open" : "")">
                 <a class="sidebar-link has-submenu @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
@@ -803,6 +809,17 @@
                     </a>
                 </div>
             </div>
+            } @* end Invoices *@
+            @if (_isLoadingOrdersOnly)
+            {
+                <div class="sidebar-section-label">@(_isAr ? "العمليات" : "Operations")</div>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "LoadingOrders" ? "active" : "")"
+                   asp-controller="LoadingOrders" asp-action="Index">
+                    <i class="bi bi-truck-flatbed"></i> @(_isAr ? "أوامر التحميل" : "Loading Orders")
+                </a>
+            }
+            @if (User.HasPermission(Permissions.Reports.View))
+            {
             <div class="sidebar-dropdown @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" ? "open" : "")">
                 <a class="sidebar-link has-submenu @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
@@ -853,6 +870,7 @@
                     </a>
                 </div>
             </div>
+            } @* end Reports *@
             @* <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Profile" ? "active" : "")"
                asp-controller="Profile" asp-action="Index">
                 <i class="bi bi-person-circle"></i> @(_isAr ? "ملفي الشخصي" : "My Profile")
@@ -910,28 +928,40 @@
                     </div>
                 </div>
             }
+            @if (User.HasPermission(Permissions.Vendors.View) || User.HasPermission(Permissions.Customers.View))
+            {
             <div class="sidebar-section-label">@(_isAr ? "البيانات الأساسية" : "Master Data")</div>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vendors" ? "active" : "")" asp-controller="Vendors" asp-action="Index"
-           >   
-          
+            @if (User.HasPermission(Permissions.Vendors.View))
+            {
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vendors" ? "active" : "")" asp-controller="Vendors" asp-action="Index">
                 <i class="bi bi-building"></i> @(_isAr ? "الموردون" : "Vendors")
             </a>
+            }
+            @if (User.HasPermission(Permissions.Carriers.View))
+            {
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Carriers" ? "active" : "")"
-               asp-controller="Carriers" asp-action="Index" >
+               asp-controller="Carriers" asp-action="Index">
                 <i class="bi bi-truck"></i> @(_isAr ? "الناقلون" : "Carriers")
             </a>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")" asp-controller="Customers" asp-action="Index" 
-             >
+            }
+            @if (User.HasPermission(Permissions.Customers.View))
+            {
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")" asp-controller="Customers" asp-action="Index">
                 <i class="bi bi-people"></i> @(_isAr ? "العملاء" : "Customers")
             </a>
+            }
+            @if (User.HasPermission(Permissions.Vehicles.View))
+            {
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vehicles" ? "active" : "")"
                asp-controller="Vehicles" asp-action="Index">
                 <i class="bi bi-car-front"></i> @(_isAr ? "السيارات" : "Vehicles")
             </a>
-            @{
+            }
+            } @* end Master Data *@
+            @if (User.HasPermission(Permissions.Vouchers.View))
+            {
                 var _vCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Vouchers";
                 var _vAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
-            }
             <div class="sidebar-dropdown @(_vCtrl ? "open" : "")">
                 <a class="sidebar-link has-submenu @(_vCtrl ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
@@ -998,6 +1028,7 @@
                     </a> 
                 </div>
             </div>
+            } @* end Vouchers *@
         </div>
 
     @if (User.Identity?.IsAuthenticated == true)

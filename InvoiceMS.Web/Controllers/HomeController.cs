@@ -1,4 +1,6 @@
+using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -17,6 +19,9 @@ public class HomeController : Controller
 
     public async Task<IActionResult> Index()
     {
+        if (!User.IsInRole("Admin") && User.HasPermission(Permissions.LoadingOrders.View) && !User.HasPermission(Permissions.Invoices.View))
+            return RedirectToAction("Index", "LoadingOrders");
+
         var stats = await _reportService.GetDashboardStatsAsync();
 
         ViewBag.PendingCount         = stats.PendingCount;

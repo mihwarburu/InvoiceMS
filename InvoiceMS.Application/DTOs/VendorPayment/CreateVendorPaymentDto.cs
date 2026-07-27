@@ -11,5 +11,5 @@ public class CreateVendorPaymentDto
     public PaymentMethod PaymentMethod { get; set; }
     public BankName? BankName { get; set; }
     public decimal Amount { get; set; }
-    public string Notes { get; set; } = string.Empty;
+    public string? Notes { get; set; }
 }

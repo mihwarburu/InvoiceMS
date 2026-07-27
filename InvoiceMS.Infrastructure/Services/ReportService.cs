@@ -312,7 +312,7 @@ public class ReportService : IReportService
                     Weight        = group.Sum(i => i.Weight),
                     Total         = group.Sum(i => i.Total),
                     Tax           = group.Sum(i => i.Tax),
-                    TotalAfterTax = group.Sum(i => i.Total),
+                    TotalAfterTax = group.Sum(i => i.TotalAfterTax),
                 };
             })
             .ToList();

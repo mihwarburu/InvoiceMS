@@ -32,7 +32,7 @@ public class EditInvoiceDto
     public decimal TotalAfterTax { get; set; }
     public decimal TransportPrice { get; set; }
 
-    public string Description { get; set; } = string.Empty;
+    public string? Description { get; set; }
     public string? ImagePath { get; set; }
 
     [Required(ErrorMessage = "Vendor is required")]
