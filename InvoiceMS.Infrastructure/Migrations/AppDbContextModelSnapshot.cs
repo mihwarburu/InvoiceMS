@@ -408,6 +408,15 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UpdatedByEmail")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("UpdatedByName")
+                        .HasColumnType("longtext");
+
                     b.Property<Guid>("VehicleId")
                         .HasColumnType("char(36)");
 

@@ -796,6 +796,11 @@
                         <i class="bi bi-truck"></i>
                         @(_isAr ? "الناقلون" : "Carrier")
                     </a>
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" && ViewContext.RouteData.Values["action"]?.ToString() == "EditHistory" ? "active" : "")"
+                       asp-controller="Invoices" asp-action="EditHistory">
+                        <i class="bi bi-clock-history"></i>
+                        @(_isAr ? "سجل التعديلات" : "Edit History")
+                    </a>
                 </div>
             </div>
             <div class="sidebar-dropdown @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" ? "open" : "")">
@@ -944,6 +949,10 @@
                        asp-controller="Vouchers" asp-action="Receipts">
                         <i class="bi bi-cash-coin me-1"></i>@(_isAr ? "سندات القبض" : "Cash Receipts")
                     </a>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CustomerBalances" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="CustomerBalances">
+                        <i class="bi bi-people-fill me-1"></i>@(_isAr ? "أرصدة العملاء" : "Client Balances")
+                    </a>
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Account" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="Account">
                         <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف حساب العملاء" : "Account Statement")
@@ -973,6 +982,10 @@
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierPayments" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CarrierPayments">
                         <i class="bi bi-cash-stack me-1"></i>@(_isAr ? "سندات صرف الناقل" : "Carrier Payments")
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierBalances" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="CarrierBalances">
+                        <i class="bi bi-truck me-1"></i>@(_isAr ? "أرصدة الناقلين" : "Carrier Balances")
                     </a>
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierAccount" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CarrierAccount">

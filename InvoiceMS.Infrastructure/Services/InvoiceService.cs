@@ -91,7 +91,10 @@ public class InvoiceService : IInvoiceService
                 CarrierVehicleNumber = i.Vehicle.PlateNumber,
                 CustomerId = i.CustomerId ?? Guid.Empty,
                 CustomerName = i.Customer != null ? i.Customer.Name : string.Empty,
-                ParentInvoiceId = i.ParentInvoiceId
+                ParentInvoiceId = i.ParentInvoiceId,
+                UpdatedAt      = i.UpdatedAt,
+                UpdatedByName  = i.UpdatedByName,
+                UpdatedByEmail = i.UpdatedByEmail
             }).ToListAsync();
     }
 
@@ -235,7 +238,7 @@ public class InvoiceService : IInvoiceService
         return invoice.Id;
     }
 
-    public async Task UpdateAsync(EditInvoiceDto dto)
+    public async Task UpdateAsync(EditInvoiceDto dto, string? editorName = null, string? editorEmail = null)
     {
         var invoice = await _db.Invoices.FindAsync(dto.Id);
         if (invoice == null) return;
@@ -261,6 +264,10 @@ public class InvoiceService : IInvoiceService
 
         if (!string.IsNullOrEmpty(dto.ImagePath))
             invoice.ImagePath = dto.ImagePath;
+
+        invoice.UpdatedAt      = DateTime.UtcNow;
+        invoice.UpdatedByName  = editorName;
+        invoice.UpdatedByEmail = editorEmail;
 
         if (invoice.InvoiceType == InvoiceType.Customer)
         {

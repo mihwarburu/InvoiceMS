@@ -287,6 +287,40 @@ public class VouchersController : Controller
         return RedirectToAction("Account", new { customerId, dateFrom, dateTo });
     }
 
+    // ── Customer Balances ────────────────────────────────────────────────────────
+
+    public async Task<IActionResult> CustomerBalances()
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+
+        var customers   = await _customerService.GetAllAsync();
+        var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Customer });
+        var allReceipts = await _receiptService.GetAllAsync();
+
+        var invoicesByCustomer = allInvoices.GroupBy(i => i.CustomerId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var receiptsByCustomer = allReceipts.GroupBy(r => r.CustomerId)
+            .ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
+
+        var rows = customers.Select(c =>
+        {
+            var totalInvoices = invoicesByCustomer.GetValueOrDefault(c.Id, 0m);
+            var totalPaid     = receiptsByCustomer.GetValueOrDefault(c.Id, 0m);
+            return new CustomerBalanceVm
+            {
+                CustomerId    = c.Id,
+                CustomerName  = c.Name,
+                TotalInvoices = totalInvoices,
+                TotalPaid     = totalPaid,
+                Balance       = totalInvoices - totalPaid
+            };
+        })
+        .OrderByDescending(r => r.Balance)
+        .ToList();
+
+        return View(rows);
+    }
+
     // ── Vendor Receipt Vouchers (from vendor invoices) ─────────────────────────
 
     public async Task<IActionResult> VendorBalances()
@@ -545,6 +579,40 @@ public class VouchersController : Controller
         var signed = balanceType == "Credit" ? -Math.Abs(openingBalance) : Math.Abs(openingBalance);
         await _vendorService.SetOpeningBalanceAsync(vendorId, signed);
         return RedirectToAction("VendorAccount", new { vendorId, dateFrom, dateTo });
+    }
+
+    // ── Carrier Balances ─────────────────────────────────────────────────────────
+
+    public async Task<IActionResult> CarrierBalances()
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+
+        var carriers    = await _carrierService.GetAllAsync();
+        var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Carrier });
+        var allPayments = await _carrierPaymentService.GetAllAsync();
+
+        var invoicesByCarrier = allInvoices.GroupBy(i => i.CarrierId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var paymentsByCarrier = allPayments.GroupBy(p => p.CarrierId)
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+
+        var rows = carriers.Select(c =>
+        {
+            var totalInvoices = invoicesByCarrier.GetValueOrDefault(c.Id, 0m);
+            var totalPaid     = paymentsByCarrier.GetValueOrDefault(c.Id, 0m);
+            return new CarrierBalanceVm
+            {
+                CarrierId     = c.Id,
+                CarrierName   = c.Name,
+                TotalInvoices = totalInvoices,
+                TotalPaid     = totalPaid,
+                Balance       = totalInvoices - totalPaid
+            };
+        })
+        .OrderByDescending(r => r.Balance)
+        .ToList();
+
+        return View(rows);
     }
 
     // ── Carrier Receipt Vouchers (from carrier invoices) ──────────────────────
@@ -1743,6 +1811,24 @@ public class VendorBalanceVm
 {
     public Guid    VendorId      { get; set; }
     public string  VendorName    { get; set; } = string.Empty;
+    public decimal TotalInvoices { get; set; }
+    public decimal TotalPaid     { get; set; }
+    public decimal Balance       { get; set; }
+}
+
+public class CustomerBalanceVm
+{
+    public Guid    CustomerId    { get; set; }
+    public string  CustomerName  { get; set; } = string.Empty;
+    public decimal TotalInvoices { get; set; }
+    public decimal TotalPaid     { get; set; }
+    public decimal Balance       { get; set; }
+}
+
+public class CarrierBalanceVm
+{
+    public Guid    CarrierId     { get; set; }
+    public string  CarrierName   { get; set; } = string.Empty;
     public decimal TotalInvoices { get; set; }
     public decimal TotalPaid     { get; set; }
     public decimal Balance       { get; set; }

@@ -24,7 +24,7 @@
 <div class="card shadow-sm mb-4">
     <div class="card-body">
         <form method="get" asp-action="ActivityLog" class="row g-3 align-items-end">
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label fw-semibold" style="font-size:13px">@T.Get("User", lang)</label>
                 <select name="userId" class="form-select form-select-sm">
                     <option value="">@T.Get("All Users", lang)</option>
@@ -45,16 +45,26 @@
                 </select>
             </div>
             <div class="col-md-2">
+                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("Action", lang)</label>
+                <select name="logAction" class="form-select form-select-sm">
+                    <option value="">@(lang.StartsWith("ar") ? "— الكل —" : "— All actions —")</option>
+                    @foreach (var a in (ViewBag.Actions as IEnumerable<string> ?? Enumerable.Empty<string>()))
+                    {
+                        <option value="@a" selected="@(filter.Action == a ? "selected" : null)">@T.Get(a, lang)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
                 <label class="form-label fw-semibold" style="font-size:13px">@T.Get("Invoice Number", lang)</label>
                 <input type="text" name="invoiceNumber" class="form-control form-control-sm"
                        value="@(filter.InvoiceNumber ?? "")" placeholder="@T.Get("Invoice Number", lang)" />
             </div>
-            <div class="col-md-2">
+            <div class="col-md-1">
                 <label class="form-label fw-semibold" style="font-size:13px">@T.Get("From", lang)</label>
                 <input type="date" name="from" class="form-control form-control-sm"
                        value="@(filter.From?.ToString("yyyy-MM-dd") ?? "")" />
             </div>
-            <div class="col-md-2">
+            <div class="col-md-1">
                 <label class="form-label fw-semibold" style="font-size:13px">@T.Get("To", lang)</label>
                 <input type="date" name="to" class="form-control form-control-sm"
                        value="@(filter.To?.ToString("yyyy-MM-dd") ?? "")" />

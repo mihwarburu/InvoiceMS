@@ -42,4 +42,8 @@ public class InvoiceDto
     public Guid? ParentInvoiceId { get; set; }
 
     public DateTime? DeletedAt { get; set; }
+
+    public DateTime? UpdatedAt      { get; set; }
+    public string?   UpdatedByName  { get; set; }
+    public string?   UpdatedByEmail { get; set; }
 }

@@ -11,7 +11,7 @@ public interface IInvoiceService
     Task<bool> NumberExistsAsync(string number, Guid? excludeId = null);
     Task<string> GetNextNumberAsync();
     Task<Guid> CreateAsync(CreateInvoiceDto dto);
-    Task UpdateAsync(EditInvoiceDto dto);
+    Task UpdateAsync(EditInvoiceDto dto, string? editorName = null, string? editorEmail = null);
     Task DeleteAsync(Guid id);
     Task RestoreAsync(Guid id);
     Task PermanentDeleteAsync(Guid id);

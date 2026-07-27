@@ -45,4 +45,8 @@ public class Invoice
 
     public bool IsDeleted { get; set; } = false;
     public DateTime? DeletedAt { get; set; }
+
+    public DateTime? UpdatedAt { get; set; }
+    public string? UpdatedByName { get; set; }
+    public string? UpdatedByEmail { get; set; }
 }

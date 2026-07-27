@@ -271,7 +271,14 @@ public class InvoicesController : Controller
 
         try
         {
-            await _invoiceService.UpdateAsync(dto);
+            var editorName  = User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "";
+            var editorEmail = User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "";
+            await _invoiceService.UpdateAsync(dto, editorName, editorEmail);
+            await _audit.LogAsync(
+                User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+                User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+                User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+                "Updated", "Invoice", dto.Id.ToString(), dto.InvoiceNumber);
             TempData["Success"] = "Invoice updated successfully.";
             return RedirectToAction(nameof(Details), new { dto.Id });
         }
@@ -335,6 +342,28 @@ public class InvoicesController : Controller
             "PermanentlyDeleted", "Invoice", id.ToString(), id.ToString());
         TempData["Success"] = "Invoice permanently deleted.";
         return RedirectToAction(nameof(Deleted));
+    }
+
+    public async Task<IActionResult> EditHistory(DateTime? from, DateTime? to, string? invoiceNumber)
+    {
+        if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
+
+        var filter = new InvoiceMS.Application.DTOs.Invoice.InvoiceFilterDto
+        {
+            InvoiceNumber = invoiceNumber,
+            Page          = 0   // 0 = no pagination, return all
+        };
+        var all = await _invoiceService.GetAllAsync(filter);
+        var edits = all.Where(i => i.UpdatedAt.HasValue)
+                       .Where(i => from == null || i.UpdatedAt!.Value.ToLocalTime().Date >= from.Value.Date)
+                       .Where(i => to   == null || i.UpdatedAt!.Value.ToLocalTime().Date <= to.Value.Date)
+                       .OrderByDescending(i => i.UpdatedAt)
+                       .ToList();
+
+        ViewBag.From          = from;
+        ViewBag.To            = to;
+        ViewBag.InvoiceNumber = invoiceNumber;
+        return View(edits);
     }
 
     private async Task PopulateDropdownsAsync()

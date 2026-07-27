@@ -1,0 +1,101 @@
+@model List<InvoiceMS.Application.DTOs.Invoice.InvoiceDto>
+@{
+    var lang  = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr  = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "سجل تعديل الفواتير" : "Invoice Edit History";
+
+    var from          = ViewBag.From as DateTime?;
+    var to            = ViewBag.To as DateTime?;
+    var invoiceNumber = ViewBag.InvoiceNumber as string;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">
+        <i class="bi bi-clock-history me-2" style="color:#0a2947"></i>
+        @(isAr ? "سجل تعديل الفواتير" : "Invoice Edit History")
+    </h2>
+    <span class="badge bg-secondary fs-6">@Model.Count @(isAr ? "سجل" : "records")</span>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" asp-action="EditHistory" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "رقم الفاتورة" : "Invoice Number")</label>
+                <input type="text" name="invoiceNumber" class="form-control form-control-sm"
+                       value="@(invoiceNumber ?? "")" placeholder="@(isAr ? "ابحث برقم الفاتورة" : "Search by invoice number")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "من تاريخ التعديل" : "Edited From")</label>
+                <input type="date" name="from" class="form-control form-control-sm"
+                       value="@(from?.ToString("yyyy-MM-dd") ?? "")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold" style="font-size:13px">@(isAr ? "إلى تاريخ التعديل" : "Edited To")</label>
+                <input type="date" name="to" class="form-control form-control-sm"
+                       value="@(to?.ToString("yyyy-MM-dd") ?? "")" />
+            </div>
+            <div class="col-md-2 d-flex gap-2 align-items-end">
+                <button type="submit" class="btn btn-primary btn-sm px-3">
+                    <i class="bi bi-search me-1"></i>@(isAr ? "بحث" : "Search")
+                </button>
+                <a asp-action="EditHistory" class="btn btn-outline-secondary btn-sm px-3">
+                    <i class="bi bi-x-circle me-1"></i>@(isAr ? "مسح" : "Clear")
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size:13.5px">
+                <thead class="table-light">
+                    <tr>
+                        <th>@(isAr ? "رقم الفاتورة" : "Invoice Number")</th>
+                        <th>@(isAr ? "تاريخ التعديل" : "Edited At")</th>
+                        <th>@(isAr ? "عدّل بواسطة" : "Edited By")</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-5">
+                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                @(isAr ? "لا توجد فواتير معدّلة" : "No edited invoices found")
+                            </td>
+                        </tr>
+                    }
+                    @foreach (var inv in Model)
+                    {
+                        var localTime   = inv.UpdatedAt!.Value.ToLocalTime();
+                        var displayName = !string.IsNullOrEmpty(inv.UpdatedByName) ? inv.UpdatedByName : inv.UpdatedByEmail ?? "—";
+                        <tr>
+                            <td class="fw-bold" style="color:#0a2947">@inv.InvoiceNumber</td>
+                            <td class="text-muted" style="white-space:nowrap">
+                                <div>@localTime.ToString("yyyy-MM-dd")</div>
+                                <div style="font-size:11px">@localTime.ToString("HH:mm:ss")</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@displayName</div>
+                                @if (displayName != inv.UpdatedByEmail && !string.IsNullOrEmpty(inv.UpdatedByEmail))
+                                {
+                                    <div class="text-muted" style="font-size:11px">@inv.UpdatedByEmail</div>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@inv.Id"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-eye me-1"></i>@(isAr ? "عرض" : "View")
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -328,18 +328,21 @@ public class AdminController : Controller
 
     [HttpGet]
     public async Task<IActionResult> ActivityLog(
-        string? userId, string? entityType,
+        string? userId, string? entityType, string? logAction,
         DateTime? from, DateTime? to, int take = 200, string? invoiceNumber = null)
     {
-        var logs = await _audit.GetLogsAsync(userId, entityType, from, to, take, invoiceNumber);
+        logAction ??= "Updated";
+        var logs = await _audit.GetLogsAsync(userId, entityType, from, to, take, invoiceNumber, logAction);
 
         var users = await _userManager.Users.ToListAsync();
-        ViewBag.Users      = users;
+        ViewBag.Users       = users;
         ViewBag.EntityTypes = new[] { "Invoice", "Vendor", "Carrier", "Customer", "Vehicle" };
+        ViewBag.Actions     = new[] { "Created", "Updated", "Deleted" };
         ViewBag.Filter = new ActivityLogFilter
         {
             UserId        = userId,
             EntityType    = entityType,
+            Action        = logAction,
             From          = from,
             To            = to,
             Take          = take,
@@ -389,6 +392,7 @@ public class ActivityLogFilter
 {
     public string?   UserId        { get; set; }
     public string?   EntityType    { get; set; }
+    public string?   Action        { get; set; }
     public DateTime? From          { get; set; }
     public DateTime? To            { get; set; }
     public int       Take          { get; set; } = 200;
