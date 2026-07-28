@@ -41,7 +41,7 @@
                     <input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" required max="@DateTime.Today.ToString("yyyy-MM-dd")" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">@(isAr ? "اسم المورد" : "Supplier Name")</label>
+                    <label class="form-label">@(isAr ? "( الكسارة (اسم المورد" : "Supplier Name")</label>
                     @Html.DropDownList("vendorId",
                         (IEnumerable<SelectListItem>)ViewBag.Vendors,
                         isAr ? "— اختر موردًا —" : "— Select vendor —",
@@ -95,9 +95,7 @@
                         <tr>
                             <th>@(isAr ? "الصنف" : "Material")</th>
                             <th style="width:120px">@(isAr ? "الوحدة" : "Unit")</th>
-                            <th style="width:130px">@(isAr ? "الكمية" : "Quantity")</th>
-                            <th style="width:130px">@(isAr ? "السعر" : "Price")</th>
-                            <th style="width:140px">@(isAr ? "الإجمالي" : "Total")</th>
+                            <th style="width:160px">@(isAr ? "الكمية" : "Quantity")</th>
                             <th style="width:48px"></th>
                         </tr>
                     </thead>
@@ -111,20 +109,11 @@
                                     <option value="ThreeSixteenths">3/16</option>
                                 </select>
                             </td>
-                            <td><input type="text" name="unit" class="form-control form-control-sm" autocomplete="off" /></td>
+                            <td><input type="text" name="unit" class="form-control form-control-sm" value="ton" autocomplete="off" /></td>
                             <td><input type="number" name="quantity" step="0.001" min="0" class="form-control form-control-sm qty" value="0" /></td>
-                            <td><input type="number" name="price" step="0.01" min="0" class="form-control form-control-sm prc" value="0" /></td>
-                            <td><input type="text" class="form-control form-control-sm total-display bg-light" readonly value="0.00" /></td>
                             <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-x"></i></button></td>
                         </tr>
                     </tbody>
-                    <tfoot>
-                        <tr class="table-light fw-semibold">
-                            <td colspan="4" class="text-@(isAr ? "start" : "end") px-3">@(isAr ? "الإجمالي الكلي" : "Grand Total")</td>
-                            <td><input type="text" id="grandTotal" class="form-control form-control-sm bg-light fw-bold" readonly value="0.00" /></td>
-                            <td></td>
-                        </tr>
-                    </tfoot>
                 </table>
             </div>
         </div>
@@ -151,43 +140,20 @@
 
     var _rowTemplate = document.querySelector('#itemsBody .item-row').cloneNode(true);
 
-    function calcRow(row) {
-        var qty   = parseFloat(row.querySelector('.qty').value)  || 0;
-        var prc   = parseFloat(row.querySelector('.prc').value)  || 0;
-        var total = (qty * prc).toFixed(2);
-        row.querySelector('.total-display').value = total;
-        calcGrand();
-    }
-
-    function calcGrand() {
-        var sum = 0;
-        document.querySelectorAll('.total-display').forEach(function(el) {
-            sum += parseFloat(el.value) || 0;
-        });
-        document.getElementById('grandTotal').value = sum.toFixed(2);
-    }
-
     function bindRow(row) {
-        row.querySelector('.qty').addEventListener('input', function() { calcRow(row); });
-        row.querySelector('.prc').addEventListener('input', function() { calcRow(row); });
         row.querySelector('.remove-row').addEventListener('click', function() {
-            if (document.querySelectorAll('.item-row').length > 1) {
-                row.remove();
-                calcGrand();
-            }
+            if (document.querySelectorAll('.item-row').length > 1) row.remove();
         });
     }
 
-    // Bind existing row
     document.querySelectorAll('.item-row').forEach(bindRow);
 
     document.getElementById('addRowBtn').addEventListener('click', function() {
         var newRow = _rowTemplate.cloneNode(true);
         newRow.querySelectorAll('input:not([readonly])').forEach(function(inp) {
-            inp.value = inp.type === 'number' ? '0' : '';
+            inp.value = inp.type === 'number' ? '0' : inp.name === 'unit' ? 'ton' : '';
         });
         newRow.querySelectorAll('select').forEach(function(sel) { sel.selectedIndex = 0; });
-        newRow.querySelector('.total-display').value = '0.00';
         document.getElementById('itemsBody').appendChild(newRow);
         bindRow(newRow);
         newRow.querySelector('select[name="materialType"]').focus();

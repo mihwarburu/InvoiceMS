@@ -91,8 +91,7 @@ public class LoadingOrdersController : Controller
         // line items posted as arrays
         List<string>?  materialType,
         List<string>?  unit,
-        List<decimal>? quantity,
-        List<decimal>? price)
+        List<decimal>? quantity)
     {
         if (!User.HasPermission(Permissions.LoadingOrders.Add)) return Forbid();
         if (string.IsNullOrWhiteSpace(orderNumber))
@@ -141,16 +140,15 @@ public class LoadingOrdersController : Controller
             if (!Enum.TryParse<MaterialType>(mtStr, out var mt)) continue;
 
             var qty = quantity?[i] ?? 0;
-            var prc = price?[i]    ?? 0;
             order.Items.Add(new LoadingOrderItem
             {
                 Id             = Guid.NewGuid(),
                 LoadingOrderId = order.Id,
                 MaterialType   = mt,
-                Unit           = unit?[i]?.Trim() ?? "",
+                Unit           = unit?[i]?.Trim() ?? "ton",
                 Quantity       = qty,
-                Price          = prc,
-                Total          = Math.Round(qty * prc, 2)
+                Price          = 0,
+                Total          = 0
             });
         }
 
@@ -197,8 +195,7 @@ public class LoadingOrdersController : Controller
         Guid? customerId,
         List<string>? materialType,
         List<string>? unit,
-        List<string>? quantity,
-        List<string>? price)
+        List<string>? quantity)
     {
         if (!User.HasPermission(Permissions.LoadingOrders.Edit)) return Forbid();
         var order = await _db.LoadingOrders.FirstOrDefaultAsync(o => o.Id == id);
@@ -257,18 +254,16 @@ public class LoadingOrdersController : Controller
 
             decimal.TryParse(quantity?[i], System.Globalization.NumberStyles.Any,
                 System.Globalization.CultureInfo.InvariantCulture, out var qty);
-            decimal.TryParse(price?[i], System.Globalization.NumberStyles.Any,
-                System.Globalization.CultureInfo.InvariantCulture, out var prc);
 
             _db.LoadingOrderItems.Add(new LoadingOrderItem
             {
                 Id             = Guid.NewGuid(),
                 LoadingOrderId = order.Id,
                 MaterialType   = mt,
-                Unit           = unit?[i]?.Trim() ?? "",
+                Unit           = unit?[i]?.Trim() ?? "ton",
                 Quantity       = qty,
-                Price          = prc,
-                Total          = Math.Round(qty * prc, 2)
+                Price          = 0,
+                Total          = 0
             });
         }
 
