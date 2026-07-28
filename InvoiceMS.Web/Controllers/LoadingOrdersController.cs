@@ -299,177 +299,179 @@ public class LoadingOrdersController : Controller
 
         QuestPDF.Settings.License = LicenseType.Community;
 
-        var isAr        = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
-        var companyName = isAr ? (_config["CompanyInfo:NameAr"] ?? "") : (_config["CompanyInfo:NameEn"] ?? "");
-        var companyTax  = _config["CompanyInfo:TaxNumber"] ?? "";
-        var companyPhone= _config["CompanyInfo:Phone"]     ?? "";
-        var logoPath    = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
+        var companyNameAr = _config["CompanyInfo:NameAr"] ?? "";
+        var companyNameEn = _config["CompanyInfo:NameEn"] ?? "";
+        var companyTax    = _config["CompanyInfo:TaxNumber"] ?? "";
+        var companyPhone  = _config["CompanyInfo:Phone"] ?? "";
+        var logoPath      = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
 
-        var headers = isAr
-            ? new[] { "الاسم", "الوحدة", "الكمية" }
-            : new[] { "Material", "Unit", "Qty" };
+        const string gold   = "#BF9830";
+        const string navy   = "#0A2947";
+        const string border = "#CCCCCC";
+        const string grey   = "#888888";
 
         var pdf = Document.Create(container => container.Page(page =>
         {
             page.Size(PageSizes.A4);
-            page.Margin(28);
+            page.Margin(25);
             page.DefaultTextStyle(x => x.FontSize(10).FontFamily("Amiri"));
 
-            // ── Header ──
-            page.Header().Column(col =>
+            page.Content().Column(col =>
             {
-                // Row 1: full-width centered title banner
-                col.Item().Background(Colors.Teal.Darken2).Padding(8)
-                    .AlignCenter().Text(isAr ? "أمر تحميل" : "Loading Order")
-                    .FontColor(Colors.White).Bold().FontSize(16);
-
-                // Row 2: logo + company info (language side) | order #/date (opposite side)
-                col.Item().PaddingTop(6).Row(row =>
+                // ── HEADER: logo left · company name right ──
+                col.Item().PaddingBottom(6).Row(row =>
                 {
-                    if (isAr)
+                    if (System.IO.File.Exists(logoPath))
+                        row.ConstantItem(140).Image(logoPath).FitWidth();
+                    else
+                        row.ConstantItem(140);
+                    row.RelativeItem();
+                    row.AutoItem().Column(c =>
                     {
-                        // Arabic: logo on left, company details + order info on right
-                        if (System.IO.File.Exists(logoPath))
-                            row.ConstantItem(150).PaddingRight(10).Image(logoPath).FitWidth();
-                        row.RelativeItem().Column(c =>
+                        c.Item().AlignRight().Text(companyNameAr).Bold().FontSize(22).FontColor(navy).FontFamily("Amiri");
+                        c.Item().AlignRight().Text(companyNameEn.ToUpper()).Bold().FontSize(10).FontColor(gold);
+                    });
+                });
+
+                col.Item().LineHorizontal(1.5f).LineColor(navy);
+                col.Item().Height(8);
+
+                // ── No. | أمر تحميل | Date ──
+                col.Item().PaddingBottom(6).Row(row =>
+                {
+                    row.ConstantItem(70).Row(r =>
+                    {
+                        r.AutoItem().PaddingRight(3).AlignMiddle().Text("No.").FontSize(7);
+                        r.RelativeItem().MinHeight(10).CornerRadius(3).Border(1).BorderColor(border)
+                            .PaddingHorizontal(2).AlignMiddle().Text(order.OrderNumber).Bold().FontSize(8);
+                    });
+
+                    row.RelativeItem().AlignCenter().Column(c =>
+                    {
+                        c.Item().AlignCenter().Text("أمـر تحميل").Bold().FontSize(13).FontColor(navy).FontFamily("Amiri");
+                        c.Item().AlignCenter().Text("LOAD ORDER").Bold().FontSize(8).FontColor(gold);
+                    });
+
+                    row.ConstantItem(110).Row(r =>
+                    {
+                        r.RelativeItem().MinHeight(10).CornerRadius(3).Border(1).BorderColor(border)
+                            .AlignCenter().AlignMiddle().Text(order.Date.Year.ToString()).FontSize(7);
+                        r.RelativeItem().MinHeight(10).CornerRadius(3).Border(1).BorderColor(border)
+                            .AlignCenter().AlignMiddle().Text(order.Date.Month.ToString("D2")).FontSize(7);
+                        r.RelativeItem().MinHeight(10).CornerRadius(3).Border(1).BorderColor(border)
+                            .AlignCenter().AlignMiddle().Text(order.Date.Day.ToString("D2")).FontSize(7);
+                        r.ConstantItem(3);
+                        r.AutoItem().AlignMiddle().Text("التاريخ").FontSize(7).FontFamily("Amiri");
+                    });
+                });
+
+                // ── helper: labelled field row ──
+                void FieldRow(string arLabel, string enLabel, string value)
+                {
+                    col.Item().PaddingBottom(4).Row(row =>
+                    {
+                        row.RelativeItem().MinHeight(16).CornerRadius(3).Border(1).BorderColor(border)
+                            .PaddingHorizontal(5).PaddingVertical(2).AlignCenter().AlignMiddle().Text(value).FontSize(8);
+                        row.ConstantItem(4);
+                        row.ConstantItem(85).CornerRadius(3).Background(gold).PaddingHorizontal(4).PaddingVertical(3).Column(c =>
                         {
-                            c.Item().AlignRight().Text(companyName).Bold().FontSize(13);
-                            if (!string.IsNullOrEmpty(companyTax))
-                                c.Item().AlignRight().Text($"الرقم الضريبي: {companyTax}").FontSize(9);
-                            if (!string.IsNullOrEmpty(companyPhone))
-                                c.Item().AlignRight().Text($"الهاتف: {companyPhone}").FontSize(9);
-                            c.Item().AlignRight().PaddingTop(4).Text(t =>
-                            {
-                                t.Span("رقم الأمر: ").Bold().FontSize(9);
-                                t.Span(order.OrderNumber).FontSize(9);
-                            });
-                            c.Item().AlignRight().Text(t =>
-                            {
-                                t.Span("التاريخ: ").Bold().FontSize(9);
-                                t.Span(order.Date.ToString("yyyy-MM-dd")).FontSize(9);
-                            });
+                            c.Item().AlignCenter().Text(arLabel).Bold().FontSize(7).FontColor(Colors.White).FontFamily("Amiri");
+                            c.Item().AlignCenter().Text(enLabel).FontSize(6).FontColor(Colors.White);
+                        });
+                    });
+                }
+
+                col.Item().Height(4);
+                FieldRow("اسم العميل",  "Customer Name", order.DestinationName ?? "");
+                FieldRow("اسم الناقل",  "Carrier Name",  order.CrusherName);
+                FieldRow("لوحة السيارة","Car Plate No.",  order.ScreenNumber);
+
+                // ── MATERIALS GRID ──
+                col.Item().PaddingBottom(4).Row(row =>
+                {
+                    var items = order.Items.ToList();
+                    if (items.Any())
+                    {
+                        row.RelativeItem().CornerRadius(3).Border(1).BorderColor(border).Table(t =>
+                        {
+                            t.ColumnsDefinition(c => { foreach (var _ in items) c.RelativeColumn(); });
+
+                            // material type name row
+                            foreach (var item in items)
+                                t.Cell().CornerRadius(3).Border(1).BorderColor(border).Background("#f0f0f0")
+                                    .PaddingHorizontal(4).PaddingVertical(3).AlignCenter()
+                                    .Text(MaterialLabel(item.MaterialType)).Bold().FontSize(7).FontFamily("Amiri");
+
+                            // quantity label row (underneath material type)
+                            foreach (var item in items)
+                                t.Cell().CornerRadius(3).Border(1).BorderColor(border)
+                                    .PaddingHorizontal(4).PaddingVertical(2).AlignCenter()
+                                    .Text("الكمية").FontSize(6).FontColor(grey).FontFamily("Amiri");
+
+                            // spacer
+                            foreach (var _ in items)
+                                t.Cell().Height(5);
+
+                            // quantity value row
+                            foreach (var item in items)
+                                t.Cell().MinHeight(14).CornerRadius(3).Border(1).BorderColor(border)
+                                    .PaddingHorizontal(4).PaddingVertical(2).AlignCenter().AlignMiddle()
+                                    .Text(item.Quantity.ToString("N3")).FontSize(8);
                         });
                     }
                     else
                     {
-                        // English: logo + company on left, order info on right
-                        if (System.IO.File.Exists(logoPath))
-                            row.ConstantItem(150).PaddingRight(10).Image(logoPath).FitWidth();
+                        row.RelativeItem().MinHeight(25).CornerRadius(3).Border(1).BorderColor(border);
+                    }
+
+                    row.ConstantItem(4);
+                    row.ConstantItem(85).CornerRadius(3).Background(gold).PaddingHorizontal(4).PaddingVertical(3).Column(c =>
+                    {
+                        c.Item().AlignCenter().Text("نوع المواد").Bold().FontSize(7).FontColor(Colors.White).FontFamily("Amiri");
+                        c.Item().AlignCenter().Text("Material Type").FontSize(6).FontColor(Colors.White);
+                    });
+                });
+
+                FieldRow("ملاحظات", "Notes", order.Notes ?? "");
+
+                col.Item().PaddingTop(2).PaddingBottom(6).MinHeight(12).CornerRadius(3).Border(1).BorderColor(border);
+
+                // ── SIGNATURES ──
+                col.Item().PaddingTop(16).Row(r =>
+                {
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().Text("Accountant's sign    توقيع المحاسب").FontSize(9).FontFamily("Amiri");
+                        c.Item().PaddingTop(22).LineHorizontal(0.5f).LineColor(Colors.Grey.Darken1);
+                    });
+                    r.ConstantItem(60);
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().AlignRight().Text("توقيع السائق    Driver Sign.").FontSize(9).FontFamily("Amiri");
+                        c.Item().PaddingTop(22).LineHorizontal(0.5f).LineColor(Colors.Grey.Darken1);
+                    });
+                });
+
+                // ── FOOTER ──
+                col.Item().PaddingTop(18).Row(outerRow =>
+                {
+                    outerRow.ConstantItem(10).Background(gold);
+                    outerRow.RelativeItem().Background(navy).Padding(12).Row(row =>
+                    {
                         row.RelativeItem().Column(c =>
                         {
-                            c.Item().Text(companyName).Bold().FontSize(13);
-                            if (!string.IsNullOrEmpty(companyTax))
-                                c.Item().Text($"Tax #: {companyTax}").FontSize(9);
                             if (!string.IsNullOrEmpty(companyPhone))
-                                c.Item().Text($"Phone: {companyPhone}").FontSize(9);
+                                c.Item().Text($"☎  {companyPhone}").FontColor(Colors.White).FontSize(9);
+                            if (!string.IsNullOrEmpty(companyTax))
+                                c.Item().PaddingTop(2).Text($"CR: {companyTax}").FontColor(Colors.White).FontSize(9);
                         });
-                        row.ConstantItem(150).Column(c =>
+                        row.RelativeItem().Column(c =>
                         {
-                            c.Item().AlignRight().Text(t =>
-                            {
-                                t.Span("Order #: ").Bold().FontSize(9);
-                                t.Span(order.OrderNumber).FontSize(9);
-                            });
-                            c.Item().AlignRight().Text(t =>
-                            {
-                                t.Span("Date: ").Bold().FontSize(9);
-                                t.Span(order.Date.ToString("yyyy-MM-dd")).FontSize(9);
-                            });
+                            c.Item().AlignRight().Text("المملكة العربية السعودية - الرياض").FontColor(Colors.White).FontSize(9).FontFamily("Amiri");
+                            c.Item().AlignRight().PaddingTop(2).Text("Kingdom of Saudi Arabia - Riyadh").FontColor(Colors.White).FontSize(9);
                         });
-                    }
-                });
-
-                col.Item().PaddingTop(6).LineHorizontal(1.5f).LineColor(Colors.Teal.Darken2);
-            });
-
-            // ── Body ──
-            var body = isAr ? page.Content().ContentFromRightToLeft() : page.Content();
-            body.PaddingTop(10).Column(col =>
-            {
-                // Info grid
-                col.Item().PaddingBottom(10).Table(t =>
-                {
-                    t.ColumnsDefinition(c => { c.RelativeColumn(); c.RelativeColumn(); });
-
-                    void InfoRow(string label, string value)
-                    {
-                        t.Cell().PaddingVertical(3).PaddingHorizontal(4)
-                            .Text(label).Bold().FontSize(9).FontColor(Colors.Grey.Darken2);
-                        t.Cell().PaddingVertical(3).PaddingHorizontal(4)
-                            .Text(value).FontSize(9);
-                    }
-
-                    InfoRow(isAr ? "اسم المورد :"    : "Supplier:",       order.SupplierName);
-                    InfoRow(isAr ? "رقم المورد :"    : "Supplier Ref:",   order.SupplierRef);
-                    InfoRow(isAr ? "رقم الإيصال :"   : "Receipt #:",      order.ReceiptNumber);
-                    InfoRow(isAr ? "شركة النقل :"    : "Crusher:",        order.CrusherName);
-                    InfoRow(isAr ? "رقم الشاحنة :"    : "Screen #:",       order.ScreenNumber);
-                    if (!string.IsNullOrEmpty(order.DestinationName))
-                        InfoRow(isAr ? "الوجهة :" : "Destination:", order.DestinationName);
-                    if (!string.IsNullOrEmpty(order.Notes))
-                        InfoRow(isAr ? "ملاحظات :" : "Notes:", order.Notes);
-                });
-
-                col.Item().LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten1);
-                col.Item().PaddingTop(6);
-
-                // Items table
-                col.Item().Table(t =>
-                {
-                    t.ColumnsDefinition(c =>
-                    {
-                        c.RelativeColumn(3);  // Material
-                        c.RelativeColumn(1);  // Unit
-                        c.RelativeColumn(2);  // Qty
-                    });
-
-                    // Table header
-                    t.Header(hdr =>
-                    {
-                        foreach (var h in headers)
-                            hdr.Cell().Background(Colors.Teal.Darken2).Padding(5).AlignCenter()
-                                .Text(h).FontColor(Colors.White).Bold().FontSize(9);
-                    });
-
-                    int row = 0;
-                    foreach (var item in order.Items)
-                    {
-                        row++;
-                        var bg = row % 2 == 0 ? Colors.Grey.Lighten4 : Colors.White;
-                        t.Cell().Background(bg).Padding(5).AlignCenter().Text(MaterialLabel(item.MaterialType)).FontSize(9);
-                        t.Cell().Background(bg).Padding(5).AlignCenter().Text(item.Unit).FontSize(9);
-                        t.Cell().Background(bg).Padding(5).AlignCenter().Text(item.Quantity.ToString("N3")).FontSize(9);
-                    }
-                });
-
-                // Signatures
-                col.Item().PaddingTop(30).Row(r =>
-                {
-                    r.RelativeItem().Column(c =>
-                    {
-                        c.Item().AlignCenter().Text(isAr ? "المستلم" : "Received By").FontSize(9).Bold();
-                        c.Item().PaddingTop(24).LineHorizontal(0.5f).LineColor(Colors.Grey.Darken1);
-                    });
-                    r.ConstantItem(40);
-                    r.RelativeItem().Column(c =>
-                    {
-                        c.Item().AlignCenter().Text(isAr ? "المرسل" : "Issued By").FontSize(9).Bold();
-                        c.Item().PaddingTop(24).LineHorizontal(0.5f).LineColor(Colors.Grey.Darken1);
-                    });
-                    r.ConstantItem(40);
-                    r.RelativeItem().Column(c =>
-                    {
-                        c.Item().AlignCenter().Text(isAr ? "المدير" : "Manager").FontSize(9).Bold();
-                        c.Item().PaddingTop(24).LineHorizontal(0.5f).LineColor(Colors.Grey.Darken1);
                     });
                 });
-            });
-
-            // ── Footer ──
-            page.Footer().AlignCenter().Text(x =>
-            {
-                x.Span(isAr ? "صفحة " : "Page "); x.CurrentPageNumber();
-                x.Span(isAr ? " من " : " of ");   x.TotalPages();
             });
         }));
 
