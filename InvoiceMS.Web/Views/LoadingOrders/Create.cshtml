@@ -66,6 +66,13 @@
                         <div id="plateSuggestions" class="list-group shadow-sm position-absolute w-100" style="z-index:1000;display:none;max-height:200px;overflow-y:auto;top:100%;left:0"></div>
                     </div>
                 </div>
+                <div class="col-md-4">
+                    <label class="form-label">@(isAr ? "الوجهة (العميل)" : "Destination (Client)")</label>
+                    @Html.DropDownList("customerId",
+                        (IEnumerable<SelectListItem>)ViewBag.Customers,
+                        isAr ? "— اختر عميلًا —" : "— Select client —",
+                        new { @class = "form-select" })
+                </div>
                 <div class="col-md-6">
                     <label class="form-label">@(isAr ? "ملاحظات" : "Notes")</label>
                     <input type="text" name="notes" class="form-control" autocomplete="off" />

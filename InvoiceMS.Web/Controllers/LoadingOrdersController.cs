@@ -19,16 +19,19 @@ public class LoadingOrdersController : Controller
 {
     private readonly AppDbContext        _db;
     private readonly IVendorService      _vendorService;
+    private readonly ICustomerService    _customerService;
     private readonly IConfiguration      _config;
     private readonly IWebHostEnvironment _env;
 
     public LoadingOrdersController(AppDbContext db, IVendorService vendorService,
+                                   ICustomerService customerService,
                                    IConfiguration config, IWebHostEnvironment env)
     {
-        _db            = db;
-        _vendorService = vendorService;
-        _config        = config;
-        _env           = env;
+        _db              = db;
+        _vendorService   = vendorService;
+        _customerService = customerService;
+        _config          = config;
+        _env             = env;
     }
 
     // ── Index ──────────────────────────────────────────────────────────────
@@ -74,6 +77,7 @@ public class LoadingOrdersController : Controller
         if (!User.HasPermission(Permissions.LoadingOrders.Add)) return Forbid();
         ViewBag.NextNumber = await NextOrderNumberAsync();
         await PopulateVendorsAsync();
+        await PopulateCustomersAsync();
         return View();
     }
 
@@ -83,6 +87,7 @@ public class LoadingOrdersController : Controller
         string orderNumber, DateTime date,
         Guid? vendorId, string? supplierRef,
         string? receiptNumber, string? crusherName, string? screenNumber, string? notes,
+        Guid? customerId,
         // line items posted as arrays
         List<string>?  materialType,
         List<string>?  unit,
@@ -96,30 +101,36 @@ public class LoadingOrdersController : Controller
         if (await _db.LoadingOrders.AnyAsync(o => o.OrderNumber == orderNumber.Trim()))
             ModelState.AddModelError("orderNumber", "رقم الأمر مستخدم مسبقاً / Order number already exists.");
 
-        // Resolve vendor name from selected vendor
         var vendors      = await _vendorService.GetAllAsync();
         var vendor       = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId.Value) : null;
         var supplierName = vendor?.Name ?? "";
+
+        var customers        = await _customerService.GetAllAsync();
+        var customer         = customerId.HasValue ? customers.FirstOrDefault(c => c.Id == customerId.Value) : null;
+        var destinationName  = customer?.Name ?? "";
 
         if (!ModelState.IsValid)
         {
             ViewBag.NextNumber = orderNumber;
             await PopulateVendorsAsync(vendorId);
+            await PopulateCustomersAsync(customerId);
             return View();
         }
 
         var order = new LoadingOrder
         {
-            Id            = Guid.NewGuid(),
-            OrderNumber   = orderNumber.Trim(),
-            Date          = date,
-            SupplierName  = supplierName,
-            SupplierRef   = supplierRef?.Trim()    ?? "",
-            ReceiptNumber = receiptNumber?.Trim()  ?? "",
-            CrusherName   = crusherName?.Trim()    ?? "",
-            ScreenNumber  = screenNumber?.Trim()   ?? "",
-            Notes         = notes?.Trim()          ?? "",
-            CreatedAt     = DateTime.UtcNow
+            Id              = Guid.NewGuid(),
+            OrderNumber     = orderNumber.Trim(),
+            Date            = date,
+            SupplierName    = supplierName,
+            SupplierRef     = supplierRef?.Trim()    ?? "",
+            ReceiptNumber   = receiptNumber?.Trim()  ?? "",
+            CrusherName     = crusherName?.Trim()    ?? "",
+            ScreenNumber    = screenNumber?.Trim()   ?? "",
+            Notes           = notes?.Trim()          ?? "",
+            CustomerId      = customerId,
+            DestinationName = destinationName,
+            CreatedAt       = DateTime.UtcNow
         };
 
         int count = materialType?.Count ?? 0;
@@ -172,6 +183,7 @@ public class LoadingOrdersController : Controller
         var vendors = await _vendorService.GetAllAsync();
         var matched = vendors.FirstOrDefault(v => v.Name == order.SupplierName);
         await PopulateVendorsAsync(matched?.Id);
+        await PopulateCustomersAsync(order.CustomerId);
         return View(order);
     }
 
@@ -182,6 +194,7 @@ public class LoadingOrdersController : Controller
         string? orderNumber, string? date,
         Guid? vendorId, string? supplierRef,
         string? receiptNumber, string? crusherName, string? screenNumber, string? notes,
+        Guid? customerId,
         List<string>? materialType,
         List<string>? unit,
         List<string>? quantity,
@@ -203,26 +216,33 @@ public class LoadingOrdersController : Controller
                 System.Globalization.DateTimeStyles.None, out var parsedDate))
             ModelState.AddModelError("date", "التاريخ غير صالح / Invalid date.");
 
-        var vendors      = await _vendorService.GetAllAsync();
-        var vendor       = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId.Value) : null;
-        var supplierName = vendor?.Name ?? order.SupplierName;
+        var vendors         = await _vendorService.GetAllAsync();
+        var vendor          = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId.Value) : null;
+        var supplierName    = vendor?.Name ?? order.SupplierName;
+
+        var customers       = await _customerService.GetAllAsync();
+        var customer        = customerId.HasValue ? customers.FirstOrDefault(c => c.Id == customerId.Value) : null;
+        var destinationName = customer?.Name ?? "";
 
         if (!ModelState.IsValid)
         {
             order.Items = await _db.LoadingOrderItems.Where(i => i.LoadingOrderId == id).ToListAsync();
             await PopulateVendorsAsync(vendorId);
+            await PopulateCustomersAsync(customerId);
             return View(order);
         }
 
         // Update header fields
-        order.OrderNumber   = trimmedNumber;
-        order.Date          = parsedDate;
-        order.SupplierName  = supplierName;
-        order.SupplierRef   = supplierRef?.Trim()   ?? "";
-        order.ReceiptNumber = receiptNumber?.Trim() ?? "";
-        order.CrusherName   = crusherName?.Trim()   ?? "";
-        order.ScreenNumber  = screenNumber?.Trim()  ?? "";
-        order.Notes         = notes?.Trim()         ?? "";
+        order.OrderNumber     = trimmedNumber;
+        order.Date            = parsedDate;
+        order.SupplierName    = supplierName;
+        order.SupplierRef     = supplierRef?.Trim()   ?? "";
+        order.ReceiptNumber   = receiptNumber?.Trim() ?? "";
+        order.CrusherName     = crusherName?.Trim()   ?? "";
+        order.ScreenNumber    = screenNumber?.Trim()  ?? "";
+        order.Notes           = notes?.Trim()         ?? "";
+        order.CustomerId      = customerId;
+        order.DestinationName = destinationName;
 
         // Replace items — reload from DB then delete, to avoid EF tracking conflicts
         var existingItems = await _db.LoadingOrderItems.Where(i => i.LoadingOrderId == id).ToListAsync();
@@ -514,9 +534,14 @@ public class LoadingOrdersController : Controller
     {
         var vendors = await _vendorService.GetAllAsync();
         ViewBag.Vendors = new SelectList(vendors, "Id", "Name", selectedId);
-        // Pass vendor data as JSON so JS can auto-fill TaxNumber
         ViewBag.VendorsJson = System.Text.Json.JsonSerializer.Serialize(
             vendors.Select(v => new { id = v.Id, name = v.Name, taxNumber = v.TaxNumber }));
+    }
+
+    private async Task PopulateCustomersAsync(Guid? selectedId = null)
+    {
+        var customers = await _customerService.GetAllAsync();
+        ViewBag.Customers = new SelectList(customers, "Id", "Name", selectedId);
     }
 
     private async Task<string> NextOrderNumberAsync()

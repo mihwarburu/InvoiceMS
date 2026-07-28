@@ -462,8 +462,15 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
 
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("char(36)");
+
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DestinationName")
+                        .IsRequired()
+                        .HasColumnType("longtext");
 
                     b.Property<bool>("IsMatched")
                         .HasColumnType("tinyint(1)");

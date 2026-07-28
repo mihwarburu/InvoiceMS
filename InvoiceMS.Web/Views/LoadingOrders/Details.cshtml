@@ -38,6 +38,10 @@
                     <tr><th class="text-muted">@(isAr ? "التاريخ" : "Date")</th><td>@Model.Date.ToString("yyyy-MM-dd")</td></tr>
                     <tr><th class="text-muted">@(isAr ? "رقم الإيصال" : "Receipt #")</th><td>@Model.ReceiptNumber</td></tr>
                     <tr><th class="text-muted">@(isAr ? "رقم الشاحنة" : "Screen #")</th><td>@Model.ScreenNumber</td></tr>
+                    @if (!string.IsNullOrEmpty(Model.DestinationName))
+                    {
+                        <tr><th class="text-muted">@(isAr ? "الوجهة" : "Destination")</th><td><span class="badge bg-info text-dark">@Model.DestinationName</span></td></tr>
+                    }
                     @if (!string.IsNullOrEmpty(Model.Notes))
                     {
                         <tr><th class="text-muted">@(isAr ? "ملاحظات" : "Notes")</th><td>@Model.Notes</td></tr>

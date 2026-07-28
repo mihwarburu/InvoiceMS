@@ -12,8 +12,10 @@ public class LoadingOrder
     public string ReceiptNumber{ get; set; } = string.Empty;
     public string CrusherName  { get; set; } = string.Empty;
     public string ScreenNumber { get; set; } = string.Empty;
-    public string Notes        { get; set; } = string.Empty;
-    public bool IsMatched      { get; set; } = false;
+    public string Notes           { get; set; } = string.Empty;
+    public Guid?  CustomerId      { get; set; }
+    public string? DestinationName { get; set; }
+    public bool IsMatched         { get; set; } = false;
     public DateTime? MatchedAt { get; set; }
     public DateTime CreatedAt  { get; set; } = DateTime.UtcNow;
 
