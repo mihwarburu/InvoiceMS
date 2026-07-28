@@ -305,11 +305,9 @@ public class LoadingOrdersController : Controller
         var companyPhone= _config["CompanyInfo:Phone"]     ?? "";
         var logoPath    = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
 
-        var grandTotal  = order.Items.Sum(i => i.Total);
-
         var headers = isAr
-            ? new[] { "الاسم", "الوحدة", "الكمية", "السعر", "الإجمالي" }
-            : new[] { "Material", "Unit", "Qty", "Price", "Total" };
+            ? new[] { "الاسم", "الوحدة", "الكمية" }
+            : new[] { "Material", "Unit", "Qty" };
 
         var pdf = Document.Create(container => container.Page(page =>
         {
@@ -406,6 +404,8 @@ public class LoadingOrdersController : Controller
                     InfoRow(isAr ? "رقم الإيصال :"   : "Receipt #:",      order.ReceiptNumber);
                     InfoRow(isAr ? "شركة النقل :"    : "Crusher:",        order.CrusherName);
                     InfoRow(isAr ? "رقم الشاحنة :"    : "Screen #:",       order.ScreenNumber);
+                    if (!string.IsNullOrEmpty(order.DestinationName))
+                        InfoRow(isAr ? "الوجهة :" : "Destination:", order.DestinationName);
                     if (!string.IsNullOrEmpty(order.Notes))
                         InfoRow(isAr ? "ملاحظات :" : "Notes:", order.Notes);
                 });
@@ -420,9 +420,7 @@ public class LoadingOrdersController : Controller
                     {
                         c.RelativeColumn(3);  // Material
                         c.RelativeColumn(1);  // Unit
-                        c.RelativeColumn(1.5f); // Qty
-                        c.RelativeColumn(1.5f); // Price
-                        c.RelativeColumn(2);  // Total
+                        c.RelativeColumn(2);  // Qty
                     });
 
                     // Table header
@@ -441,15 +439,7 @@ public class LoadingOrdersController : Controller
                         t.Cell().Background(bg).Padding(5).AlignCenter().Text(MaterialLabel(item.MaterialType)).FontSize(9);
                         t.Cell().Background(bg).Padding(5).AlignCenter().Text(item.Unit).FontSize(9);
                         t.Cell().Background(bg).Padding(5).AlignCenter().Text(item.Quantity.ToString("N3")).FontSize(9);
-                        t.Cell().Background(bg).Padding(5).AlignCenter().Text(item.Price.ToString("N2")).FontSize(9);
-                        t.Cell().Background(bg).Padding(5).AlignCenter().Text(item.Total.ToString("N2")).FontSize(9).Bold();
                     }
-
-                    // Total row
-                    t.Cell().ColumnSpan(4).Background(Colors.Teal.Lighten4).Padding(5).AlignCenter()
-                        .Text(isAr ? "الإجمالي الكلي" : "Grand Total").Bold().FontSize(9);
-                    t.Cell().Background(Colors.Teal.Lighten4).Padding(5).AlignCenter()
-                        .Text(grandTotal.ToString("N2")).Bold().FontSize(10);
                 });
 
                 // Signatures
