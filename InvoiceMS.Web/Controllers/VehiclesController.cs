@@ -188,6 +188,66 @@ public class VehiclesController : Controller
         }));
     }
 
+    // Quick-create carrier + vehicle from invoice form (returns JSON).
+    // Pass carrierId to use an existing carrier, or carrierName to create a new one.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> QuickCreate(string plateNumber, Guid? carrierId, string? carrierName)
+    {
+        if (string.IsNullOrWhiteSpace(plateNumber))
+            return Json(new { success = false, error = "رقم اللوحة مطلوب." });
+
+        var existing = await _vehicleService.GetByPlateAsync(plateNumber.Trim());
+        if (existing != null)
+            return Json(new
+            {
+                success = true,
+                vehicleId = existing.Id,
+                carrierId = existing.CarrierId,
+                carrierName = existing.CarrierName,
+                plateNumber = existing.PlateNumber
+            });
+
+        Guid resolvedCarrierId;
+        string resolvedCarrierName;
+
+        if (carrierId.HasValue && carrierId.Value != Guid.Empty)
+        {
+            var carrier = await _carrierService.GetByIdAsync(carrierId.Value);
+            if (carrier == null)
+                return Json(new { success = false, error = "الناقل المحدد غير موجود." });
+            resolvedCarrierId   = carrierId.Value;
+            resolvedCarrierName = carrier.Name;
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(carrierName))
+                return Json(new { success = false, error = "يرجى اختيار ناقل أو إدخال اسم ناقل جديد." });
+            resolvedCarrierId = await _carrierService.CreateAsync(new InvoiceMS.Application.DTOs.Carrier.CreateCarrierDto
+            {
+                Name = carrierName.Trim()
+            });
+            resolvedCarrierName = carrierName.Trim();
+        }
+
+        await _vehicleService.CreateAsync(new CreateVehicleDto
+        {
+            PlateNumber = plateNumber.Trim(),
+            CarrierId   = resolvedCarrierId,
+            Notes       = string.Empty
+        });
+        var vehicle = await _vehicleService.GetByPlateAsync(plateNumber.Trim());
+
+        return Json(new
+        {
+            success     = true,
+            vehicleId   = vehicle!.Id,
+            carrierId   = resolvedCarrierId,
+            carrierName = resolvedCarrierName,
+            plateNumber = plateNumber.Trim()
+        });
+    }
+
     private async Task PopulateCarriersAsync()
     {
         ViewBag.Carriers = new SelectList(

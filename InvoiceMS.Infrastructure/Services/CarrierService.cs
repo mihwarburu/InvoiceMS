@@ -27,11 +27,12 @@ public class CarrierService : ICarrierService
         return c == null ? null : Map(c);
     }
 
-    public async Task CreateAsync(CreateCarrierDto dto)
+    public async Task<Guid> CreateAsync(CreateCarrierDto dto)
     {
+        var id = Guid.NewGuid();
         _db.Carriers.Add(new Carrier
         {
-            Id = Guid.NewGuid(),
+            Id = id,
             Name = dto.Name,
             NationalId = dto.NationalId ?? string.Empty,
             TaxNumber = dto.TaxNumber ?? string.Empty,
@@ -50,6 +51,7 @@ public class CarrierService : ICarrierService
             IsActive = true
         });
         await _db.SaveChangesAsync();
+        return id;
     }
 
     public async Task UpdateAsync(EditCarrierDto dto)

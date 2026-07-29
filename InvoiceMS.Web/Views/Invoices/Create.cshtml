@@ -178,6 +178,57 @@
     </div>
 </div>
 
+@* Modal: quick-save new carrier+plate when not found *@
+<div class="modal fade" id="saveCarrierModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title mb-0">
+                    @(lang.StartsWith("ar") ? "حفظ ناقل جديد" : "Save New Carrier")
+                </h6>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label form-label-sm mb-1">
+                        @(lang.StartsWith("ar") ? "رقم اللوحة" : "Plate Number")
+                    </label>
+                    <input type="text" id="modalPlate" class="form-control form-control-sm" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label form-label-sm mb-1">
+                        @(lang.StartsWith("ar") ? "الناقل" : "Carrier")
+                    </label>
+                    <select id="modalCarrierSelect" class="form-select form-select-sm">
+                        <option value="">@(lang.StartsWith("ar") ? "— اختر ناقلًا —" : "— Select carrier —")</option>
+                        @foreach (var item in (ViewBag.Carriers as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>()))
+                        {
+                            <option value="@item.Value">@item.Text</option>
+                        }
+                        <option value="__new__">@(lang.StartsWith("ar") ? "＋ ناقل جديد..." : "＋ New carrier...")</option>
+                    </select>
+                </div>
+                <div class="mb-2 d-none" id="modalNewCarrierRow">
+                    <label class="form-label form-label-sm mb-1">
+                        @(lang.StartsWith("ar") ? "اسم الناقل الجديد" : "New Carrier Name")
+                    </label>
+                    <input type="text" id="modalCarrierName" class="form-control form-control-sm"
+                           placeholder="@(lang.StartsWith("ar") ? "أدخل الاسم" : "Enter name")" />
+                </div>
+                <div id="modalError" class="text-danger small d-none"></div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">
+                    @(lang.StartsWith("ar") ? "إلغاء" : "Cancel")
+                </button>
+                <button type="button" class="btn btn-sm btn-primary" id="modalSaveBtn">
+                    @(lang.StartsWith("ar") ? "حفظ" : "Save")
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
 <script>
     const carrierLabel = @Html.Raw(Json.Serialize(T.Get("Carrier", lang)));
@@ -205,7 +256,14 @@
         if (!res.ok) return;
         const data = await res.json();
         if (data.length === 0) {
-            plateError.textContent = noVehicleMsg;
+            const isAr = @(lang.StartsWith("ar") ? "true" : "false");
+            const saveLbl = isAr ? 'حفظ في قائمة الناقلين' : 'Save to carrier list';
+            plateError.innerHTML = noVehicleMsg +
+                ' &nbsp;<a href="#" id="openSaveCarrierLink" class="small">' + saveLbl + '</a>';
+            document.getElementById('openSaveCarrierLink').addEventListener('click', function(e) {
+                e.preventDefault();
+                openSaveCarrierModal(val);
+            });
             vehicleIdInput.value = '';
             carrierIdInput.value = '';
             carrierDisplay.textContent = carrierLabel + ': —';
@@ -306,6 +364,84 @@
     document.querySelectorAll('input[type="number"]').forEach(function (el) {
         el.addEventListener('focus', function () { if (+this.value === 0) this.value = ''; });
         el.addEventListener('blur',  function () { if (this.value === '') this.value = '0'; });
+    });
+
+    // ── Save-carrier modal ──────────────────────────────────────────────────
+    const _saveCarrierModal    = new bootstrap.Modal(document.getElementById('saveCarrierModal'));
+    const _modalCarrierSelect  = document.getElementById('modalCarrierSelect');
+    const _modalNewCarrierRow  = document.getElementById('modalNewCarrierRow');
+    const _modalCarrierName    = document.getElementById('modalCarrierName');
+
+    _modalCarrierSelect.addEventListener('change', function () {
+        if (this.value === '__new__') {
+            _modalNewCarrierRow.classList.remove('d-none');
+            _modalCarrierName.focus();
+        } else {
+            _modalNewCarrierRow.classList.add('d-none');
+            _modalCarrierName.value = '';
+        }
+    });
+
+    function openSaveCarrierModal(plate) {
+        document.getElementById('modalPlate').value = plate || '';
+        _modalCarrierSelect.value = '';
+        _modalCarrierName.value   = '';
+        _modalNewCarrierRow.classList.add('d-none');
+        document.getElementById('modalError').classList.add('d-none');
+        _saveCarrierModal.show();
+        setTimeout(() => _modalCarrierSelect.focus(), 300);
+    }
+
+    document.getElementById('modalSaveBtn').addEventListener('click', async function () {
+        const plate  = document.getElementById('modalPlate').value.trim();
+        const sel    = _modalCarrierSelect.value;
+        const errEl  = document.getElementById('modalError');
+        const isAr   = @(lang.StartsWith("ar") ? "true" : "false");
+
+        if (!plate) {
+            errEl.textContent = isAr ? 'رقم اللوحة مطلوب.' : 'Plate number is required.';
+            errEl.classList.remove('d-none'); return;
+        }
+        if (!sel) {
+            errEl.textContent = isAr ? 'يرجى اختيار ناقل.' : 'Please select a carrier.';
+            errEl.classList.remove('d-none'); return;
+        }
+        if (sel === '__new__' && !_modalCarrierName.value.trim()) {
+            errEl.textContent = isAr ? 'يرجى إدخال اسم الناقل الجديد.' : 'Please enter new carrier name.';
+            errEl.classList.remove('d-none'); return;
+        }
+
+        this.disabled = true;
+        errEl.classList.add('d-none');
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+        const fd    = new FormData();
+        fd.append('plateNumber', plate);
+        fd.append('__RequestVerificationToken', token);
+        if (sel === '__new__') {
+            fd.append('carrierName', _modalCarrierName.value.trim());
+        } else {
+            fd.append('carrierId', sel);
+        }
+        try {
+            const res  = await fetch('/Vehicles/QuickCreate', { method: 'POST', body: fd });
+            const data = await res.json();
+            if (!data.success) {
+                errEl.textContent = data.error || (isAr ? 'حدث خطأ.' : 'An error occurred.');
+                errEl.classList.remove('d-none');
+                return;
+            }
+            plateInput.value           = data.plateNumber;
+            vehicleIdInput.value       = data.vehicleId;
+            carrierIdInput.value       = data.carrierId;
+            carrierDisplay.textContent = carrierLabel + ': ' + data.carrierName;
+            plateError.innerHTML       = '';
+            _saveCarrierModal.hide();
+        } catch {
+            errEl.textContent = isAr ? 'حدث خطأ في الاتصال.' : 'Connection error.';
+            errEl.classList.remove('d-none');
+        } finally {
+            this.disabled = false;
+        }
     });
 
     function previewImage(event) {
