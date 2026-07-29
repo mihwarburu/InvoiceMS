@@ -1,0 +1,173 @@
+@model List<InvoiceMS.Domain.Entities.LoadingOrderPackage>
+@using InvoiceMS.Domain.Enums
+@using InvoiceMS.Web.Helpers
+@using InvoiceMS.Application.Constants
+@{
+    var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    ViewData["Title"] = isAr ? "حزم التحميل" : "Loading Packages";
+    int page       = ViewBag.Page       ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    int totalCount = ViewBag.TotalCount ?? 0;
+
+    string StatusLabel(PackageStatus s, bool ar) => s switch {
+        PackageStatus.Draft     => ar ? "مسودة"    : "Draft",
+        PackageStatus.Submitted => ar ? "مُرسَلة"  : "Submitted",
+        PackageStatus.Approved  => ar ? "مقبولة"   : "Approved",
+        PackageStatus.Rejected  => ar ? "مرفوضة"   : "Rejected",
+        _                       => s.ToString()
+    };
+    string StatusBadge(PackageStatus s) => s switch {
+        PackageStatus.Draft     => "background:#f3f4f6;color:#374151;border:1px solid #d1d5db;",
+        PackageStatus.Submitted => "background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;",
+        PackageStatus.Approved  => "background:#dcfce7;color:#16a34a;border:1px solid #86efac;",
+        PackageStatus.Rejected  => "background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;",
+        _                       => ""
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@ViewData["Title"]</h2>
+    @if (User.HasPermission(Permissions.Packages.Add))
+    {
+        <a asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1">
+            <i class="bi bi-plus-circle-fill fs-6"></i>
+            @(isAr ? "حزمة جديدة" : "New Package")
+        </a>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@TempData["Error"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm"
+                       placeholder="@(isAr ? "بحث برقم الحزمة..." : "Search by package number...")" />
+            </div>
+            <div class="col-md-4">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">@(isAr ? "كل الحالات" : "All statuses")</option>
+                    @foreach (var s in Enum.GetValues<PackageStatus>())
+                    {
+                        <option value="@s" selected="@(ViewBag.Status == s.ToString() ? "selected" : null)">
+                            @StatusLabel(s, isAr)
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="bi bi-search"></i></button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary flex-fill">✕</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@(isAr ? "رقم الحزمة" : "Package #")</th>
+                        <th class="text-center">@(isAr ? "الأوامر المتوقعة" : "Expected")</th>
+                        <th class="text-center">@(isAr ? "الأوامر الفعلية" : "Actual")</th>
+                        <th class="text-center">@(isAr ? "التطابق" : "Match")</th>
+                        <th>@(isAr ? "الحالة" : "Status")</th>
+                        <th>@(isAr ? "المنشئ" : "Created By")</th>
+                        <th>@(isAr ? "التاريخ" : "Date")</th>
+                        <th class="text-center">@(isAr ? "إجراءات" : "Actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">@(isAr ? "لا توجد حزم" : "No packages found")</td></tr>
+                    }
+                    @foreach (var p in Model)
+                    {
+                        var actual  = p.LoadingOrders.Count;
+                        var matched = actual == p.TotalOrders;
+                        <tr>
+                            <td><strong>@p.PackageNumber</strong></td>
+                            <td class="text-center">@p.TotalOrders</td>
+                            <td class="text-center">@actual</td>
+                            <td class="text-center">
+                                @if (matched)
+                                {
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill" style="background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;">
+                                        @(isAr ? $"فرق {Math.Abs(actual - p.TotalOrders)}" : $"{Math.Abs(actual - p.TotalOrders)} off")
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill" style="@StatusBadge(p.Status)">
+                                    @StatusLabel(p.Status, isAr)
+                                </span>
+                            </td>
+                            <td class="text-muted small">@p.CreatedByUserName</td>
+                            <td class="text-muted small">@p.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                            <td class="text-center">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-info text-white" title="@(isAr ? "عرض" : "View")">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    @if (User.IsInRole("Admin") && User.HasPermission(Permissions.Packages.Delete))
+                                    {
+                                        <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="d-inline"
+                                              onsubmit="return confirm('@(isAr ? $"هل تريد حذف الحزمة {p.PackageNumber}؟ سيتم فك ارتباط أوامر التحميل." : $"Delete package {p.PackageNumber}? Loading orders will be unlinked.")')">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="@(isAr ? "حذف" : "Delete")">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (totalPages > 1)
+{
+    <div class="d-flex justify-content-center mt-4">
+        <nav><ul class="pagination mb-0" style="gap:4px;">
+            <li class="page-item @(page == 1 ? "disabled" : "")">
+                <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3" style="background:#f8f9fa;color:#495057;"
+                   asp-action="Index" asp-route-page="@(page-1)" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+            </li>
+            @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
+            {
+                <li class="page-item">
+                    <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                       style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                       asp-action="Index" asp-route-page="@p" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status">@p</a>
+                </li>
+            }
+            <li class="page-item @(page == totalPages ? "disabled" : "")">
+                <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3" style="background:#f8f9fa;color:#495057;"
+                   asp-action="Index" asp-route-page="@(page+1)" asp-route-search="@ViewBag.Search" asp-route-status="@ViewBag.Status">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            </li>
+        </ul></nav>
+    </div>
+}
