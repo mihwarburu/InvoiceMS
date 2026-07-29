@@ -72,10 +72,16 @@ public class LoadingOrdersController : Controller
     // ── Create ─────────────────────────────────────────────────────────────
 
     [HttpGet]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(Guid? packageId = null)
     {
         if (!User.HasPermission(Permissions.LoadingOrders.Add)) return Forbid();
         ViewBag.NextNumber = await NextOrderNumberAsync();
+        ViewBag.PackageId  = packageId;
+        if (packageId.HasValue)
+        {
+            var pkg = await _db.LoadingOrderPackages.FindAsync(packageId.Value);
+            ViewBag.PackageNumber = pkg?.PackageNumber;
+        }
         await PopulateVendorsAsync();
         await PopulateCustomersAsync();
         return View();
@@ -88,7 +94,7 @@ public class LoadingOrdersController : Controller
         Guid? vendorId, string? supplierRef,
         string? receiptNumber, string? crusherName, string? screenNumber, string? notes,
         Guid? customerId,
-        // line items posted as arrays
+        Guid? packageId,
         List<string>?  materialType,
         List<string>?  unit,
         List<decimal>? quantity)
@@ -100,6 +106,15 @@ public class LoadingOrdersController : Controller
         if (await _db.LoadingOrders.AnyAsync(o => o.OrderNumber == orderNumber.Trim()))
             ModelState.AddModelError("orderNumber", "رقم الأمر مستخدم مسبقاً / Order number already exists.");
 
+        // Validate package is still Draft if provided
+        LoadingOrderPackage? pkg = null;
+        if (packageId.HasValue)
+        {
+            pkg = await _db.LoadingOrderPackages.FindAsync(packageId.Value);
+            if (pkg == null || pkg.Status != PackageStatus.Draft)
+                ModelState.AddModelError("packageId", "الحزمة غير صالحة أو مُرسَلة.");
+        }
+
         var vendors      = await _vendorService.GetAllAsync();
         var vendor       = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId.Value) : null;
         var supplierName = vendor?.Name ?? "";
@@ -110,7 +125,9 @@ public class LoadingOrdersController : Controller
 
         if (!ModelState.IsValid)
         {
-            ViewBag.NextNumber = orderNumber;
+            ViewBag.NextNumber    = orderNumber;
+            ViewBag.PackageId     = packageId;
+            ViewBag.PackageNumber = pkg?.PackageNumber;
             await PopulateVendorsAsync(vendorId);
             await PopulateCustomersAsync(customerId);
             return View();
@@ -129,6 +146,7 @@ public class LoadingOrdersController : Controller
             Notes           = notes?.Trim()          ?? "",
             CustomerId      = customerId,
             DestinationName = destinationName,
+            PackageId       = packageId,
             CreatedAt       = DateTime.UtcNow
         };
 
@@ -156,6 +174,8 @@ public class LoadingOrdersController : Controller
         await _db.SaveChangesAsync();
 
         TempData["Success"] = "تم حفظ أمر التحميل / Loading order saved.";
+        if (packageId.HasValue)
+            return RedirectToAction("Details", "Packages", new { id = packageId.Value });
         return RedirectToAction(nameof(Details), new { id = order.Id });
     }
 
@@ -414,9 +434,9 @@ public class LoadingOrdersController : Controller
 
                             // quantity value row
                             foreach (var item in items)
-                                t.Cell().MinHeight(14).CornerRadius(3).Border(1).BorderColor(border)
-                                    .PaddingHorizontal(4).PaddingVertical(2).AlignCenter().AlignMiddle()
-                                    .Text(item.Quantity.ToString("N3")).FontSize(8);
+                                t.Cell().MinHeight(18).CornerRadius(3).Border(1).BorderColor(border)
+                                    .PaddingHorizontal(4).PaddingVertical(4).AlignCenter().AlignMiddle()
+                                    .Text(item.Quantity.ToString("N3")).Bold().FontSize(13);
                         });
                     }
                     else

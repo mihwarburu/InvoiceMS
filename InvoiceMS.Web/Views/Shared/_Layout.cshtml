@@ -817,6 +817,13 @@
                    asp-controller="LoadingOrders" asp-action="Index">
                     <i class="bi bi-truck-flatbed"></i> @(_isAr ? "أوامر التحميل" : "Loading Orders")
                 </a>
+                @if (User.HasPermission(Permissions.Packages.View))
+                {
+                    <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Packages" ? "active" : "")"
+                       asp-controller="Packages" asp-action="Index">
+                        <i class="bi bi-box-seam"></i> @(_isAr ? "حزم التحميل" : "Packages")
+                    </a>
+                }
             }
             @if (User.HasPermission(Permissions.Reports.View))
             {
@@ -904,6 +911,10 @@
                         <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "LoadingOrders" && ViewContext.RouteData.Values["action"]?.ToString() != "Reconcile" ? "active" : "")"
                            asp-controller="LoadingOrders" asp-action="Index">
                             <i class="bi bi-truck-flatbed"></i> @(_isAr ? "أوامر التحميل" : "Loading Orders")
+                        </a>
+                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Packages" ? "active" : "")"
+                           asp-controller="Packages" asp-action="Index">
+                            <i class="bi bi-box-seam"></i> @(_isAr ? "حزم التحميل" : "Packages")
                         </a>
                         <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["action"]?.ToString() == "Reconcile" ? "active" : "")"
                            asp-controller="LoadingOrders" asp-action="Reconcile">
