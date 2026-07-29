@@ -186,7 +186,7 @@ public class PackagesController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    // ── Submit (Draft → Submitted) ─────────────────────────────────────────
+    // ── Submit (Draft → Submitted) or Resubmit (Rejected → Submitted) ────────
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -200,10 +200,17 @@ public class PackagesController : Controller
 
         if (pkg == null) return NotFound();
         if (!User.IsInRole("Admin") && pkg.CreatedByUserId != CurrentUserId()) return Forbid();
-        if (pkg.Status != PackageStatus.Draft) { TempData["Error"] = "الحزمة مُرسَلة بالفعل."; return RedirectToAction(nameof(Details), new { id }); }
+
+        if (pkg.Status != PackageStatus.Draft && pkg.Status != PackageStatus.Rejected)
+        {
+            TempData["Error"] = "الحزمة مُرسَلة بالفعل.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
 
         pkg.Status      = PackageStatus.Submitted;
         pkg.SubmittedAt = DateTime.UtcNow;
+        pkg.ReviewedAt  = null;
+        pkg.ReviewNote  = null;
         await _db.SaveChangesAsync();
 
         TempData["Success"] = "تم إرسال الحزمة للمراجعة.";
@@ -214,7 +221,7 @@ public class PackagesController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Review(Guid id, string action, string? reviewNote)
+    public async Task<IActionResult> Review(Guid id, string decision, string? reviewNote)
     {
         if (!User.IsInRole("Admin")) return Forbid();
 
@@ -222,12 +229,18 @@ public class PackagesController : Controller
         if (pkg == null) return NotFound();
         if (pkg.Status != PackageStatus.Submitted) { TempData["Error"] = "يمكن مراجعة الحزم المُرسَلة فقط."; return RedirectToAction(nameof(Details), new { id }); }
 
-        pkg.Status     = action == "approve" ? PackageStatus.Approved : PackageStatus.Rejected;
+        if (decision != "approve" && decision != "reject")
+        {
+            TempData["Error"] = "إجراء غير صالح. / Invalid action.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        pkg.Status     = decision == "approve" ? PackageStatus.Approved : PackageStatus.Rejected;
         pkg.ReviewedAt = DateTime.UtcNow;
         pkg.ReviewNote = reviewNote?.Trim();
         await _db.SaveChangesAsync();
 
-        TempData["Success"] = action == "approve" ? "تمت الموافقة على الحزمة." : "تم رفض الحزمة.";
+        TempData["Success"] = decision == "approve" ? "تمت الموافقة على الحزمة." : "تم رفض الحزمة.";
         return RedirectToAction(nameof(Details), new { id });
     }
 

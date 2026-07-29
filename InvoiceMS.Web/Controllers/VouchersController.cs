@@ -304,15 +304,17 @@ public class VouchersController : Controller
 
         var rows = customers.Select(c =>
         {
+            var ob            = c.OpeningBalance;
             var totalInvoices = invoicesByCustomer.GetValueOrDefault(c.Id, 0m);
             var totalPaid     = receiptsByCustomer.GetValueOrDefault(c.Id, 0m);
             return new CustomerBalanceVm
             {
                 CustomerId    = c.Id,
                 CustomerName  = c.Name,
+                OpeningBalance = ob,
                 TotalInvoices = totalInvoices,
                 TotalPaid     = totalPaid,
-                Balance       = totalInvoices - totalPaid
+                Balance       = ob + totalInvoices - totalPaid
             };
         })
         .OrderByDescending(r => r.Balance)
@@ -338,15 +340,17 @@ public class VouchersController : Controller
 
         var rows = vendors.Select(v =>
         {
+            var ob            = v.OpeningBalance;
             var totalInvoices = invoicesByVendor.GetValueOrDefault(v.Id, 0m);
             var totalPaid     = paymentsByVendor.GetValueOrDefault(v.Id, 0m);
             return new VendorBalanceVm
             {
-                VendorId      = v.Id,
-                VendorName    = v.Name,
-                TotalInvoices = totalInvoices,
-                TotalPaid     = totalPaid,
-                Balance       = totalInvoices - totalPaid
+                VendorId       = v.Id,
+                VendorName     = v.Name,
+                OpeningBalance = ob,
+                TotalInvoices  = totalInvoices,
+                TotalPaid      = totalPaid,
+                Balance        = -ob + totalInvoices - totalPaid
             };
         })
         .OrderByDescending(r => r.Balance)
@@ -598,15 +602,17 @@ public class VouchersController : Controller
 
         var rows = carriers.Select(c =>
         {
+            var ob            = c.OpeningBalance;
             var totalInvoices = invoicesByCarrier.GetValueOrDefault(c.Id, 0m);
             var totalPaid     = paymentsByCarrier.GetValueOrDefault(c.Id, 0m);
             return new CarrierBalanceVm
             {
-                CarrierId     = c.Id,
-                CarrierName   = c.Name,
-                TotalInvoices = totalInvoices,
-                TotalPaid     = totalPaid,
-                Balance       = totalInvoices - totalPaid
+                CarrierId      = c.Id,
+                CarrierName    = c.Name,
+                OpeningBalance = ob,
+                TotalInvoices  = totalInvoices,
+                TotalPaid      = totalPaid,
+                Balance        = ob + totalInvoices - totalPaid
             };
         })
         .OrderByDescending(r => r.Balance)
@@ -1809,27 +1815,30 @@ public class AccountEntryVm
 
 public class VendorBalanceVm
 {
-    public Guid    VendorId      { get; set; }
-    public string  VendorName    { get; set; } = string.Empty;
-    public decimal TotalInvoices { get; set; }
-    public decimal TotalPaid     { get; set; }
-    public decimal Balance       { get; set; }
+    public Guid    VendorId        { get; set; }
+    public string  VendorName      { get; set; } = string.Empty;
+    public decimal OpeningBalance  { get; set; }
+    public decimal TotalInvoices   { get; set; }
+    public decimal TotalPaid       { get; set; }
+    public decimal Balance         { get; set; }
 }
 
 public class CustomerBalanceVm
 {
-    public Guid    CustomerId    { get; set; }
-    public string  CustomerName  { get; set; } = string.Empty;
-    public decimal TotalInvoices { get; set; }
-    public decimal TotalPaid     { get; set; }
-    public decimal Balance       { get; set; }
+    public Guid    CustomerId      { get; set; }
+    public string  CustomerName    { get; set; } = string.Empty;
+    public decimal OpeningBalance  { get; set; }
+    public decimal TotalInvoices   { get; set; }
+    public decimal TotalPaid       { get; set; }
+    public decimal Balance         { get; set; }
 }
 
 public class CarrierBalanceVm
 {
-    public Guid    CarrierId     { get; set; }
-    public string  CarrierName   { get; set; } = string.Empty;
-    public decimal TotalInvoices { get; set; }
-    public decimal TotalPaid     { get; set; }
-    public decimal Balance       { get; set; }
+    public Guid    CarrierId       { get; set; }
+    public string  CarrierName     { get; set; } = string.Empty;
+    public decimal OpeningBalance  { get; set; }
+    public decimal TotalInvoices   { get; set; }
+    public decimal TotalPaid       { get; set; }
+    public decimal Balance         { get; set; }
 }

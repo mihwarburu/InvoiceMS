@@ -41,10 +41,7 @@
 
 <form method="post" asp-action="Create" id="loForm">
     @Html.AntiForgeryToken()
-    @if (ViewBag.PackageId != null)
-    {
-        <input type="hidden" name="packageId" value="@ViewBag.PackageId" />
-    }
+    <input type="hidden" name="packageId" value="@ViewBag.PackageId" />
 
     <div class="card mb-4">
         <div class="card-header fw-semibold">

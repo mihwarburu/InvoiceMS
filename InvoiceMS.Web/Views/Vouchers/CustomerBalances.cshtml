@@ -27,6 +27,7 @@
     <thead>
         <tr>
             <th style="color:#0a2947">@(isAr ? "العميل" : "Client")</th>
+            <th>@(isAr ? "الرصيد الافتتاحي" : "Opening Balance")</th>
             <th>@(isAr ? "الرصيد الختامي" : "Closing Balance")</th>
             <th></th>
         </tr>
@@ -37,6 +38,13 @@
             var balance = c.Balance;
             <tr>
                 <td class="fw-bold" style="color:#0a2947">@c.CustomerName</td>
+                <td class="text-muted small">
+                    @if (c.OpeningBalance != 0)
+                    {
+                        @c.OpeningBalance.ToString("N2", numFmt)
+                    }
+                    else { <span class="text-muted">—</span> }
+                </td>
                 <td>
                     <div class="card border-0 d-inline-block mb-0" style="background:@(balance > 0 ? "#fef9c3" : "#f0fdf4"); min-width:160px">
                         <div class="card-body py-2 px-3 text-center">

@@ -56,7 +56,9 @@ public class LoadingOrdersController : Controller
 
         var orders = await query
             .Include(o => o.Items)
-            .OrderByDescending(o => o.Date).ThenByDescending(o => o.CreatedAt)
+            .Include(o => o.Package)
+            .OrderBy(o => o.Package != null ? o.Package.PackageNumber : "zzz")
+            .ThenByDescending(o => o.Date).ThenByDescending(o => o.CreatedAt)
             .Skip((page - 1) * PageSize).Take(PageSize)
             .ToListAsync();
 
@@ -75,13 +77,23 @@ public class LoadingOrdersController : Controller
     public async Task<IActionResult> Create(Guid? packageId = null)
     {
         if (!User.HasPermission(Permissions.LoadingOrders.Add)) return Forbid();
-        ViewBag.NextNumber = await NextOrderNumberAsync();
-        ViewBag.PackageId  = packageId;
-        if (packageId.HasValue)
+
+        if (!packageId.HasValue)
         {
-            var pkg = await _db.LoadingOrderPackages.FindAsync(packageId.Value);
-            ViewBag.PackageNumber = pkg?.PackageNumber;
+            TempData["Error"] = "يجب إنشاء أمر التحميل ضمن حزمة. / Loading orders must be created within a package.";
+            return RedirectToAction("Index", "Packages");
         }
+
+        var pkg = await _db.LoadingOrderPackages.FindAsync(packageId.Value);
+        if (pkg == null || pkg.Status != PackageStatus.Draft)
+        {
+            TempData["Error"] = "الحزمة غير موجودة أو لا يمكن التعديل عليها. / Package not found or not editable.";
+            return RedirectToAction("Index", "Packages");
+        }
+
+        ViewBag.NextNumber    = await NextOrderNumberAsync();
+        ViewBag.PackageId     = packageId;
+        ViewBag.PackageNumber = pkg.PackageNumber;
         await PopulateVendorsAsync();
         await PopulateCustomersAsync();
         return View();
@@ -106,13 +118,17 @@ public class LoadingOrdersController : Controller
         if (await _db.LoadingOrders.AnyAsync(o => o.OrderNumber == orderNumber.Trim()))
             ModelState.AddModelError("orderNumber", "رقم الأمر مستخدم مسبقاً / Order number already exists.");
 
-        // Validate package is still Draft if provided
-        LoadingOrderPackage? pkg = null;
-        if (packageId.HasValue)
+        // Package is mandatory
+        if (!packageId.HasValue)
         {
-            pkg = await _db.LoadingOrderPackages.FindAsync(packageId.Value);
-            if (pkg == null || pkg.Status != PackageStatus.Draft)
-                ModelState.AddModelError("packageId", "الحزمة غير صالحة أو مُرسَلة.");
+            TempData["Error"] = "يجب إنشاء أمر التحميل ضمن حزمة. / Loading orders must be created within a package.";
+            return RedirectToAction("Index", "Packages");
+        }
+
+        LoadingOrderPackage? pkg = await _db.LoadingOrderPackages.FindAsync(packageId.Value);
+        if (pkg == null || pkg.Status != PackageStatus.Draft)
+        {
+            ModelState.AddModelError("packageId", "الحزمة غير صالحة أو مُرسَلة.");
         }
 
         var vendors      = await _vendorService.GetAllAsync();
@@ -595,6 +611,32 @@ public class LoadingOrdersController : Controller
             {
                 foreach (var o in orders) { o.IsMatched = true; o.MatchedAt = DateTime.UtcNow; }
                 await _db.SaveChangesAsync();
+
+                // Auto-approve any submitted package where all orders are now matched
+                var packageIds = orders
+                    .Where(o => o.PackageId.HasValue)
+                    .Select(o => o.PackageId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                foreach (var pkgId in packageIds)
+                {
+                    var pkg = await _db.LoadingOrderPackages
+                        .Include(p => p.LoadingOrders)
+                        .FirstOrDefaultAsync(p => p.Id == pkgId);
+
+                    if (pkg != null
+                        && pkg.Status == PackageStatus.Submitted
+                        && pkg.LoadingOrders.Any()
+                        && pkg.LoadingOrders.All(o => o.IsMatched))
+                    {
+                        pkg.Status     = PackageStatus.Approved;
+                        pkg.ReviewedAt = DateTime.UtcNow;
+                        pkg.ReviewNote = "تمت الموافقة تلقائياً عند استلام جميع الفواتير. / Auto-approved: all invoices received.";
+                        await _db.SaveChangesAsync();
+                    }
+                }
+
                 TempData["MatchSuccess"] = trimmed;
             }
             else
