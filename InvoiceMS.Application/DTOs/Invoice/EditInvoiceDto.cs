@@ -20,11 +20,11 @@ public class EditInvoiceDto
     public MaterialType MaterialType { get; set; }
 
     [Required(ErrorMessage = "Weight is required")]
-    [Range(0.01, double.MaxValue, ErrorMessage = "Weight must be greater than 0")]
+    [Range(0, double.MaxValue, ErrorMessage = "Weight must be 0 or greater")]
     public decimal Weight { get; set; }
 
     [Required(ErrorMessage = "Price is required")]
-    [Range(0.01, double.MaxValue, ErrorMessage = "Price must be greater than 0")]
+    [Range(0, double.MaxValue, ErrorMessage = "Price must be 0 or greater")]
     public decimal UnitPrice { get; set; }
 
     public decimal Total { get; set; }
