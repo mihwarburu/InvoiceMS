@@ -13,7 +13,7 @@ public class MatchInvoiceDto
     public DateTime InvoiceDate { get; set; }
 
     [Required(ErrorMessage = "Total amount is required")]
-    [Range(0.01, double.MaxValue, ErrorMessage = "Amount must be greater than 0")]
+    [Range(0, double.MaxValue, ErrorMessage = "Amount must be 0 or greater")]
     public decimal TotalAmount { get; set; }
 
     public string? Description { get; set; }
