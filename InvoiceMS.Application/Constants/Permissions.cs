@@ -76,15 +76,7 @@ public static class Permissions
         public const string Delete = "LoadingOrders.Delete";
     }
 
-    public static class Packages
-    {
-        public const string View   = "Packages.View";
-        public const string Add    = "Packages.Add";
-        public const string Edit   = "Packages.Edit";
-        public const string Delete = "Packages.Delete";
-    }
-
-    public static readonly string[] Modules    = ["Customers", "Vendors", "Carriers", "Invoices", "Vehicles", "Vouchers", "Reports", "Matching", "LoadingOrders", "Packages"];
+    public static readonly string[] Modules    = ["Customers", "Vendors", "Carriers", "Invoices", "Vehicles", "Vouchers", "Reports", "Matching", "LoadingOrders"];
     public static readonly string[] Operations = ["View", "Add", "Edit", "Delete"];
 
     public static string Build(string module, string operation) => $"{module}.{operation}";

@@ -16,6 +16,9 @@ public class DashboardStatsDto
     public int CarrierInvoiceCount { get; set; }
     public decimal VendorInvoiceTotal { get; set; }
     public decimal CustomerInvoiceTotal { get; set; }
+    public decimal CustomerInvoiceWeight { get; set; }
+    public decimal CurrentMonthSales { get; set; }
+    public decimal CurrentMonthWeight { get; set; }
     public decimal CarrierInvoiceTotal { get; set; }
     public List<InvoiceDto> RecentPending { get; set; } = new();
     public decimal NetProfit { get; set; }

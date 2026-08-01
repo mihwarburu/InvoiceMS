@@ -15,6 +15,17 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>@T.Get("Invoices", lang)</h2>
     <div class="d-flex gap-2">
+        <a asp-action="ExportPdf"
+           asp-route-InvoiceNumber="@filter.InvoiceNumber"
+           asp-route-Status="@filter.Status"
+           asp-route-InvoiceType="@filter.InvoiceType"
+           asp-route-MaterialType="@filter.MaterialType"
+           asp-route-DateFrom="@filter.DateFrom?.ToString("yyyy-MM-dd")"
+           asp-route-DateTo="@filter.DateTo?.ToString("yyyy-MM-dd")"
+           target="_blank"
+           class="card border-0 text-decoration-none shadow card-action fw-semibold small d-flex flex-row align-items-center gap-2 px-3 py-1" style="color:#dc2626;">
+            <i class="bi bi-file-earmark-pdf fs-6"></i>@(isAr ? "تصدير PDF" : "Export PDF")
+        </a>
         <a asp-action="Deleted" class="card border-0 text-decoration-none shadow card-action fw-semibold small d-flex flex-row align-items-center gap-2 px-3 py-1" style="color:#dc2626;">
             <i class="bi bi-trash3 fs-6"></i>@(isAr ? "المحذوفات" : "Trash")
         </a>

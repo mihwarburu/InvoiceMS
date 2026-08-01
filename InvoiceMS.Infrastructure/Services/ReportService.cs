@@ -50,9 +50,17 @@ public class ReportService : IReportService
             })
             .ToListAsync();
 
-        var customerTotal = invoiceData.Where(i => i.InvoiceType == InvoiceType.Customer).Sum(i => i.Total);
-        var vendorTotal   = invoiceData.Where(i => i.InvoiceType == InvoiceType.Vendor).Sum(i => i.Total);
-        var carrierTotal  = invoiceData.Where(i => i.InvoiceType == InvoiceType.Carrier).Sum(i => i.Total);
+        var customerTotal  = invoiceData.Where(i => i.InvoiceType == InvoiceType.Customer).Sum(i => i.Total);
+        var customerWeight = invoiceData.Where(i => i.InvoiceType == InvoiceType.Customer).Sum(i => i.Weight);
+
+        var now = DateTime.Today;
+        var currentMonthCustomer = invoiceData.Where(i => i.InvoiceType == InvoiceType.Customer
+                                                       && i.InvoiceDate.Year  == now.Year
+                                                       && i.InvoiceDate.Month == now.Month).ToList();
+        var currentMonthSales  = currentMonthCustomer.Sum(i => i.Total);
+        var currentMonthWeight = currentMonthCustomer.Sum(i => i.Weight);
+        var vendorTotal    = invoiceData.Where(i => i.InvoiceType == InvoiceType.Vendor).Sum(i => i.Total);
+        var carrierTotal   = invoiceData.Where(i => i.InvoiceType == InvoiceType.Carrier).Sum(i => i.Total);
         var netProfit     = customerTotal - vendorTotal - carrierTotal;
 
         var monthlyStats = Enumerable.Range(0, 6)
@@ -83,7 +91,10 @@ public class ReportService : IReportService
             CustomerInvoiceCount = invoiceData.Count(i => i.InvoiceType == InvoiceType.Customer),
             CarrierInvoiceCount  = invoiceData.Count(i => i.InvoiceType == InvoiceType.Carrier),
             VendorInvoiceTotal   = vendorTotal,
-            CustomerInvoiceTotal = customerTotal,
+            CustomerInvoiceTotal  = customerTotal,
+            CustomerInvoiceWeight = customerWeight,
+            CurrentMonthSales     = currentMonthSales,
+            CurrentMonthWeight    = currentMonthWeight,
             CarrierInvoiceTotal  = carrierTotal,
             NetProfit            = netProfit,
             ProfitMargin         = customerTotal > 0 ? Math.Round(netProfit / customerTotal * 100, 1) : 0,

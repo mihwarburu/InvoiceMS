@@ -9,6 +9,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
 
 namespace InvoiceMS.Web.Controllers;
 
@@ -34,7 +37,8 @@ public class InvoicesController : Controller
         IWebHostEnvironment env,
         ILogger<InvoicesController> logger,
         IAuditService audit,
-        AppDbContext db)
+        AppDbContext db,
+        IConfiguration config)
     {
         _invoiceService = invoiceService;
         _vendorService = vendorService;
@@ -45,6 +49,7 @@ public class InvoicesController : Controller
         _logger = logger;
         _audit = audit;
         _db = db;
+        _config = config;
     }
 
     private const int InvoicePageSize = 20;
@@ -365,6 +370,176 @@ public class InvoicesController : Controller
         ViewBag.InvoiceNumber = invoiceNumber;
         return View(edits);
     }
+
+    public async Task<IActionResult> ExportPdf(InvoiceFilterDto filter)
+    {
+        if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
+
+        filter.Page = 0; // all records
+        var invoices = await _invoiceService.GetAllAsync(filter);
+        var isAr     = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+
+        var companyNameAr = _config["CompanyInfo:NameAr"] ?? "";
+        var companyNameEn = _config["CompanyInfo:NameEn"] ?? "";
+        var companyTax    = _config["CompanyInfo:TaxNumber"] ?? "";
+        var companyPhone  = _config["CompanyInfo:Phone"] ?? "";
+        var logoPath      = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
+
+        const string navy   = "#0A2947";
+        const string gold   = "#BF9830";
+
+        QuestPDF.Settings.License = LicenseType.Community;
+
+        string dateLabel = filter.DateFrom.HasValue || filter.DateTo.HasValue
+            ? $"{filter.DateFrom?.ToString("yyyy-MM-dd") ?? "—"}  →  {filter.DateTo?.ToString("yyyy-MM-dd") ?? "—"}"
+            : (isAr ? "كل التواريخ" : "All Dates");
+
+        string typeLabel = filter.InvoiceType switch
+        {
+            InvoiceType.Customer => isAr ? "فاتورة عميل" : "Customer",
+            InvoiceType.Vendor   => isAr ? "فاتورة مورد" : "Vendor",
+            InvoiceType.Carrier  => isAr ? "فاتورة ناقل" : "Carrier",
+            _                    => isAr ? "الكل" : "All"
+        };
+
+        string matLabel = filter.MaterialType switch
+        {
+            MaterialType.ThreeFourths    => "3/4",
+            MaterialType.ThreeEighths    => "3/8",
+            MaterialType.ThreeSixteenths => "3/16",
+            _                            => isAr ? "الكل" : "All"
+        };
+
+        var headers = isAr
+            ? new[] { "#", "رقم الفاتورة", "النوع", "التاريخ", "المادة", "المورد", "الناقل", "العميل", "الوزن", "الإجمالي بعد الضريبة", "الحالة" }
+            : new[] { "#", "Invoice #",    "Type", "Date",    "Material", "Vendor", "Carrier", "Customer", "Weight", "Total (incl. Tax)", "Status" };
+
+        var pdf = Document.Create(container => container.Page(page =>
+        {
+            page.Size(PageSizes.A4.Landscape());
+            page.Margin(20);
+            page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Amiri"));
+
+            page.Header().ShowOnce().Column(col =>
+            {
+                col.Item().Row(row =>
+                {
+                    if (System.IO.File.Exists(logoPath))
+                        row.ConstantItem(80).Image(logoPath).FitWidth();
+                    else
+                        row.ConstantItem(80);
+                    row.RelativeItem().PaddingLeft(10).Column(c =>
+                    {
+                        c.Item().Text(isAr ? companyNameAr : companyNameEn).Bold().FontSize(14).FontColor(navy).FontFamily("Amiri");
+                        if (!string.IsNullOrEmpty(companyTax))
+                            c.Item().Text((isAr ? "الرقم الضريبي: " : "Tax #: ") + companyTax).FontSize(8);
+                        if (!string.IsNullOrEmpty(companyPhone))
+                            c.Item().Text("☎ " + companyPhone).FontSize(8);
+                    });
+                    row.RelativeItem().AlignRight().Column(c =>
+                    {
+                        c.Item().AlignRight().Text(isAr ? "تقرير الفواتير" : "Invoices Report").Bold().FontSize(13).FontColor(navy);
+                        c.Item().AlignRight().Text((isAr ? "التاريخ: " : "Date: ") + dateLabel).FontSize(8);
+                        c.Item().AlignRight().Text((isAr ? "النوع: " : "Type: ") + typeLabel + "   |   " + (isAr ? "المادة: " : "Material: ") + matLabel).FontSize(8);
+                        c.Item().AlignRight().Text((isAr ? "طباعة: " : "Printed: ") + DateTime.Now.ToString("yyyy-MM-dd HH:mm")).FontSize(7).FontColor("#888");
+                    });
+                });
+                col.Item().PaddingTop(6).LineHorizontal(1.5f).LineColor(navy);
+            });
+
+            page.Content().PaddingTop(8).Table(t =>
+            {
+                t.ColumnsDefinition(c =>
+                {
+                    c.ConstantColumn(20);  // #
+                    c.RelativeColumn(2);   // Invoice #
+                    c.RelativeColumn(1.5f);// Type
+                    c.RelativeColumn(1.5f);// Date
+                    c.RelativeColumn(1);   // Material
+                    c.RelativeColumn(2);   // Vendor
+                    c.RelativeColumn(2);   // Carrier
+                    c.RelativeColumn(2);   // Customer
+                    c.RelativeColumn(1.5f);// Weight
+                    c.RelativeColumn(2);   // Total
+                    c.RelativeColumn(1.5f);// Status
+                });
+
+                t.Header(h =>
+                {
+                    foreach (var hdr in headers)
+                        h.Cell().Background(navy).Padding(4).AlignCenter()
+                            .Text(hdr).FontColor(Colors.White).Bold().FontSize(7.5f).FontFamily("Amiri");
+                });
+
+                int n = 0;
+                decimal totalWeight = 0, totalAmount = 0;
+                foreach (var inv in invoices)
+                {
+                    n++;
+                    var bg = n % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
+
+                    string invType = inv.InvoiceType switch
+                    {
+                        InvoiceType.Customer => isAr ? "عميل"  : "Customer",
+                        InvoiceType.Vendor   => isAr ? "مورد"  : "Vendor",
+                        _                    => isAr ? "ناقل"  : "Carrier"
+                    };
+                    string status = inv.Status == InvoiceStatus.Matched
+                        ? (isAr ? "مطابق"     : "Matched")
+                        : (isAr ? "في الانتظار" : "Awaiting");
+
+                    string matDisplay = inv.MaterialType switch
+                    {
+                        MaterialType.ThreeFourths    => "3/4",
+                        MaterialType.ThreeEighths    => "3/8",
+                        MaterialType.ThreeSixteenths => "3/16",
+                        _ => inv.MaterialType.ToString()
+                    };
+
+                    void Cell(string text, bool center = false) =>
+                        t.Cell().Background(bg).Padding(3)
+                            .Element(e => center ? e.AlignCenter() : e.AlignLeft())
+                            .Text(text).FontSize(7.5f).FontFamily("Amiri");
+
+                    Cell(n.ToString(), true);
+                    Cell(inv.InvoiceNumber);
+                    Cell(invType, true);
+                    Cell(inv.InvoiceDate.ToString("yyyy-MM-dd"), true);
+                    Cell(matDisplay, true);
+                    Cell(inv.VendorName ?? "");
+                    Cell(inv.CarrierName ?? "");
+                    Cell(inv.CustomerName ?? "");
+                    Cell(inv.Weight.ToString("N3"), true);
+                    Cell(inv.TotalAfterTax.ToString("N2"), true);
+                    Cell(status, true);
+
+                    totalWeight += inv.Weight;
+                    totalAmount += inv.TotalAfterTax;
+                }
+
+                // Totals row
+                t.Cell().ColumnSpan(8).Background(navy).Padding(4).AlignRight()
+                    .Text(isAr ? "الإجمالي" : "Total").FontColor(Colors.White).Bold().FontSize(8).FontFamily("Amiri");
+                t.Cell().Background(navy).Padding(4).AlignCenter()
+                    .Text(totalWeight.ToString("N3")).FontColor(Colors.White).Bold().FontSize(8);
+                t.Cell().Background(navy).Padding(4).AlignCenter()
+                    .Text(totalAmount.ToString("N2")).FontColor(Colors.White).Bold().FontSize(8);
+                t.Cell().Background(navy).Padding(4).AlignCenter()
+                    .Text(n.ToString() + (isAr ? " فاتورة" : " inv.")).FontColor(Colors.White).Bold().FontSize(8);
+            });
+
+            page.Footer().AlignCenter().Text(x =>
+            {
+                x.Span(isAr ? "صفحة " : "Page "); x.CurrentPageNumber();
+                x.Span(isAr ? " من " : " of "); x.TotalPages();
+            });
+        }));
+
+        return File(pdf.GeneratePdf(), "application/pdf",
+            $"Invoices_{DateTime.Today:yyyy-MM-dd}.pdf");
+    }
+
+    private readonly IConfiguration _config;
 
     private async Task PopulateDropdownsAsync()
     {

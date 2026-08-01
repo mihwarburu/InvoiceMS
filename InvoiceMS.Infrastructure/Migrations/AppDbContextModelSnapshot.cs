@@ -487,9 +487,6 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
-                    b.Property<Guid?>("PackageId")
-                        .HasColumnType("char(36)");
-
                     b.Property<string>("ReceiptNumber")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -516,8 +513,6 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.HasIndex("OrderNumber")
                         .IsUnique();
-
-                    b.HasIndex("PackageId");
 
                     b.ToTable("LoadingOrders");
                 });
@@ -555,61 +550,6 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.HasIndex("LoadingOrderId");
 
                     b.ToTable("LoadingOrderItems");
-                });
-
-            modelBuilder.Entity("InvoiceMS.Domain.Entities.LoadingOrderPackage", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<string>("CreatedByUserId")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("varchar(450)");
-
-                    b.Property<string>("CreatedByUserName")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("varchar(256)");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(500)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<string>("PackageNumber")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<string>("ReviewNote")
-                        .HasMaxLength(500)
-                        .HasColumnType("varchar(500)");
-
-                    b.Property<DateTime?>("ReviewedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("varchar(255)");
-
-                    b.Property<DateTime?>("SubmittedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<int>("TotalOrders")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("PackageNumber")
-                        .IsUnique();
-
-                    b.HasIndex("Status");
-
-                    b.ToTable("LoadingOrderPackages");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.MatchingLog", b =>
@@ -1083,16 +1023,6 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Navigation("Vendor");
                 });
 
-            modelBuilder.Entity("InvoiceMS.Domain.Entities.LoadingOrder", b =>
-                {
-                    b.HasOne("InvoiceMS.Domain.Entities.LoadingOrderPackage", "Package")
-                        .WithMany("LoadingOrders")
-                        .HasForeignKey("PackageId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("Package");
-                });
-
             modelBuilder.Entity("InvoiceMS.Domain.Entities.LoadingOrderItem", b =>
                 {
                     b.HasOne("InvoiceMS.Domain.Entities.LoadingOrder", "LoadingOrder")
@@ -1210,11 +1140,6 @@ namespace InvoiceMS.Infrastructure.Migrations
             modelBuilder.Entity("InvoiceMS.Domain.Entities.LoadingOrder", b =>
                 {
                     b.Navigation("Items");
-                });
-
-            modelBuilder.Entity("InvoiceMS.Domain.Entities.LoadingOrderPackage", b =>
-                {
-                    b.Navigation("LoadingOrders");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Vehicle", b =>

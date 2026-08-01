@@ -19,9 +19,6 @@ public class LoadingOrder
     public DateTime? MatchedAt { get; set; }
     public DateTime CreatedAt  { get; set; } = DateTime.UtcNow;
 
-    public Guid?               PackageId { get; set; }
-    public LoadingOrderPackage? Package  { get; set; }
-
     public ICollection<LoadingOrderItem> Items { get; set; } = new List<LoadingOrderItem>();
 }
 

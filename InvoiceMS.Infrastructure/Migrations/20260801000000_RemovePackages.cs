@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -6,21 +6,30 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace InvoiceMS.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class AddLoadingOrderPackages : Migration
+    public partial class RemovePackages : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AlterColumn<string>(
-                name: "DestinationName",
-                table: "LoadingOrders",
-                type: "longtext",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "longtext")
-                .Annotation("MySql:CharSet", "utf8mb4")
-                .OldAnnotation("MySql:CharSet", "utf8mb4");
+            migrationBuilder.DropForeignKey(
+                name: "FK_LoadingOrders_LoadingOrderPackages_PackageId",
+                table: "LoadingOrders");
 
+            migrationBuilder.DropTable(
+                name: "LoadingOrderPackages");
+
+            migrationBuilder.DropIndex(
+                name: "IX_LoadingOrders_PackageId",
+                table: "LoadingOrders");
+
+            migrationBuilder.DropColumn(
+                name: "PackageId",
+                table: "LoadingOrders");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
             migrationBuilder.AddColumn<Guid>(
                 name: "PackageId",
                 table: "LoadingOrders",
@@ -79,43 +88,6 @@ namespace InvoiceMS.Infrastructure.Migrations
                 principalTable: "LoadingOrderPackages",
                 principalColumn: "Id",
                 onDelete: ReferentialAction.SetNull);
-        }
-
-        /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.DropForeignKey(
-                name: "FK_LoadingOrders_LoadingOrderPackages_PackageId",
-                table: "LoadingOrders");
-
-            migrationBuilder.DropTable(
-                name: "LoadingOrderPackages");
-
-            migrationBuilder.DropIndex(
-                name: "IX_LoadingOrders_PackageId",
-                table: "LoadingOrders");
-
-            migrationBuilder.DropColumn(
-                name: "PackageId",
-                table: "LoadingOrders");
-
-            migrationBuilder.UpdateData(
-                table: "LoadingOrders",
-                keyColumn: "DestinationName",
-                keyValue: null,
-                column: "DestinationName",
-                value: "");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "DestinationName",
-                table: "LoadingOrders",
-                type: "longtext",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "longtext",
-                oldNullable: true)
-                .Annotation("MySql:CharSet", "utf8mb4")
-                .OldAnnotation("MySql:CharSet", "utf8mb4");
         }
     }
 }

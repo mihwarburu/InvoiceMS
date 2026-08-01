@@ -157,6 +157,17 @@
        asp-route-CarrierId="@Model.Filter.CarrierId"
        asp-route-MaterialType="@Model.Filter.MaterialType"
        class="btn btn-success btn-sm">📊 @T.Get("Export Excel", lang)</a>
+    <a asp-action="ExportMaterialPdf"
+       asp-route-Year="@Model.Filter.Year"
+       asp-route-Month="@Model.Filter.Month"
+       asp-route-DateFrom="@(useMonthMode ? null : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
+       asp-route-DateTo="@(useMonthMode ? null : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
+       asp-route-CustomerId="@Model.Filter.CustomerId"
+       asp-route-VendorId="@Model.Filter.VendorId"
+       asp-route-CarrierId="@Model.Filter.CarrierId"
+       asp-route-MaterialType="@Model.Filter.MaterialType"
+       target="_blank"
+       class="btn btn-danger btn-sm">🖨 @T.Get("Export PDF", lang)</a>
 </div>
 
 <style>

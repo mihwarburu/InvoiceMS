@@ -8,26 +8,6 @@
     int page       = ViewBag.Page       ?? 1;
     int totalPages = ViewBag.TotalPages ?? 1;
     int totalCount = ViewBag.TotalCount ?? 0;
-
-    string PackageStatusBadge(PackageStatus s) => s switch {
-        PackageStatus.Draft     => "background:#f3f4f6;color:#374151;border:1px solid #d1d5db;",
-        PackageStatus.Submitted => "background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;",
-        PackageStatus.Approved  => "background:#dcfce7;color:#16a34a;border:1px solid #86efac;",
-        PackageStatus.Rejected  => "background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;",
-        _                       => ""
-    };
-    string PackageStatusLabel(PackageStatus s) => s switch {
-        PackageStatus.Draft     => isAr ? "مسودة"   : "Draft",
-        PackageStatus.Submitted => isAr ? "مُرسَلة" : "Submitted",
-        PackageStatus.Approved  => isAr ? "مقبولة"  : "Approved",
-        PackageStatus.Rejected  => isAr ? "مرفوضة"  : "Rejected",
-        _                       => s.ToString()
-    };
-
-    var grouped = Model
-        .GroupBy(o => o.Package?.Id)
-        .OrderBy(g => g.FirstOrDefault()?.Package?.PackageNumber ?? "zzz")
-        .ToList();
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -37,7 +17,7 @@
             <i class="bi bi-clipboard2-check fs-6"></i>
             @(isAr ? "مطابقة الفواتير" : "Reconcile")
         </a>
-        <a asp-controller="Packages" asp-action="Index" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1">
+        <a asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1">
             <i class="bi bi-plus-circle-fill fs-6"></i>
             @(isAr ? "أمر تحميل جديد" : "New Loading Order")
         </a>
@@ -76,46 +56,9 @@
         <div class="card-body text-center text-muted py-5">@(isAr ? "لا توجد أوامر تحميل" : "No loading orders found")</div>
     </div>
 }
-
-@foreach (var group in grouped)
+else
 {
-    var pkg     = group.FirstOrDefault()?.Package;
-    var pkgOrders = group.ToList();
-
-    <div class="card mb-3">
-        @* Package header *@
-        <div class="card-header d-flex justify-content-between align-items-center py-2"
-             style="background:#f0f4f8;border-bottom:2px solid #c8d8e8;">
-            <div class="d-flex align-items-center gap-2">
-                <i class="bi bi-box-seam text-primary"></i>
-                @if (pkg != null)
-                {
-                    <strong class="text-primary">@(isAr ? "حزمة رقم" : "Package") @pkg.PackageNumber</strong>
-                    <span class="badge rounded-pill ms-1" style="@PackageStatusBadge(pkg.Status)">
-                        @PackageStatusLabel(pkg.Status)
-                    </span>
-                    <span class="text-muted small ms-2">
-                        @pkgOrders.Count @(isAr ? "من" : "of") @pkg.TotalOrders @(isAr ? "أمر" : "orders")
-                        @if (pkgOrders.Count != pkg.TotalOrders)
-                        {
-                            <i class="bi bi-exclamation-triangle-fill text-warning ms-1" title="@(isAr ? "عدد غير مطابق" : "Count mismatch")"></i>
-                        }
-                    </span>
-                }
-                else
-                {
-                    <strong class="text-muted">@(isAr ? "بدون حزمة" : "No Package")</strong>
-                }
-            </div>
-            @if (pkg != null)
-            {
-                <a asp-controller="Packages" asp-action="Details" asp-route-id="@pkg.Id"
-                   class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-arrow-up-right-square me-1"></i>@(isAr ? "عرض الحزمة" : "View Package")
-                </a>
-            }
-        </div>
-
+    <div class="card">
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -132,7 +75,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var o in pkgOrders)
+                        @foreach (var o in Model)
                         {
                             <tr>
                                 <td><strong>@o.OrderNumber</strong></td>

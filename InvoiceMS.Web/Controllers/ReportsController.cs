@@ -20,17 +20,23 @@ public class ReportsController : Controller
     private readonly ICustomerService _customerService;
     private readonly IVendorService _vendorService;
     private readonly ICarrierService _carrierService;
+    private readonly IWebHostEnvironment _env;
+    private readonly IConfiguration _config;
 
     public ReportsController(
         IReportService reportService,
         ICustomerService customerService,
         IVendorService vendorService,
-        ICarrierService carrierService)
+        ICarrierService carrierService,
+        IWebHostEnvironment env,
+        IConfiguration config)
     {
         _reportService = reportService;
         _customerService = customerService;
         _vendorService = vendorService;
         _carrierService = carrierService;
+        _env = env;
+        _config = config;
     }
 
     private async Task PopulateMaterialReportDropdownsAsync()
@@ -489,6 +495,203 @@ public class ReportsController : Controller
         ws.Row(row).Style.Font.Bold = true;
         ws.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
         ws.Columns().AdjustToContents();
+    }
+
+    public async Task<IActionResult> ExportMaterialPdf(MaterialReportFilterDto filter)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        // ignore MaterialType filter so ALL types appear in every section
+        filter.MaterialType = null;
+        if (!filter.Year.HasValue && !filter.Month.HasValue && !filter.DateFrom.HasValue)
+        {
+            filter.Year  = DateTime.Today.Year;
+            filter.Month = DateTime.Today.Month;
+        }
+
+        var result      = await _reportService.GetMaterialReportAsync(filter);
+        var customerRows = result.ByCustomer;
+        var vendorRows   = result.ByVendor;
+        var carrierRows  = result.ByCarrier;
+
+        QuestPDF.Settings.License = LicenseType.Community;
+        bool isAr       = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        string dateLabel = $"{result.DateFrom:yyyy-MM-dd}  →  {result.DateTo:yyyy-MM-dd}";
+        string logoPath  = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
+        string coName    = isAr ? (_config["CompanyInfo:NameAr"] ?? "") : (_config["CompanyInfo:NameEn"] ?? "");
+        string coTax     = _config["CompanyInfo:TaxNumber"] ?? "";
+        const string navy   = "#0A2947";
+        const string totBg  = "#fef9c3";
+        const float  fz     = 6.5f;
+
+        // 12 column headers
+        string[] hdrs = isAr
+            ? new[]{ "الاسم","عدد 3/4","وزن 3/4","إجمالي 3/4","عدد 3/8","وزن 3/8","إجمالي 3/8","عدد 3/16","وزن 3/16","إجمالي 3/16","إجمالي عدد","إجمالي مبلغ" }
+            : new[]{ "Name","3/4 Cnt","3/4 Wt","3/4 Total","3/8 Cnt","3/8 Wt","3/8 Total","3/16 Cnt","3/16 Wt","3/16 Total","Tot.Cnt","Tot.Amt" };
+
+        var bytes = Document.Create(dc =>
+        {
+            dc.Page(page =>
+            {
+                page.Size(PageSizes.A4.Landscape());
+                page.Margin(18);
+                page.DefaultTextStyle(s => s.FontSize(fz).FontFamily("Amiri"));
+
+                page.Header().Column(hc =>
+                {
+                    hc.Item().Row(hr =>
+                    {
+                        if (System.IO.File.Exists(logoPath)) hr.ConstantItem(60).Image(logoPath).FitWidth();
+                        else hr.ConstantItem(60);
+                        hr.RelativeItem().PaddingLeft(6).Column(cc =>
+                        {
+                            cc.Item().Text(coName).Bold().FontSize(11).FontColor(navy).FontFamily("Amiri");
+                            if (!string.IsNullOrEmpty(coTax))
+                                cc.Item().Text((isAr ? "الرقم الضريبي: " : "Tax #: ") + coTax).FontSize(7);
+                        });
+                        hr.RelativeItem().AlignRight().Column(cc =>
+                        {
+                            cc.Item().AlignRight().Text(isAr ? "تقرير المواد" : "Material Report")
+                                .Bold().FontSize(11).FontColor(navy).FontFamily("Amiri");
+                            cc.Item().AlignRight().Text((isAr ? "الفترة: " : "Period: ") + dateLabel).FontSize(7);
+                            cc.Item().AlignRight().Text(DateTime.Now.ToString("yyyy-MM-dd HH:mm")).FontSize(6).FontColor("#888");
+                        });
+                    });
+                    hc.Item().PaddingTop(4).LineHorizontal(1.5f).LineColor(navy);
+                });
+
+                page.Content().PaddingTop(6).Column(col =>
+                {
+                    // ═══════════════════ BY CUSTOMER ═══════════════════
+                    col.Item().Background("#198754").Padding(4).PaddingHorizontal(10)
+                        .Text(isAr ? "حسب العميل" : "By Customer")
+                        .Bold().FontSize(9).FontColor(Colors.White).FontFamily("Amiri");
+
+                    col.Item().Table(t =>
+                    {
+                        t.ColumnsDefinition(c => { c.RelativeColumn(3); for (int i = 0; i < 11; i++) c.RelativeColumn(1.1f); });
+                        t.Header(h => { foreach (var hdr in hdrs) h.Cell().Background(navy).Padding(2).AlignCenter().Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri"); });
+                        int rn = 0;
+                        foreach (var r in customerRows)
+                        {
+                            rn++; string bg = rn % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
+                            t.Cell().Background(bg).Padding(2).AlignRight().Text(r.EntityName).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeFourthsCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeFourthsWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeFourthsTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeEighthsCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeEighthsWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeEighthsTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.TotalCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.TotalAmount.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        }
+                        t.Cell().Background(totBg).Padding(2).AlignRight().Text(isAr ? "الإجمالي" : "Total").Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.ThreeFourthsCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.ThreeFourthsWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.ThreeFourthsTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.ThreeEighthsCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.ThreeEighthsWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.ThreeEighthsTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.ThreeSixteenthsCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.ThreeSixteenthsWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.ThreeSixteenthsTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.TotalCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.TotalAmount).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    });
+
+                    // ═══════════════════ BY VENDOR ═══════════════════
+                    col.Item().PaddingTop(12).Background("#0d6efd").Padding(4).PaddingHorizontal(10)
+                        .Text(isAr ? "حسب المورد" : "By Vendor")
+                        .Bold().FontSize(9).FontColor(Colors.White).FontFamily("Amiri");
+
+                    col.Item().Table(t =>
+                    {
+                        t.ColumnsDefinition(c => { c.RelativeColumn(3); for (int i = 0; i < 11; i++) c.RelativeColumn(1.1f); });
+                        t.Header(h => { foreach (var hdr in hdrs) h.Cell().Background(navy).Padding(2).AlignCenter().Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri"); });
+                        int rn = 0;
+                        foreach (var r in vendorRows)
+                        {
+                            rn++; string bg = rn % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
+                            t.Cell().Background(bg).Padding(2).AlignRight().Text(r.EntityName).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeFourthsCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeFourthsWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeFourthsTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeEighthsCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeEighthsWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeEighthsTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.TotalCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.TotalAmount.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        }
+                        t.Cell().Background(totBg).Padding(2).AlignRight().Text(isAr ? "الإجمالي" : "Total").Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.ThreeFourthsCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.ThreeFourthsWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.ThreeFourthsTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.ThreeEighthsCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.ThreeEighthsWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.ThreeEighthsTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.ThreeSixteenthsCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.ThreeSixteenthsWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.ThreeSixteenthsTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.TotalCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.TotalAmount).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    });
+
+                    // ═══════════════════ BY CARRIER ═══════════════════
+                    col.Item().PaddingTop(12).Background("#fd7e14").Padding(4).PaddingHorizontal(10)
+                        .Text(isAr ? "حسب الناقل" : "By Carrier")
+                        .Bold().FontSize(9).FontColor(Colors.White).FontFamily("Amiri");
+
+                    col.Item().Table(t =>
+                    {
+                        t.ColumnsDefinition(c => { c.RelativeColumn(3); for (int i = 0; i < 11; i++) c.RelativeColumn(1.1f); });
+                        t.Header(h => { foreach (var hdr in hdrs) h.Cell().Background(navy).Padding(2).AlignCenter().Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri"); });
+                        int rn = 0;
+                        foreach (var r in carrierRows)
+                        {
+                            rn++; string bg = rn % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
+                            t.Cell().Background(bg).Padding(2).AlignRight().Text(r.EntityName).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeFourthsCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeFourthsWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeFourthsTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeEighthsCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeEighthsWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeEighthsTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.TotalCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.TotalAmount.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        }
+                        t.Cell().Background(totBg).Padding(2).AlignRight().Text(isAr ? "الإجمالي" : "Total").Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.ThreeFourthsCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.ThreeFourthsWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.ThreeFourthsTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.ThreeEighthsCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.ThreeEighthsWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.ThreeEighthsTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.ThreeSixteenthsCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.ThreeSixteenthsWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.ThreeSixteenthsTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.TotalCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.TotalAmount).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    });
+                });
+
+                page.Footer().AlignCenter().Text(x =>
+                {
+                    x.Span(isAr ? "صفحة " : "Page "); x.CurrentPageNumber();
+                    x.Span(isAr ? " من " : " of "); x.TotalPages();
+                });
+            });
+        }).GeneratePdf();
+
+        return File(bytes, "application/pdf",
+            $"MaterialReport_{result.DateFrom:yyyy-MM-dd}_to_{result.DateTo:yyyy-MM-dd}.pdf");
     }
 
     public async Task<IActionResult> ExportPdf(ReportFilterDto filter)

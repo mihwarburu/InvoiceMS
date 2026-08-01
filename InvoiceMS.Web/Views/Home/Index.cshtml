@@ -91,7 +91,7 @@
                     @T.Get("Invoices Sales Report", lang)
                 </span>
                 <h6 class="text-muted mb-1">@(isAr ? "بدون ضريبة" : "Excl. Tax")</h6>
-                <h3 class="text-primary mb-0"><span class="countup">@(((decimal)ViewBag.TotalAmount).ToString("N2"))</span> <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
+                <h3 class="text-primary mb-0"><span class="countup">@(((decimal)ViewBag.CurrentMonthSales).ToString("N2"))</span> <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
             </div>
             <a asp-controller="Invoices" asp-action="Index"
                class="stretched-link" aria-label="@T.Get("Invoices", lang)"></a>
@@ -104,7 +104,7 @@
                     @T.Get("Invoices Weight Report", lang)
                 </span>
                 <h6 class="text-muted mb-1">@T.Get("Weight", lang)</h6>
-                <h3 class="text-secondary mb-0"><span class="countup">@(((decimal)ViewBag.TotalWeight).ToString("N3"))</span> @T.Get("Tons", lang)</h3>
+                <h3 class="text-secondary mb-0"><span class="countup">@(((decimal)ViewBag.CurrentMonthWeight).ToString("N3"))</span> @T.Get("Tons", lang)</h3>
             </div>
             <a asp-controller="Invoices" asp-action="Index"
                class="stretched-link" aria-label="@T.Get("Invoices", lang)"></a>

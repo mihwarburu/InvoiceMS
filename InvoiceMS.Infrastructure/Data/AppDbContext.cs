@@ -25,8 +25,6 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<CustomerMaterialPrice> CustomerMaterialPrices { get; set; }
     public DbSet<LoadingOrder>        LoadingOrders        { get; set; }
     public DbSet<LoadingOrderItem>    LoadingOrderItems    { get; set; }
-    public DbSet<LoadingOrderPackage> LoadingOrderPackages { get; set; }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -182,19 +180,6 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .OnDelete(DeleteBehavior.Restrict);
         });
 
-        modelBuilder.Entity<LoadingOrderPackage>(e =>
-        {
-            e.HasKey(p => p.Id);
-            e.Property(p => p.PackageNumber).IsRequired().HasMaxLength(100);
-            e.Property(p => p.Notes).HasMaxLength(500);
-            e.Property(p => p.CreatedByUserId).HasMaxLength(450);
-            e.Property(p => p.CreatedByUserName).HasMaxLength(256);
-            e.Property(p => p.ReviewNote).HasMaxLength(500);
-            e.Property(p => p.Status).HasConversion<string>();
-            e.HasIndex(p => p.PackageNumber).IsUnique();
-            e.HasIndex(p => p.Status);
-        });
-
         modelBuilder.Entity<LoadingOrder>(e =>
         {
             e.HasKey(o => o.Id);
@@ -207,10 +192,6 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.Property(o => o.Notes).HasMaxLength(500);
             e.HasIndex(o => o.OrderNumber).IsUnique();
             e.HasIndex(o => o.Date);
-            e.HasOne(o => o.Package)
-             .WithMany(p => p.LoadingOrders)
-             .HasForeignKey(o => o.PackageId)
-             .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<LoadingOrderItem>(e =>

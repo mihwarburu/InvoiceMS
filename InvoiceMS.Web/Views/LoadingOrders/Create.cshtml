@@ -6,27 +6,10 @@
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h2 class="mb-0">@ViewData["Title"]</h2>
-        @if (ViewBag.PackageId != null)
-        {
-            <span class="badge mt-1" style="background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;font-size:.8rem;">
-                <i class="bi bi-box-seam me-1"></i>@(isAr ? "حزمة رقم" : "Package #") @ViewBag.PackageNumber
-            </span>
-        }
-    </div>
-    @if (ViewBag.PackageId != null)
-    {
-        <a asp-controller="Packages" asp-action="Details" asp-route-id="@ViewBag.PackageId" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-arrow-@(isAr ? "right" : "left")"></i> @(isAr ? "العودة للحزمة" : "Back to Package")
-        </a>
-    }
-    else
-    {
-        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-arrow-@(isAr ? "right" : "left")"></i> @(isAr ? "العودة" : "Back")
-        </a>
-    }
+    <h2 class="mb-0">@ViewData["Title"]</h2>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-@(isAr ? "right" : "left")"></i> @(isAr ? "العودة" : "Back")
+    </a>
 </div>
 
 @if (!ViewData.ModelState.IsValid)
@@ -41,7 +24,6 @@
 
 <form method="post" asp-action="Create" id="loForm">
     @Html.AntiForgeryToken()
-    <input type="hidden" name="packageId" value="@ViewBag.PackageId" />
 
     <div class="card mb-4">
         <div class="card-header fw-semibold">
