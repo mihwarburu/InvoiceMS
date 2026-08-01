@@ -308,6 +308,9 @@ public static class T
         ["Deleted"] = new() { ["ar"] = "حُذف", ["en"] = "Deleted" },
         ["Vehicle"] = new() { ["ar"] = "مركبة", ["en"] = "Vehicle" },
         ["Invoice"] = new() { ["ar"] = "فاتورة", ["en"] = "Invoice" },
+        ["CashReceipt"] = new() { ["ar"] = "سند قبض", ["en"] = "Cash Receipt" },
+        ["VendorPayment"] = new() { ["ar"] = "سند دفع مورد", ["en"] = "Vendor Payment" },
+        ["CarrierPayment"] = new() { ["ar"] = "سند دفع ناقل", ["en"] = "Carrier Payment" },
     };
 
     public static string ShortName(string? name)

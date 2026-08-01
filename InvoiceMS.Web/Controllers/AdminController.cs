@@ -337,7 +337,7 @@ public class AdminController : Controller
 
         var users = await _userManager.Users.ToListAsync();
         ViewBag.Users       = users;
-        ViewBag.EntityTypes = new[] { "Invoice", "Vendor", "Carrier", "Customer", "Vehicle" };
+        ViewBag.EntityTypes = new[] { "Invoice", "CashReceipt", "VendorPayment", "CarrierPayment", "Vendor", "Carrier", "Customer", "Vehicle" };
         ViewBag.Actions     = new[] { "Created", "Updated", "Deleted" };
         ViewBag.Filter = new ActivityLogFilter
         {

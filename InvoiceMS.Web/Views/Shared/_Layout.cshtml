@@ -172,22 +172,30 @@
         .sidebar-link i { width: 18px; text-align: center; font-size: 15px; }
         .sidebar-chevron { margin-inline-start: auto; font-size: 11px !important; width: auto !important; transition: transform .2s ease; }
         .sidebar-dropdown.open > .has-submenu .sidebar-chevron { transform: rotate(-180deg); }
-        .sidebar-submenu {
-            display: none;
-            margin: 2px 20px 6px;
-            padding-block: 4px;
+
+        /* ── Dropdown card behaviour ── */
+        .sidebar-submenu { display: none; padding: 4px 0; }
+        .sidebar-dropdown.open {
             background: var(--bg-surface);
             border-radius: 10px;
-            border-inline-start: 2px solid var(--border-color);
+            margin: 2px 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,.08);
+        }
+        /* parent link becomes flush inside the card */
+        .sidebar-dropdown.open > .sidebar-link {
+            margin: 0 !important;
+            border-radius: 0 !important;
         }
         .sidebar-dropdown.open > .sidebar-submenu { display: block; }
+
         .sidebar-sublink {
             font-size: 13px !important;
-            margin: 1px 2px !important;
+            margin: 1px 6px !important;
             padding: 8px 12px !important;
             color: var(--sidebar-text) !important;
             background: transparent;
-            border-radius: 8px !important;
+            border-radius: 7px !important;
         }
         .sidebar-sublink:hover {
             background: var(--sidebar-hover-bg) !important;
@@ -820,53 +828,37 @@
             }
             @if (User.HasPermission(Permissions.Reports.View))
             {
-            <div class="sidebar-dropdown @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" ? "open" : "")">
-                <a class="sidebar-link has-submenu @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" ? "active" : "")"
+                var _rCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
+                var _rAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+                var _rOpen   = _rCtrl == "Reports" ||
+                               (_rCtrl == "Vouchers" && (_rAction == "CustomerBalances" || _rAction == "VendorBalances" || _rAction == "CarrierBalances"));
+            <div class="sidebar-dropdown @(_rOpen ? "open" : "")">
+                <a class="sidebar-link has-submenu @(_rOpen ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
-                    <i class="bi bi-grid-3x3"></i>
-                    @(_isAr ? "تقرير المواد" : "Material Report")
+                    <i class="bi bi-bar-chart-line"></i>
+                    @(_isAr ? "التقارير" : "Reports")
                     <i class="bi bi-chevron-down sidebar-chevron"></i>
                 </a>
                 <div class="sidebar-submenu">
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" && _materialTypeQuery == "ThreeFourths" ? "active" : "")"
-                       asp-controller="Reports" asp-action="MaterialReport" asp-route-MaterialType="ThreeFourths">
-                        <i class="bi bi-circle-half"></i>
-                        3/4
+                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "MaterialReport" ? "active" : "")"
+                       asp-controller="Reports" asp-action="MaterialReport">
+                        <i class="bi bi-grid-3x3"></i> @(_isAr ? "تقرير المواد" : "Material Report")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" && _materialTypeQuery == "ThreeEighths" ? "active" : "")"
-                       asp-controller="Reports" asp-action="MaterialReport" asp-route-MaterialType="ThreeEighths">
-                        <i class="bi bi-circle-half"></i>
-                        3/8
+                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "EntityReport" ? "active" : "")"
+                       asp-controller="Reports" asp-action="EntityReport">
+                        <i class="bi bi-person-lines-fill"></i> @(_isAr ? "تقرير الجهة" : "Entity Report")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "MaterialReport" && _materialTypeQuery == "ThreeSixteenths" ? "active" : "")"
-                       asp-controller="Reports" asp-action="MaterialReport" asp-route-MaterialType="ThreeSixteenths">
-                        <i class="bi bi-circle-half"></i>
-                        3/16
+                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "CustomerBalances" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="CustomerBalances">
+                        <i class="bi bi-people-fill"></i> @(_isAr ? "أرصدة العملاء" : "Client Balances")
                     </a>
-                </div>
-            </div>
-            <div class="sidebar-dropdown @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" ? "open" : "")">
-                <a class="sidebar-link has-submenu @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" ? "active" : "")"
-                   href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
-                    <i class="bi bi-person-lines-fill"></i>
-                    @(_isAr ? "تقرير الجهة" : "Entity Report")
-                    <i class="bi bi-chevron-down sidebar-chevron"></i>
-                </a>
-                <div class="sidebar-submenu">
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" && _entityTypeQuery == "Customer" ? "active" : "")"
-                       asp-controller="Reports" asp-action="EntityReport" asp-route-EntityType="Customer">
-                        <i class="bi bi-people"></i>
-                        @(_isAr ? "العملاء" : "Client")
+                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "VendorBalances" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="VendorBalances">
+                        <i class="bi bi-building-fill"></i> @(_isAr ? "أرصدة الموردين" : "Vendor Balances")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" && _entityTypeQuery == "Vendor" ? "active" : "")"
-                       asp-controller="Reports" asp-action="EntityReport" asp-route-EntityType="Vendor">
-                        <i class="bi bi-building"></i>
-                        @(_isAr ? "الموردون" : "Vendor")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "EntityReport" && _entityTypeQuery == "Carrier" ? "active" : "")"
-                       asp-controller="Reports" asp-action="EntityReport" asp-route-EntityType="Carrier">
-                        <i class="bi bi-truck"></i>
-                        @(_isAr ? "الناقلون" : "Carrier")
+                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "CarrierBalances" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="CarrierBalances">
+                        <i class="bi bi-truck-flatbed"></i> @(_isAr ? "أرصدة الناقلين" : "Carrier Balances")
                     </a>
                 </div>
             </div>
@@ -979,10 +971,6 @@
                        asp-controller="Vouchers" asp-action="Receipts">
                         <i class="bi bi-cash-coin me-1"></i>@(_isAr ? "سندات القبض" : "Cash Receipts")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CustomerBalances" ? "active" : "")"
-                       asp-controller="Vouchers" asp-action="CustomerBalances">
-                        <i class="bi bi-people-fill me-1"></i>@(_isAr ? "أرصدة العملاء" : "Client Balances")
-                    </a>
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Account" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="Account">
                         <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف حساب العملاء" : "Account Statement")
@@ -996,10 +984,6 @@
                        asp-controller="Vouchers" asp-action="VendorPayments">
                         <i class="bi bi-cash-stack me-1"></i>@(_isAr ? "سندات الصرف" : "Payment Vouchers")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorBalances" ? "active" : "")"
-                       asp-controller="Vouchers" asp-action="VendorBalances">
-                        <i class="bi bi-people-fill me-1"></i>@(_isAr ? "أرصدة الموردين" : "Vendor Balances")
-                    </a>
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorAccount" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="VendorAccount">
                         <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف حساب الموردين" : "Vendor Statement")
@@ -1012,10 +996,6 @@
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierPayments" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CarrierPayments">
                         <i class="bi bi-cash-stack me-1"></i>@(_isAr ? "سندات صرف الناقل" : "Carrier Payments")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierBalances" ? "active" : "")"
-                       asp-controller="Vouchers" asp-action="CarrierBalances">
-                        <i class="bi bi-truck me-1"></i>@(_isAr ? "أرصدة الناقلين" : "Carrier Balances")
                     </a>
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierAccount" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CarrierAccount">
@@ -1031,37 +1011,6 @@
             } @* end Vouchers *@
         </div>
 
-    @if (User.Identity?.IsAuthenticated == true)
-    {
-        var _sidebarName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value
-                           ?? User.Identity.Name;
-        <a asp-controller="Profile" asp-action="Index"
-           style="padding:12px 16px;border-top:1px solid var(--sidebar-border);display:flex;align-items:center;gap:10px;text-decoration:none;">
-            @{
-                var _sbInitial = _sidebarName?.Length > 0 ? _sidebarName[0].ToString().ToUpper() : "?";
-            }
-            <div style="position:relative;width:34px;height:34px;flex-shrink:0">
-                <div style="position:absolute;inset:0;z-index:0;border-radius:50%;background:#e2e8f0;
-                            display:flex;align-items:center;justify-content:center;
-                            color:#0f172a;font-weight:700;font-size:14px">
-                    @_sbInitial
-                </div>
-                @if (!string.IsNullOrEmpty(_avatarPath))
-                {
-                    <img src="@_avatarPath"
-                         style="position:absolute;inset:0;z-index:1;width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color)"
-                         onerror="this.style.display='none'" />
-                }
-            </div>
-            <div style="overflow:hidden">
-                <div style="color:var(--sidebar-text-strong);font-size:13px;font-weight:600;
-                            white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                    @_sidebarName
-                </div>
-                <div style="color:var(--sidebar-text);font-size:11px">@(_isAr ? "عرض الملف الشخصي" : "View Profile")</div>
-            </div>
-        </a>
-    }
     <div class="sidebar-footer">
         <div style="text-align:center;padding-bottom:6px;border-bottom:1px solid var(--sidebar-border);margin-bottom:8px">
             @* <img src="/uploads/abdo.jpeg" alt="Abdelrasool"
@@ -1304,7 +1253,11 @@
     });
 
     window.toggleSidebarDropdown = function (el) {
-        el.closest('.sidebar-dropdown').classList.toggle('open');
+        var target = el.closest('.sidebar-dropdown');
+        document.querySelectorAll('.sidebar-dropdown.open').forEach(function (d) {
+            if (d !== target) d.classList.remove('open');
+        });
+        target.classList.toggle('open');
     };
 
     var _sidebar   = document.getElementById('sidebar');

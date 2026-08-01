@@ -11,6 +11,10 @@
         <i class="bi bi-truck me-2" style="color:#0a2947"></i>
         @(isAr ? "أرصدة الناقلين" : "Carrier Balances")
     </h2>
+    <a asp-action="ExportCarrierBalancesPdf" target="_blank"
+       class="btn btn-danger btn-sm">
+        <i class="bi bi-file-earmark-pdf me-1"></i>@(isAr ? "تصدير PDF" : "Export PDF")
+    </a>
 </div>
 
 @if (!Model.Any())

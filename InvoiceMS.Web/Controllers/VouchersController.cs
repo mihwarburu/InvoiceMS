@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using ClosedXML.Excel;
 using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.CarrierPayment;
@@ -28,6 +29,7 @@ public class VouchersController : Controller
     private readonly ICarrierPaymentService  _carrierPaymentService;
     private readonly IConfiguration          _config;
     private readonly IWebHostEnvironment     _env;
+    private readonly IAuditService           _audit;
 
     public VouchersController(
         IInvoiceService        invoiceService,
@@ -38,7 +40,8 @@ public class VouchersController : Controller
         ICarrierService        carrierService,
         ICarrierPaymentService carrierPaymentService,
         IConfiguration         config,
-        IWebHostEnvironment    env)
+        IWebHostEnvironment    env,
+        IAuditService          audit)
     {
         _invoiceService        = invoiceService;
         _customerService       = customerService;
@@ -49,6 +52,7 @@ public class VouchersController : Controller
         _carrierPaymentService = carrierPaymentService;
         _config                = config;
         _env                   = env;
+        _audit                 = audit;
     }
 
     private void SetCompanyViewBag()
@@ -154,7 +158,13 @@ public class VouchersController : Controller
             return RedirectToAction(nameof(Receipts), new { customerId = dto.CustomerId });
         }
 
-        await _receiptService.CreateAsync(dto);
+        var receipt = await _receiptService.CreateAsync(dto);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Created", "CashReceipt", receipt.Id.ToString(),
+            $"{receipt.ReferenceNumber} — {receipt.CustomerName} — {receipt.Amount:N2} SAR");
         TempData["Success"] = "Cash receipt saved.";
         return RedirectToAction(nameof(Receipts), new { customerId = dto.CustomerId });
     }
@@ -165,6 +175,11 @@ public class VouchersController : Controller
     {
         if (!User.HasPermission(Permissions.Vouchers.Delete)) return Forbid();
         await _receiptService.DeleteAsync(id);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Deleted", "CashReceipt", id.ToString(), id.ToString());
         TempData["Success"] = "Receipt deleted.";
         return RedirectToAction(nameof(Receipts), new { customerId });
     }
@@ -451,7 +466,13 @@ public class VouchersController : Controller
             return RedirectToAction(nameof(VendorPayments), new { vendorId = dto.VendorId });
         }
 
-        await _vendorPaymentService.CreateAsync(dto);
+        var vpmt = await _vendorPaymentService.CreateAsync(dto);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Created", "VendorPayment", vpmt.Id.ToString(),
+            $"{vpmt.ReferenceNumber} — {vpmt.VendorName} — {vpmt.Amount:N2} SAR");
         TempData["Success"] = "Payment voucher saved.";
         return RedirectToAction(nameof(VendorPayments), new { vendorId = dto.VendorId });
     }
@@ -462,6 +483,11 @@ public class VouchersController : Controller
     {
         if (!User.HasPermission(Permissions.Vouchers.Delete)) return Forbid();
         await _vendorPaymentService.DeleteAsync(id);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Deleted", "VendorPayment", id.ToString(), id.ToString());
         TempData["Success"] = "Payment deleted.";
         return RedirectToAction(nameof(VendorPayments), new { vendorId });
     }
@@ -621,6 +647,199 @@ public class VouchersController : Controller
         return View(rows);
     }
 
+    // ── Balance PDF exports ───────────────────────────────────────────────────
+
+    public async Task<IActionResult> ExportCustomerBalancesPdf()
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+
+        var customers   = await _customerService.GetAllAsync();
+        var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Customer });
+        var allReceipts = await _receiptService.GetAllAsync();
+        var invoicesByCustomer = allInvoices.GroupBy(i => i.CustomerId).ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var receiptsByCustomer = allReceipts.GroupBy(r => r.CustomerId).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
+        var rows = customers.Select(c => new CustomerBalanceVm
+        {
+            CustomerId     = c.Id,
+            CustomerName   = c.Name,
+            OpeningBalance = c.OpeningBalance,
+            TotalInvoices  = invoicesByCustomer.GetValueOrDefault(c.Id, 0m),
+            TotalPaid      = receiptsByCustomer.GetValueOrDefault(c.Id, 0m),
+            Balance        = c.OpeningBalance + invoicesByCustomer.GetValueOrDefault(c.Id, 0m) - receiptsByCustomer.GetValueOrDefault(c.Id, 0m)
+        }).OrderByDescending(r => r.Balance).ToList();
+
+        var bytes = BuildBalancePdf(
+            isAr: System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar"),
+            titleEn: "Client Balances", titleAr: "أرصدة العملاء",
+            nameHeaderEn: "Client", nameHeaderAr: "العميل",
+            rows: rows.Select(r => (r.CustomerName, r.OpeningBalance, r.TotalInvoices, r.TotalPaid, r.Balance)).ToList());
+
+        return File(bytes, "application/pdf", $"ClientBalances_{DateTime.Today:yyyy-MM-dd}.pdf");
+    }
+
+    public async Task<IActionResult> ExportVendorBalancesPdf()
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+
+        var vendors     = await _vendorService.GetAllAsync();
+        var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Vendor });
+        var allPayments = await _vendorPaymentService.GetAllAsync();
+        var invoicesByVendor = allInvoices.GroupBy(i => i.VendorId).ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var paymentsByVendor = allPayments.GroupBy(p => p.VendorId).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+        var rows = vendors.Select(v => new VendorBalanceVm
+        {
+            VendorId       = v.Id,
+            VendorName     = v.Name,
+            OpeningBalance = v.OpeningBalance,
+            TotalInvoices  = invoicesByVendor.GetValueOrDefault(v.Id, 0m),
+            TotalPaid      = paymentsByVendor.GetValueOrDefault(v.Id, 0m),
+            Balance        = -v.OpeningBalance + invoicesByVendor.GetValueOrDefault(v.Id, 0m) - paymentsByVendor.GetValueOrDefault(v.Id, 0m)
+        }).OrderByDescending(r => r.Balance).ToList();
+
+        var bytes = BuildBalancePdf(
+            isAr: System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar"),
+            titleEn: "Vendor Balances", titleAr: "أرصدة الموردين",
+            nameHeaderEn: "Vendor", nameHeaderAr: "المورد",
+            rows: rows.Select(r => (r.VendorName, r.OpeningBalance, r.TotalInvoices, r.TotalPaid, r.Balance)).ToList());
+
+        return File(bytes, "application/pdf", $"VendorBalances_{DateTime.Today:yyyy-MM-dd}.pdf");
+    }
+
+    public async Task<IActionResult> ExportCarrierBalancesPdf()
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+
+        var carriers    = await _carrierService.GetAllAsync();
+        var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Carrier });
+        var allPayments = await _carrierPaymentService.GetAllAsync();
+        var invoicesByCarrier = allInvoices.GroupBy(i => i.CarrierId).ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var paymentsByCarrier = allPayments.GroupBy(p => p.CarrierId).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+        var rows = carriers.Select(c => new CarrierBalanceVm
+        {
+            CarrierId      = c.Id,
+            CarrierName    = c.Name,
+            OpeningBalance = c.OpeningBalance,
+            TotalInvoices  = invoicesByCarrier.GetValueOrDefault(c.Id, 0m),
+            TotalPaid      = paymentsByCarrier.GetValueOrDefault(c.Id, 0m),
+            Balance        = c.OpeningBalance + invoicesByCarrier.GetValueOrDefault(c.Id, 0m) - paymentsByCarrier.GetValueOrDefault(c.Id, 0m)
+        }).OrderByDescending(r => r.Balance).ToList();
+
+        var bytes = BuildBalancePdf(
+            isAr: System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar"),
+            titleEn: "Carrier Balances", titleAr: "أرصدة الناقلين",
+            nameHeaderEn: "Carrier", nameHeaderAr: "الناقل",
+            rows: rows.Select(r => (r.CarrierName, r.OpeningBalance, r.TotalInvoices, r.TotalPaid, r.Balance)).ToList());
+
+        return File(bytes, "application/pdf", $"CarrierBalances_{DateTime.Today:yyyy-MM-dd}.pdf");
+    }
+
+    private byte[] BuildBalancePdf(bool isAr, string titleEn, string titleAr,
+        string nameHeaderEn, string nameHeaderAr,
+        List<(string Name, decimal Opening, decimal Invoices, decimal Paid, decimal Balance)> rows)
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        string L(string en, string ar) => isAr ? ar : en;
+        const string navy  = "#0A2947";
+        const string totBg = "#fef9c3";
+        const float  fz    = 8f;
+        string logoPath  = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
+        string coName    = isAr ? (_config["CompanyInfo:NameAr"] ?? "") : (_config["CompanyInfo:NameEn"] ?? "");
+        string coTax     = _config["CompanyInfo:TaxNumber"] ?? "";
+        string printed   = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+
+        return Document.Create(dc => dc.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(20);
+            page.DefaultTextStyle(s => s.FontSize(fz).FontFamily("Amiri"));
+
+            page.Header().Column(hc =>
+            {
+                hc.Item().Row(hr =>
+                {
+                    if (System.IO.File.Exists(logoPath)) hr.ConstantItem(60).Image(logoPath).FitWidth();
+                    else hr.ConstantItem(60);
+                    hr.RelativeItem().PaddingLeft(8).Column(cc =>
+                    {
+                        cc.Item().Text(coName).Bold().FontSize(13).FontColor(navy).FontFamily("Amiri");
+                        if (!string.IsNullOrEmpty(coTax))
+                            cc.Item().Text(L("Tax #: ", "الرقم الضريبي: ") + coTax).FontSize(7.5f);
+                    });
+                    hr.RelativeItem().AlignRight().Column(cc =>
+                    {
+                        cc.Item().AlignRight().Text(L(titleEn, titleAr)).Bold().FontSize(13).FontColor(navy).FontFamily("Amiri");
+                        cc.Item().AlignRight().Text(L("Printed: ", "طباعة: ") + printed).FontSize(7).FontColor("#888");
+                    });
+                });
+                hc.Item().PaddingTop(6).LineHorizontal(1.5f).LineColor(navy);
+            });
+
+            page.Content().PaddingTop(10).Table(t =>
+            {
+                t.ColumnsDefinition(c =>
+                {
+                    c.RelativeColumn(3);
+                    c.RelativeColumn(2);
+                    c.RelativeColumn(2);
+                    c.RelativeColumn(2);
+                    c.RelativeColumn(2);
+                });
+
+                t.Header(h =>
+                {
+                    foreach (var hdr in new[]
+                    {
+                        L(nameHeaderEn, nameHeaderAr),
+                        L("Opening", "الافتتاحي"),
+                        L("Invoices", "الفواتير"),
+                        L("Paid", "المدفوع"),
+                        L("Balance", "الرصيد")
+                    })
+                        h.Cell().Background(navy).Padding(5).AlignCenter()
+                            .Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
+                });
+
+                int n = 0;
+                foreach (var (name, opening, invoices, paid, balance) in rows)
+                {
+                    n++;
+                    string bg     = n % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
+                    string balBg  = balance > 0 ? "#fef9c3" : "#f0fdf4";
+                    string balClr = balance > 0 ? "#a16207" : "#15803d";
+
+                    t.Cell().Background(bg).Padding(4).AlignRight()
+                        .Text(name).FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background(bg).Padding(4).AlignCenter()
+                        .Text(opening == 0 ? "—" : opening.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background(bg).Padding(4).AlignCenter()
+                        .Text(invoices.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background(bg).Padding(4).AlignCenter()
+                        .Text(paid.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background(balBg).Padding(4).AlignCenter()
+                        .Text(balance.ToString("N2")).Bold().FontSize(fz).FontColor(balClr).FontFamily("Amiri");
+                }
+
+                // totals row
+                t.Cell().Background(totBg).Padding(4).AlignRight()
+                    .Text(L("Total", "الإجمالي")).Bold().FontSize(fz).FontFamily("Amiri");
+                t.Cell().Background(totBg).Padding(4).AlignCenter()
+                    .Text(rows.Sum(r => r.Opening).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                t.Cell().Background(totBg).Padding(4).AlignCenter()
+                    .Text(rows.Sum(r => r.Invoices).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                t.Cell().Background(totBg).Padding(4).AlignCenter()
+                    .Text(rows.Sum(r => r.Paid).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                t.Cell().Background(totBg).Padding(4).AlignCenter()
+                    .Text(rows.Sum(r => r.Balance).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+            });
+
+            page.Footer().AlignCenter().Text(x =>
+            {
+                x.Span(L("Page ", "صفحة ")); x.CurrentPageNumber();
+                x.Span(L(" of ", " من ")); x.TotalPages();
+            });
+        })).GeneratePdf();
+    }
+
     // ── Carrier Receipt Vouchers (from carrier invoices) ──────────────────────
 
     public async Task<IActionResult> CarrierIndex(Guid? carrierId, DateTime? dateFrom, DateTime? dateTo)
@@ -715,7 +934,13 @@ public class VouchersController : Controller
             return RedirectToAction(nameof(CarrierPayments), new { carrierId = dto.CarrierId });
         }
 
-        await _carrierPaymentService.CreateAsync(dto);
+        var cpmt = await _carrierPaymentService.CreateAsync(dto);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Created", "CarrierPayment", cpmt.Id.ToString(),
+            $"{cpmt.ReferenceNumber} — {cpmt.CarrierName} — {cpmt.Amount:N2} SAR");
         TempData["Success"] = "Payment voucher saved.";
         return RedirectToAction(nameof(CarrierPayments), new { carrierId = dto.CarrierId });
     }
@@ -726,6 +951,11 @@ public class VouchersController : Controller
     {
         if (!User.HasPermission(Permissions.Vouchers.Delete)) return Forbid();
         await _carrierPaymentService.DeleteAsync(id);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Deleted", "CarrierPayment", id.ToString(), id.ToString());
         TempData["Success"] = "Payment deleted.";
         return RedirectToAction(nameof(CarrierPayments), new { carrierId });
     }
