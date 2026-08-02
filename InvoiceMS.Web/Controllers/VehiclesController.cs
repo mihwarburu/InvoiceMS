@@ -80,7 +80,10 @@ public class VehiclesController : Controller
     [HttpGet]
     public async Task<IActionResult> SearchPlate(string term)
     {
-        if (!User.HasPermission(Permissions.Vehicles.View)) return Forbid();
+        if (!User.HasPermission(Permissions.Vehicles.View) &&
+            !User.HasPermission(Permissions.LoadingOrders.Add) &&
+            !User.HasPermission(Permissions.LoadingOrders.Edit))
+            return Forbid();
         var vehicles = await _vehicleService.GetAllAsync(term);
         return Json(vehicles.Select(v => new
         {
