@@ -4,8 +4,9 @@ namespace InvoiceMS.Application.DTOs.Reports;
 
 public class DashboardStatsDto
 {
-    public int PendingCount { get; set; }
-    public int MatchedCount { get; set; }
+    public int PendingCount              { get; set; }  // all months
+    public int MatchedCount              { get; set; }  // current month
+    public int CurrentMonthInvoiceCount  { get; set; }  // current month total
     public decimal TotalAmount { get; set; }
     public decimal TotalWeight { get; set; }
     public int VendorCount { get; set; }

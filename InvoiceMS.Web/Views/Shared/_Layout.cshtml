@@ -903,10 +903,10 @@
                         </a>
                         @if (User.HasPermission(Permissions.BreakEven.View))
                         {
-                        @* <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "BreakEven" ? "active" : "")"
+                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "BreakEven" ? "active" : "")"
                            asp-controller="BreakEven" asp-action="Index">
                             <i class="bi bi-graph-up-arrow"></i> @(_isAr ? "نقطة التعادل" : "Break-Even")
-                        </a> *@
+                        </a> 
                         }
                         @{
                             var _layoutCurrentUser = await _layoutUserManager.GetUserAsync(User);
@@ -920,7 +920,7 @@
                             @Html.AntiForgeryToken()
                             <button type="submit" class="sidebar-link sidebar-sublink border-0 bg-transparent w-100 text-start @(_isLocked ? "text-danger" : "text-warning")">
                                 <i class="bi @(_isLocked ? "bi-unlock-fill" : "bi-lock-fill")"></i>
-                                @(_isLocked ? (_isAr ? "رفع الإغلاق" : "Unlock System") : (_isAr ? "قفل النظام" : "Lock System"))
+                                @(_isLocked ? (_isAr ? "رفع " : "Unlock System") : (_isAr ? "فتح " : "Lock System"))
                             </button>
                         </form> *@
                         }

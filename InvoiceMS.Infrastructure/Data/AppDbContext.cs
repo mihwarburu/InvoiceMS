@@ -227,10 +227,10 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.HasKey(c => c.Id);
             e.Property(c => c.FixedCost).HasColumnType("decimal(18,2)");
             e.Property(c => c.MaterialType).HasConversion<string>().HasMaxLength(50);
-            e.HasIndex(c => new { c.VendorId, c.MaterialType }).IsUnique();
-            e.HasOne(c => c.Vendor)
+            e.HasIndex(c => new { c.CustomerId, c.MaterialType }).IsUnique();
+            e.HasOne(c => c.Customer)
              .WithMany()
-             .HasForeignKey(c => c.VendorId)
+             .HasForeignKey(c => c.CustomerId)
              .OnDelete(DeleteBehavior.Restrict);
         });
 

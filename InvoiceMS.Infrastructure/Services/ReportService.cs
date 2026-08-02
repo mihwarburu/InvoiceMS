@@ -78,10 +78,13 @@ public class ReportService : IReportService
             })
             .ToList();
 
+        var thisMonth = invoiceData.Where(i => i.InvoiceDate.Year == now.Year && i.InvoiceDate.Month == now.Month).ToList();
+
         return new DashboardStatsDto
         {
-            PendingCount         = invoiceData.Count(i => i.Status == InvoiceStatus.AwaitingOriginal),
-            MatchedCount         = invoiceData.Count(i => i.Status == InvoiceStatus.Matched),
+            PendingCount             = invoiceData.Count(i => i.Status == InvoiceStatus.AwaitingOriginal),
+            MatchedCount             = thisMonth.Count(i => i.Status == InvoiceStatus.Matched),
+            CurrentMonthInvoiceCount = thisMonth.Count,
             TotalAmount          = invoiceData.Sum(i => i.Total),
             TotalWeight          = invoiceData.Where(i => i.InvoiceType != InvoiceType.Carrier).Sum(i => i.Weight),
             VendorCount          = vendorCount,

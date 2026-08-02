@@ -26,15 +26,17 @@ public class BreakEvenController : Controller
 
         var settings = await GetOrCreateSettingsAsync();
         var configs  = await _db.BreakEvenConfigs
-            .Include(c => c.Vendor)
+            .Include(c => c.Customer)
             .OrderBy(c => c.SortOrder).ThenBy(c => c.CreatedAt)
             .ToListAsync();
 
-        var rows = await BuildRowsAsync(configs, settings);
+        var rows       = await BuildRowsAsync(configs, settings);
+        var autoSuggest = await BuildAutoSuggestAsync(configs);
 
-        ViewBag.Settings = settings;
-        ViewBag.Vendors  = new SelectList(await _db.Vendors.OrderBy(v => v.Name).ToListAsync(), "Id", "Name");
-        ViewBag.Materials = MaterialSelectList();
+        ViewBag.Settings    = settings;
+        ViewBag.Customers   = new SelectList(await _db.Customers.OrderBy(v => v.Name).ToListAsync(), "Id", "Name");
+        ViewBag.Materials   = MaterialSelectList();
+        ViewBag.AutoSuggest = autoSuggest;
         return View(rows);
     }
 
@@ -51,7 +53,7 @@ public class BreakEvenController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddConfig(Guid vendorId, string materialType, decimal fixedCost)
+    public async Task<IActionResult> AddConfig(Guid customerId, string materialType, decimal fixedCost)
     {
         if (!User.HasPermission(Permissions.BreakEven.Add)) return Forbid();
 
@@ -61,9 +63,9 @@ public class BreakEvenController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        if (await _db.BreakEvenConfigs.AnyAsync(c => c.VendorId == vendorId && c.MaterialType == mt))
+        if (await _db.BreakEvenConfigs.AnyAsync(c => c.CustomerId == customerId && c.MaterialType == mt))
         {
-            TempData["Error"] = "هذا المورد والصنف مُضاف مسبقاً / This vendor + material already exists.";
+            TempData["Error"] = "هذا العميل والصنف مُضافان مسبقاً / This client + material already exists.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -71,7 +73,7 @@ public class BreakEvenController : Controller
         _db.BreakEvenConfigs.Add(new BreakEvenConfig
         {
             Id           = Guid.NewGuid(),
-            VendorId     = vendorId,
+            CustomerId   = customerId,
             MaterialType = mt,
             FixedCost    = fixedCost,
             SortOrder    = maxOrder + 1,
@@ -104,6 +106,85 @@ public class BreakEvenController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApplyAutoSuggest(decimal totalFixedCost)
+    {
+        if (!User.HasPermission(Permissions.BreakEven.Add)) return Forbid();
+
+        // Top 3 clients × all 3 material types — per (client, material) tonnage from Customer invoices
+        var topClientIds = await _db.Invoices
+            .Where(i => i.InvoiceType == InvoiceType.Customer && !i.IsDeleted && i.Weight > 0 && i.CustomerId != null)
+            .GroupBy(i => i.CustomerId)
+            .Select(g => new { CustomerId = g.Key, TotalTons = g.Sum(i => i.Weight) })
+            .OrderByDescending(x => x.TotalTons)
+            .Take(3)
+            .Select(x => x.CustomerId)
+            .ToListAsync();
+
+        if (!topClientIds.Any())
+        {
+            TempData["Error"] = isAr()
+                ? "لا توجد فواتير مبيعات كافية"
+                : "No sales invoices found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Per (client, material) tonnage breakdown
+        var pairs = await _db.Invoices
+            .Where(i => i.InvoiceType == InvoiceType.Customer
+                     && !i.IsDeleted && i.Weight > 0
+                     && i.CustomerId != null
+                     && topClientIds.Contains(i.CustomerId))
+            .GroupBy(i => new { i.CustomerId, i.MaterialType })
+            .Select(g => new
+            {
+                CustomerId   = g.Key.CustomerId,
+                MaterialType = g.Key.MaterialType,
+                Tons         = g.Sum(i => i.Weight)
+            })
+            .ToListAsync();
+
+        var grandTotal = pairs.Sum(p => p.Tons);
+        if (grandTotal == 0)
+        {
+            TempData["Error"] = isAr() ? "لا توجد بيانات كافية" : "No data found.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var allMaterials = Enum.GetValues<MaterialType>();
+        var maxOrder = await _db.BreakEvenConfigs.MaxAsync(c => (int?)c.SortOrder) ?? 0;
+        int added = 0;
+
+        foreach (var cid in topClientIds)
+        {
+            foreach (var mt in allMaterials)
+            {
+                if (await _db.BreakEvenConfigs.AnyAsync(x => x.CustomerId == cid && x.MaterialType == mt))
+                    continue;
+
+                var tons  = pairs.FirstOrDefault(p => p.CustomerId == cid && p.MaterialType == mt)?.Tons ?? 0;
+                var share = tons > 0 ? tons / grandTotal : 0;
+
+                _db.BreakEvenConfigs.Add(new BreakEvenConfig
+                {
+                    Id           = Guid.NewGuid(),
+                    CustomerId   = cid!.Value,
+                    MaterialType = mt,
+                    FixedCost    = Math.Round(totalFixedCost * share, 2),
+                    SortOrder    = ++maxOrder,
+                    CreatedAt    = DateTime.UtcNow
+                });
+                added++;
+            }
+        }
+
+        await _db.SaveChangesAsync();
+        TempData["Success"] = isAr()
+            ? $"تمت إضافة {added} صف تلقائياً بناءً على بيانات الفواتير"
+            : $"{added} row(s) auto-added from invoice data.";
+        return RedirectToAction(nameof(Index));
+    }
+
     // ── Analysis ───────────────────────────────────────────────────────────
 
     public async Task<IActionResult> Analysis(int? year, int? month)
@@ -116,7 +197,7 @@ public class BreakEvenController : Controller
 
         var settings = await GetOrCreateSettingsAsync();
         var configs  = await _db.BreakEvenConfigs
-            .Include(c => c.Vendor)
+            .Include(c => c.Customer)
             .OrderBy(c => c.SortOrder).ThenBy(c => c.CreatedAt)
             .ToListAsync();
 
@@ -138,118 +219,101 @@ public class BreakEvenController : Controller
     {
         if (!configs.Any()) return [];
 
-        var vendorIds = configs.Select(c => c.VendorId).Distinct().ToList();
-        var materials = configs.Select(c => c.MaterialType).Distinct().ToList();
+        var customerIds = configs.Select(c => c.CustomerId).Distinct().ToList();
+        var materials   = configs.Select(c => c.MaterialType).Distinct().ToList();
 
-        // Single query: aggregate invoice data by vendor + material + invoice type
-        var invoiceAgg = await _db.Invoices
-            .Where(i => vendorIds.Contains(i.VendorId)
+        // Sale + transport: filtered by customer
+        var clientAgg = await _db.Invoices
+            .Where(i => customerIds.Contains(i.CustomerId!.Value)
                      && materials.Contains(i.MaterialType)
                      && !i.IsDeleted
-                     && i.Weight > 0)
-            .GroupBy(i => new { i.VendorId, i.MaterialType, i.InvoiceType })
+                     && i.Weight > 0
+                     && (i.InvoiceType == InvoiceType.Customer || i.InvoiceType == InvoiceType.Carrier))
+            .GroupBy(i => new { i.CustomerId, i.MaterialType, i.InvoiceType })
             .Select(g => new
             {
-                g.Key.VendorId,
+                g.Key.CustomerId,
                 g.Key.MaterialType,
                 g.Key.InvoiceType,
-                TotalWeight    = g.Sum(i => i.Weight),
-                TotalRevenue   = g.Sum(i => i.Total),
-                TotalTransport = g.Sum(i => i.TransportPrice),
-                AvgUnitPrice   = g.Average(i => i.UnitPrice)
+                TotalWeight  = g.Sum(i => i.Weight),
+                TotalRevenue = g.Sum(i => i.Total)
+            })
+            .ToListAsync();
+
+        // Purchase: no client filter — average cost across all vendor invoices for each material
+        var purchaseAgg = await _db.Invoices
+            .Where(i => materials.Contains(i.MaterialType)
+                     && i.InvoiceType == InvoiceType.Vendor
+                     && !i.IsDeleted
+                     && i.Weight > 0)
+            .GroupBy(i => i.MaterialType)
+            .Select(g => new
+            {
+                MaterialType = g.Key,
+                TotalWeight  = g.Sum(i => i.Weight),
+                TotalRevenue = g.Sum(i => i.Total)
             })
             .ToListAsync();
 
         // Daily tonnage from Customer invoices for the selected month (Analysis only)
-        Dictionary<(Guid VendorId, MaterialType Mat, int Day), decimal> dailyMap = new();
-        Dictionary<(Guid VendorId, MaterialType Mat, Guid? CustomerId), (string Name, decimal Tons, decimal Revenue)> clientMap = new();
+        Dictionary<(Guid CustomerId, MaterialType Mat, int Day), decimal> dailyMap = new();
 
         if (year.HasValue && month.HasValue)
         {
             var y = year.Value;
             var m = month.Value;
 
-            var customerInvoices = await _db.Invoices
-                .Where(i => vendorIds.Contains(i.VendorId)
+            var monthInvoices = await _db.Invoices
+                .Where(i => customerIds.Contains(i.CustomerId!.Value)
                          && materials.Contains(i.MaterialType)
                          && i.InvoiceType == InvoiceType.Customer
                          && !i.IsDeleted
                          && i.Weight > 0
                          && i.InvoiceDate.Year  == y
                          && i.InvoiceDate.Month == m)
-                .Select(i => new
-                {
-                    i.VendorId,
-                    i.MaterialType,
-                    Day        = i.InvoiceDate.Day,
-                    i.Weight,
-                    i.Total,
-                    i.CustomerId,
-                    CustomerName = i.Customer != null ? i.Customer.Name : ""
-                })
+                .Select(i => new { i.CustomerId, i.MaterialType, Day = i.InvoiceDate.Day, i.Weight })
                 .ToListAsync();
 
-            foreach (var inv in customerInvoices)
+            foreach (var inv in monthInvoices)
             {
-                var dk = (inv.VendorId, inv.MaterialType, inv.Day);
+                var dk = (inv.CustomerId!.Value, inv.MaterialType, inv.Day);
                 dailyMap[dk] = dailyMap.GetValueOrDefault(dk) + inv.Weight;
-
-                var ck = (inv.VendorId, inv.MaterialType, inv.CustomerId);
-                if (clientMap.TryGetValue(ck, out var existing))
-                    clientMap[ck] = (existing.Name, existing.Tons + inv.Weight, existing.Revenue + inv.Total);
-                else
-                    clientMap[ck] = (inv.CustomerName, inv.Weight, inv.Total);
             }
         }
 
         var rows = new List<BreakEvenRowViewModel>();
         foreach (var cfg in configs)
         {
-            var sale      = invoiceAgg.FirstOrDefault(x => x.VendorId == cfg.VendorId && x.MaterialType == cfg.MaterialType && x.InvoiceType == InvoiceType.Customer);
-            var purchase  = invoiceAgg.FirstOrDefault(x => x.VendorId == cfg.VendorId && x.MaterialType == cfg.MaterialType && x.InvoiceType == InvoiceType.Vendor);
-            var carrier   = invoiceAgg.FirstOrDefault(x => x.VendorId == cfg.VendorId && x.MaterialType == cfg.MaterialType && x.InvoiceType == InvoiceType.Carrier);
+            var sale     = clientAgg.FirstOrDefault(x => x.CustomerId == cfg.CustomerId && x.MaterialType == cfg.MaterialType && x.InvoiceType == InvoiceType.Customer);
+            var carrier  = clientAgg.FirstOrDefault(x => x.CustomerId == cfg.CustomerId && x.MaterialType == cfg.MaterialType && x.InvoiceType == InvoiceType.Carrier);
+            var purchase = purchaseAgg.FirstOrDefault(x => x.MaterialType == cfg.MaterialType);
 
-            var avgSale      = sale?.AvgUnitPrice ?? 0;
-            var avgPurchase  = purchase?.AvgUnitPrice ?? 0;
-            var avgTransport = (carrier != null && carrier.TotalWeight > 0)
-                               ? carrier.TotalTransport / carrier.TotalWeight : 0;
+            var avgSale      = (sale     != null && sale.TotalWeight     > 0) ? sale.TotalRevenue     / sale.TotalWeight     : 0;
+            var avgPurchase  = (purchase != null && purchase.TotalWeight > 0) ? purchase.TotalRevenue / purchase.TotalWeight : 0;
+            var avgTransport = (carrier  != null && carrier.TotalWeight  > 0) ? carrier.TotalRevenue  / carrier.TotalWeight  : 0;
 
             var row = new BreakEvenRowViewModel
             {
-                ConfigId        = cfg.Id,
-                VendorId        = cfg.VendorId,
-                VendorName      = cfg.Vendor.Name,
-                MaterialLabel   = MaterialLabel(cfg.MaterialType),
-                FixedCost       = cfg.FixedCost,
-                AvgSalePrice    = avgSale,
+                ConfigId         = cfg.Id,
+                CustomerId       = cfg.CustomerId,
+                CustomerName     = cfg.Customer.Name,
+                MaterialLabel    = MaterialLabel(cfg.MaterialType),
+                FixedCost        = cfg.FixedCost,
+                AvgSalePrice     = avgSale,
                 AvgPurchasePrice = avgPurchase,
-                AvgTransportTon = avgTransport,
-                WorkingDays     = settings.WorkingDays,
-                TruckCapacity   = settings.TruckCapacity
+                AvgTransportTon  = avgTransport,
+                WorkingDays      = settings.WorkingDays,
+                TruckCapacity    = settings.TruckCapacity
             };
 
-            // Daily tons and client breakdown (analysis only)
             if (year.HasValue && month.HasValue)
             {
                 int daysInMonth = DateTime.DaysInMonth(year.Value, month.Value);
                 for (int d = 1; d <= daysInMonth; d++)
                 {
-                    var tons = dailyMap.GetValueOrDefault((cfg.VendorId, cfg.MaterialType, d));
+                    var tons = dailyMap.GetValueOrDefault((cfg.CustomerId, cfg.MaterialType, d));
                     if (tons > 0) row.DailyTons[d] = tons;
                 }
-
-                var totalForRow = row.TotalTons;
-                row.ClientShares = clientMap
-                    .Where(kv => kv.Key.VendorId == cfg.VendorId && kv.Key.Mat == cfg.MaterialType)
-                    .Select(kv => new ClientShareViewModel
-                    {
-                        ClientName = string.IsNullOrEmpty(kv.Value.Name) ? "—" : kv.Value.Name,
-                        Tons       = kv.Value.Tons,
-                        Revenue    = kv.Value.Revenue,
-                        Pct        = totalForRow > 0 ? kv.Value.Tons / totalForRow * 100 : 0
-                    })
-                    .OrderByDescending(x => x.Tons)
-                    .ToList();
             }
 
             rows.Add(row);
@@ -275,6 +339,65 @@ public class BreakEvenController : Controller
         MaterialType.ThreeSixteenths => "3/16",
         _                            => mt.ToString()
     };
+
+    private async Task<BreakEvenAutoSuggestViewModel> BuildAutoSuggestAsync(List<BreakEvenConfig> existingConfigs)
+    {
+        var vm = new BreakEvenAutoSuggestViewModel();
+
+        // Top 3 clients by total tons sold
+        var topRaw = await _db.Invoices
+            .Where(i => i.InvoiceType == InvoiceType.Customer && !i.IsDeleted && i.Weight > 0 && i.CustomerId != null)
+            .GroupBy(i => i.CustomerId)
+            .Select(g => new { CustomerId = g.Key, TotalTons = g.Sum(i => i.Weight) })
+            .OrderByDescending(x => x.TotalTons)
+            .Take(3)
+            .ToListAsync();
+
+        if (!topRaw.Any()) return vm;
+
+        var clientIds = topRaw.Select(x => x.CustomerId!.Value).ToList();
+        var customers = await _db.Customers.Where(c => clientIds.Contains(c.Id)).ToListAsync();
+
+        // Per (client, material) tonnage for those top clients
+        var pairs = await _db.Invoices
+            .Where(i => i.InvoiceType == InvoiceType.Customer
+                     && !i.IsDeleted && i.Weight > 0
+                     && i.CustomerId != null
+                     && topRaw.Select(x => x.CustomerId).Contains(i.CustomerId))
+            .GroupBy(i => new { i.CustomerId, i.MaterialType })
+            .Select(g => new { CustomerId = g.Key.CustomerId, MaterialType = g.Key.MaterialType, Tons = g.Sum(i => i.Weight) })
+            .ToListAsync();
+
+        var grandTotal   = pairs.Sum(p => p.Tons);
+        var allMaterials = Enum.GetValues<MaterialType>();
+
+        vm.TopClients = topRaw.Select(x =>
+        {
+            var cid = x.CustomerId!.Value;
+            return new SuggestedClientRow
+            {
+                CustomerId   = cid,
+                CustomerName = customers.FirstOrDefault(c => c.Id == cid)?.Name ?? "—",
+                TotalTons    = x.TotalTons,
+                Pct          = grandTotal > 0 ? x.TotalTons / grandTotal * 100 : 0,
+                Materials    = allMaterials.Select(mt => new SuggestedMaterialRow
+                {
+                    MaterialType      = mt,
+                    Label             = MaterialLabel(mt),
+                    Tons              = pairs.FirstOrDefault(p => p.CustomerId == cid && p.MaterialType == mt)?.Tons ?? 0,
+                    SharePct          = grandTotal > 0
+                                        ? (pairs.FirstOrDefault(p => p.CustomerId == cid && p.MaterialType == mt)?.Tons ?? 0) / grandTotal * 100
+                                        : 0,
+                    AlreadyConfigured = existingConfigs.Any(e => e.CustomerId == cid && e.MaterialType == mt)
+                }).ToList()
+            };
+        }).ToList();
+
+        return vm;
+    }
+
+    private bool isAr() =>
+        System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
 
     private static SelectList MaterialSelectList() => new(
         new[]

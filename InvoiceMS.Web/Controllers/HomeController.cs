@@ -24,8 +24,9 @@ public class HomeController : Controller
 
         var stats = await _reportService.GetDashboardStatsAsync();
 
-        ViewBag.PendingCount         = stats.PendingCount;
-        ViewBag.MatchedCount         = stats.MatchedCount;
+        ViewBag.PendingCount              = stats.PendingCount;
+        ViewBag.MatchedCount              = stats.MatchedCount;
+        ViewBag.CurrentMonthInvoiceCount  = stats.CurrentMonthInvoiceCount;
         ViewBag.TotalAmount          = stats.TotalAmount;
         ViewBag.TotalWeight          = stats.TotalWeight;
         ViewBag.VendorCount          = stats.VendorCount;

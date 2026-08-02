@@ -21,6 +21,7 @@
                 <i class="bi bi-hourglass-split fs-3 text-warning d-block mb-1"></i>
                 <div class="fs-1 fw-bold"><span class="countup">@ViewBag.PendingCount</span></div>
                 <div class="small">@T.Get("Awaiting Original", lang)</div>
+                <div class="text-muted" style="font-size:10px">@(isAr ? "كل الأشهر" : "All months")</div>
             </div>
             <a asp-controller="Invoices" asp-action="Index" asp-route-Status="AwaitingOriginal"
                class="stretched-link" aria-label="@T.Get("Awaiting Original", lang)"></a>
@@ -32,6 +33,7 @@
                 <i class="bi bi-check2-circle fs-3 text-success d-block mb-1"></i>
                 <div class="fs-1 fw-bold"><span class="countup">@ViewBag.MatchedCount</span></div>
                 <div class="small">@T.Get("Matched", lang)</div>
+                <div class="text-muted" style="font-size:10px">@(isAr ? "هذا الشهر" : "This month")</div>
             </div>
             <a asp-controller="Invoices" asp-action="Index" asp-route-Status="Matched"
                class="stretched-link" aria-label="@T.Get("Matched", lang)"></a>
@@ -41,8 +43,9 @@
         <div class="card dash-stat h-100 position-relative dash-card">
             <div class="card-body text-center">
                 <i class="bi bi-file-earmark-text fs-3 text-primary d-block mb-1"></i>
-                <div class="fs-1 fw-bold"><span class="countup">@((ViewBag.PendingCount + ViewBag.MatchedCount).ToString())</span></div>
+                <div class="fs-1 fw-bold"><span class="countup">@ViewBag.CurrentMonthInvoiceCount</span></div>
                 <div class="small">@T.Get("Invoices", lang)</div>
+                <div class="text-muted" style="font-size:10px">@(isAr ? "هذا الشهر" : "This month")</div>
             </div>
             <a asp-controller="Invoices" asp-action="Index"
                class="stretched-link" aria-label="@T.Get("Invoices", lang)"></a>

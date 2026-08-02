@@ -81,6 +81,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("char(36)");
+
                     b.Property<decimal>("FixedCost")
                         .HasColumnType("decimal(18,2)");
 
@@ -92,12 +95,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("VendorId")
-                        .HasColumnType("char(36)");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("VendorId", "MaterialType")
+                    b.HasIndex("CustomerId", "MaterialType")
                         .IsUnique();
 
                     b.ToTable("BreakEvenConfigs");
@@ -999,13 +999,13 @@ namespace InvoiceMS.Infrastructure.Migrations
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.BreakEvenConfig", b =>
                 {
-                    b.HasOne("InvoiceMS.Domain.Entities.Vendor", "Vendor")
+                    b.HasOne("InvoiceMS.Domain.Entities.Customer", "Customer")
                         .WithMany()
-                        .HasForeignKey("VendorId")
+                        .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Vendor");
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.CarrierPayment", b =>

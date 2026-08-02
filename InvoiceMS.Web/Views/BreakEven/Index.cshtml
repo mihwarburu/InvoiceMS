@@ -61,6 +61,101 @@
     </div>
 </div>
 
+@* Smart Setup *@
+@{
+    var suggest = (InvoiceMS.Web.Models.BreakEvenAutoSuggestViewModel)ViewBag.AutoSuggest;
+}
+@if (canAdd && suggest.HasData)
+{
+<div class="card mb-4 shadow-sm border-primary">
+    <div class="card-header fw-semibold text-primary d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-stars me-1"></i>@(isAr ? "الإعداد الذكي — أعلى 3 عملاء × 3 أصناف" : "Smart Setup — Top 3 Clients × 3 Materials")</span>
+        <span class="badge bg-primary">@suggest.NewRowCount @(isAr ? "صف جديد" : "new rows")</span>
+    </div>
+    <div class="card-body">
+
+        @* Distribution grid *@
+        <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered align-middle mb-0 small">
+                <thead class="table-dark text-center">
+                    <tr>
+                        <th>@(isAr ? "العميل" : "Client")</th>
+                        <th>@(isAr ? "إجمالي الأطنان" : "Total Tons")</th>
+                        <th>@(isAr ? "النسبة" : "Share %")</th>
+                        <th>3/4</th>
+                        <th>3/8</th>
+                        <th>3/16</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var c in suggest.TopClients)
+                {
+                    <tr>
+                        <td class="fw-semibold">@c.CustomerName</td>
+                        <td class="text-end">@c.TotalTons.ToString("N1") t</td>
+                        <td class="text-center"><span class="badge bg-primary">@c.Pct.ToString("N1")%</span></td>
+                        @foreach (var m in c.Materials)
+                        {
+                            <td class="text-center @(m.AlreadyConfigured ? "table-success" : m.Tons > 0 ? "" : "table-secondary")">
+                                @if (m.AlreadyConfigured)
+                                {
+                                    <i class="bi bi-check-circle-fill text-success" title="@(isAr ? "مضاف" : "Already added")"></i>
+                                }
+                                else if (m.Tons > 0)
+                                {
+                                    <span class="fw-semibold">@m.SharePct.ToString("N1")%</span>
+                                    <br/><small class="text-muted">@m.Tons.ToString("N0") t</small>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <p class="text-muted small mb-3">
+            <i class="bi bi-info-circle me-1"></i>
+            @(isAr
+                ? "النسب المئوية تمثل حصة كل خلية من إجمالي المبيعات — التكاليف الثابتة ستُوزَّع بهذه النسب على الصفوف الجديدة فقط"
+                : "Percentages show each cell's share of total sales — fixed costs will be split by these ratios across new rows only")
+        </p>
+
+        @if (suggest.NewRowCount == 0)
+        {
+            <div class="alert alert-success py-2 small mb-0">
+                <i class="bi bi-check-circle me-1"></i>
+                @(isAr ? "كل الصفوف المقترحة مضافة بالفعل" : "All suggested rows are already configured")
+            </div>
+        }
+        else
+        {
+            <form asp-action="ApplyAutoSuggest" method="post" class="d-flex gap-2 align-items-end flex-wrap">
+                @Html.AntiForgeryToken()
+                <div>
+                    <label class="form-label fw-semibold small mb-1">
+                        @(isAr ? "إجمالي التكاليف الثابتة الشهرية (ريال)" : "Total Monthly Fixed Costs (SAR)")
+                        <span class="text-danger">*</span>
+                    </label>
+                    <input type="number" name="totalFixedCost" step="0.01" min="1"
+                           class="form-control form-control-sm" style="width:180px" placeholder="0" required />
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-magic me-1"></i>@(isAr ? "تطبيق الإعداد الذكي" : "Apply Smart Setup")
+                </button>
+                <span class="text-muted small align-self-center">
+                    @(isAr ? "الخلايا المضافة مسبقاً (✓) لن تُعدَّل" : "Already-added cells (✓) will be skipped")
+                </span>
+            </form>
+        }
+
+    </div>
+</div>
+}
+
 @* Add row *@
 @if (canAdd)
 {
@@ -72,9 +167,9 @@
         <form asp-action="AddConfig" method="post" class="row g-3 align-items-end">
             @Html.AntiForgeryToken()
             <div class="col-md-4">
-                <label class="form-label fw-semibold">@(isAr ? "المورد (الكسارة)" : "Vendor (Quarry)") <span class="text-danger">*</span></label>
-                @Html.DropDownList("vendorId", (IEnumerable<SelectListItem>)ViewBag.Vendors,
-                    isAr ? "— اختر موردًا —" : "— Select vendor —",
+                <label class="form-label fw-semibold">@(isAr ? "العميل" : "Client") <span class="text-danger">*</span></label>
+                @Html.DropDownList("customerId", (IEnumerable<SelectListItem>)ViewBag.Customers,
+                    isAr ? "— اختر عميلاً —" : "— Select client —",
                     new { @class = "form-select", required = "required" })
             </div>
             <div class="col-md-3">
@@ -97,8 +192,8 @@
         <p class="text-muted small mt-2 mb-0">
             <i class="bi bi-info-circle me-1"></i>
             @(isAr
-                ? "الأسعار (شراء، نقل، بيع) تُستخرج تلقائياً من الفواتير الموجودة في النظام"
-                : "Prices (purchase, transport, sale) are auto-detected from invoices already in the system")
+                ? "سعر البيع والنقل من فواتير هذا العميل — سعر الشراء متوسط عام من فواتير الموردين"
+                : "Sale & transport from this client's invoices — purchase price is the overall average from vendor invoices")
         </p>
     </div>
 </div>
@@ -114,11 +209,10 @@
             <table class="table table-bordered table-hover align-middle mb-0 small">
                 <thead class="table-dark text-center">
                     <tr>
-                        <th>@(isAr ? "المورد" : "Vendor")</th>
+                        <th>@(isAr ? "العميل" : "Client")</th>
                         <th>@(isAr ? "الصنف" : "Material")</th>
                         <th>@(isAr ? "التكاليف الثابتة" : "Fixed Costs")</th>
-                        <th class="text-warning">@(isAr ? "متوسط سعر الشراء/طن" : "Avg Purchase/t")</th>
-                        <th class="text-warning">@(isAr ? "متوسط تكلفة النقل/طن" : "Avg Transport/t")</th>
+                        <th class="text-warning">@(isAr ? "تكلفة الاقتناء/طن (شراء + نقل)" : "Acquisition Cost/t (Purchase + Transport)")</th>
                         <th class="text-info">@(isAr ? "متوسط سعر البيع/طن" : "Avg Sale/t")</th>
                         <th class="text-success">@(isAr ? "هامش الربح/طن" : "Margin/t")</th>
                         <th class="text-primary">@(isAr ? "نقطة التعادل (طن/شهر)" : "BEP (t/month)")</th>
@@ -130,7 +224,7 @@
                 <tbody>
                 @if (!Model.Any())
                 {
-                    <tr><td colspan="11" class="text-center text-muted py-5">
+                    <tr><td colspan="10" class="text-center text-muted py-5">
                         <i class="bi bi-inbox fs-3 d-block mb-2"></i>
                         @(isAr ? "لا توجد صفوف — أضف موردًا وصنفًا للبدء" : "No rows — add a vendor + material to get started")
                     </td></tr>
@@ -138,7 +232,7 @@
                 @foreach (var row in Model)
                 {
                     <tr>
-                        <td class="fw-semibold">@row.VendorName</td>
+                        <td class="fw-semibold">@row.CustomerName</td>
                         <td class="fw-bold">@row.MaterialLabel</td>
                         <td class="text-end">
                             @if (canEdit)
@@ -161,8 +255,7 @@
                         </td>
                         @if (row.HasPriceData)
                         {
-                        <td class="text-end text-warning">@row.AvgPurchasePrice.ToString("N2")</td>
-                        <td class="text-end text-warning">@row.AvgTransportTon.ToString("N2")</td>
+                        <td class="text-end text-warning">@row.AcquisitionCost.ToString("N2")</td>
                         <td class="text-end text-info fw-semibold">@row.AvgSalePrice.ToString("N2")</td>
                         <td class="text-end fw-bold @(row.Margin > 0 ? "text-success" : "text-danger")">
                             @row.Margin.ToString("N4")
@@ -179,7 +272,7 @@
                         }
                         else
                         {
-                        <td colspan="7" class="text-center text-muted fst-italic small">
+                        <td colspan="6" class="text-center text-muted fst-italic small">
                             <i class="bi bi-exclamation-circle me-1"></i>
                             @(isAr ? "لا توجد فواتير لهذا المورد والصنف بعد" : "No invoices found for this vendor + material yet")
                         </td>

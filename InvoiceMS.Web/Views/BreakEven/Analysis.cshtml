@@ -92,7 +92,7 @@ else
                 <thead>
                     <tr class="table-dark text-center">
                         <th style="min-width:100px; position:sticky; left:0; z-index:2; background:#212529">
-                            @(isAr ? "المورد" : "Vendor")
+                            @(isAr ? "العميل" : "Client")
                         </th>
                         <th style="min-width:55px; position:sticky; left:100px; z-index:2; background:#212529">
                             @(isAr ? "الصنف" : "Material")
@@ -115,7 +115,8 @@ else
                         <th style="min-width:70px" class="text-primary">@(isAr ? "الإجمالي (طن)" : "Total (t)")</th>
                         <th style="min-width:65px" class="text-muted">@(isAr ? "BEP (طن)" : "BEP (t)")</th>
                         <th style="min-width:65px">@(isAr ? "الإنجاز %" : "Achieve %")</th>
-                        <th style="min-width:60px" class="text-warning">@(isAr ? "السيارات" : "Trucks")</th>
+                        <th style="min-width:68px" class="text-info">@(isAr ? "سيارات متوقعة" : "Expected Cars")</th>
+                        <th style="min-width:68px" class="text-warning">@(isAr ? "سيارات فعلية" : "Actual Cars")</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -125,7 +126,7 @@ else
                                    row.AchievePct >= 50  ? "text-warning" : "text-danger";
                     <tr data-target="@row.DailyBEP.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                         <td class="fw-semibold" style="position:sticky; left:0; z-index:1; background:inherit">
-                            @row.VendorName
+                            @row.CustomerName
                         </td>
                         <td class="fw-bold" style="position:sticky; left:100px; z-index:1; background:inherit">
                             @row.MaterialLabel
@@ -159,7 +160,14 @@ else
                         <td class="text-center fw-bold @pctClass">
                             @(row.MonthlyBEP > 0 ? row.AchievePct.ToString("N1") + "%" : "—")
                         </td>
-                        <td class="text-center fw-bold text-warning">
+                        <td class="text-center fw-bold text-info">
+                            @(row.ExpectedTrucks > 0 ? row.ExpectedTrucks.ToString("N1") : "—")
+                        </td>
+                        @{
+                            var trucksClass = row.TotalTrucks >= row.ExpectedTrucks && row.ExpectedTrucks > 0
+                                              ? "text-success" : row.TotalTrucks > 0 ? "text-danger" : "text-muted";
+                        }
+                        <td class="text-center fw-bold @trucksClass">
                             @(row.TotalTrucks > 0 ? row.TotalTrucks.ToString("N1") : "—")
                         </td>
                     </tr>
@@ -167,11 +175,13 @@ else
                 </tbody>
                 <tfoot>
                     @{
-                        var grandTotal  = Model.Sum(r => r.TotalTons);
-                        var grandBEP    = Model.Sum(r => r.MonthlyBEP);
-                        var grandPct    = grandBEP > 0 ? grandTotal / grandBEP * 100 : 0;
-                        var grandTrucks = settings.TruckCapacity > 0 ? grandTotal / settings.TruckCapacity : 0;
-                        var grandPctClass = grandPct >= 100 ? "text-success" : grandPct >= 50 ? "text-warning" : "text-danger";
+                        var grandTotal         = Model.Sum(r => r.TotalTons);
+                        var grandBEP           = Model.Sum(r => r.MonthlyBEP);
+                        var grandPct           = grandBEP > 0 ? grandTotal / grandBEP * 100 : 0;
+                        var grandExpectedTrucks = settings.TruckCapacity > 0 && grandBEP > 0 ? grandBEP / settings.TruckCapacity : 0;
+                        var grandActualTrucks  = settings.TruckCapacity > 0 ? grandTotal / settings.TruckCapacity : 0;
+                        var grandPctClass      = grandPct >= 100 ? "text-success" : grandPct >= 50 ? "text-warning" : "text-danger";
+                        var grandTrucksClass   = grandActualTrucks >= grandExpectedTrucks && grandExpectedTrucks > 0 ? "text-success" : "text-danger";
                     }
                     <tr class="table-secondary fw-bold text-center">
                         <td colspan="3" class="text-start ps-2">@(isAr ? "الإجمالي" : "Total")</td>
@@ -185,7 +195,8 @@ else
                         <td class="text-primary">@(grandTotal > 0 ? grandTotal.ToString("N1") : "—")</td>
                         <td class="text-muted">@(grandBEP > 0 ? grandBEP.ToString("N1") : "—")</td>
                         <td class="@grandPctClass">@(grandBEP > 0 ? grandPct.ToString("N1") + "%" : "—")</td>
-                        <td class="text-warning">@(grandTrucks > 0 ? grandTrucks.ToString("N1") : "—")</td>
+                        <td class="text-info">@(grandExpectedTrucks > 0 ? grandExpectedTrucks.ToString("N1") : "—")</td>
+                        <td class="@grandTrucksClass">@(grandActualTrucks > 0 ? grandActualTrucks.ToString("N1") : "—")</td>
                     </tr>
                 </tfoot>
             </table>
@@ -195,77 +206,3 @@ else
 
 }
 
-@* Client distribution — top-level block, outside the if/else above *@
-@if (Model.Any())
-{
-    var rowsWithClients = Model.Where(r => r.ClientShares.Any()).ToList();
-    if (rowsWithClients.Any())
-    {
-    <div class="card shadow-sm mt-4">
-        <div class="card-header fw-semibold">
-            <i class="bi bi-people-fill me-1"></i>
-            @(isAr ? "توزيع المبيعات على العملاء — " : "Sales Distribution by Client — ")
-            @MonthName(year, month)
-        </div>
-        <div class="card-body">
-            <div class="row g-4">
-            @foreach (var row in rowsWithClients)
-            {
-                <div class="col-md-6 col-xl-4">
-                    <div class="card h-100 border">
-                        <div class="card-header py-2 fw-semibold small">
-                            @row.VendorName — @row.MaterialLabel
-                            <span class="text-muted fw-normal">(@row.TotalTons.ToString("N1") t)</span>
-                        </div>
-                        <div class="card-body p-0">
-                            <table class="table table-sm mb-0 small">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>@(isAr ? "العميل" : "Client")</th>
-                                        <th class="text-end">@(isAr ? "أطنان" : "Tons")</th>
-                                        <th class="text-end">@(isAr ? "إيراد" : "Revenue")</th>
-                                        <th class="text-end">@(isAr ? "النسبة" : "%")</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                @foreach (var cs in row.ClientShares)
-                                {
-                                    <tr>
-                                        <td>@cs.ClientName</td>
-                                        <td class="text-end fw-semibold">@cs.Tons.ToString("N1")</td>
-                                        <td class="text-end">@cs.Revenue.ToString("N0")</td>
-                                        <td class="text-end">
-                                            <span class="badge @(cs.Pct >= 30 ? "bg-primary" : "bg-secondary")">
-                                                @cs.Pct.ToString("N1")%
-                                            </span>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td colspan="4" class="p-0 pb-1">
-                                            <div class="progress" style="height:4px; border-radius:0">
-                                                <div class="progress-bar @(cs.Pct >= 30 ? "bg-primary" : "bg-secondary")"
-                                                     style="width:@cs.Pct.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></div>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                }
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            }
-            </div>
-        </div>
-    </div>
-    }
-    else
-    {
-    <div class="alert alert-info small mt-3 mb-0">
-        <i class="bi bi-info-circle me-1"></i>
-        @(isAr
-            ? "لا توجد فواتير عملاء لهذا الشهر — سيظهر توزيع العملاء هنا تلقائياً عند وجود فواتير"
-            : "No customer invoices for this month yet — client distribution will appear automatically once invoices exist")
-    </div>
-    }
-}
