@@ -901,6 +901,13 @@
                            asp-controller="LoadingOrders" asp-action="Reconcile">
                             <i class="bi bi-clipboard2-check"></i> @(_isAr ? "مطابقة الفواتير" : "Reconciliation")
                         </a>
+                        @if (User.HasPermission(Permissions.BreakEven.View))
+                        {
+                        @* <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "BreakEven" ? "active" : "")"
+                           asp-controller="BreakEven" asp-action="Index">
+                            <i class="bi bi-graph-up-arrow"></i> @(_isAr ? "نقطة التعادل" : "Break-Even")
+                        </a> *@
+                        }
                         @{
                             var _layoutCurrentUser = await _layoutUserManager.GetUserAsync(User);
                             var _canToggleLock = _layoutCurrentUser?.PhoneNumber == "0534186864";

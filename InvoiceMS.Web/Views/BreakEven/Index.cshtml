@@ -1,0 +1,206 @@
+@model List<InvoiceMS.Web.Models.BreakEvenRowViewModel>
+@using InvoiceMS.Application.Constants
+@{
+    var isAr  = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    ViewData["Title"] = isAr ? "نقطة التعادل" : "Break-Even Point";
+    var settings  = (InvoiceMS.Domain.Entities.BreakEvenSettings)ViewBag.Settings;
+    var canEdit   = User.HasPermission(Permissions.BreakEven.Edit);
+    var canAdd    = User.HasPermission(Permissions.BreakEven.Add);
+    var canDelete = User.HasPermission(Permissions.BreakEven.Delete);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0"><i class="bi bi-graph-up-arrow me-2"></i>@ViewData["Title"]</h2>
+    <a asp-action="Analysis" class="btn btn-primary btn-sm">
+        <i class="bi bi-calendar3 me-1"></i>@(isAr ? "التحليل الشهري" : "Monthly Analysis")
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show py-2">
+        @TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show py-2">
+        @TempData["Error"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@* Global settings *@
+<div class="card mb-4 shadow-sm">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-sliders me-1"></i>@(isAr ? "الإعدادات العامة" : "Global Settings")
+    </div>
+    <div class="card-body">
+        <form asp-action="SaveSettings" method="post" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-auto">
+                <label class="form-label fw-semibold">@(isAr ? "متوسط حمولة السيارة (طن)" : "Avg. Truck Load (tons)")</label>
+                <input type="number" name="truckCapacity" value="@settings.TruckCapacity"
+                       step="0.01" min="1" class="form-control" style="width:140px"
+                       @(!canEdit ? "readonly" : "") />
+            </div>
+            <div class="col-auto">
+                <label class="form-label fw-semibold">@(isAr ? "أيام العمل شهرياً" : "Working Days / Month")</label>
+                <input type="number" name="workingDays" value="@settings.WorkingDays"
+                       min="1" max="31" class="form-control" style="width:110px"
+                       @(!canEdit ? "readonly" : "") />
+            </div>
+            @if (canEdit)
+            {
+            <div class="col-auto">
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="bi bi-save me-1"></i>@(isAr ? "حفظ" : "Save")
+                </button>
+            </div>
+            }
+        </form>
+    </div>
+</div>
+
+@* Add row *@
+@if (canAdd)
+{
+<div class="card mb-4 shadow-sm">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-plus-circle me-1"></i>@(isAr ? "إضافة مورد / صنف" : "Add Vendor / Material")
+    </div>
+    <div class="card-body">
+        <form asp-action="AddConfig" method="post" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">@(isAr ? "المورد (الكسارة)" : "Vendor (Quarry)") <span class="text-danger">*</span></label>
+                @Html.DropDownList("vendorId", (IEnumerable<SelectListItem>)ViewBag.Vendors,
+                    isAr ? "— اختر موردًا —" : "— Select vendor —",
+                    new { @class = "form-select", required = "required" })
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">@(isAr ? "نوع المادة" : "Material Type") <span class="text-danger">*</span></label>
+                @Html.DropDownList("materialType", (IEnumerable<SelectListItem>)ViewBag.Materials,
+                    isAr ? "— اختر الصنف —" : "— Select material —",
+                    new { @class = "form-select", required = "required" })
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">@(isAr ? "التكاليف الثابتة الشهرية (ريال)" : "Monthly Fixed Costs (SAR)") <span class="text-danger">*</span></label>
+                <input type="number" name="fixedCost" step="0.01" min="0"
+                       class="form-control" required placeholder="0" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>@(isAr ? "إضافة" : "Add")
+                </button>
+            </div>
+        </form>
+        <p class="text-muted small mt-2 mb-0">
+            <i class="bi bi-info-circle me-1"></i>
+            @(isAr
+                ? "الأسعار (شراء، نقل، بيع) تُستخرج تلقائياً من الفواتير الموجودة في النظام"
+                : "Prices (purchase, transport, sale) are auto-detected from invoices already in the system")
+        </p>
+    </div>
+</div>
+}
+
+@* Break-even table *@
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-table me-1"></i>@(isAr ? "نقاط التعادل المحسوبة من بيانات الفواتير" : "Break-Even Points — Derived from Invoice Data")
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0 small">
+                <thead class="table-dark text-center">
+                    <tr>
+                        <th>@(isAr ? "المورد" : "Vendor")</th>
+                        <th>@(isAr ? "الصنف" : "Material")</th>
+                        <th>@(isAr ? "التكاليف الثابتة" : "Fixed Costs")</th>
+                        <th class="text-warning">@(isAr ? "متوسط سعر الشراء/طن" : "Avg Purchase/t")</th>
+                        <th class="text-warning">@(isAr ? "متوسط تكلفة النقل/طن" : "Avg Transport/t")</th>
+                        <th class="text-info">@(isAr ? "متوسط سعر البيع/طن" : "Avg Sale/t")</th>
+                        <th class="text-success">@(isAr ? "هامش الربح/طن" : "Margin/t")</th>
+                        <th class="text-primary">@(isAr ? "نقطة التعادل (طن/شهر)" : "BEP (t/month)")</th>
+                        <th class="text-info">@(isAr ? "الهدف اليومي (طن)" : "Daily Target (t)")</th>
+                        <th class="text-warning">@(isAr ? "سيارات/يوم" : "Trucks/Day")</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="11" class="text-center text-muted py-5">
+                        <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                        @(isAr ? "لا توجد صفوف — أضف موردًا وصنفًا للبدء" : "No rows — add a vendor + material to get started")
+                    </td></tr>
+                }
+                @foreach (var row in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@row.VendorName</td>
+                        <td class="fw-bold">@row.MaterialLabel</td>
+                        <td class="text-end">
+                            @if (canEdit)
+                            {
+                            <form asp-action="EditFixedCost" method="post" class="d-flex gap-1 justify-content-end align-items-center">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@row.ConfigId" />
+                                <input type="number" name="fixedCost" value="@row.FixedCost"
+                                       step="0.01" min="0" class="form-control form-control-sm text-end"
+                                       style="width:110px" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="@(isAr ? "حفظ" : "Save")">
+                                    <i class="bi bi-check-lg"></i>
+                                </button>
+                            </form>
+                            }
+                            else
+                            {
+                                @row.FixedCost.ToString("N0")
+                            }
+                        </td>
+                        @if (row.HasPriceData)
+                        {
+                        <td class="text-end text-warning">@row.AvgPurchasePrice.ToString("N2")</td>
+                        <td class="text-end text-warning">@row.AvgTransportTon.ToString("N2")</td>
+                        <td class="text-end text-info fw-semibold">@row.AvgSalePrice.ToString("N2")</td>
+                        <td class="text-end fw-bold @(row.Margin > 0 ? "text-success" : "text-danger")">
+                            @row.Margin.ToString("N4")
+                        </td>
+                        <td class="text-end fw-bold text-primary">
+                            @(row.Margin > 0 ? row.MonthlyBEP.ToString("N1") : "—")
+                        </td>
+                        <td class="text-end text-info">
+                            @(row.Margin > 0 ? row.DailyBEP.ToString("N2") : "—")
+                        </td>
+                        <td class="text-end fw-bold text-warning">
+                            @(row.Margin > 0 ? row.DailyTrucks.ToString("N2") : "—")
+                        </td>
+                        }
+                        else
+                        {
+                        <td colspan="7" class="text-center text-muted fst-italic small">
+                            <i class="bi bi-exclamation-circle me-1"></i>
+                            @(isAr ? "لا توجد فواتير لهذا المورد والصنف بعد" : "No invoices found for this vendor + material yet")
+                        </td>
+                        }
+                        <td class="text-center">
+                            @if (canDelete)
+                            {
+                            <form asp-action="DeleteConfig" method="post"
+                                  onsubmit="return confirm('@(isAr ? "حذف هذا السطر؟" : "Delete this row?")')">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@row.ConfigId" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

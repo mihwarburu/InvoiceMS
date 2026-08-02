@@ -78,6 +78,18 @@ public class VehiclesController : Controller
         return View(dto);
     }
     [HttpGet]
+    public async Task<IActionResult> GetCarriers()
+    {
+        if (!User.HasPermission(Permissions.Vehicles.View) &&
+            !User.HasPermission(Permissions.LoadingOrders.Add) &&
+            !User.HasPermission(Permissions.LoadingOrders.Edit))
+            return Forbid();
+
+        var carriers = await _carrierService.GetAllAsync();
+        return Json(carriers.Select(c => new { id = c.Id, name = c.Name }));
+    }
+
+    [HttpGet]
     public async Task<IActionResult> SearchPlate(string term)
     {
         if (!User.HasPermission(Permissions.Vehicles.View) &&

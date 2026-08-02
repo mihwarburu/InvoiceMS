@@ -25,6 +25,8 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<CustomerMaterialPrice> CustomerMaterialPrices { get; set; }
     public DbSet<LoadingOrder>        LoadingOrders        { get; set; }
     public DbSet<LoadingOrderItem>    LoadingOrderItems    { get; set; }
+    public DbSet<BreakEvenConfig>   BreakEvenConfigs  { get; set; }
+    public DbSet<BreakEvenSettings> BreakEvenSettings { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -218,6 +220,24 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .WithMany()
              .HasForeignKey(p => p.CustomerId)
              .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<BreakEvenConfig>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.FixedCost).HasColumnType("decimal(18,2)");
+            e.Property(c => c.MaterialType).HasConversion<string>().HasMaxLength(50);
+            e.HasIndex(c => new { c.VendorId, c.MaterialType }).IsUnique();
+            e.HasOne(c => c.Vendor)
+             .WithMany()
+             .HasForeignKey(c => c.VendorId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<BreakEvenSettings>(e =>
+        {
+            e.HasKey(s => s.Id);
+            e.Property(s => s.TruckCapacity).HasColumnType("decimal(18,2)");
         });
     }
 }

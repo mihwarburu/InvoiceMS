@@ -72,6 +72,54 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.ToTable("AuditLogs");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.BreakEvenConfig", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<decimal>("FixedCost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MaterialType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("VendorId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VendorId", "MaterialType")
+                        .IsUnique();
+
+                    b.ToTable("BreakEvenConfigs");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.BreakEvenSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TruckCapacity")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("WorkingDays")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BreakEvenSettings");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Carrier", b =>
                 {
                     b.Property<Guid>("Id")
@@ -947,6 +995,17 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.BreakEvenConfig", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.Vendor", "Vendor")
+                        .WithMany()
+                        .HasForeignKey("VendorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Vendor");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.CarrierPayment", b =>

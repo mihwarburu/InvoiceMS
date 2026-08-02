@@ -159,11 +159,91 @@
         newRow.querySelector('select[name="materialType"]').focus();
     });
 
-    // Plate number autocomplete
+    // Plate number autocomplete + quick-add
     var _plateInput       = document.getElementById('screenNumber');
     var _crusherInput     = document.getElementById('crusherName');
     var _plateSuggestions = document.getElementById('plateSuggestions');
     var _plateTimer;
+    var _carriers         = null;
+    var _antiForgery      = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
+    async function loadCarriers() {
+        if (_carriers) return _carriers;
+        try {
+            var res = await fetch('/Vehicles/GetCarriers');
+            _carriers = await res.json();
+        } catch(e) { _carriers = []; }
+        return _carriers;
+    }
+
+    function pickExisting(v) {
+        _plateInput.value   = v.plateNumber;
+        _crusherInput.value = v.carrierName;
+        _plateSuggestions.style.display = 'none';
+    }
+
+    async function showQuickAdd(plateVal) {
+        _plateSuggestions.innerHTML = '';
+        var carriers = await loadCarriers();
+
+        var wrapper = document.createElement('div');
+        wrapper.className = 'list-group-item p-2';
+        wrapper.innerHTML =
+            '<div class="text-warning fw-semibold small mb-2">' +
+            '<i class="bi bi-exclamation-circle me-1"></i>' +
+            (_isAr ? 'اللوحة غير مسجلة — اختر الناقل لحفظها' : 'Plate not found — select carrier to save it') +
+            '</div>' +
+            '<div class="d-flex gap-2 align-items-center">' +
+            '<select id="_quickCarrier" class="form-select form-select-sm flex-grow-1">' +
+            '<option value="">' + (_isAr ? '— اختر ناقلاً —' : '— Select carrier —') + '</option>' +
+            carriers.map(function(c) { return '<option value="' + c.id + '">' + c.name + '</option>'; }).join('') +
+            '</select>' +
+            '<button type="button" id="_quickSave" class="btn btn-sm btn-success text-nowrap">' +
+            '<i class="bi bi-floppy me-1"></i>' + (_isAr ? 'حفظ' : 'Save') +
+            '</button>' +
+            '</div>' +
+            '<div id="_quickErr" class="text-danger small mt-1" style="display:none"></div>';
+
+        _plateSuggestions.appendChild(wrapper);
+        _plateSuggestions.style.display = 'block';
+
+        document.getElementById('_quickSave').addEventListener('mousedown', async function(e) {
+            e.preventDefault();
+            var carrierId = document.getElementById('_quickCarrier').value;
+            var errEl     = document.getElementById('_quickErr');
+            if (!carrierId) {
+                errEl.textContent = _isAr ? 'يرجى اختيار ناقل' : 'Please select a carrier';
+                errEl.style.display = 'block';
+                return;
+            }
+            this.disabled = true;
+            try {
+                var body = 'plateNumber=' + encodeURIComponent(plateVal) + '&carrierId=' + carrierId;
+                var res  = await fetch('/Vehicles/QuickCreate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': _antiForgery
+                    },
+                    body: body
+                });
+                var data = await res.json();
+                if (data.success) {
+                    _plateInput.value   = data.plateNumber;
+                    _crusherInput.value = data.carrierName;
+                    _plateSuggestions.style.display = 'none';
+                } else {
+                    errEl.textContent   = data.error || (_isAr ? 'حدث خطأ' : 'An error occurred');
+                    errEl.style.display = 'block';
+                    this.disabled = false;
+                }
+            } catch(e) {
+                errEl.textContent   = _isAr ? 'حدث خطأ في الاتصال' : 'Connection error';
+                errEl.style.display = 'block';
+                this.disabled = false;
+            }
+        });
+    }
 
     _plateInput.addEventListener('input', function() {
         clearTimeout(_plateTimer);
@@ -174,18 +254,16 @@
                 var res  = await fetch('/Vehicles/SearchPlate?term=' + encodeURIComponent(val));
                 var data = await res.json();
                 _plateSuggestions.innerHTML = '';
-                if (!data.length) { _plateSuggestions.style.display = 'none'; return; }
+                if (!data.length) {
+                    await showQuickAdd(val);
+                    return;
+                }
                 data.forEach(function(v) {
                     var a = document.createElement('a');
                     a.className = 'list-group-item list-group-item-action py-1 px-2';
                     a.textContent = v.plateNumber + ' — ' + v.carrierName;
                     a.href = '#';
-                    a.addEventListener('mousedown', function(e) {
-                        e.preventDefault();
-                        _plateInput.value   = v.plateNumber;
-                        _crusherInput.value = v.carrierName;
-                        _plateSuggestions.style.display = 'none';
-                    });
+                    a.addEventListener('mousedown', function(e) { e.preventDefault(); pickExisting(v); });
                     _plateSuggestions.appendChild(a);
                 });
                 _plateSuggestions.style.display = 'block';

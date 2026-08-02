@@ -1,0 +1,271 @@
+@model List<InvoiceMS.Web.Models.BreakEvenRowViewModel>
+@using InvoiceMS.Application.Constants
+@{
+    var isAr  = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    ViewData["Title"] = isAr ? "التحليل الشهري — نقطة التعادل" : "Monthly Break-Even Analysis";
+
+    var settings    = (InvoiceMS.Domain.Entities.BreakEvenSettings)ViewBag.Settings;
+    int year        = (int)ViewBag.Year;
+    int month       = (int)ViewBag.Month;
+    int daysInMonth = DateTime.DaysInMonth(year, month);
+    DateTime today  = (DateTime)ViewBag.Today;
+    bool isCurrent  = today.Year == year && today.Month == month;
+
+    var prevMonth = month == 1  ? (year - 1, 12) : (year, month - 1);
+    var nextMonth = month == 12 ? (year + 1, 1)  : (year, month + 1);
+    bool canGoNext = !(nextMonth.Item1 > today.Year ||
+                      (nextMonth.Item1 == today.Year && nextMonth.Item2 > today.Month));
+
+    string MonthName(int y, int m) =>
+        new DateTime(y, m, 1).ToString("MMMM yyyy",
+            System.Globalization.CultureInfo.CurrentCulture);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0"><i class="bi bi-calendar3-range me-2"></i>@ViewData["Title"]</h2>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-sliders me-1"></i>@(isAr ? "الإعداد" : "Setup")
+    </a>
+</div>
+
+@* Month navigation *@
+<div class="card mb-3 shadow-sm">
+    <div class="card-body py-2 d-flex align-items-center gap-3 flex-wrap">
+        <a asp-action="Analysis" asp-route-year="@prevMonth.Item1" asp-route-month="@prevMonth.Item2"
+           class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+        </a>
+        <span class="fw-bold fs-5">@MonthName(year, month)</span>
+        @if (canGoNext)
+        {
+        <a asp-action="Analysis" asp-route-year="@nextMonth.Item1" asp-route-month="@nextMonth.Item2"
+           class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+        </a>
+        }
+        <span class="text-muted small ms-2">
+            <i class="bi bi-lightning-fill text-warning me-1"></i>
+            @(isAr ? "البيانات مستخرجة تلقائياً من الفواتير" : "Data pulled live from invoices")
+            &nbsp;|&nbsp;
+            @(isAr ? "حمولة السيارة:" : "Truck capacity:") <strong>@settings.TruckCapacity t</strong>
+            &nbsp;|&nbsp;
+            @(isAr ? "أيام العمل:" : "Working days:") <strong>@settings.WorkingDays</strong>
+        </span>
+        <form asp-action="Analysis" method="get" class="d-flex gap-2 ms-auto align-items-center">
+            <select name="month" class="form-select form-select-sm" style="width:130px">
+                @for (int m = 1; m <= 12; m++)
+                {
+                    var mn = new DateTime(year, m, 1).ToString("MMMM",
+                        System.Globalization.CultureInfo.CurrentCulture);
+                    if (m == month) { <option value="@m" selected>@mn</option> }
+                    else            { <option value="@m">@mn</option> }
+                }
+            </select>
+            <input type="number" name="year" value="@year"
+                   class="form-control form-control-sm" style="width:80px" min="2020" max="2099" />
+            <button type="submit" class="btn btn-sm btn-outline-primary">
+                @(isAr ? "انتقال" : "Go")
+            </button>
+        </form>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card shadow-sm"><div class="card-body text-center text-muted py-5">
+        <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+        @(isAr ? "لا توجد إعدادات — اذهب إلى صفحة الإعداد أولاً" : "No rows configured — go to Setup first")
+    </div></div>
+}
+else
+{
+@* Main grid *@
+<div class="card shadow-sm mb-4">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-table me-1"></i>
+        @(isAr ? "المبيعات اليومية مقابل هدف التعادل" : "Daily Sales vs. Break-Even Target")
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle mb-0"
+                   style="font-size:0.76rem; min-width:900px">
+                <thead>
+                    <tr class="table-dark text-center">
+                        <th style="min-width:100px; position:sticky; left:0; z-index:2; background:#212529">
+                            @(isAr ? "المورد" : "Vendor")
+                        </th>
+                        <th style="min-width:55px; position:sticky; left:100px; z-index:2; background:#212529">
+                            @(isAr ? "الصنف" : "Material")
+                        </th>
+                        <th style="min-width:75px" class="text-info">
+                            @(isAr ? "الهدف/يوم (طن)" : "Target/Day (t)")
+                        </th>
+                        @for (int d = 1; d <= daysInMonth; d++)
+                        {
+                            bool isToday  = isCurrent && d == today.Day;
+                            bool isPast   = !isCurrent || d < today.Day;
+                            string dayOfWeek = new DateTime(year, month, d)
+                                .ToString("ddd", System.Globalization.CultureInfo.CurrentCulture);
+                            <th style="min-width:46px; padding:2px 3px; @(isToday ? "background:#f59e0b !important;" : "")"
+                                title="@dayOfWeek">
+                                @d
+                                @if (isToday) { <br/><small style="font-size:9px;color:#78350f">@(isAr?"اليوم":"Today")</small> }
+                            </th>
+                        }
+                        <th style="min-width:70px" class="text-primary">@(isAr ? "الإجمالي (طن)" : "Total (t)")</th>
+                        <th style="min-width:65px" class="text-muted">@(isAr ? "BEP (طن)" : "BEP (t)")</th>
+                        <th style="min-width:65px">@(isAr ? "الإنجاز %" : "Achieve %")</th>
+                        <th style="min-width:60px" class="text-warning">@(isAr ? "السيارات" : "Trucks")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in Model)
+                {
+                    var pctClass = row.AchievePct >= 100 ? "text-success" :
+                                   row.AchievePct >= 50  ? "text-warning" : "text-danger";
+                    <tr data-target="@row.DailyBEP.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                        <td class="fw-semibold" style="position:sticky; left:0; z-index:1; background:inherit">
+                            @row.VendorName
+                        </td>
+                        <td class="fw-bold" style="position:sticky; left:100px; z-index:1; background:inherit">
+                            @row.MaterialLabel
+                        </td>
+                        <td class="text-center fw-bold text-info">
+                            @(row.DailyBEP > 0 ? row.DailyBEP.ToString("N1") : "—")
+                        </td>
+                        @for (int d = 1; d <= daysInMonth; d++)
+                        {
+                            bool isToday = isCurrent && d == today.Day;
+                            var tons = row.DailyTons.GetValueOrDefault(d);
+                            string cellBg = "", cellColor = "", cellFw = "";
+                            if (tons > 0 && row.DailyBEP > 0)
+                            {
+                                if (tons >= row.DailyBEP)
+                                { cellBg = "#d1fae5"; cellColor = "#065f46"; cellFw = "font-weight:600"; }
+                                else
+                                { cellBg = "#fee2e2"; cellColor = "#991b1b"; }
+                            }
+                            <td class="text-center p-1 @(isToday ? "table-warning" : "")"
+                                style="@(cellBg != "" ? $"background:{cellBg};color:{cellColor};{cellFw}" : "")">
+                                @(tons > 0 ? tons.ToString("N1") : "")
+                            </td>
+                        }
+                        <td class="text-center fw-bold text-primary">
+                            @(row.TotalTons > 0 ? row.TotalTons.ToString("N1") : "—")
+                        </td>
+                        <td class="text-center text-muted">
+                            @(row.MonthlyBEP > 0 ? row.MonthlyBEP.ToString("N1") : "—")
+                        </td>
+                        <td class="text-center fw-bold @pctClass">
+                            @(row.MonthlyBEP > 0 ? row.AchievePct.ToString("N1") + "%" : "—")
+                        </td>
+                        <td class="text-center fw-bold text-warning">
+                            @(row.TotalTrucks > 0 ? row.TotalTrucks.ToString("N1") : "—")
+                        </td>
+                    </tr>
+                }
+                </tbody>
+                <tfoot>
+                    @{
+                        var grandTotal  = Model.Sum(r => r.TotalTons);
+                        var grandBEP    = Model.Sum(r => r.MonthlyBEP);
+                        var grandPct    = grandBEP > 0 ? grandTotal / grandBEP * 100 : 0;
+                        var grandTrucks = settings.TruckCapacity > 0 ? grandTotal / settings.TruckCapacity : 0;
+                        var grandPctClass = grandPct >= 100 ? "text-success" : grandPct >= 50 ? "text-warning" : "text-danger";
+                    }
+                    <tr class="table-secondary fw-bold text-center">
+                        <td colspan="3" class="text-start ps-2">@(isAr ? "الإجمالي" : "Total")</td>
+                        @for (int d = 1; d <= daysInMonth; d++)
+                        {
+                            var colTotal = Model.Sum(r => r.DailyTons.GetValueOrDefault(d));
+                            <td class="@(colTotal > 0 ? "text-primary" : "text-muted")">
+                                @(colTotal > 0 ? colTotal.ToString("N0") : "")
+                            </td>
+                        }
+                        <td class="text-primary">@(grandTotal > 0 ? grandTotal.ToString("N1") : "—")</td>
+                        <td class="text-muted">@(grandBEP > 0 ? grandBEP.ToString("N1") : "—")</td>
+                        <td class="@grandPctClass">@(grandBEP > 0 ? grandPct.ToString("N1") + "%" : "—")</td>
+                        <td class="text-warning">@(grandTrucks > 0 ? grandTrucks.ToString("N1") : "—")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+}
+
+@* Client distribution — top-level block, outside the if/else above *@
+@if (Model.Any())
+{
+    var rowsWithClients = Model.Where(r => r.ClientShares.Any()).ToList();
+    if (rowsWithClients.Any())
+    {
+    <div class="card shadow-sm mt-4">
+        <div class="card-header fw-semibold">
+            <i class="bi bi-people-fill me-1"></i>
+            @(isAr ? "توزيع المبيعات على العملاء — " : "Sales Distribution by Client — ")
+            @MonthName(year, month)
+        </div>
+        <div class="card-body">
+            <div class="row g-4">
+            @foreach (var row in rowsWithClients)
+            {
+                <div class="col-md-6 col-xl-4">
+                    <div class="card h-100 border">
+                        <div class="card-header py-2 fw-semibold small">
+                            @row.VendorName — @row.MaterialLabel
+                            <span class="text-muted fw-normal">(@row.TotalTons.ToString("N1") t)</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <table class="table table-sm mb-0 small">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>@(isAr ? "العميل" : "Client")</th>
+                                        <th class="text-end">@(isAr ? "أطنان" : "Tons")</th>
+                                        <th class="text-end">@(isAr ? "إيراد" : "Revenue")</th>
+                                        <th class="text-end">@(isAr ? "النسبة" : "%")</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                @foreach (var cs in row.ClientShares)
+                                {
+                                    <tr>
+                                        <td>@cs.ClientName</td>
+                                        <td class="text-end fw-semibold">@cs.Tons.ToString("N1")</td>
+                                        <td class="text-end">@cs.Revenue.ToString("N0")</td>
+                                        <td class="text-end">
+                                            <span class="badge @(cs.Pct >= 30 ? "bg-primary" : "bg-secondary")">
+                                                @cs.Pct.ToString("N1")%
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="4" class="p-0 pb-1">
+                                            <div class="progress" style="height:4px; border-radius:0">
+                                                <div class="progress-bar @(cs.Pct >= 30 ? "bg-primary" : "bg-secondary")"
+                                                     style="width:@cs.Pct.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+            </div>
+        </div>
+    </div>
+    }
+    else
+    {
+    <div class="alert alert-info small mt-3 mb-0">
+        <i class="bi bi-info-circle me-1"></i>
+        @(isAr
+            ? "لا توجد فواتير عملاء لهذا الشهر — سيظهر توزيع العملاء هنا تلقائياً عند وجود فواتير"
+            : "No customer invoices for this month yet — client distribution will appear automatically once invoices exist")
+    </div>
+    }
+}
