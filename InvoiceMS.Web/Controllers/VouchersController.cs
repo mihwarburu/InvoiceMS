@@ -786,60 +786,104 @@ public class VouchersController : Controller
 
             page.Content().PaddingTop(10).Table(t =>
             {
-                t.ColumnsDefinition(c =>
+                if (isAr)
                 {
-                    c.RelativeColumn(3);
-                    c.RelativeColumn(2);
-                    c.RelativeColumn(2);
-                    c.RelativeColumn(2);
-                    c.RelativeColumn(2);
-                });
-
-                t.Header(h =>
-                {
-                    foreach (var hdr in new[]
+                    // RTL layout: Opening | Invoices | Paid | Vendor (rightmost, replaces Balance)
+                    t.ColumnsDefinition(c =>
                     {
-                        L(nameHeaderEn, nameHeaderAr),
-                        L("Opening", "الافتتاحي"),
-                        L("Invoices", "الفواتير"),
-                        L("Paid", "المدفوع"),
-                        L("Balance", "الرصيد")
-                    })
-                        h.Cell().Background(navy).Padding(5).AlignCenter()
-                            .Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
-                });
+                        c.RelativeColumn(2);
+                        c.RelativeColumn(2);
+                        c.RelativeColumn(2);
+                        c.RelativeColumn(3);
+                    });
 
-                int n = 0;
-                foreach (var (name, opening, invoices, paid, balance) in rows)
-                {
-                    n++;
-                    string bg     = n % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
-                    string balBg  = balance > 0 ? "#fef9c3" : "#f0fdf4";
-                    string balClr = balance > 0 ? "#a16207" : "#15803d";
+                    t.Header(h =>
+                    {
+                        foreach (var hdr in new[] { "الافتتاحي", "الفواتير", "المدفوع", nameHeaderAr })
+                            h.Cell().Background(navy).Padding(5).AlignCenter()
+                                .Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
+                    });
 
-                    t.Cell().Background(bg).Padding(4).AlignRight()
-                        .Text(name).FontSize(fz).FontFamily("Amiri");
-                    t.Cell().Background(bg).Padding(4).AlignCenter()
-                        .Text(opening == 0 ? "—" : opening.ToString("N2")).FontSize(fz).FontFamily("Amiri");
-                    t.Cell().Background(bg).Padding(4).AlignCenter()
-                        .Text(invoices.ToString("N2")).FontSize(fz).FontFamily("Amiri");
-                    t.Cell().Background(bg).Padding(4).AlignCenter()
-                        .Text(paid.ToString("N2")).FontSize(fz).FontFamily("Amiri");
-                    t.Cell().Background(balBg).Padding(4).AlignCenter()
-                        .Text(balance.ToString("N2")).Bold().FontSize(fz).FontColor(balClr).FontFamily("Amiri");
+                    int n = 0;
+                    foreach (var (name, opening, invoices, paid, _) in rows)
+                    {
+                        n++;
+                        string bg = n % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
+                        t.Cell().Background(bg).Padding(4).AlignCenter()
+                            .Text(opening == 0 ? "—" : opening.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(4).AlignCenter()
+                            .Text(invoices.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(4).AlignCenter()
+                            .Text(paid.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(4).AlignRight()
+                            .Text(name).FontSize(fz).FontFamily("Amiri");
+                    }
+
+                    t.Cell().Background(totBg).Padding(4).AlignCenter()
+                        .Text(rows.Sum(r => r.Opening).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background(totBg).Padding(4).AlignCenter()
+                        .Text(rows.Sum(r => r.Invoices).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background(totBg).Padding(4).AlignCenter()
+                        .Text(rows.Sum(r => r.Paid).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background(totBg).Padding(4).AlignRight()
+                        .Text("الإجمالي").Bold().FontSize(fz).FontFamily("Amiri");
                 }
+                else
+                {
+                    t.ColumnsDefinition(c =>
+                    {
+                        c.RelativeColumn(3);
+                        c.RelativeColumn(2);
+                        c.RelativeColumn(2);
+                        c.RelativeColumn(2);
+                        c.RelativeColumn(2);
+                    });
 
-                // totals row
-                t.Cell().Background(totBg).Padding(4).AlignRight()
-                    .Text(L("Total", "الإجمالي")).Bold().FontSize(fz).FontFamily("Amiri");
-                t.Cell().Background(totBg).Padding(4).AlignCenter()
-                    .Text(rows.Sum(r => r.Opening).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
-                t.Cell().Background(totBg).Padding(4).AlignCenter()
-                    .Text(rows.Sum(r => r.Invoices).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
-                t.Cell().Background(totBg).Padding(4).AlignCenter()
-                    .Text(rows.Sum(r => r.Paid).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
-                t.Cell().Background(totBg).Padding(4).AlignCenter()
-                    .Text(rows.Sum(r => r.Balance).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    t.Header(h =>
+                    {
+                        foreach (var hdr in new[]
+                        {
+                            nameHeaderEn,
+                            "Opening",
+                            "Invoices",
+                            "Paid",
+                            "Balance"
+                        })
+                            h.Cell().Background(navy).Padding(5).AlignCenter()
+                                .Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
+                    });
+
+                    int n = 0;
+                    foreach (var (name, opening, invoices, paid, balance) in rows)
+                    {
+                        n++;
+                        string bg     = n % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
+                        string balBg  = balance > 0 ? "#fef9c3" : "#f0fdf4";
+                        string balClr = balance > 0 ? "#a16207" : "#15803d";
+
+                        t.Cell().Background(bg).Padding(4).AlignLeft()
+                            .Text(name).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(4).AlignCenter()
+                            .Text(opening == 0 ? "—" : opening.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(4).AlignCenter()
+                            .Text(invoices.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(4).AlignCenter()
+                            .Text(paid.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(balBg).Padding(4).AlignCenter()
+                            .Text(balance.ToString("N2")).Bold().FontSize(fz).FontColor(balClr).FontFamily("Amiri");
+                    }
+
+                    t.Cell().Background(totBg).Padding(4).AlignLeft()
+                        .Text("Total").Bold().FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background(totBg).Padding(4).AlignCenter()
+                        .Text(rows.Sum(r => r.Opening).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background(totBg).Padding(4).AlignCenter()
+                        .Text(rows.Sum(r => r.Invoices).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background(totBg).Padding(4).AlignCenter()
+                        .Text(rows.Sum(r => r.Paid).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background(totBg).Padding(4).AlignCenter()
+                        .Text(rows.Sum(r => r.Balance).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                }
             });
 
             page.Footer().AlignCenter().Text(x =>
