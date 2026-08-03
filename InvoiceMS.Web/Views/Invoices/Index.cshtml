@@ -119,9 +119,19 @@
 </div>
 
 <div class="card">
+    <div class="card-header d-flex justify-content-end align-items-center py-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm"
+                data-dir="desc"
+                data-label-asc="@(isAr ? "ترتيب تصاعدي" : "Sort ascending")"
+                data-label-desc="@(isAr ? "ترتيب تنازلي" : "Sort descending")"
+                onclick="toggleInvSort(this,'invoices-table')"
+                title="@(isAr ? "ترتيب تصاعدي" : "Sort ascending")">
+            <i class="bi bi-sort-numeric-down"></i>
+        </button>
+    </div>
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover align-middle">
+            <table id="invoices-table" class="table table-hover align-middle">
                 <thead>
                     <tr>
                         <th class="text-muted" style="width:40px">#</th>
@@ -146,7 +156,7 @@
                     @{ int rowIndex = 1; }
                     @foreach (var inv in Model)
                     {
-                        <tr>
+                        <tr data-ref="@(int.TryParse(inv.InvoiceNumber, out var _rn) ? _rn : -1)">
                             <td class="text-muted" style="font-size:12px">@(rowIndex++)</td>
                             <td>@inv.InvoiceNumber</td>
                             <td>
@@ -280,3 +290,20 @@
         </nav>
     </div>
 }
+
+<script>
+function toggleInvSort(btn, tableId) {
+    var tbody = document.getElementById(tableId).querySelector('tbody');
+    var rows = Array.from(tbody.querySelectorAll('tr[data-ref]'));
+    var goingAsc = btn.dataset.dir === 'desc';
+    btn.dataset.dir = goingAsc ? 'asc' : 'desc';
+    btn.querySelector('i').className = goingAsc ? 'bi bi-sort-numeric-up-alt' : 'bi bi-sort-numeric-down';
+    btn.title = goingAsc ? btn.dataset.labelDesc : btn.dataset.labelAsc;
+    rows.sort(function(a, b) {
+        var refA = parseInt(a.dataset.ref) || -1;
+        var refB = parseInt(b.dataset.ref) || -1;
+        return goingAsc ? refA - refB : refB - refA;
+    });
+    rows.forEach(function(r) { tbody.appendChild(r); });
+}
+</script>

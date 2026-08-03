@@ -231,7 +231,17 @@
         <div class="card screen-card">
             <div class="card-header d-flex justify-content-between align-items-center no-print">
                 <strong>@selVendor.Name</strong>
-                <span class="text-muted small">@Model.Count @(isAr ? "حركة" : "transactions")</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">@Model.Count @(isAr ? "حركة" : "transactions")</span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="sortToggleBtn"
+                            data-dir="desc"
+                            data-label-asc="@(isAr ? "ترتيب تصاعدي" : "Sort ascending")"
+                            data-label-desc="@(isAr ? "ترتيب تنازلي" : "Sort descending")"
+                            onclick="toggleLedgerSort(this)"
+                            title="@(isAr ? "ترتيب تصاعدي" : "Sort ascending")">
+                        <i class="bi bi-sort-numeric-down"></i>
+                    </button>
+                </div>
             </div>
             <div class="table-responsive ledger-table-wrap" dir="@(isAr ? "rtl" : "ltr")">
                 <table class="table table-hover align-middle mb-0 ledger-table" dir="@(isAr ? "rtl" : "ltr")">
@@ -258,7 +268,7 @@
                         @{ int rowNum = 0; }
                         @if (effectiveOb != 0 || dateFrom.HasValue)
                         {
-                            <tr style="background:#fffbeb">
+                            <tr style="background:#fffbeb" data-ob="true">
                                 <td class="col-date ltr-value text-muted">
                                     @(dateFrom.HasValue ? dateFrom.Value.AddDays(-1).ToString("yyyy-MM-dd") : "—")
                                 </td>
@@ -287,7 +297,7 @@
                         @foreach (var entry in Model)
                         {
                             rowNum++;
-                            <tr>
+                            <tr data-ref="@(int.TryParse(entry.Reference, out var _rn) ? _rn : -1)">
                                 <td class="col-date ltr-value">@entry.Date.ToString("yyyy-MM-dd")</td>
 
                                 <td class="col-type">
@@ -386,6 +396,30 @@ else
         </div>
     </div>
 }
+
+<script>
+function toggleLedgerSort(btn) {
+    var tbody = document.querySelector('.ledger-table tbody');
+    var allRows = Array.from(tbody.querySelectorAll('tr'));
+    var obRow = allRows.find(function(r) { return r.dataset.ob === 'true'; });
+    var dataRows = allRows.filter(function(r) { return r.dataset.ob !== 'true'; });
+
+    var goingAsc = btn.dataset.dir === 'desc';
+    btn.dataset.dir = goingAsc ? 'asc' : 'desc';
+    btn.querySelector('i').className = goingAsc ? 'bi bi-sort-numeric-up-alt' : 'bi bi-sort-numeric-down';
+    btn.title = goingAsc ? btn.dataset.labelDesc : btn.dataset.labelAsc;
+
+    dataRows.sort(function(a, b) {
+        var refA = parseInt(a.dataset.ref) || -1;
+        var refB = parseInt(b.dataset.ref) || -1;
+        return goingAsc ? refA - refB : refB - refA;
+    });
+
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+    if (obRow) tbody.appendChild(obRow);
+    dataRows.forEach(function(r) { tbody.appendChild(r); });
+}
+</script>
 
 <style>
     /* ============================================================
