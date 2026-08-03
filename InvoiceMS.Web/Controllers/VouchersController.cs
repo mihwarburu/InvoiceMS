@@ -285,6 +285,11 @@ public class VouchersController : Controller
             e.Balance = running;
         }
 
+        entries = entries
+            .OrderByDescending(e => int.TryParse(e.Reference, out var n) ? n : -1)
+            .ThenByDescending(e => e.Reference)
+            .ToList();
+
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
         ViewBag.TotalCredit = entries.Sum(e => e.Credit);
         ViewBag.NetBalance  = effectiveOb + (decimal)ViewBag.TotalDebit - (decimal)ViewBag.TotalCredit;
@@ -593,6 +598,11 @@ public class VouchersController : Controller
             running += e.Credit - e.Debit;
             e.Balance = running;
         }
+
+        entries = entries
+            .OrderByDescending(e => int.TryParse(e.Reference, out var n) ? n : -1)
+            .ThenByDescending(e => e.Reference)
+            .ToList();
 
         ViewBag.TotalCredit = entries.Sum(e => e.Credit);
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
@@ -1060,6 +1070,11 @@ public class VouchersController : Controller
             running += e.Credit - e.Debit;
             e.Balance = running;
         }
+
+        entries = entries
+            .OrderByDescending(e => int.TryParse(e.Reference, out var n) ? n : -1)
+            .ThenByDescending(e => e.Reference)
+            .ToList();
 
         ViewBag.TotalCredit = entries.Sum(e => e.Credit);
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
@@ -1935,7 +1950,7 @@ public class VouchersController : Controller
 
         decimal running = 0;
         foreach (var e in entries) { running += e.Debit - e.Credit; e.Balance = running; }
-        return entries;
+        return entries.OrderByDescending(e => int.TryParse(e.Reference, out var n) ? n : -1).ThenByDescending(e => e.Reference).ToList();
     }
 
     private async Task<List<AccountEntryVm>> BuildVendorEntries(Guid vendorId, DateTime? dateFrom, DateTime? dateTo)
@@ -1966,7 +1981,7 @@ public class VouchersController : Controller
 
         decimal running = 0;
         foreach (var e in entries) { running += e.Credit - e.Debit; e.Balance = running; }
-        return entries;
+        return entries.OrderByDescending(e => int.TryParse(e.Reference, out var n) ? n : -1).ThenByDescending(e => e.Reference).ToList();
     }
 
     private async Task<List<AccountEntryVm>> BuildCarrierEntries(Guid carrierId, DateTime? dateFrom, DateTime? dateTo)
@@ -1997,7 +2012,7 @@ public class VouchersController : Controller
 
         decimal running = 0;
         foreach (var e in entries) { running += e.Credit - e.Debit; e.Balance = running; }
-        return entries;
+        return entries.OrderByDescending(e => int.TryParse(e.Reference, out var n) ? n : -1).ThenByDescending(e => e.Reference).ToList();
     }
 }
 
