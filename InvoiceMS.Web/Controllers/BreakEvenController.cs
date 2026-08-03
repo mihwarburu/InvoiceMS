@@ -107,6 +107,17 @@ public class BreakEvenController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetAll()
+    {
+        if (!User.HasPermission(Permissions.BreakEven.Delete)) return Forbid();
+        var all = await _db.BreakEvenConfigs.ToListAsync();
+        _db.BreakEvenConfigs.RemoveRange(all);
+        await _db.SaveChangesAsync();
+        TempData["Success"] = "تم مسح جميع الصفوف — أدخل التكاليف الثابتة الجديدة / All rows cleared — enter new fixed costs.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ApplyAutoSuggest(decimal totalFixedCost)
     {
         if (!User.HasPermission(Permissions.BreakEven.Add)) return Forbid();
