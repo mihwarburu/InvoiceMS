@@ -216,7 +216,7 @@
 <!-- Print / Back buttons -->
 <div class="print-actions">
     <a class="btn-back" href="javascript:window.close()">
-        &#8592; @(isAr ? "رجوع" : "Back")
+        @(isAr ? "&#8594;" : "&#8592;") @(isAr ? "رجوع" : "Back")
     </a>
     <button class="btn-print" onclick="window.print()">
         &#128438; @(isAr ? "طباعة" : "Print")
@@ -307,15 +307,34 @@
 
 <!-- Signatures -->
 <div class="signatures">
-    <div class="sig-box">@(isAr ? "المحاسب / Accountant" : "Accountant")</div>
-    <div class="sig-box">@(isAr ? "المدير / Manager" : "Manager")</div>
-    <div class="sig-box">@(isAr ? "المستلم / Recipient" : "Recipient")</div>
+    @if (isAr)
+    {
+        <!-- RTL: first element = rightmost; Recipient on right, Accountant on left -->
+        <div class="sig-box">المستلم</div>
+        <div class="sig-box">المدير</div>
+        <div class="sig-box">المحاسب</div>
+    }
+    else
+    {
+        <div class="sig-box">Accountant</div>
+        <div class="sig-box">Manager</div>
+        <div class="sig-box">Recipient</div>
+    }
 </div>
 
 <!-- Footer -->
 <div class="voucher-footer">
-    <span>@(isAr ? "وثيقة رسمية — يُرجى الاحتفاظ بها" : "Official document — please retain for your records")</span>
-    <span>@DateTime.Now.ToString("yyyy-MM-dd HH:mm")</span>
+    @if (isAr)
+    {
+        <!-- RTL: put datetime first so it appears on the left, Arabic label on the right -->
+        <span>@DateTime.Now.ToString("yyyy-MM-dd HH:mm")</span>
+        <span>وثيقة رسمية — يُرجى الاحتفاظ بها</span>
+    }
+    else
+    {
+        <span>Official document — please retain for your records</span>
+        <span>@DateTime.Now.ToString("yyyy-MM-dd HH:mm")</span>
+    }
 </div>
 
 </body>
