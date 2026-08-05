@@ -648,7 +648,7 @@ public class VouchersController : Controller
                 OpeningBalance = ob,
                 TotalInvoices  = totalInvoices,
                 TotalPaid      = totalPaid,
-                Balance        = ob + totalInvoices - totalPaid
+                Balance        = -ob + totalInvoices - totalPaid
             };
         })
         .OrderByDescending(r => r.Balance)
@@ -731,7 +731,7 @@ public class VouchersController : Controller
             OpeningBalance = c.OpeningBalance,
             TotalInvoices  = invoicesByCarrier.GetValueOrDefault(c.Id, 0m),
             TotalPaid      = paymentsByCarrier.GetValueOrDefault(c.Id, 0m),
-            Balance        = c.OpeningBalance + invoicesByCarrier.GetValueOrDefault(c.Id, 0m) - paymentsByCarrier.GetValueOrDefault(c.Id, 0m)
+            Balance        = -c.OpeningBalance + invoicesByCarrier.GetValueOrDefault(c.Id, 0m) - paymentsByCarrier.GetValueOrDefault(c.Id, 0m)
         }).OrderByDescending(r => r.Balance).ToList();
 
         var bytes = BuildBalancePdf(
