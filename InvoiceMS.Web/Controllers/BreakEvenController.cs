@@ -85,6 +85,31 @@ public class BreakEvenController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateTotalFixedCost(decimal newTotal)
+    {
+        if (!User.HasPermission(Permissions.BreakEven.Edit)) return Forbid();
+
+        var settings = await GetOrCreateSettingsAsync();
+        var oldTotal = settings.TotalFixedCost;
+
+        if (oldTotal > 0 && newTotal > 0)
+        {
+            var configs = await _db.BreakEvenConfigs.ToListAsync();
+            var scale   = newTotal / oldTotal;
+            foreach (var cfg in configs)
+                cfg.FixedCost = Math.Round(cfg.FixedCost * scale, 2);
+        }
+
+        settings.TotalFixedCost = newTotal;
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = isAr()
+            ? $"تم تحديث الإجمالي إلى {newTotal:N2} ريال وإعادة توزيع التكاليف على جميع الصفوف"
+            : $"Total updated to {newTotal:N2} SAR — all rows rescaled proportionally.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> EditFixedCost(Guid id, decimal fixedCost)
     {
         if (!User.HasPermission(Permissions.BreakEven.Edit)) return Forbid();

@@ -211,16 +211,41 @@
 </div>
 }
 
-@* Total fixed cost banner *@
+@* Total fixed cost banner — editable, redistributes all rows on change *@
 @if (settings.TotalFixedCost > 0)
 {
-<div class="alert alert-primary d-flex align-items-center gap-2 py-2 mb-3">
-    <i class="bi bi-cash-coin fs-5"></i>
-    <span>
-        @(isAr ? "إجمالي التكاليف الثابتة الشهرية المُدخلة" : "Total Monthly Fixed Costs Entered")
-        <strong class="ms-2 me-1">@settings.TotalFixedCost.ToString("N2") @(isAr ? "ريال" : "SAR")</strong>
-    </span>
-</div>
+    @if (canEdit)
+    {
+    <form asp-action="UpdateTotalFixedCost" method="post"
+          class="alert alert-primary d-flex align-items-center gap-2 py-2 mb-3 flex-wrap">
+        @Html.AntiForgeryToken()
+        <i class="bi bi-cash-coin fs-5 flex-shrink-0"></i>
+        <span class="fw-semibold flex-shrink-0">
+            @(isAr ? "إجمالي التكاليف الثابتة الشهرية" : "Total Monthly Fixed Costs")
+        </span>
+        <input type="number" name="newTotal"
+               value="@settings.TotalFixedCost.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+               step="0.01" min="1" class="form-control form-control-sm"
+               style="width:160px" required />
+        <span class="text-muted">@(isAr ? "ريال" : "SAR")</span>
+        <button type="submit" class="btn btn-sm btn-primary">
+            <i class="bi bi-arrow-repeat me-1"></i>@(isAr ? "تحديث وإعادة توزيع" : "Update & Redistribute")
+        </button>
+        <small class="text-muted flex-shrink-0">
+            @(isAr ? "يُعيد توزيع التكاليف على جميع الصفوف تلقائياً" : "Rescales all rows proportionally")
+        </small>
+    </form>
+    }
+    else
+    {
+    <div class="alert alert-primary d-flex align-items-center gap-2 py-2 mb-3">
+        <i class="bi bi-cash-coin fs-5"></i>
+        <span>
+            @(isAr ? "إجمالي التكاليف الثابتة الشهرية المُدخلة" : "Total Monthly Fixed Costs Entered")
+            <strong class="ms-2 me-1">@settings.TotalFixedCost.ToString("N2") @(isAr ? "ريال" : "SAR")</strong>
+        </span>
+    </div>
+    }
 }
 
 @* Break-even table *@
