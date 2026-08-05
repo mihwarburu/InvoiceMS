@@ -109,6 +109,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
+                    b.Property<decimal>("TotalFixedCost")
+                        .HasColumnType("decimal(65,30)");
+
                     b.Property<decimal>("TruckCapacity")
                         .HasColumnType("decimal(18,2)");
 

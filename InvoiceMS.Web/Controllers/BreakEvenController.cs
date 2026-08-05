@@ -112,6 +112,8 @@ public class BreakEvenController : Controller
         if (!User.HasPermission(Permissions.BreakEven.Delete)) return Forbid();
         var all = await _db.BreakEvenConfigs.ToListAsync();
         _db.BreakEvenConfigs.RemoveRange(all);
+        var settings = await GetOrCreateSettingsAsync();
+        settings.TotalFixedCost = 0;
         await _db.SaveChangesAsync();
         TempData["Success"] = "تم مسح جميع الصفوف — أدخل التكاليف الثابتة الجديدة / All rows cleared — enter new fixed costs.";
         return RedirectToAction(nameof(Index));
@@ -189,6 +191,8 @@ public class BreakEvenController : Controller
             }
         }
 
+        var settings = await GetOrCreateSettingsAsync();
+        settings.TotalFixedCost = totalFixedCost;
         await _db.SaveChangesAsync();
         TempData["Success"] = isAr()
             ? $"تمت إضافة {added} صف تلقائياً بناءً على بيانات الفواتير"

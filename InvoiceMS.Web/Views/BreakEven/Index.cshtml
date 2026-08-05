@@ -51,13 +51,13 @@
             @Html.AntiForgeryToken()
             <div class="col-auto">
                 <label class="form-label fw-semibold">@(isAr ? "متوسط حمولة السيارة (طن)" : "Avg. Truck Load (tons)")</label>
-                <input type="number" name="truckCapacity" value="@settings.TruckCapacity"
+                <input type="number" name="truckCapacity" value="@settings.TruckCapacity.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                        step="0.01" min="1" class="form-control" style="width:140px"
                        @(!canEdit ? "readonly" : "") />
             </div>
             <div class="col-auto">
                 <label class="form-label fw-semibold">@(isAr ? "أيام العمل شهرياً" : "Working Days / Month")</label>
-                <input type="number" name="workingDays" value="@settings.WorkingDays"
+                <input type="number" name="workingDays" value="@settings.WorkingDays.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                        min="1" max="31" class="form-control" style="width:110px"
                        @(!canEdit ? "readonly" : "") />
             </div>
@@ -211,6 +211,18 @@
 </div>
 }
 
+@* Total fixed cost banner *@
+@if (settings.TotalFixedCost > 0)
+{
+<div class="alert alert-primary d-flex align-items-center gap-2 py-2 mb-3">
+    <i class="bi bi-cash-coin fs-5"></i>
+    <span>
+        @(isAr ? "إجمالي التكاليف الثابتة الشهرية المُدخلة" : "Total Monthly Fixed Costs Entered")
+        <strong class="ms-2 me-1">@settings.TotalFixedCost.ToString("N2") @(isAr ? "ريال" : "SAR")</strong>
+    </span>
+</div>
+}
+
 @* Break-even table *@
 <div class="card shadow-sm">
     <div class="card-header fw-semibold">
@@ -252,7 +264,7 @@
                             <form asp-action="EditFixedCost" method="post" class="d-flex gap-1 justify-content-end align-items-center">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@row.ConfigId" />
-                                <input type="number" name="fixedCost" value="@row.FixedCost"
+                                <input type="number" name="fixedCost" value="@row.FixedCost.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                        step="0.01" min="0" class="form-control form-control-sm text-end"
                                        style="width:110px" />
                                 <button type="submit" class="btn btn-sm btn-outline-secondary" title="@(isAr ? "حفظ" : "Save")">

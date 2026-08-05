@@ -34,6 +34,7 @@
                     var initials = !string.IsNullOrEmpty(user.FullName)
                         ? user.FullName[0].ToString().ToUpper()
                         : user.Email[0].ToString().ToUpper();
+                    var avatarStyle = string.IsNullOrEmpty(user.AvatarPath) ? "display:none" : "";
                     <tr class="@(!user.IsActive ? "table-secondary text-muted" : "")">
                         <td>
                             <div style="position:relative;width:36px;height:36px">
@@ -45,7 +46,7 @@
                                 </div>
                                 <img src="@(user.AvatarPath ?? "")"
                                      loading="lazy"
-                                     style="position:absolute;inset:0;z-index:1;width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);@(string.IsNullOrEmpty(user.AvatarPath) ? "display:none" : "")"
+                                     style="position:absolute;inset:0;z-index:1;width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);@avatarStyle"
                                      onerror="this.style.display='none'" />
                             </div>
                         </td>
