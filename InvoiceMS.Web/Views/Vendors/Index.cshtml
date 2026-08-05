@@ -35,7 +35,9 @@
                     @foreach (var v in Model)
                     {
                         <tr class="@(v.IsActive ? "" : "table-secondary text-muted")">
-                            <td><span title="@v.Name">@T.ShortName(v.Name)</span></td><td>@v.TaxId</td><td>@v.ContactInfo</td><td>@(string.IsNullOrEmpty(v.AddressState) ? v.Address : v.AddressState)</td>
+                            <td><span title="@v.Name">@T.ShortName(v.Name)</span></td>
+                            <td>@v.TaxId</td><td>@v.ContactInfo</td>
+                            <td>@(string.IsNullOrEmpty(v.AddressState) ? v.Address : v.AddressState)</td>
                             <td class="text-center">
                                 @if (v.IsActive) { <span class="badge bg-success">@T.Get("Active", lang)</span> }
                                 else { <span class="badge bg-secondary">@T.Get("Inactive", lang)</span> }
