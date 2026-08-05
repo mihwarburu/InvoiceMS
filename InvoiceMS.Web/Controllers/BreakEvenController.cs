@@ -100,7 +100,7 @@ public class BreakEvenController : Controller
                 cfg.FixedCost = Math.Round(cfg.FixedCost * scale, 2);
         }
 
-        settings.TotalFixedCost = newTotal;
+        settings.TotalFixedCost = Math.Round(newTotal, 2);
         await _db.SaveChangesAsync();
 
         TempData["Success"] = isAr()
@@ -217,7 +217,7 @@ public class BreakEvenController : Controller
         }
 
         var settings = await GetOrCreateSettingsAsync();
-        settings.TotalFixedCost = totalFixedCost;
+        settings.TotalFixedCost = Math.Round(totalFixedCost, 2);
         await _db.SaveChangesAsync();
         TempData["Success"] = isAr()
             ? $"تمت إضافة {added} صف تلقائياً بناءً على بيانات الفواتير"

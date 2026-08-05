@@ -224,7 +224,7 @@
             @(isAr ? "إجمالي التكاليف الثابتة الشهرية" : "Total Monthly Fixed Costs")
         </span>
         <input type="number" name="newTotal"
-               value="@settings.TotalFixedCost.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+               value="@settings.TotalFixedCost.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
                step="0.01" min="1" class="form-control form-control-sm"
                style="width:160px" required />
         <span class="text-muted">@(isAr ? "ريال" : "SAR")</span>
