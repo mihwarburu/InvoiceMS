@@ -127,7 +127,25 @@ public class BreakEvenController : Controller
         if (!User.HasPermission(Permissions.BreakEven.Delete)) return Forbid();
         var cfg = await _db.BreakEvenConfigs.FindAsync(id);
         if (cfg != null) { _db.BreakEvenConfigs.Remove(cfg); await _db.SaveChangesAsync(); }
-        TempData["Success"] = "تم الحذف / Deleted.";
+
+        // Rescale remaining rows so they still sum to TotalFixedCost
+        var settings  = await GetOrCreateSettingsAsync();
+        var remaining = await _db.BreakEvenConfigs.ToListAsync();
+        if (settings.TotalFixedCost > 0 && remaining.Count > 0)
+        {
+            var currentSum = remaining.Sum(c => c.FixedCost);
+            if (currentSum > 0)
+            {
+                var scale = settings.TotalFixedCost / currentSum;
+                foreach (var r in remaining)
+                    r.FixedCost = Math.Round(r.FixedCost * scale, 2);
+                await _db.SaveChangesAsync();
+            }
+        }
+
+        TempData["Success"] = isAr()
+            ? "تم الحذف وإعادة توزيع التكاليف على الصفوف المتبقية"
+            : "Row deleted — fixed costs redistributed across remaining rows.";
         return RedirectToAction(nameof(Index));
     }
 
