@@ -257,6 +257,7 @@
                             <th class="col-carrier">@(isAr ? "الناقل" : "Carrier")</th>
                             <th class="col-plate">@(isAr ? "اللوحة" : "Plate")</th>
                             <th class="col-material">@(isAr ? "المادة" : "Material")</th>
+                            <th class="col-destination">@(isAr ? "الوجهة" : "Destination")</th>
                             <th class="col-number col-weight">@(isAr ? "الوزن" : "Weight")</th>
                             <th class="col-number col-unit-price">@(isAr ? "سعر البيع" : "Unit Price")</th>
                             <th class="col-number col-before-tax">@(isAr ? "قبل الضريبة" : "Before Tax")</th>
@@ -285,6 +286,7 @@
                                 <td class="col-carrier">—</td>
                                 <td class="col-plate">—</td>
                                 <td class="col-material">—</td>
+                                <td class="col-destination">—</td>
                                 <td class="col-number col-weight">—</td>
                                 <td class="col-number col-unit-price">—</td>
                                 <td class="col-number col-before-tax">—</td>
@@ -334,6 +336,7 @@
                                 </td>
 
                                 <td class="col-material">@(entry.MaterialType ?? "—")</td>
+                                <td class="col-destination">@(entry.DestinationName ?? "—")</td>
                                 <td class="col-number col-weight">@(entry.Weight?.ToString("N3", numFmt) ?? "—")</td>
                                 <td class="col-number col-unit-price">@(entry.UnitPrice?.ToString("N2", numFmt) ?? "—")</td>
                                 <td class="col-number col-before-tax">@(entry.BeforeTax?.ToString("N2", numFmt) ?? "—")</td>
@@ -374,7 +377,7 @@
                     </tbody>
                     <tfoot>
                         <tr class="ledger-total-row">
-                            <td colspan="10" class="ledger-total-label">
+                            <td colspan="11" class="ledger-total-label">
                                 @(isAr ? "الإجمالي" : "Total")
                             </td>
                             <td class="col-number col-debit">@totalDebit.ToString("N2", numFmt)</td>
@@ -604,7 +607,8 @@ function toggleLedgerSort(btn) {
         .ledger-table .col-reference { width: 9%; }
         .ledger-table .col-carrier { width: 9%; }
         .ledger-table .col-plate   { width: 6%; }
-        .ledger-table .col-material { width: 12%; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+        .ledger-table .col-material { width: 9%; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+        .ledger-table .col-destination { width: 7%; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
         .ledger-table .col-weight  { width: 6%; }
         .ledger-table .col-unit-price { width: 6%; }
         .ledger-table .col-before-tax { width: 7%; }

@@ -248,20 +248,21 @@ public class VouchersController : Controller
 
         var entries = invoices.Select(i => new AccountEntryVm
         {
-            Date         = i.InvoiceDate,
-            Description  = $"Delivery Note — {i.InvoiceNumber}",
-            Reference    = i.InvoiceNumber,
-            Debit        = i.TotalAfterTax,
-            Credit       = 0,
-            SourceType   = "DeliveryNote",
-            SourceId     = i.Id,
-            CarrierName  = i.CarrierName,
-            VehiclePlate = i.CarrierVehicleNumber,
-            MaterialType = i.MaterialTypeDisplay,
-            Weight       = i.Weight,
-            UnitPrice    = i.UnitPrice,
-            BeforeTax    = i.Total,
-            Vat          = i.Tax
+            Date            = i.InvoiceDate,
+            Description     = $"Delivery Note — {i.InvoiceNumber}",
+            Reference       = i.InvoiceNumber,
+            Debit           = i.TotalAfterTax,
+            Credit          = 0,
+            SourceType      = "DeliveryNote",
+            SourceId        = i.Id,
+            CarrierName     = i.CarrierName,
+            VehiclePlate    = i.CarrierVehicleNumber,
+            MaterialType    = i.MaterialTypeDisplay,
+            DestinationName = i.DestinationName,
+            Weight          = i.Weight,
+            UnitPrice       = i.UnitPrice,
+            BeforeTax       = i.Total,
+            Vat             = i.Tax
         })
         .Concat(receipts.Select(r => new AccountEntryVm
         {
@@ -1483,8 +1484,8 @@ public class VouchersController : Controller
 
         int hRow = 7;
         var headers = isAr
-            ? new[] { "#", "التاريخ", "النوع", "المرجع", "الناقل", "اللوحة", "المادة", "الوزن", "سعر البيع", "قبل الضريبة", "الضريبة", "مدين", "دائن", "الرصيد" }
-            : new[] { "#", "Date", "Type", "Reference", "Carrier", "Plate", "Material", "Weight", "Unit Price", "Before Tax", "VAT", "Debit", "Credit", "Balance" };
+            ? new[] { "#", "التاريخ", "النوع", "المرجع", "الناقل", "اللوحة", "المادة", "الوجهة", "الوزن", "سعر البيع", "قبل الضريبة", "الضريبة", "مدين", "دائن", "الرصيد" }
+            : new[] { "#", "Date", "Type", "Reference", "Carrier", "Plate", "Material", "Destination", "Weight", "Unit Price", "Before Tax", "VAT", "Debit", "Credit", "Balance" };
         for (int i = 0; i < headers.Length; i++)
         {
             ws.Cell(hRow, i + 1).Value = headers[i];
@@ -1504,13 +1505,14 @@ public class VouchersController : Controller
             ws.Cell(row, 5).Value  = e.CarrierName ?? "";
             ws.Cell(row, 6).Value  = e.VehiclePlate ?? "";
             ws.Cell(row, 7).Value  = e.MaterialType ?? "";
-            ws.Cell(row, 8).Value  = e.Weight ?? 0;
-            ws.Cell(row, 9).Value  = e.UnitPrice ?? 0;
-            ws.Cell(row, 10).Value = e.BeforeTax ?? 0;
-            ws.Cell(row, 11).Value = e.Vat ?? 0;
-            ws.Cell(row, 12).Value = e.Debit;
-            ws.Cell(row, 13).Value = e.Credit;
-            ws.Cell(row, 14).Value = e.Balance;
+            ws.Cell(row, 8).Value  = e.DestinationName ?? "";
+            ws.Cell(row, 9).Value  = e.Weight ?? 0;
+            ws.Cell(row, 10).Value = e.UnitPrice ?? 0;
+            ws.Cell(row, 11).Value = e.BeforeTax ?? 0;
+            ws.Cell(row, 12).Value = e.Vat ?? 0;
+            ws.Cell(row, 13).Value = e.Debit;
+            ws.Cell(row, 14).Value = e.Credit;
+            ws.Cell(row, 15).Value = e.Balance;
             if (row % 2 == 0) ws.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#f8fafc");
             row++;
         }
@@ -1519,9 +1521,9 @@ public class VouchersController : Controller
         var totalCredit = entries.Sum(e => e.Credit);
         var net = totalDebit - totalCredit;
         ws.Cell(row, 1).Value  = isAr ? "الإجمالي" : "Total";
-        ws.Cell(row, 12).Value = totalDebit;
-        ws.Cell(row, 13).Value = totalCredit;
-        ws.Cell(row, 14).Value = net;
+        ws.Cell(row, 13).Value = totalDebit;
+        ws.Cell(row, 14).Value = totalCredit;
+        ws.Cell(row, 15).Value = net;
         ws.Row(row).Style.Font.Bold = true;
         ws.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
         ws.Columns().AdjustToContents();
@@ -1548,8 +1550,8 @@ public class VouchersController : Controller
         var net         = totalDebit - totalCredit;
 
         var colHeaders = isAr
-            ? new[] { "#","التاريخ","النوع","المرجع","الناقل","اللوحة","المادة","الوزن","سعر البيع","قبل الضريبة","الضريبة","مدين","دائن","الرصيد" }
-            : new[] { "#","Date","Type","Reference","Carrier","Plate","Material","Weight","Unit Price","Before Tax","VAT","Debit","Credit","Balance" };
+            ? new[] { "#","التاريخ","النوع","المرجع","الناقل","اللوحة","المادة","الوجهة","الوزن","سعر البيع","قبل الضريبة","الضريبة","مدين","دائن","الرصيد" }
+            : new[] { "#","Date","Type","Reference","Carrier","Plate","Material","Destination","Weight","Unit Price","Before Tax","VAT","Debit","Credit","Balance" };
 
         var pdf = Document.Create(container => container.Page(page =>
         {
@@ -1615,9 +1617,9 @@ public class VouchersController : Controller
                 {
                     c.ConstantColumn(18); c.ConstantColumn(52); c.ConstantColumn(24);
                     c.RelativeColumn(2);  c.RelativeColumn(2);  c.ConstantColumn(42);
-                    c.RelativeColumn(1.5f); c.ConstantColumn(38); c.ConstantColumn(38);
-                    c.ConstantColumn(42); c.ConstantColumn(36); c.ConstantColumn(46);
-                    c.ConstantColumn(46); c.ConstantColumn(50);
+                    c.RelativeColumn(1.5f); c.RelativeColumn(1.5f); c.ConstantColumn(38);
+                    c.ConstantColumn(38); c.ConstantColumn(42); c.ConstantColumn(36);
+                    c.ConstantColumn(46); c.ConstantColumn(46); c.ConstantColumn(50);
                 });
 
                 table.Header(h =>
@@ -1639,6 +1641,7 @@ public class VouchersController : Controller
                     table.Cell().Background(bg).Padding(3).AlignCenter().AlignMiddle().Text(e.CarrierName ?? "—").FontSize(7);
                     table.Cell().Background(bg).Padding(3).AlignCenter().AlignMiddle().Text(e.VehiclePlate ?? "—").FontSize(7);
                     table.Cell().Background(bg).Padding(3).AlignCenter().AlignMiddle().Text(e.MaterialType ?? "—").FontSize(7);
+                    table.Cell().Background(bg).Padding(3).AlignCenter().AlignMiddle().Text(e.DestinationName ?? "—").FontSize(7);
                     table.Cell().Background(bg).Padding(3).AlignRight().AlignMiddle().Text(e.Weight.HasValue ? e.Weight.Value.ToString("N3") : "—").FontSize(7);
                     table.Cell().Background(bg).Padding(3).AlignRight().AlignMiddle().Text(e.UnitPrice.HasValue ? e.UnitPrice.Value.ToString("N2") : "—").FontSize(7);
                     table.Cell().Background(bg).Padding(3).AlignRight().AlignMiddle().Text(e.BeforeTax.HasValue ? e.BeforeTax.Value.ToString("N2") : "—").FontSize(7);
@@ -1648,7 +1651,7 @@ public class VouchersController : Controller
                     table.Cell().Background(bg).Padding(3).AlignRight().AlignMiddle().Text(e.Balance.ToString("N2")).FontSize(7).Bold();
                 }
 
-                table.Cell().ColumnSpan(11).Background(Colors.Yellow.Lighten3).Padding(3).Text(isAr ? "الإجمالي" : "Total").Bold().FontSize(7);
+                table.Cell().ColumnSpan(12).Background(Colors.Yellow.Lighten3).Padding(3).Text(isAr ? "الإجمالي" : "Total").Bold().FontSize(7);
                 table.Cell().Background(Colors.Yellow.Lighten3).Padding(3).AlignRight().Text(totalDebit.ToString("N2")).Bold().FontSize(7);
                 table.Cell().Background(Colors.Yellow.Lighten3).Padding(3).AlignRight().Text(totalCredit.ToString("N2")).Bold().FontSize(7);
                 table.Cell().Background(Colors.Yellow.Lighten3).Padding(3).AlignRight().Text(net.ToString("N2")).Bold().FontSize(7);
@@ -1982,8 +1985,8 @@ public class VouchersController : Controller
             Date = i.InvoiceDate, Description = $"DN — {i.InvoiceNumber}", Reference = i.InvoiceNumber,
             Debit = i.TotalAfterTax, Credit = 0, SourceType = "DeliveryNote", SourceId = i.Id,
             CarrierName = i.CarrierName, VehiclePlate = i.CarrierVehicleNumber,
-            MaterialType = i.MaterialTypeDisplay, Weight = i.Weight,
-            UnitPrice = i.UnitPrice, BeforeTax = i.Total, Vat = i.Tax
+            MaterialType = i.MaterialTypeDisplay, DestinationName = i.DestinationName,
+            Weight = i.Weight, UnitPrice = i.UnitPrice, BeforeTax = i.Total, Vat = i.Tax
         })
         .Concat(receipts.Select(r => new AccountEntryVm
         {
@@ -2093,13 +2096,14 @@ public class AccountEntryVm
     public Guid SourceId        { get; set; }
 
     // Populated for DeliveryNote / VendorReceipt rows
-    public string? CarrierName    { get; set; }
-    public string? VehiclePlate   { get; set; }
-    public string? MaterialType   { get; set; }
-    public decimal? Weight        { get; set; }
-    public decimal? UnitPrice     { get; set; }
-    public decimal? BeforeTax     { get; set; }
-    public decimal? Vat           { get; set; }
+    public string? CarrierName      { get; set; }
+    public string? VehiclePlate     { get; set; }
+    public string? MaterialType     { get; set; }
+    public string? DestinationName  { get; set; }
+    public decimal? Weight          { get; set; }
+    public decimal? UnitPrice       { get; set; }
+    public decimal? BeforeTax       { get; set; }
+    public decimal? Vat             { get; set; }
 }
 
 public class VendorBalanceVm
