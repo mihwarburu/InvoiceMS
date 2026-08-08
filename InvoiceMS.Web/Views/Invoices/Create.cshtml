@@ -54,10 +54,27 @@
 
             <div class="mb-3">
                 <label asp-for="MaterialType" class="form-label">@T.Get("Material Type", lang)</label>
-                <select asp-for="MaterialType" asp-items="ViewBag.MaterialTypes" class="form-select">
+                <select asp-for="MaterialType" asp-items="ViewBag.MaterialTypes"
+                        class="form-select" id="materialTypeSel"
+                        onchange="toggleDestination(this.value)">
                     <option value="">@T.Get("Select Material Type", lang)</option>
                 </select>
                 <span asp-validation-for="MaterialType" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3" id="destinationRow" style="display:none">
+                <label class="form-label">@(lang.StartsWith("ar") ? "الوجهة" : "Destination")</label>
+                <div class="input-group">
+                    <select asp-for="DestinationId" asp-items="ViewBag.SandDestinations"
+                            class="form-select" id="destinationSel">
+                        <option value="">@(lang.StartsWith("ar") ? "— اختر وجهة —" : "— Choose destination —")</option>
+                    </select>
+                    <button type="button" class="btn btn-outline-secondary"
+                            data-bs-toggle="modal" data-bs-target="#newDestinationModal"
+                            title="@(lang.StartsWith("ar") ? "إضافة وجهة جديدة" : "Add new destination")">
+                        <i class="bi bi-plus-lg"></i>
+                    </button>
+                </div>
             </div>
 
             <div class="mb-3">
@@ -173,6 +190,37 @@
                 <img id="imagePreview" src="#" alt="@T.Get("Image Preview", lang)"
                      class="img-fluid d-none" loading="lazy" onerror="this.style.display='none'" style="max-height:500px;" />
                 <span id="noPreview" class="text-muted">@T.Get("No image selected", lang)</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Modal: quick-create sand destination *@
+<div class="modal fade" id="newDestinationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title mb-0">
+                    @(lang.StartsWith("ar") ? "إضافة وجهة جديدة" : "New Destination")
+                </h6>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label form-label-sm mb-1">
+                        @(lang.StartsWith("ar") ? "اسم الوجهة" : "Destination Name")
+                    </label>
+                    <input type="text" id="newDestName" class="form-control form-control-sm" autocomplete="off" />
+                </div>
+                <div id="newDestError" class="text-danger small d-none"></div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">
+                    @(lang.StartsWith("ar") ? "إلغاء" : "Cancel")
+                </button>
+                <button type="button" class="btn btn-sm btn-primary" id="saveDestBtn">
+                    @(lang.StartsWith("ar") ? "حفظ" : "Save")
+                </button>
             </div>
         </div>
     </div>
@@ -439,6 +487,62 @@
         } catch {
             errEl.textContent = isAr ? 'حدث خطأ في الاتصال.' : 'Connection error.';
             errEl.classList.remove('d-none');
+        } finally {
+            this.disabled = false;
+        }
+    });
+
+    // ── Sand destination toggle ──────────────────────────────────────────────
+    function toggleDestination(val) {
+        const row = document.getElementById('destinationRow');
+        if (val === 'Sand') {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+            document.getElementById('destinationSel').value = '';
+        }
+    }
+    toggleDestination(document.getElementById('materialTypeSel')?.value || '');
+
+    // ── Quick-create destination modal ───────────────────────────────────────
+    const _destModal  = new bootstrap.Modal(document.getElementById('newDestinationModal'));
+    const _destNameEl = document.getElementById('newDestName');
+    const _destErrEl  = document.getElementById('newDestError');
+    const _destSel    = document.getElementById('destinationSel');
+
+    document.getElementById('newDestinationModal').addEventListener('shown.bs.modal', function () {
+        _destNameEl.value = '';
+        _destErrEl.classList.add('d-none');
+        _destNameEl.focus();
+    });
+
+    document.getElementById('saveDestBtn').addEventListener('click', async function () {
+        const name = _destNameEl.value.trim();
+        const isAr = @(lang.StartsWith("ar") ? "true" : "false");
+        if (!name) {
+            _destErrEl.textContent = isAr ? 'الاسم مطلوب.' : 'Name is required.';
+            _destErrEl.classList.remove('d-none'); return;
+        }
+        this.disabled = true;
+        _destErrEl.classList.add('d-none');
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+        const fd = new FormData();
+        fd.append('name', name);
+        fd.append('__RequestVerificationToken', token);
+        try {
+            const res  = await fetch('/SandDestinations/QuickCreate', { method: 'POST', body: fd });
+            const data = await res.json();
+            if (!data.success) {
+                _destErrEl.textContent = data.error || (isAr ? 'حدث خطأ.' : 'An error occurred.');
+                _destErrEl.classList.remove('d-none'); return;
+            }
+            const opt = new Option(data.name, data.id, true, true);
+            _destSel.add(opt);
+            _destSel.value = data.id;
+            _destModal.hide();
+        } catch {
+            _destErrEl.textContent = isAr ? 'حدث خطأ في الاتصال.' : 'Connection error.';
+            _destErrEl.classList.remove('d-none');
         } finally {
             this.disabled = false;
         }

@@ -37,6 +37,9 @@ public class Invoice
     public Guid? CustomerId { get; set; }
     public Customer? Customer { get; set; }
 
+    public Guid? DestinationId { get; set; }
+    public SandDestination? Destination { get; set; }
+
     public Guid? ParentInvoiceId { get; set; }
     public Invoice? ParentInvoice { get; set; }
     public Invoice? CarrierInvoice { get; set; }

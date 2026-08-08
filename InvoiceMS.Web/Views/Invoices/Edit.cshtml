@@ -46,7 +46,23 @@
                     <div class="mb-3">
                         <label asp-for="MaterialType" class="form-label">@T.Get("Material Type", lang)</label>
                         <select asp-for="MaterialType" asp-items="ViewBag.MaterialTypes"
-                                class="form-select" id="materialTypeSel"></select>
+                                class="form-select" id="materialTypeSel"
+                                onchange="toggleDestination(this.value)"></select>
+                    </div>
+
+                    <div class="mb-3" id="destinationRow" style="display:none">
+                        <label class="form-label">@(isAr ? "الوجهة" : "Destination")</label>
+                        <div class="input-group">
+                            <select asp-for="DestinationId" asp-items="ViewBag.SandDestinations"
+                                    class="form-select" id="destinationSel">
+                                <option value="">@(isAr ? "— اختر وجهة —" : "— Choose destination —")</option>
+                            </select>
+                            <button type="button" class="btn btn-outline-secondary"
+                                    data-bs-toggle="modal" data-bs-target="#newDestinationModal"
+                                    title="@(isAr ? "إضافة وجهة جديدة" : "Add new destination")">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -191,6 +207,29 @@
     </div>
 </div>
 
+@* Modal: quick-create sand destination *@
+<div class="modal fade" id="newDestinationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title mb-0">@(isAr ? "إضافة وجهة جديدة" : "New Destination")</h6>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label form-label-sm mb-1">@(isAr ? "اسم الوجهة" : "Destination Name")</label>
+                    <input type="text" id="newDestName" class="form-control form-control-sm" autocomplete="off" />
+                </div>
+                <div id="newDestError" class="text-danger small d-none"></div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">@(isAr ? "إلغاء" : "Cancel")</button>
+                <button type="button" class="btn btn-sm btn-primary" id="saveDestBtn">@(isAr ? "حفظ" : "Save")</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
 <script>
 (function () {
@@ -301,6 +340,63 @@
     document.querySelectorAll('input[type="number"]').forEach(function (el) {
         el.addEventListener('focus', function () { if (+this.value === 0) this.value = ''; });
         el.addEventListener('blur',  function () { if (this.value === '') this.value = '0'; });
+    });
+
+    // ── Sand destination toggle ──────────────────────────────────────────────
+    function toggleDestination(val) {
+        const row = document.getElementById('destinationRow');
+        if (val === 'Sand') {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+            const sel = document.getElementById('destinationSel');
+            if (sel) sel.value = '';
+        }
+    }
+    toggleDestination(document.getElementById('materialTypeSel')?.value || '');
+
+    // ── Quick-create destination modal ───────────────────────────────────────
+    const _destModal  = new bootstrap.Modal(document.getElementById('newDestinationModal'));
+    const _destNameEl = document.getElementById('newDestName');
+    const _destErrEl  = document.getElementById('newDestError');
+    const _destSel    = document.getElementById('destinationSel');
+
+    document.getElementById('newDestinationModal').addEventListener('shown.bs.modal', function () {
+        _destNameEl.value = '';
+        _destErrEl.classList.add('d-none');
+        _destNameEl.focus();
+    });
+
+    document.getElementById('saveDestBtn').addEventListener('click', async function () {
+        const name  = _destNameEl.value.trim();
+        const isAr  = @(isAr ? "true" : "false");
+        if (!name) {
+            _destErrEl.textContent = isAr ? 'الاسم مطلوب.' : 'Name is required.';
+            _destErrEl.classList.remove('d-none'); return;
+        }
+        this.disabled = true;
+        _destErrEl.classList.add('d-none');
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+        const fd = new FormData();
+        fd.append('name', name);
+        fd.append('__RequestVerificationToken', token);
+        try {
+            const res  = await fetch('/SandDestinations/QuickCreate', { method: 'POST', body: fd });
+            const data = await res.json();
+            if (!data.success) {
+                _destErrEl.textContent = data.error || (isAr ? 'حدث خطأ.' : 'An error occurred.');
+                _destErrEl.classList.remove('d-none'); return;
+            }
+            const opt = new Option(data.name, data.id, true, true);
+            _destSel.add(opt);
+            _destSel.value = data.id;
+            _destModal.hide();
+        } catch {
+            _destErrEl.textContent = isAr ? 'حدث خطأ في الاتصال.' : 'Connection error.';
+            _destErrEl.classList.remove('d-none');
+        } finally {
+            this.disabled = false;
+        }
     });
 })();
 </script>

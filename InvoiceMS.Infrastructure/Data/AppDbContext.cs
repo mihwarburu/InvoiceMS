@@ -27,6 +27,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<LoadingOrderItem>    LoadingOrderItems    { get; set; }
     public DbSet<BreakEvenConfig>   BreakEvenConfigs  { get; set; }
     public DbSet<BreakEvenSettings> BreakEvenSettings { get; set; }
+    public DbSet<SandDestination>  SandDestinations  { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -108,10 +109,22 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .HasForeignKey(i => i.CustomerId)
              .OnDelete(DeleteBehavior.Restrict);
 
+            e.HasOne(i => i.Destination)
+             .WithMany(d => d.Invoices)
+             .HasForeignKey(i => i.DestinationId)
+             .OnDelete(DeleteBehavior.SetNull);
+
             e.HasOne(i => i.ParentInvoice)
              .WithOne(i => i.CarrierInvoice)
              .HasForeignKey<Invoice>(i => i.ParentInvoiceId)
              .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<SandDestination>(e =>
+        {
+            e.HasKey(d => d.Id);
+            e.Property(d => d.Name).IsRequired().HasMaxLength(200);
+            e.HasIndex(d => d.Name).IsUnique();
         });
 
         modelBuilder.Entity<MatchingLog>(e =>

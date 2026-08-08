@@ -414,6 +414,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<Guid?>("DestinationId")
+                        .HasColumnType("char(36)");
+
                     b.Property<string>("ImagePath")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -482,6 +485,8 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.HasIndex("CarrierId");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("DestinationId");
 
                     b.HasIndex("InvoiceNumber");
 
@@ -632,6 +637,25 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("MatchingLogs");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.SandDestination", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("SandDestinations");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Vehicle", b =>
@@ -1057,6 +1081,11 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("InvoiceMS.Domain.Entities.SandDestination", "Destination")
+                        .WithMany("Invoices")
+                        .HasForeignKey("DestinationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("InvoiceMS.Domain.Entities.Invoice", "ParentInvoice")
                         .WithOne("CarrierInvoice")
                         .HasForeignKey("InvoiceMS.Domain.Entities.Invoice", "ParentInvoiceId")
@@ -1077,6 +1106,8 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Navigation("Carrier");
 
                     b.Navigation("Customer");
+
+                    b.Navigation("Destination");
 
                     b.Navigation("ParentInvoice");
 
@@ -1202,6 +1233,11 @@ namespace InvoiceMS.Infrastructure.Migrations
             modelBuilder.Entity("InvoiceMS.Domain.Entities.LoadingOrder", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.SandDestination", b =>
+                {
+                    b.Navigation("Invoices");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Vehicle", b =>

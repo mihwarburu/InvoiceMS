@@ -2,10 +2,12 @@ using ClosedXML.Excel;
 using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.Reports;
 using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Infrastructure.Data;
 using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -22,6 +24,7 @@ public class ReportsController : Controller
     private readonly ICarrierService _carrierService;
     private readonly IWebHostEnvironment _env;
     private readonly IConfiguration _config;
+    private readonly AppDbContext _db;
 
     public ReportsController(
         IReportService reportService,
@@ -29,7 +32,8 @@ public class ReportsController : Controller
         IVendorService vendorService,
         ICarrierService carrierService,
         IWebHostEnvironment env,
-        IConfiguration config)
+        IConfiguration config,
+        AppDbContext db)
     {
         _reportService = reportService;
         _customerService = customerService;
@@ -37,6 +41,7 @@ public class ReportsController : Controller
         _carrierService = carrierService;
         _env = env;
         _config = config;
+        _db = db;
     }
 
     private async Task PopulateMaterialReportDropdownsAsync()
@@ -56,6 +61,7 @@ public class ReportsController : Controller
             new("3/4",  "ThreeFourths"),
             new("3/8",  "ThreeEighths"),
             new("3/16", "ThreeSixteenths"),
+            new("Sand", "Sand"),
         };
     }
 
@@ -459,8 +465,11 @@ public class ReportsController : Controller
         ws.Cell(1,  8).Value = L("3/16 Count",    "عدد 3/16");
         ws.Cell(1,  9).Value = L("3/16 Weight",   "وزن 3/16");
         ws.Cell(1, 10).Value = L("3/16 Total",    "إجمالي 3/16");
-        ws.Cell(1, 11).Value = L("Total Count",   "إجمالي العدد");
-        ws.Cell(1, 12).Value = L("Total Amount",  "إجمالي المبلغ");
+        ws.Cell(1, 11).Value = L("Sand Count",    "عدد الرمل");
+        ws.Cell(1, 12).Value = L("Sand Weight",   "وزن الرمل");
+        ws.Cell(1, 13).Value = L("Sand Total",    "إجمالي الرمل");
+        ws.Cell(1, 14).Value = L("Total Count",   "إجمالي العدد");
+        ws.Cell(1, 15).Value = L("Total Amount",  "إجمالي المبلغ");
         ws.Row(1).Style.Font.Bold = true;
 
         int row = 2;
@@ -476,8 +485,11 @@ public class ReportsController : Controller
             ws.Cell(row,  8).Value = r.ThreeSixteenthsCount;
             ws.Cell(row,  9).Value = r.ThreeSixteenthsWeight;
             ws.Cell(row, 10).Value = r.ThreeSixteenthsTotal;
-            ws.Cell(row, 11).Value = r.TotalCount;
-            ws.Cell(row, 12).Value = r.TotalAmount;
+            ws.Cell(row, 11).Value = r.SandCount;
+            ws.Cell(row, 12).Value = r.SandWeight;
+            ws.Cell(row, 13).Value = r.SandTotal;
+            ws.Cell(row, 14).Value = r.TotalCount;
+            ws.Cell(row, 15).Value = r.TotalAmount;
             row++;
         }
         ws.Cell(row,  1).Value = L("Total", "الإجمالي");
@@ -490,8 +502,11 @@ public class ReportsController : Controller
         ws.Cell(row,  8).Value = rows.Sum(r => r.ThreeSixteenthsCount);
         ws.Cell(row,  9).Value = rows.Sum(r => r.ThreeSixteenthsWeight);
         ws.Cell(row, 10).Value = rows.Sum(r => r.ThreeSixteenthsTotal);
-        ws.Cell(row, 11).Value = rows.Sum(r => r.TotalCount);
-        ws.Cell(row, 12).Value = rows.Sum(r => r.TotalAmount);
+        ws.Cell(row, 11).Value = rows.Sum(r => r.SandCount);
+        ws.Cell(row, 12).Value = rows.Sum(r => r.SandWeight);
+        ws.Cell(row, 13).Value = rows.Sum(r => r.SandTotal);
+        ws.Cell(row, 14).Value = rows.Sum(r => r.TotalCount);
+        ws.Cell(row, 15).Value = rows.Sum(r => r.TotalAmount);
         ws.Row(row).Style.Font.Bold = true;
         ws.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
         ws.Columns().AdjustToContents();
@@ -523,10 +538,10 @@ public class ReportsController : Controller
         const string totBg  = "#fef9c3";
         const float  fz     = 6.5f;
 
-        // 12 column headers
+        // 15 column headers (including Sand)
         string[] hdrs = isAr
-            ? new[]{ "الاسم","عدد 3/4","وزن 3/4","إجمالي 3/4","عدد 3/8","وزن 3/8","إجمالي 3/8","عدد 3/16","وزن 3/16","إجمالي 3/16","إجمالي عدد","إجمالي مبلغ" }
-            : new[]{ "Name","3/4 Cnt","3/4 Wt","3/4 Total","3/8 Cnt","3/8 Wt","3/8 Total","3/16 Cnt","3/16 Wt","3/16 Total","Tot.Cnt","Tot.Amt" };
+            ? new[]{ "الاسم","عدد 3/4","وزن 3/4","إجمالي 3/4","عدد 3/8","وزن 3/8","إجمالي 3/8","عدد 3/16","وزن 3/16","إجمالي 3/16","عدد رمل","وزن رمل","إجمالي رمل","إجمالي عدد","إجمالي مبلغ" }
+            : new[]{ "Name","3/4 Cnt","3/4 Wt","3/4 Total","3/8 Cnt","3/8 Wt","3/8 Total","3/16 Cnt","3/16 Wt","3/16 Total","Sand Cnt","Sand Wt","Sand Total","Tot.Cnt","Tot.Amt" };
 
         var bytes = Document.Create(dc =>
         {
@@ -568,7 +583,7 @@ public class ReportsController : Controller
 
                     col.Item().Table(t =>
                     {
-                        t.ColumnsDefinition(c => { c.RelativeColumn(3); for (int i = 0; i < 11; i++) c.RelativeColumn(1.1f); });
+                        t.ColumnsDefinition(c => { c.RelativeColumn(3); for (int i = 0; i < 14; i++) c.RelativeColumn(1.0f); });
                         t.Header(h => { foreach (var hdr in hdrs) h.Cell().Background(navy).Padding(2).AlignCenter().Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri"); });
                         int rn = 0;
                         foreach (var r in customerRows)
@@ -584,6 +599,9 @@ public class ReportsController : Controller
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsCount.ToString()).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.SandCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.SandWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.SandTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.TotalCount.ToString()).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.TotalAmount.ToString("N2")).FontSize(fz).FontFamily("Amiri");
                         }
@@ -597,6 +615,9 @@ public class ReportsController : Controller
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.ThreeSixteenthsCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.ThreeSixteenthsWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.ThreeSixteenthsTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.SandCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.SandWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.SandTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.TotalCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(customerRows.Sum(r => r.TotalAmount).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
                     });
@@ -608,7 +629,7 @@ public class ReportsController : Controller
 
                     col.Item().Table(t =>
                     {
-                        t.ColumnsDefinition(c => { c.RelativeColumn(3); for (int i = 0; i < 11; i++) c.RelativeColumn(1.1f); });
+                        t.ColumnsDefinition(c => { c.RelativeColumn(3); for (int i = 0; i < 14; i++) c.RelativeColumn(1.0f); });
                         t.Header(h => { foreach (var hdr in hdrs) h.Cell().Background(navy).Padding(2).AlignCenter().Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri"); });
                         int rn = 0;
                         foreach (var r in vendorRows)
@@ -624,6 +645,9 @@ public class ReportsController : Controller
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsCount.ToString()).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.SandCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.SandWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.SandTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.TotalCount.ToString()).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.TotalAmount.ToString("N2")).FontSize(fz).FontFamily("Amiri");
                         }
@@ -637,6 +661,9 @@ public class ReportsController : Controller
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.ThreeSixteenthsCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.ThreeSixteenthsWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.ThreeSixteenthsTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.SandCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.SandWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.SandTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.TotalCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(vendorRows.Sum(r => r.TotalAmount).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
                     });
@@ -648,7 +675,7 @@ public class ReportsController : Controller
 
                     col.Item().Table(t =>
                     {
-                        t.ColumnsDefinition(c => { c.RelativeColumn(3); for (int i = 0; i < 11; i++) c.RelativeColumn(1.1f); });
+                        t.ColumnsDefinition(c => { c.RelativeColumn(3); for (int i = 0; i < 14; i++) c.RelativeColumn(1.0f); });
                         t.Header(h => { foreach (var hdr in hdrs) h.Cell().Background(navy).Padding(2).AlignCenter().Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri"); });
                         int rn = 0;
                         foreach (var r in carrierRows)
@@ -664,6 +691,9 @@ public class ReportsController : Controller
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsCount.ToString()).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.ThreeSixteenthsTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.SandCount.ToString()).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.SandWeight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.SandTotal.ToString("N2")).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.TotalCount.ToString()).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(2).AlignCenter().Text(r.TotalAmount.ToString("N2")).FontSize(fz).FontFamily("Amiri");
                         }
@@ -677,6 +707,9 @@ public class ReportsController : Controller
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.ThreeSixteenthsCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.ThreeSixteenthsWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.ThreeSixteenthsTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.SandCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.SandWeight).ToString("N3")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.SandTotal).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.TotalCount).ToString()).Bold().FontSize(fz).FontFamily("Amiri");
                         t.Cell().Background(totBg).Padding(2).AlignCenter().Text(carrierRows.Sum(r => r.TotalAmount).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
                     });
@@ -878,5 +911,141 @@ public class ReportsController : Controller
         return File(bytes, "application/pdf", fileName);
     }
 
+    public async Task<IActionResult> SandReport(DateTime? dateFrom, DateTime? dateTo)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
 
+        var query = _db.Invoices
+            .Include(i => i.Customer)
+            .Include(i => i.Carrier)
+            .Include(i => i.Destination)
+            .AsNoTracking()
+            .Where(i => !i.IsDeleted && i.MaterialType == MaterialType.Sand);
+
+        if (dateFrom.HasValue) query = query.Where(i => i.InvoiceDate >= dateFrom.Value);
+        if (dateTo.HasValue)   query = query.Where(i => i.InvoiceDate <= dateTo.Value);
+
+        var invoices = await query
+            .OrderByDescending(i => i.InvoiceDate)
+            .ToListAsync();
+
+        ViewBag.DateFrom = dateFrom;
+        ViewBag.DateTo   = dateTo;
+
+        // Destinations for filter dropdown
+        ViewBag.Destinations = new SelectList(
+            await _db.SandDestinations.OrderBy(d => d.Name).ToListAsync(), "Id", "Name");
+
+        return View(invoices);
+    }
+
+    public async Task<IActionResult> ExportSandExcel(DateTime? dateFrom, DateTime? dateTo)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+
+        var query = _db.Invoices
+            .Include(i => i.Customer)
+            .Include(i => i.Carrier)
+            .Include(i => i.Destination)
+            .AsNoTracking()
+            .Where(i => !i.IsDeleted && i.MaterialType == MaterialType.Sand);
+
+        if (dateFrom.HasValue) query = query.Where(i => i.InvoiceDate >= dateFrom.Value);
+        if (dateTo.HasValue)   query = query.Where(i => i.InvoiceDate <= dateTo.Value);
+
+        var invoices = await query.OrderByDescending(i => i.InvoiceDate).ToListAsync();
+        var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        string L(string en, string ar) => isAr ? ar : en;
+
+        using var workbook = new XLWorkbook();
+
+        // Sheet 1 — All sand invoices
+        var ws1 = workbook.Worksheets.Add(L("Sand Invoices", "فواتير الرمل"));
+        if (isAr) ws1.RightToLeft = true;
+        ws1.Cell(1, 1).Value = L("Invoice #",    "رقم الفاتورة");
+        ws1.Cell(1, 2).Value = L("Date",         "التاريخ");
+        ws1.Cell(1, 3).Value = L("Type",         "النوع");
+        ws1.Cell(1, 4).Value = L("Customer",     "العميل");
+        ws1.Cell(1, 5).Value = L("Carrier",      "الناقل");
+        ws1.Cell(1, 6).Value = L("Destination",  "الوجهة");
+        ws1.Cell(1, 7).Value = L("Weight",       "الوزن");
+        ws1.Cell(1, 8).Value = L("Total",        "الإجمالي");
+        ws1.Cell(1, 9).Value = L("Tax",          "الضريبة");
+        ws1.Cell(1, 10).Value = L("Total+Tax",   "الإجمالي بعد الضريبة");
+        ws1.Row(1).Style.Font.Bold = true;
+
+        int row = 2;
+        foreach (var inv in invoices)
+        {
+            ws1.Cell(row, 1).Value  = inv.InvoiceNumber;
+            ws1.Cell(row, 2).Value  = inv.InvoiceDate.ToString("yyyy-MM-dd");
+            ws1.Cell(row, 3).Value  = inv.InvoiceType.ToString();
+            ws1.Cell(row, 4).Value  = inv.Customer?.Name ?? "";
+            ws1.Cell(row, 5).Value  = inv.Carrier?.Name  ?? "";
+            ws1.Cell(row, 6).Value  = inv.Destination?.Name ?? L("No destination", "بدون وجهة");
+            ws1.Cell(row, 7).Value  = inv.Weight;
+            ws1.Cell(row, 8).Value  = inv.Total;
+            ws1.Cell(row, 9).Value  = inv.Tax;
+            ws1.Cell(row, 10).Value = inv.TotalAfterTax;
+            row++;
+        }
+        ws1.Cell(row, 1).Value  = L("Total", "الإجمالي");
+        ws1.Cell(row, 7).Value  = invoices.Sum(i => i.Weight);
+        ws1.Cell(row, 8).Value  = invoices.Sum(i => i.Total);
+        ws1.Cell(row, 9).Value  = invoices.Sum(i => i.Tax);
+        ws1.Cell(row, 10).Value = invoices.Sum(i => i.TotalAfterTax);
+        ws1.Row(row).Style.Font.Bold = true;
+        ws1.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
+        ws1.Columns().AdjustToContents();
+
+        // Sheet 2 — By Destination
+        var ws2 = workbook.Worksheets.Add(L("By Destination", "حسب الوجهة"));
+        if (isAr) ws2.RightToLeft = true;
+        ws2.Cell(1, 1).Value = L("Destination",  "الوجهة");
+        ws2.Cell(1, 2).Value = L("Count",        "العدد");
+        ws2.Cell(1, 3).Value = L("Weight",       "الوزن");
+        ws2.Cell(1, 4).Value = L("Total+Tax",    "الإجمالي بعد الضريبة");
+        ws2.Row(1).Style.Font.Bold = true;
+        row = 2;
+        foreach (var g in invoices.GroupBy(i => i.Destination?.Name ?? L("No destination", "بدون وجهة")).OrderBy(g => g.Key))
+        {
+            ws2.Cell(row, 1).Value = g.Key;
+            ws2.Cell(row, 2).Value = g.Count();
+            ws2.Cell(row, 3).Value = g.Sum(i => i.Weight);
+            ws2.Cell(row, 4).Value = g.Sum(i => i.TotalAfterTax);
+            row++;
+        }
+        ws2.Cell(row, 1).Value = L("Total", "الإجمالي");
+        ws2.Cell(row, 2).Value = invoices.Count;
+        ws2.Cell(row, 3).Value = invoices.Sum(i => i.Weight);
+        ws2.Cell(row, 4).Value = invoices.Sum(i => i.TotalAfterTax);
+        ws2.Row(row).Style.Font.Bold = true;
+        ws2.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
+        ws2.Columns().AdjustToContents();
+
+        // Sheet 3 — By Customer
+        var ws3 = workbook.Worksheets.Add(L("By Customer", "حسب العميل"));
+        if (isAr) ws3.RightToLeft = true;
+        ws3.Cell(1, 1).Value = L("Customer",  "العميل");
+        ws3.Cell(1, 2).Value = L("Count",     "العدد");
+        ws3.Cell(1, 3).Value = L("Weight",    "الوزن");
+        ws3.Cell(1, 4).Value = L("Total+Tax", "الإجمالي بعد الضريبة");
+        ws3.Row(1).Style.Font.Bold = true;
+        row = 2;
+        foreach (var g in invoices.Where(i => i.Customer != null).GroupBy(i => i.Customer!.Name).OrderBy(g => g.Key))
+        {
+            ws3.Cell(row, 1).Value = g.Key;
+            ws3.Cell(row, 2).Value = g.Count();
+            ws3.Cell(row, 3).Value = g.Sum(i => i.Weight);
+            ws3.Cell(row, 4).Value = g.Sum(i => i.TotalAfterTax);
+            row++;
+        }
+        ws3.Columns().AdjustToContents();
+
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        return File(stream.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"SandReport_{DateTime.Today:yyyy-MM-dd}.xlsx");
+    }
 }

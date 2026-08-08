@@ -26,6 +26,7 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.Carrier)
             .Include(i => i.Vehicle)
             .Include(i => i.Customer)
+            .Include(i => i.Destination)
             .Where(i => !i.IsDeleted)
             .AsQueryable();
 
@@ -91,6 +92,8 @@ public class InvoiceService : IInvoiceService
                 CarrierVehicleNumber = i.Vehicle.PlateNumber,
                 CustomerId = i.CustomerId ?? Guid.Empty,
                 CustomerName = i.Customer != null ? i.Customer.Name : string.Empty,
+                DestinationId   = i.DestinationId,
+                DestinationName = i.Destination != null ? i.Destination.Name : null,
                 ParentInvoiceId = i.ParentInvoiceId,
                 UpdatedAt      = i.UpdatedAt,
                 UpdatedByName  = i.UpdatedByName,
@@ -105,6 +108,7 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.Carrier)
             .Include(i => i.Vehicle)
             .Include(i => i.Customer)
+            .Include(i => i.Destination)
             .Include(i => i.MatchingLog)
             .FirstOrDefaultAsync(i => i.Id == id && !i.IsDeleted);
 
@@ -134,6 +138,8 @@ public class InvoiceService : IInvoiceService
             CarrierVehicleNumber = i.Vehicle?.PlateNumber ?? string.Empty,
             CustomerId = i.CustomerId ?? Guid.Empty,
             CustomerName = i.Customer?.Name ?? string.Empty,
+            DestinationId   = i.DestinationId,
+            DestinationName = i.Destination?.Name,
             ParentInvoiceId = i.ParentInvoiceId
         };
     }
@@ -197,7 +203,8 @@ public class InvoiceService : IInvoiceService
             VendorId = dto.VendorId,
             CarrierId = dto.CarrierId,
             VehicleId = dto.VehicleId,
-            CustomerId = dto.CustomerId == Guid.Empty ? null : dto.CustomerId
+            CustomerId = dto.CustomerId == Guid.Empty ? null : dto.CustomerId,
+            DestinationId = dto.DestinationId
         };
 
         _db.Invoices.Add(invoice);
@@ -228,6 +235,7 @@ public class InvoiceService : IInvoiceService
                 CarrierId = dto.CarrierId,
                 VehicleId = dto.VehicleId,
                 CustomerId = dto.CustomerId == Guid.Empty ? null : dto.CustomerId,
+                DestinationId = dto.DestinationId,
                 ParentInvoiceId = invoice.Id
             };
 
@@ -260,7 +268,8 @@ public class InvoiceService : IInvoiceService
         invoice.VendorId = dto.VendorId;
         invoice.CarrierId = dto.CarrierId;
         invoice.VehicleId = dto.VehicleId;
-        invoice.CustomerId = dto.CustomerId == Guid.Empty ? null : dto.CustomerId;
+        invoice.CustomerId    = dto.CustomerId == Guid.Empty ? null : dto.CustomerId;
+        invoice.DestinationId = dto.DestinationId;
 
         if (!string.IsNullOrEmpty(dto.ImagePath))
             invoice.ImagePath = dto.ImagePath;
@@ -279,20 +288,21 @@ public class InvoiceService : IInvoiceService
                 var carrierTotal = dto.TransportPrice * dto.Weight;
                 var carrierTax = Math.Round(carrierTotal * TaxRate, 2);
 
-                carrierInvoice.InvoiceNumber = dto.InvoiceNumber + "-T";
-                carrierInvoice.InvoiceDate = dto.InvoiceDate;
-                carrierInvoice.MaterialType = dto.MaterialType;
-                carrierInvoice.Weight = dto.Weight;
-                carrierInvoice.UnitPrice = dto.TransportPrice;
-                carrierInvoice.Total = carrierTotal;
-                carrierInvoice.Tax = carrierTax;
-                carrierInvoice.TotalAfterTax = carrierTotal + carrierTax;
+                carrierInvoice.InvoiceNumber  = dto.InvoiceNumber + "-T";
+                carrierInvoice.InvoiceDate    = dto.InvoiceDate;
+                carrierInvoice.MaterialType   = dto.MaterialType;
+                carrierInvoice.Weight         = dto.Weight;
+                carrierInvoice.UnitPrice      = dto.TransportPrice;
+                carrierInvoice.Total          = carrierTotal;
+                carrierInvoice.Tax            = carrierTax;
+                carrierInvoice.TotalAfterTax  = carrierTotal + carrierTax;
                 carrierInvoice.TransportPrice = dto.TransportPrice;
-                carrierInvoice.Description = dto.Description;
-                carrierInvoice.VendorId = dto.VendorId;
-                carrierInvoice.CarrierId = dto.CarrierId;
-                carrierInvoice.VehicleId = dto.VehicleId;
-                carrierInvoice.CustomerId = dto.CustomerId == Guid.Empty ? null : dto.CustomerId;
+                carrierInvoice.Description    = dto.Description;
+                carrierInvoice.VendorId       = dto.VendorId;
+                carrierInvoice.CarrierId      = dto.CarrierId;
+                carrierInvoice.VehicleId      = dto.VehicleId;
+                carrierInvoice.CustomerId     = dto.CustomerId == Guid.Empty ? null : dto.CustomerId;
+                carrierInvoice.DestinationId  = dto.DestinationId;
 
                 if (!string.IsNullOrEmpty(dto.ImagePath))
                     carrierInvoice.ImagePath = dto.ImagePath;
@@ -388,6 +398,7 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.Carrier)
             .Include(i => i.Vehicle)
             .Include(i => i.Customer)
+            .Include(i => i.Destination)
             .Where(i => i.IsDeleted)
             .OrderByDescending(i => i.DeletedAt)
             .Select(i => new InvoiceDto
@@ -413,6 +424,8 @@ public class InvoiceService : IInvoiceService
                 CarrierVehicleNumber = i.Vehicle.PlateNumber,
                 CustomerId = i.CustomerId ?? Guid.Empty,
                 CustomerName = i.Customer != null ? i.Customer.Name : string.Empty,
+                DestinationId   = i.DestinationId,
+                DestinationName = i.Destination != null ? i.Destination.Name : null,
                 ParentInvoiceId = i.ParentInvoiceId
             })
             .ToListAsync();

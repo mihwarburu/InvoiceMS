@@ -11,10 +11,11 @@ public class InvoiceDto
     public MaterialType MaterialType { get; set; }
     public string MaterialTypeDisplay => MaterialType switch
     {
-        MaterialType.ThreeFourths => "3/4",
-        MaterialType.ThreeEighths => "3/8",
+        MaterialType.ThreeFourths    => "3/4",
+        MaterialType.ThreeEighths    => "3/8",
         MaterialType.ThreeSixteenths => "3/16",
-        _ => string.Empty
+        MaterialType.Sand            => "Sand",
+        _                            => MaterialType.ToString()
     };
     public string Description { get; set; } = string.Empty;
     public string ImagePath { get; set; } = string.Empty;
@@ -38,6 +39,9 @@ public class InvoiceDto
 
     public Guid CustomerId { get; set; }
     public string CustomerName { get; set; } = string.Empty;
+
+    public Guid? DestinationId   { get; set; }
+    public string? DestinationName { get; set; }
 
     public Guid? ParentInvoiceId { get; set; }
 

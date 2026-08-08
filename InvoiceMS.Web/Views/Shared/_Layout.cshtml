@@ -855,6 +855,10 @@
                        asp-controller="Reports" asp-action="EntityReport">
                         <i class="bi bi-person-lines-fill"></i> @(_isAr ? "تقرير الجهة" : "Entity Report")
                     </a>
+                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "SandReport" ? "active" : "")"
+                       asp-controller="Reports" asp-action="SandReport">
+                        <i class="bi bi-geo-alt-fill"></i> @(_isAr ? "تقرير الرمل" : "Sand Report")
+                    </a>
                     <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "CustomerBalances" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CustomerBalances">
                         <i class="bi bi-people-fill"></i> @(_isAr ? "أرصدة العملاء" : "Client Balances")
@@ -899,6 +903,10 @@
                         <a class="sidebar-link sidebar-sublink @(_adminCtrl && _adminAction == "Pricing" ? "active" : "")"
                            asp-controller="Admin" asp-action="Pricing">
                             <i class="bi bi-tags-fill"></i> @(_isAr ? "لوحة الأسعار" : "Pricing")
+                        </a>
+                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "SandDestinations" ? "active" : "")"
+                           asp-controller="SandDestinations" asp-action="Index">
+                            <i class="bi bi-geo-alt-fill"></i> @(_isAr ? "وجهات الرمل" : "Sand Destinations")
                         </a>
                         <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "LoadingOrders" && ViewContext.RouteData.Values["action"]?.ToString() != "Reconcile" ? "active" : "")"
                            asp-controller="LoadingOrders" asp-action="Index">

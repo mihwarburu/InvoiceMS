@@ -45,5 +45,7 @@ public class CreateInvoiceDto
 
     public Guid? CustomerId { get; set; }
 
+    public Guid? DestinationId { get; set; }
+
     public string ImagePath { get; set; } = string.Empty;
 }

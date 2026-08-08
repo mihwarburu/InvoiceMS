@@ -5,7 +5,7 @@ namespace InvoiceMS.Application.Constants;
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class NotFutureDateAttribute : ValidationAttribute
 {
-    public NotFutureDateAttribute()
+    public NotFutureDateAttribute() 
         : base("Date cannot be in the future.") { }
 
     public override bool IsValid(object? value)

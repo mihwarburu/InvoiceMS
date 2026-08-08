@@ -233,7 +233,8 @@ public class InvoicesController : Controller
             VehicleId = invoice.VehicleId,
             CustomerId = invoice.CustomerId,
             VehiclePlateNumber = invoice.CarrierVehicleNumber,
-            CarrierName = invoice.CarrierName
+            CarrierName = invoice.CarrierName,
+            DestinationId = invoice.DestinationId
         };
 
         await PopulateDropdownsAsync();
@@ -407,6 +408,7 @@ public class InvoicesController : Controller
             MaterialType.ThreeFourths    => "3/4",
             MaterialType.ThreeEighths    => "3/8",
             MaterialType.ThreeSixteenths => "3/16",
+            MaterialType.Sand            => isAr ? "رمل" : "Sand",
             _                            => isAr ? "الكل" : "All"
         };
 
@@ -493,7 +495,8 @@ public class InvoicesController : Controller
                         MaterialType.ThreeFourths    => "3/4",
                         MaterialType.ThreeEighths    => "3/8",
                         MaterialType.ThreeSixteenths => "3/16",
-                        _ => inv.MaterialType.ToString()
+                        MaterialType.Sand            => isAr ? "رمل" : "Sand",
+                        _                            => inv.MaterialType.ToString()
                     };
 
                     void Cell(string text, bool center = false) =>
@@ -553,8 +556,12 @@ public class InvoicesController : Controller
         {
             new { Value = "ThreeFourths",    Text = "3/4" },
             new { Value = "ThreeEighths",    Text = "3/8" },
-            new { Value = "ThreeSixteenths", Text = "3/16" }
+            new { Value = "ThreeSixteenths", Text = "3/16" },
+            new { Value = "Sand",            Text = "Sand" }
         }, "Value", "Text");
+
+        ViewBag.SandDestinations = new SelectList(
+            await _db.SandDestinations.OrderBy(d => d.Name).ToListAsync(), "Id", "Name");
     }
     [HttpGet]
     public async Task<IActionResult> GetCustomerPrice(Guid customerId, string materialType)

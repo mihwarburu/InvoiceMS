@@ -44,6 +44,8 @@ public class EditInvoiceDto
     public Guid CarrierId { get; set; }
     public Guid? CustomerId { get; set; }
 
+    public Guid? DestinationId { get; set; }
+
     public string VehiclePlateNumber { get; set; } = string.Empty;
     public string CarrierName { get; set; } = string.Empty;
 }

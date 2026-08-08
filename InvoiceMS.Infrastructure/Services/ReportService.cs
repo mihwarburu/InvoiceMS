@@ -247,6 +247,7 @@ public class ReportService : IReportService
                 var t34  = g.Where(i => i.MaterialType == MaterialType.ThreeFourths).ToList();
                 var t38  = g.Where(i => i.MaterialType == MaterialType.ThreeEighths).ToList();
                 var t316 = g.Where(i => i.MaterialType == MaterialType.ThreeSixteenths).ToList();
+                var sand = g.Where(i => i.MaterialType == MaterialType.Sand).ToList();
                 return new MaterialReportRowDto
                 {
                     EntityName            = g.Key,
@@ -259,6 +260,9 @@ public class ReportService : IReportService
                     ThreeSixteenthsCount  = t316.Count,
                     ThreeSixteenthsWeight = t316.Sum(i => i.Weight),
                     ThreeSixteenthsTotal  = t316.Sum(i => i.Total),
+                    SandCount             = sand.Count,
+                    SandWeight            = sand.Sum(i => i.Weight),
+                    SandTotal             = sand.Sum(i => i.Total),
                 };
             })
             .OrderBy(r => r.EntityName)
