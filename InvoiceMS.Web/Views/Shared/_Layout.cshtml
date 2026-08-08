@@ -851,13 +851,13 @@
                        asp-controller="Reports" asp-action="MaterialReport">
                         <i class="bi bi-grid-3x3"></i> @(_isAr ? "تقرير المواد" : "Material Report")
                     </a>
+                    @* <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "SandReport" ? "active" : "")"
+                       asp-controller="Reports" asp-action="SandReport">
+                        <i class="bi bi-geo-alt-fill"></i> @(_isAr ? "تقرير الرمل" : "Sand Report")
+                    </a> *@
                     <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "EntityReport" ? "active" : "")"
                        asp-controller="Reports" asp-action="EntityReport">
                         <i class="bi bi-person-lines-fill"></i> @(_isAr ? "تقرير الجهة" : "Entity Report")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "SandReport" ? "active" : "")"
-                       asp-controller="Reports" asp-action="SandReport">
-                        <i class="bi bi-geo-alt-fill"></i> @(_isAr ? "تقرير الرمل" : "Sand Report")
                     </a>
                     <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "CustomerBalances" ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CustomerBalances">

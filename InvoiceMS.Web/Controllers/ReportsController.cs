@@ -911,7 +911,7 @@ public class ReportsController : Controller
         return File(bytes, "application/pdf", fileName);
     }
 
-    public async Task<IActionResult> SandReport(DateTime? dateFrom, DateTime? dateTo)
+    public async Task<IActionResult> SandReport(DateTime? dateFrom, DateTime? dateTo, Guid? destinationId)
     {
         if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
 
@@ -922,24 +922,25 @@ public class ReportsController : Controller
             .AsNoTracking()
             .Where(i => !i.IsDeleted && i.MaterialType == MaterialType.Sand);
 
-        if (dateFrom.HasValue) query = query.Where(i => i.InvoiceDate >= dateFrom.Value);
-        if (dateTo.HasValue)   query = query.Where(i => i.InvoiceDate <= dateTo.Value);
+        if (dateFrom.HasValue)     query = query.Where(i => i.InvoiceDate >= dateFrom.Value);
+        if (dateTo.HasValue)       query = query.Where(i => i.InvoiceDate <= dateTo.Value);
+        if (destinationId.HasValue) query = query.Where(i => i.DestinationId == destinationId.Value);
 
         var invoices = await query
             .OrderByDescending(i => i.InvoiceDate)
             .ToListAsync();
 
-        ViewBag.DateFrom = dateFrom;
-        ViewBag.DateTo   = dateTo;
+        ViewBag.DateFrom              = dateFrom;
+        ViewBag.DateTo                = dateTo;
+        ViewBag.SelectedDestinationId = destinationId;
 
-        // Destinations for filter dropdown
-        ViewBag.Destinations = new SelectList(
-            await _db.SandDestinations.OrderBy(d => d.Name).ToListAsync(), "Id", "Name");
+        var destinations = await _db.SandDestinations.OrderBy(d => d.Name).ToListAsync();
+        ViewBag.Destinations = new SelectList(destinations, "Id", "Name", destinationId);
 
         return View(invoices);
     }
 
-    public async Task<IActionResult> ExportSandExcel(DateTime? dateFrom, DateTime? dateTo)
+    public async Task<IActionResult> ExportSandExcel(DateTime? dateFrom, DateTime? dateTo, Guid? destinationId)
     {
         if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
 
@@ -950,8 +951,9 @@ public class ReportsController : Controller
             .AsNoTracking()
             .Where(i => !i.IsDeleted && i.MaterialType == MaterialType.Sand);
 
-        if (dateFrom.HasValue) query = query.Where(i => i.InvoiceDate >= dateFrom.Value);
-        if (dateTo.HasValue)   query = query.Where(i => i.InvoiceDate <= dateTo.Value);
+        if (dateFrom.HasValue)      query = query.Where(i => i.InvoiceDate >= dateFrom.Value);
+        if (dateTo.HasValue)        query = query.Where(i => i.InvoiceDate <= dateTo.Value);
+        if (destinationId.HasValue) query = query.Where(i => i.DestinationId == destinationId.Value);
 
         var invoices = await query.OrderByDescending(i => i.InvoiceDate).ToListAsync();
         var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");

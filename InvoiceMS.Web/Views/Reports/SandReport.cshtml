@@ -6,8 +6,9 @@
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr = lang.StartsWith("ar");
     ViewData["Title"] = isAr ? "تقرير الرمل" : "Sand Report";
-    DateTime? dateFrom = ViewBag.DateFrom;
-    DateTime? dateTo   = ViewBag.DateTo;
+    DateTime? dateFrom    = ViewBag.DateFrom;
+    DateTime? dateTo      = ViewBag.DateTo;
+    Guid?     destinationId = ViewBag.SelectedDestinationId as Guid?;
 
     var byDest = Model
         .GroupBy(i => i.Destination?.Name ?? (isAr ? "بدون وجهة" : "No destination"))
@@ -27,6 +28,7 @@
         <a asp-action="ExportSandExcel"
            asp-route-dateFrom="@dateFrom?.ToString("yyyy-MM-dd")"
            asp-route-dateTo="@dateTo?.ToString("yyyy-MM-dd")"
+           asp-route-destinationId="@destinationId"
            class="btn btn-success btn-sm">
             <i class="bi bi-file-earmark-excel me-1"></i>@(isAr ? "تصدير Excel" : "Export Excel")
         </a>
@@ -46,6 +48,19 @@
                 <label class="form-label small text-muted">@(isAr ? "إلى" : "Date To")</label>
                 <input type="date" name="dateTo" class="form-control"
                        value="@dateTo?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-auto">
+                <label class="form-label small text-muted">@(isAr ? "الوجهة" : "Destination")</label>
+                <select name="destinationId" class="form-select">
+                    <option value="">— @(isAr ? "كل الوجهات" : "All destinations") —</option>
+                    @foreach (var item in (ViewBag.Destinations as SelectList ?? new SelectList(Enumerable.Empty<object>())))
+                    {
+                        if (item.Selected)
+                        { <option value="@item.Value" selected>@item.Text</option> }
+                        else
+                        { <option value="@item.Value">@item.Text</option> }
+                    }
+                </select>
             </div>
             <div class="col-auto align-self-end">
                 <button type="submit" class="btn btn-outline-primary">
