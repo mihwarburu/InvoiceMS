@@ -56,12 +56,13 @@ public class ReportsController : Controller
             .Select(v => new SelectListItem(v.Name, v.Id.ToString())).ToList();
         ViewBag.Carriers = carriers
             .Select(c => new SelectListItem(c.Name, c.Id.ToString())).ToList();
+        var _matIsAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
         ViewBag.MaterialTypes = new List<SelectListItem>
         {
-            new("3/4",  "ThreeFourths"),
-            new("3/8",  "ThreeEighths"),
-            new("3/16", "ThreeSixteenths"),
-            new("Sand", "Sand"),
+            new("3/4",                       "ThreeFourths"),
+            new("3/8",                       "ThreeEighths"),
+            new("3/16",                      "ThreeSixteenths"),
+            new(_matIsAr ? "رمل" : "Sand",  "Sand"),
         };
     }
 

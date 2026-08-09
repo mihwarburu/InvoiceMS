@@ -552,12 +552,13 @@ public class InvoicesController : Controller
             await _carrierService.GetAllAsync(), "Id", "Name");
         ViewBag.Customers = new SelectList(
             await _customerService.GetAllAsync(), "Id", "Name");
+        var _isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
         ViewBag.MaterialTypes = new SelectList(new[]
         {
             new { Value = "ThreeFourths",    Text = "3/4" },
             new { Value = "ThreeEighths",    Text = "3/8" },
             new { Value = "ThreeSixteenths", Text = "3/16" },
-            new { Value = "Sand",            Text = "Sand" }
+            new { Value = "Sand",            Text = _isAr ? "رمل" : "Sand" }
         }, "Value", "Text");
 
         ViewBag.SandDestinations = new SelectList(

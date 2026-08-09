@@ -1,10 +1,12 @@
 @model IEnumerable<InvoiceMS.Domain.Entities.SandDestination>
 @{
-    ViewData["Title"] = "Sand Destinations";
+    var lang  = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr  = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "وجهات الرمل" : "Sand Destinations";
 }
 
 <div class="page-header mb-4 d-flex align-items-center justify-content-between">
-    <h1><i class="bi bi-geo-alt me-2"></i>Sand Destinations</h1>
+    <h1><i class="bi bi-geo-alt me-2"></i>@(isAr ? "وجهات الرمل" : "Sand Destinations")</h1>
 </div>
 
 @if (TempData["Success"] != null)
@@ -25,17 +27,18 @@
 <div class="row g-4">
     <div class="col-md-4">
         <div class="card">
-            <div class="card-header fw-semibold">Add New Destination</div>
+            <div class="card-header fw-semibold">@(isAr ? "إضافة وجهة جديدة" : "Add New Destination")</div>
             <div class="card-body">
                 <form asp-action="Create" method="post">
                     @Html.AntiForgeryToken()
                     <div class="mb-3">
-                        <label class="form-label">Destination Name</label>
+                        <label class="form-label">@(isAr ? "اسم الوجهة" : "Destination Name")</label>
                         <input type="text" name="name" class="form-control"
-                               placeholder="e.g. Al-Riyadh Site A" required autocomplete="off" />
+                               placeholder="@(isAr ? "مثال: موقع الرياض أ" : "e.g. Al-Riyadh Site A")"
+                               required autocomplete="off" />
                     </div>
                     <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-plus-lg me-1"></i>Add
+                        <i class="bi bi-plus-lg me-1"></i>@(isAr ? "إضافة" : "Add")
                     </button>
                 </form>
             </div>
@@ -44,11 +47,11 @@
 
     <div class="col-md-8">
         <div class="card">
-            <div class="card-header fw-semibold">All Destinations (@Model.Count())</div>
+            <div class="card-header fw-semibold">@(isAr ? "جميع الوجهات" : "All Destinations") (@Model.Count())</div>
             <div class="card-body p-0">
                 @if (!Model.Any())
                 {
-                    <p class="text-muted p-3 mb-0">No destinations yet.</p>
+                    <p class="text-muted p-3 mb-0">@(isAr ? "لا توجد وجهات بعد." : "No destinations yet.")</p>
                 }
                 else
                 {
@@ -56,7 +59,7 @@
                         <thead class="table-light">
                             <tr>
                                 <th>#</th>
-                                <th>Name</th>
+                                <th>@(isAr ? "الاسم" : "Name")</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -71,7 +74,7 @@
                                     <td class="text-end">
                                         <form asp-action="Delete" asp-route-id="@d.Id"
                                               method="post" style="display:inline"
-                                              onsubmit="return confirm('Delete destination \'@d.Name\'?')">
+                                              onsubmit="return confirm('@(isAr ? "حذف الوجهة" : "Delete destination") \'@d.Name\'?')">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="btn btn-sm btn-outline-danger">
                                                 <i class="bi bi-trash"></i>

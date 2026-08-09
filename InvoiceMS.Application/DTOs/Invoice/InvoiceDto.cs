@@ -9,14 +9,21 @@ public class InvoiceDto
     public DateTime InvoiceDate { get; set; }
     public InvoiceType InvoiceType { get; set; }
     public MaterialType MaterialType { get; set; }
-    public string MaterialTypeDisplay => MaterialType switch
+    public string MaterialTypeDisplay
     {
-        MaterialType.ThreeFourths    => "3/4",
-        MaterialType.ThreeEighths    => "3/8",
-        MaterialType.ThreeSixteenths => "3/16",
-        MaterialType.Sand            => "Sand",
-        _                            => MaterialType.ToString()
-    };
+        get
+        {
+            var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+            return MaterialType switch
+            {
+                MaterialType.ThreeFourths    => "3/4",
+                MaterialType.ThreeEighths    => "3/8",
+                MaterialType.ThreeSixteenths => "3/16",
+                MaterialType.Sand            => isAr ? "رمل" : "Sand",
+                _                            => MaterialType.ToString()
+            };
+        }
+    }
     public string Description { get; set; } = string.Empty;
     public string ImagePath { get; set; } = string.Empty;
     public InvoiceStatus Status { get; set; }
