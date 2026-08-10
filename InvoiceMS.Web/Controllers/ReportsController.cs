@@ -1051,4 +1051,42 @@ public class ReportsController : Controller
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"SandReport_{DateTime.Today:yyyy-MM-dd}.xlsx");
     }
+
+    public async Task<IActionResult> ProfitSummary(int? year, int? month)
+    {
+        var now   = DateTime.Today;
+        var y     = year  ?? now.Year;
+        var m     = month ?? now.Month;
+
+        var invoices = await _db.Invoices
+            .AsNoTracking()
+            .Where(i => !i.IsDeleted && i.InvoiceDate.Year == y && i.InvoiceDate.Month == m)
+            .Select(i => new { i.InvoiceType, i.Total })
+            .ToListAsync();
+
+        var sales    = invoices.Where(i => i.InvoiceType == InvoiceType.Customer).ToList();
+        var buys     = invoices.Where(i => i.InvoiceType == InvoiceType.Vendor).ToList();
+        var transport = invoices.Where(i => i.InvoiceType == InvoiceType.Carrier).ToList();
+
+        var salesTotal     = sales.Sum(i => i.Total);
+        var buysTotal      = buys.Sum(i => i.Total);
+        var transportTotal = transport.Sum(i => i.Total);
+        var netProfit      = salesTotal - buysTotal - transportTotal;
+
+        ViewBag.Year           = y;
+        ViewBag.Month          = m;
+        ViewBag.SalesTotal     = salesTotal;
+        ViewBag.SalesCount     = sales.Count;
+        ViewBag.BuysTotal      = buysTotal;
+        ViewBag.BuysCount      = buys.Count;
+        ViewBag.TransportTotal = transportTotal;
+        ViewBag.TransportCount = transport.Count;
+        ViewBag.NetProfit      = netProfit;
+        ViewBag.ProfitMargin   = salesTotal > 0 ? Math.Round(netProfit / salesTotal * 100, 1) : 0m;
+
+        var years = Enumerable.Range(now.Year - 3, 4).Reverse().ToList();
+        ViewBag.Years = years;
+
+        return View();
+    }
 }

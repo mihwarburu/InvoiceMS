@@ -38,8 +38,15 @@ public class HomeController : Controller
         ViewBag.VendorInvoiceTotal   = stats.VendorInvoiceTotal;
         ViewBag.CustomerInvoiceTotal  = stats.CustomerInvoiceTotal;
         ViewBag.CustomerInvoiceWeight = stats.CustomerInvoiceWeight;
-        ViewBag.CurrentMonthSales     = stats.CurrentMonthSales;
-        ViewBag.CurrentMonthWeight    = stats.CurrentMonthWeight;
+        ViewBag.CurrentMonthSales         = stats.CurrentMonthSales;
+        ViewBag.CurrentMonthWeight        = stats.CurrentMonthWeight;
+        ViewBag.CurrentMonthVendorTotal   = stats.CurrentMonthVendorTotal;
+        ViewBag.CurrentMonthCarrierTotal  = stats.CurrentMonthCarrierTotal;
+        ViewBag.CurrentMonthNetProfit     = stats.CurrentMonthNetProfit;
+        ViewBag.CurrentMonthProfitMargin  = stats.CurrentMonthProfitMargin;
+        ViewBag.CurrentMonthCustomerCount = stats.CurrentMonthCustomerCount;
+        ViewBag.CurrentMonthVendorCount   = stats.CurrentMonthVendorCount;
+        ViewBag.CurrentMonthCarrierCount  = stats.CurrentMonthCarrierCount;
         ViewBag.CarrierInvoiceTotal  = stats.CarrierInvoiceTotal;
         ViewBag.NetProfit            = stats.NetProfit;
         ViewBag.ProfitMargin         = stats.ProfitMargin;

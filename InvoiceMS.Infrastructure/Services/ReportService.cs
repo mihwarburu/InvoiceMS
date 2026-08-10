@@ -59,6 +59,15 @@ public class ReportService : IReportService
                                                        && i.InvoiceDate.Month == now.Month).ToList();
         var currentMonthSales  = currentMonthCustomer.Sum(i => i.Total);
         var currentMonthWeight = currentMonthCustomer.Sum(i => i.Weight);
+        var currentMonthVendor  = invoiceData.Where(i => i.InvoiceType == InvoiceType.Vendor
+                                                      && i.InvoiceDate.Year  == now.Year
+                                                      && i.InvoiceDate.Month == now.Month).ToList();
+        var currentMonthCarrier = invoiceData.Where(i => i.InvoiceType == InvoiceType.Carrier
+                                                       && i.InvoiceDate.Year  == now.Year
+                                                       && i.InvoiceDate.Month == now.Month).ToList();
+        var currentMonthVendorTotal  = currentMonthVendor.Sum(i => i.Total);
+        var currentMonthCarrierTotal = currentMonthCarrier.Sum(i => i.Total);
+        var currentMonthNetProfit    = currentMonthSales - currentMonthVendorTotal - currentMonthCarrierTotal;
         var vendorTotal    = invoiceData.Where(i => i.InvoiceType == InvoiceType.Vendor).Sum(i => i.Total);
         var carrierTotal   = invoiceData.Where(i => i.InvoiceType == InvoiceType.Carrier).Sum(i => i.Total);
         var netProfit     = customerTotal - vendorTotal - carrierTotal;
@@ -96,8 +105,15 @@ public class ReportService : IReportService
             VendorInvoiceTotal   = vendorTotal,
             CustomerInvoiceTotal  = customerTotal,
             CustomerInvoiceWeight = customerWeight,
-            CurrentMonthSales     = currentMonthSales,
-            CurrentMonthWeight    = currentMonthWeight,
+            CurrentMonthSales         = currentMonthSales,
+            CurrentMonthWeight        = currentMonthWeight,
+            CurrentMonthVendorTotal   = currentMonthVendorTotal,
+            CurrentMonthCarrierTotal  = currentMonthCarrierTotal,
+            CurrentMonthNetProfit     = currentMonthNetProfit,
+            CurrentMonthProfitMargin  = currentMonthSales > 0 ? Math.Round(currentMonthNetProfit / currentMonthSales * 100, 1) : 0,
+            CurrentMonthCustomerCount = currentMonthCustomer.Count,
+            CurrentMonthVendorCount   = currentMonthVendor.Count,
+            CurrentMonthCarrierCount  = currentMonthCarrier.Count,
             CarrierInvoiceTotal  = carrierTotal,
             NetProfit            = netProfit,
             ProfitMargin         = customerTotal > 0 ? Math.Round(netProfit / customerTotal * 100, 1) : 0,

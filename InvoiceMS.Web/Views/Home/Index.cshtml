@@ -124,17 +124,20 @@
                     <i class="bi bi-cart-check-fill fs-5 text-success"></i>
                 </div>
                 <div class="flex-grow-1 overflow-hidden">
-                    <div class="text-muted" style="font-size:11px;line-height:1.2">@T.Get("Total Sales", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")</div>
+                    <div class="text-muted" style="font-size:11px;line-height:1.2">
+                        @T.Get("Total Sales", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")
+                        <span class="badge bg-success-subtle text-success ms-1" style="font-size:9px">@(isAr ? "هذا الشهر" : "This month")</span>
+                    </div>
                     <div class="fw-bold text-success" style="font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                        <span class="countup">@(((decimal)ViewBag.CustomerInvoiceTotal).ToString("N2"))</span>
+                        <span class="countup">@(((decimal)ViewBag.CurrentMonthSales).ToString("N2"))</span>
                         <small class="fw-normal ms-1" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
                     </div>
                     <div class="text-muted" style="font-size:11px">
-                        <i class="bi bi-file-earmark-text me-1"></i><span class="countup fw-semibold text-success">@ViewBag.CustomerInvoiceCount</span> @T.Get("Invoice Unit", lang)
+                        <i class="bi bi-file-earmark-text me-1"></i><span class="countup fw-semibold text-success">@ViewBag.CurrentMonthCustomerCount</span> @T.Get("Invoice Unit", lang)
                     </div>
                 </div>
             </div>
-            <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Customer" class="stretched-link" aria-label="Total Sales"></a>
+            <a asp-controller="Reports" asp-action="ProfitSummary" class="stretched-link" aria-label="Total Sales"></a>
         </div>
     </div>
 
@@ -145,17 +148,20 @@
                     <i class="bi bi-box-seam-fill fs-5 text-primary"></i>
                 </div>
                 <div class="flex-grow-1 overflow-hidden">
-                    <div class="text-muted" style="font-size:11px;line-height:1.2">@T.Get("Total Buys", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")</div>
+                    <div class="text-muted" style="font-size:11px;line-height:1.2">
+                        @T.Get("Total Buys", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")
+                        <span class="badge bg-primary-subtle text-primary ms-1" style="font-size:9px">@(isAr ? "هذا الشهر" : "This month")</span>
+                    </div>
                     <div class="fw-bold text-primary" style="font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                        <span class="countup">@(((decimal)ViewBag.VendorInvoiceTotal).ToString("N2"))</span>
+                        <span class="countup">@(((decimal)ViewBag.CurrentMonthVendorTotal).ToString("N2"))</span>
                         <small class="fw-normal ms-1" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
                     </div>
                     <div class="text-muted" style="font-size:11px">
-                        <i class="bi bi-file-earmark-text me-1"></i><span class="countup fw-semibold text-primary">@ViewBag.VendorInvoiceCount</span> @T.Get("Invoice Unit", lang)
+                        <i class="bi bi-file-earmark-text me-1"></i><span class="countup fw-semibold text-primary">@ViewBag.CurrentMonthVendorCount</span> @T.Get("Invoice Unit", lang)
                     </div>
                 </div>
             </div>
-            <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Vendor" class="stretched-link" aria-label="Total Buys"></a>
+            <a asp-controller="Reports" asp-action="ProfitSummary" class="stretched-link" aria-label="Total Buys"></a>
         </div>
     </div>
 
@@ -166,17 +172,20 @@
                     <i class="bi bi-truck-flatbed fs-5 text-warning"></i>
                 </div>
                 <div class="flex-grow-1 overflow-hidden">
-                    <div class="text-muted" style="font-size:11px;line-height:1.2">@T.Get("Total Transport", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")</div>
+                    <div class="text-muted" style="font-size:11px;line-height:1.2">
+                        @T.Get("Total Transport", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")
+                        <span class="badge bg-warning-subtle text-warning ms-1" style="font-size:9px">@(isAr ? "هذا الشهر" : "This month")</span>
+                    </div>
                     <div class="fw-bold text-warning" style="font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
-                        <span class="countup">@(((decimal)ViewBag.CarrierInvoiceTotal).ToString("N2"))</span>
+                        <span class="countup">@(((decimal)ViewBag.CurrentMonthCarrierTotal).ToString("N2"))</span>
                         <small class="fw-normal ms-1" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
                     </div>
                     <div class="text-muted" style="font-size:11px">
-                        <i class="bi bi-file-earmark-text me-1"></i><span class="countup fw-semibold text-warning">@ViewBag.CarrierInvoiceCount</span> @T.Get("Invoice Unit", lang)
+                        <i class="bi bi-file-earmark-text me-1"></i><span class="countup fw-semibold text-warning">@ViewBag.CurrentMonthCarrierCount</span> @T.Get("Invoice Unit", lang)
                     </div>
                 </div>
             </div>
-            <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Carrier" class="stretched-link" aria-label="Total Transport"></a>
+            <a asp-controller="Reports" asp-action="ProfitSummary" class="stretched-link" aria-label="Total Transport"></a>
         </div>
     </div>
 
@@ -186,11 +195,11 @@
     var nfi      = System.Globalization.CultureInfo.InvariantCulture;
     var monthly   = ViewBag.MonthlyStats as List<InvoiceMS.Application.DTOs.Reports.MonthlyProfitDto>
                     ?? new List<InvoiceMS.Application.DTOs.Reports.MonthlyProfitDto>();
-    var netProfit = (decimal)ViewBag.NetProfit;
-    var profitPct = (decimal)ViewBag.ProfitMargin;
-    var salesAmt  = (decimal)ViewBag.CustomerInvoiceTotal;
-    var buysAmt   = (decimal)ViewBag.VendorInvoiceTotal;
-    var trspAmt   = (decimal)ViewBag.CarrierInvoiceTotal;
+    var netProfit = (decimal)ViewBag.CurrentMonthNetProfit;
+    var profitPct = (decimal)ViewBag.CurrentMonthProfitMargin;
+    var salesAmt  = (decimal)ViewBag.CurrentMonthSales;
+    var buysAmt   = (decimal)ViewBag.CurrentMonthVendorTotal;
+    var trspAmt   = (decimal)ViewBag.CurrentMonthCarrierTotal;
     var isGain    = netProfit >= 0;
     var colorClass = isGain ? "success" : "danger";
     var iconName   = isGain ? "graph-up-arrow" : "graph-down-arrow";
@@ -202,13 +211,16 @@
 
 <div class="row g-2 mb-3">
     <div class="col-12">
-        <div class="card border-@colorClass shadow-sm">
+        <div class="card border-@colorClass shadow-sm position-relative">
             <div class="card-body py-2 px-3 d-flex align-items-center gap-3 flex-wrap">
                 <div style="width:40px;height:40px;min-width:40px;background:rgba(@(isGain?"25,135,84":"220,53,69"),.12);border-radius:10px;display:flex;align-items:center;justify-content:center">
                     <i class="bi bi-@iconName fs-4 text-@colorClass"></i>
                 </div>
                 <div>
-                    <div class="text-muted" style="font-size:11px">@lblProfit</div>
+                    <div class="text-muted" style="font-size:11px">
+                        @lblProfit
+                        <span class="badge bg-@colorClass-subtle text-@colorClass ms-1" style="font-size:9px">@(isAr ? "هذا الشهر" : "This month")</span>
+                    </div>
                     <div class="fw-bold fs-5 text-@colorClass">
                         @netProfit.ToString("N2", nfi) <small class="fw-normal" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
                     </div>
@@ -223,6 +235,7 @@
                     </span>
                 </div>
             </div>
+            <a asp-controller="Reports" asp-action="ProfitSummary" class="stretched-link" aria-label="Net Profit"></a>
         </div>
     </div>
 </div>

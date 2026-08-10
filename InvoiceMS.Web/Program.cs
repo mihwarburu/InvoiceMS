@@ -205,6 +205,28 @@ using (var scope = app.Services.CreateScope())
 
     if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
         await userManager.AddToRoleAsync(adminUser, "Admin");
+
+    // Bulk-match loading orders against existing vendor invoices
+    var vendorNumbers = await db.Invoices
+        .Where(i => i.InvoiceType == InvoiceMS.Domain.Enums.InvoiceType.Vendor
+                 && !i.IsDeleted
+                 && i.InvoiceNumber != null && i.InvoiceNumber != "")
+        .Select(i => i.InvoiceNumber.Trim())
+        .ToListAsync();
+
+    var numberSet = new HashSet<string>(vendorNumbers, StringComparer.OrdinalIgnoreCase);
+
+    var loadingOrders = await db.LoadingOrders
+        .Where(o => o.ReceiptNumber != null && o.ReceiptNumber != "")
+        .ToListAsync();
+
+    foreach (var o in loadingOrders)
+    {
+        var shouldMatch = numberSet.Contains(o.ReceiptNumber.Trim());
+        if (shouldMatch && !o.IsMatched)      { o.IsMatched = true;  o.MatchedAt = DateTime.UtcNow; }
+        else if (!shouldMatch && o.IsMatched) { o.IsMatched = false; o.MatchedAt = null; }
+    }
+    await db.SaveChangesAsync();
 }
 
 app.Run();

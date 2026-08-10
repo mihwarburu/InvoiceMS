@@ -233,12 +233,29 @@ public class LoadingOrdersController : Controller
         order.Date            = parsedDate;
         order.SupplierName    = supplierName;
         order.SupplierRef     = supplierRef?.Trim()   ?? "";
-        order.ReceiptNumber   = receiptNumber?.Trim() ?? "";
+        var newReceiptNumber  = receiptNumber?.Trim() ?? "";
+        order.ReceiptNumber   = newReceiptNumber;
         order.CrusherName     = crusherName?.Trim()   ?? "";
         order.ScreenNumber    = screenNumber?.Trim()  ?? "";
         order.Notes           = notes?.Trim()         ?? "";
         order.CustomerId      = customerId;
         order.DestinationName = destinationName;
+
+        // Re-evaluate match status when ReceiptNumber changes
+        if (!string.IsNullOrWhiteSpace(newReceiptNumber))
+        {
+            var vendorInvoiceExists = await _db.Invoices
+                .AnyAsync(i => i.InvoiceType == InvoiceMS.Domain.Enums.InvoiceType.Vendor
+                            && i.InvoiceNumber.Trim() == newReceiptNumber
+                            && !i.IsDeleted);
+            order.IsMatched = vendorInvoiceExists;
+            order.MatchedAt = vendorInvoiceExists ? DateTime.UtcNow : null;
+        }
+        else
+        {
+            order.IsMatched = false;
+            order.MatchedAt = null;
+        }
 
         // Replace items — reload from DB then delete, to avoid EF tracking conflicts
         var existingItems = await _db.LoadingOrderItems.Where(i => i.LoadingOrderId == id).ToListAsync();

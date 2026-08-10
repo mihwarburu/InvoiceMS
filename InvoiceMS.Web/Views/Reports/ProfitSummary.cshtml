@@ -1,0 +1,179 @@
+@using InvoiceMS.Web.Helpers
+@{
+    var lang   = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr   = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "ملخص الأرباح" : "Profit Summary";
+
+    var nfi   = System.Globalization.CultureInfo.InvariantCulture;
+    int year  = (int)ViewBag.Year;
+    int month = (int)ViewBag.Month;
+
+    var salesTotal     = (decimal)ViewBag.SalesTotal;
+    var buysTotal      = (decimal)ViewBag.BuysTotal;
+    var transportTotal = (decimal)ViewBag.TransportTotal;
+    var netProfit      = (decimal)ViewBag.NetProfit;
+    var profitMargin   = (decimal)ViewBag.ProfitMargin;
+    var salesCount     = (int)ViewBag.SalesCount;
+    var buysCount      = (int)ViewBag.BuysCount;
+    var transportCount = (int)ViewBag.TransportCount;
+    var isGain         = netProfit >= 0;
+
+    var monthName = new DateTime(year, month, 1).ToString("MMMM yyyy",
+        isAr ? new System.Globalization.CultureInfo("ar-SA") : System.Globalization.CultureInfo.InvariantCulture);
+
+    var years  = ViewBag.Years as List<int> ?? new List<int>();
+    var months = Enumerable.Range(1, 12).ToList();
+}
+
+<div class="page-header mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <h1><i class="bi bi-graph-up-arrow me-2 text-success"></i>@(isAr ? "ملخص الأرباح" : "Profit Summary")</h1>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label small text-muted">@(isAr ? "السنة" : "Year")</label>
+                <select name="year" class="form-select">
+                    @foreach (var y in years)
+                    {
+                        if (y == year)
+                        { <option value="@y" selected>@y</option> }
+                        else
+                        { <option value="@y">@y</option> }
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small text-muted">@(isAr ? "الشهر" : "Month")</label>
+                <select name="month" class="form-select">
+                    @foreach (var mo in months)
+                    {
+                        var mLabel = new DateTime(year, mo, 1).ToString("MMMM",
+                            isAr ? new System.Globalization.CultureInfo("ar-SA") : System.Globalization.CultureInfo.InvariantCulture);
+                        if (mo == month)
+                        { <option value="@mo" selected>@mLabel</option> }
+                        else
+                        { <option value="@mo">@mLabel</option> }
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search me-1"></i>@(isAr ? "عرض" : "View")
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<h5 class="text-muted mb-3">
+    <i class="bi bi-calendar3 me-1"></i>@monthName
+</h5>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-success shadow-sm h-100">
+            <div class="card-body py-3 px-3 d-flex align-items-center gap-3">
+                <div style="width:40px;height:40px;min-width:40px;background:rgba(25,135,84,.12);border-radius:10px;display:flex;align-items:center;justify-content:center">
+                    <i class="bi bi-cart-check-fill fs-4 text-success"></i>
+                </div>
+                <div>
+                    <div class="text-muted" style="font-size:11px">@T.Get("Total Sales", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")</div>
+                    <div class="fw-bold text-success fs-5">
+                        @salesTotal.ToString("N2", nfi)
+                        <small class="fw-normal" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
+                    </div>
+                    <div class="text-muted" style="font-size:11px">
+                        <i class="bi bi-file-earmark-text me-1"></i>@salesCount @T.Get("Invoice Unit", lang)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-primary shadow-sm h-100">
+            <div class="card-body py-3 px-3 d-flex align-items-center gap-3">
+                <div style="width:40px;height:40px;min-width:40px;background:rgba(13,110,253,.12);border-radius:10px;display:flex;align-items:center;justify-content:center">
+                    <i class="bi bi-box-seam-fill fs-4 text-primary"></i>
+                </div>
+                <div>
+                    <div class="text-muted" style="font-size:11px">@T.Get("Total Buys", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")</div>
+                    <div class="fw-bold text-primary fs-5">
+                        @buysTotal.ToString("N2", nfi)
+                        <small class="fw-normal" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
+                    </div>
+                    <div class="text-muted" style="font-size:11px">
+                        <i class="bi bi-file-earmark-text me-1"></i>@buysCount @T.Get("Invoice Unit", lang)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-warning shadow-sm h-100">
+            <div class="card-body py-3 px-3 d-flex align-items-center gap-3">
+                <div style="width:40px;height:40px;min-width:40px;background:rgba(255,193,7,.15);border-radius:10px;display:flex;align-items:center;justify-content:center">
+                    <i class="bi bi-truck-flatbed fs-4 text-warning"></i>
+                </div>
+                <div>
+                    <div class="text-muted" style="font-size:11px">@T.Get("Total Transport", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")</div>
+                    <div class="fw-bold text-warning fs-5">
+                        @transportTotal.ToString("N2", nfi)
+                        <small class="fw-normal" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
+                    </div>
+                    <div class="text-muted" style="font-size:11px">
+                        <i class="bi bi-file-earmark-text me-1"></i>@transportCount @T.Get("Invoice Unit", lang)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-@(isGain ? "success" : "danger") shadow-sm h-100">
+            <div class="card-body py-3 px-3 d-flex align-items-center gap-3">
+                <div style="width:40px;height:40px;min-width:40px;background:rgba(@(isGain?"25,135,84":"220,53,69"),.12);border-radius:10px;display:flex;align-items:center;justify-content:center">
+                    <i class="bi bi-@(isGain?"graph-up-arrow":"graph-down-arrow") fs-4 text-@(isGain?"success":"danger")"></i>
+                </div>
+                <div>
+                    <div class="text-muted" style="font-size:11px">@T.Get("Net Profit", lang)</div>
+                    <div class="fw-bold text-@(isGain?"success":"danger") fs-5">
+                        @netProfit.ToString("N2", nfi)
+                        <small class="fw-normal" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
+                    </div>
+                    <div class="text-muted" style="font-size:11px">
+                        <span class="badge bg-@(isGain?"success":"danger")-subtle text-@(isGain?"success":"danger")">
+                            @T.Get("Profit Margin", lang): @profitMargin.ToString("N1", nfi)%
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (salesTotal > 0)
+{
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="d-flex align-items-center gap-2 text-muted" style="font-size:13px">
+                <span class="badge bg-success-subtle text-success">@T.Get("Total Sales", lang): @salesTotal.ToString("N2", nfi)</span>
+                <span class="text-muted">−</span>
+                <span class="badge bg-primary-subtle text-primary">@T.Get("Total Buys", lang): @buysTotal.ToString("N2", nfi)</span>
+                <span class="text-muted">−</span>
+                <span class="badge bg-warning-subtle text-warning">@T.Get("Total Transport", lang): @transportTotal.ToString("N2", nfi)</span>
+                <span class="text-muted">=</span>
+                <span class="badge bg-@(isGain?"success":"danger")-subtle text-@(isGain?"success":"danger") fw-bold">@netProfit.ToString("N2", nfi)</span>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-2"></i>@(isAr ? "لا توجد فواتير لهذا الشهر." : "No invoices found for this period.")
+    </div>
+}

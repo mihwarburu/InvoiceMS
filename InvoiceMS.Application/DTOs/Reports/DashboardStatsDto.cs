@@ -18,8 +18,15 @@ public class DashboardStatsDto
     public decimal VendorInvoiceTotal { get; set; }
     public decimal CustomerInvoiceTotal { get; set; }
     public decimal CustomerInvoiceWeight { get; set; }
-    public decimal CurrentMonthSales { get; set; }
-    public decimal CurrentMonthWeight { get; set; }
+    public decimal CurrentMonthSales        { get; set; }
+    public decimal CurrentMonthWeight       { get; set; }
+    public decimal CurrentMonthVendorTotal  { get; set; }
+    public decimal CurrentMonthCarrierTotal { get; set; }
+    public decimal CurrentMonthNetProfit    { get; set; }
+    public decimal CurrentMonthProfitMargin { get; set; }
+    public int     CurrentMonthCustomerCount { get; set; }
+    public int     CurrentMonthVendorCount  { get; set; }
+    public int     CurrentMonthCarrierCount { get; set; }
     public decimal CarrierInvoiceTotal { get; set; }
     public List<InvoiceDto> RecentPending { get; set; } = new();
     public decimal NetProfit { get; set; }

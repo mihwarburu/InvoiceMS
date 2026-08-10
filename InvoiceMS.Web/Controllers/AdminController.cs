@@ -363,6 +363,7 @@ public class AdminController : Controller
 
         return RedirectToAction("Users");
     }
+
 }
 
 public class UserRowViewModel
