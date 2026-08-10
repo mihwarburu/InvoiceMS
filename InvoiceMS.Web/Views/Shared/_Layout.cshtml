@@ -904,10 +904,7 @@
                            asp-controller="Admin" asp-action="Pricing">
                             <i class="bi bi-tags-fill"></i> @(_isAr ? "لوحة الأسعار" : "Pricing")
                         </a>
-                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "SandDestinations" ? "active" : "")"
-                           asp-controller="SandDestinations" asp-action="Index">
-                            <i class="bi bi-geo-alt-fill"></i> @(_isAr ? "وجهات الرمل" : "Sand Destinations")
-                        </a>
+
                         <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "LoadingOrders" && ViewContext.RouteData.Values["action"]?.ToString() != "Reconcile" ? "active" : "")"
                            asp-controller="LoadingOrders" asp-action="Index">
                             <i class="bi bi-truck-flatbed"></i> @(_isAr ? "أوامر التحميل" : "Loading Orders")
