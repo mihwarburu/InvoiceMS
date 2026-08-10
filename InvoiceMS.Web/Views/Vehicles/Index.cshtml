@@ -2,12 +2,16 @@
 @using InvoiceMS.Web.Helpers
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
     ViewData["Title"] = T.Get("Vehicles", lang);
     string? sort = ViewBag.Sort;
     var groupByCarrier = sort == "carrier";
     var groups = groupByCarrier
         ? Model.GroupBy(v => v.CarrierName).ToList()
         : null;
+    int page       = (int)(ViewBag.Page       ?? 1);
+    int totalPages = (int)(ViewBag.TotalPages  ?? 1);
+    int totalCount = (int)(ViewBag.TotalCount  ?? Model.Count);
 }
 <div class="mb-3">
     <h2>@T.Get("Vehicles", lang)</h2>
@@ -143,3 +147,42 @@
         </div>
     </div>
 </div>
+
+@if (totalPages > 1)
+{
+    <div class="d-flex flex-column align-items-center gap-2 mt-4">
+        <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
+            @if (isAr)
+            { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
+            else
+            { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} of {totalCount}") }
+        </span>
+        <nav>
+            <ul class="pagination mb-0" style="gap:4px;">
+                <li class="page-item @(page == 1 ? "disabled" : "")">
+                    <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                       style="background:#f8f9fa;color:#495057;"
+                       asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-sort="@sort" asp-route-page="@(page - 1)">
+                        <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+                    </a>
+                </li>
+                @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
+                {
+                    <li class="page-item">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                           asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-sort="@sort" asp-route-page="@p">@p</a>
+                    </li>
+                }
+                <li class="page-item @(page == totalPages ? "disabled" : "")">
+                    <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                       style="background:#f8f9fa;color:#495057;"
+                       asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-sort="@sort" asp-route-page="@(page + 1)">
+                        <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+}
+

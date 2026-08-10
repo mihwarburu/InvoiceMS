@@ -221,9 +221,7 @@ else
                     <li class="page-item @(page == 1 ? "disabled" : "")">
                         <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                            style="background:#f8f9fa;color:#495057;"
-                           asp-action="CarrierPayments"
-                           asp-route-page="@(page - 1)"
-                           asp-route-carrierId="@selCarrierId">
+                           asp-action="CarrierPayments" asp-route-page="@(page - 1)" asp-route-carrierId="@selCarrierId">
                             <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
                         </a>
                     </li>
@@ -232,17 +230,13 @@ else
                         <li class="page-item">
                             <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                                style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
-                               asp-action="CarrierPayments"
-                               asp-route-page="@p"
-                               asp-route-carrierId="@selCarrierId">@p</a>
+                               asp-action="CarrierPayments" asp-route-page="@p" asp-route-carrierId="@selCarrierId">@p</a>
                         </li>
                     }
                     <li class="page-item @(page == totalPages ? "disabled" : "")">
                         <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                            style="background:#f8f9fa;color:#495057;"
-                           asp-action="CarrierPayments"
-                           asp-route-page="@(page + 1)"
-                           asp-route-carrierId="@selCarrierId">
+                           asp-action="CarrierPayments" asp-route-page="@(page + 1)" asp-route-carrierId="@selCarrierId">
                             <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
                         </a>
                     </li>

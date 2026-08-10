@@ -23,12 +23,20 @@ public class VehiclesController : Controller
         _audit = audit;
     }
 
-    public async Task<IActionResult> Index(string? search, string? sort)
+    public async Task<IActionResult> Index(string? search, string? sort, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vehicles.View)) return Forbid();
-        var vehicles = await _vehicleService.GetAllAsync(search, sort);
-        ViewBag.Search = search;
-        ViewBag.Sort = sort;
+        var all = await _vehicleService.GetAllAsync(search, sort);
+        const int pageSize = 20;
+        var totalCount = all.Count;
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        page = Math.Max(1, Math.Min(page, Math.Max(1, totalPages)));
+        var vehicles = all.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        ViewBag.Search     = search;
+        ViewBag.Sort       = sort;
+        ViewBag.Page       = page;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalCount = totalCount;
         return View(vehicles);
     }
 

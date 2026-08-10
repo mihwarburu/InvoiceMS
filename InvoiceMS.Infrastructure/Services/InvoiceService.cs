@@ -197,7 +197,7 @@ public class InvoiceService : IInvoiceService
             Tax = tax,
             TotalAfterTax = totalAfterTax,
             TransportPrice = dto.TransportPrice,
-            Description = dto.Description,
+            Description = dto.Description ?? string.Empty,
             ImagePath = dto.ImagePath,
             Status = InvoiceStatus.AwaitingOriginal,
             VendorId = dto.VendorId,
@@ -228,7 +228,7 @@ public class InvoiceService : IInvoiceService
                 Tax = carrierTax,
                 TotalAfterTax = carrierTotal + carrierTax,
                 TransportPrice = dto.TransportPrice,
-                Description = dto.Description,
+                Description = dto.Description ?? string.Empty,
                 ImagePath = dto.ImagePath,
                 Status = InvoiceStatus.AwaitingOriginal,
                 VendorId = dto.VendorId,
@@ -264,7 +264,7 @@ public class InvoiceService : IInvoiceService
         invoice.Tax = tax;
         invoice.TotalAfterTax = totalAfterTax;
         invoice.TransportPrice = dto.TransportPrice;
-        invoice.Description = dto.Description;
+        invoice.Description = dto.Description ?? string.Empty;
         invoice.VendorId = dto.VendorId;
         invoice.CarrierId = dto.CarrierId;
         invoice.VehicleId = dto.VehicleId;
@@ -297,7 +297,7 @@ public class InvoiceService : IInvoiceService
                 carrierInvoice.Tax            = carrierTax;
                 carrierInvoice.TotalAfterTax  = carrierTotal + carrierTax;
                 carrierInvoice.TransportPrice = dto.TransportPrice;
-                carrierInvoice.Description    = dto.Description;
+                carrierInvoice.Description    = dto.Description ?? string.Empty;
                 carrierInvoice.VendorId       = dto.VendorId;
                 carrierInvoice.CarrierId      = dto.CarrierId;
                 carrierInvoice.VehicleId      = dto.VehicleId;
