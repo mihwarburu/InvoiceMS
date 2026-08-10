@@ -18,8 +18,18 @@
     var transportCount = (int)ViewBag.TransportCount;
     var isGain         = netProfit >= 0;
 
-    var monthName = new DateTime(year, month, 1).ToString("MMMM yyyy",
-        isAr ? new System.Globalization.CultureInfo("ar-SA") : System.Globalization.CultureInfo.InvariantCulture);
+    System.Globalization.CultureInfo dateCulture;
+    if (isAr)
+    {
+        dateCulture = (System.Globalization.CultureInfo)new System.Globalization.CultureInfo("ar-SA").Clone();
+        dateCulture.DateTimeFormat.Calendar = new System.Globalization.GregorianCalendar();
+    }
+    else
+    {
+        dateCulture = System.Globalization.CultureInfo.InvariantCulture;
+    }
+
+    var monthName = new DateTime(year, month, 1).ToString("MMMM yyyy", dateCulture);
 
     var years  = ViewBag.Years as List<int> ?? new List<int>();
     var months = Enumerable.Range(1, 12).ToList();
@@ -49,8 +59,7 @@
                 <select name="month" class="form-select">
                     @foreach (var mo in months)
                     {
-                        var mLabel = new DateTime(year, mo, 1).ToString("MMMM",
-                            isAr ? new System.Globalization.CultureInfo("ar-SA") : System.Globalization.CultureInfo.InvariantCulture);
+                        var mLabel = new DateTime(year, mo, 1).ToString("MMMM", dateCulture);
                         if (mo == month)
                         { <option value="@mo" selected>@mLabel</option> }
                         else
