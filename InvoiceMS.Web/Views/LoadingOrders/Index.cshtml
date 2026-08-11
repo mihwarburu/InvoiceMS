@@ -5,9 +5,12 @@
     var lang       = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr       = lang.StartsWith("ar");
     ViewData["Title"] = isAr ? "أوامر التحميل" : "Loading Orders";
-    int page       = ViewBag.Page       ?? 1;
-    int totalPages = ViewBag.TotalPages ?? 1;
-    int totalCount = ViewBag.TotalCount ?? 0;
+    int page          = ViewBag.Page          ?? 1;
+    int totalPages    = ViewBag.TotalPages    ?? 1;
+    int totalCount    = ViewBag.TotalCount    ?? 0;
+    int matchedCount  = ViewBag.MatchedCount  ?? 0;
+    int unmatchedCount= ViewBag.UnmatchedCount?? 0;
+    string activeTab  = ViewBag.Tab           ?? "all";
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -32,6 +35,7 @@
 <div class="card mb-3">
     <div class="card-body py-2">
         <form method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="tab" value="@activeTab" />
             <div class="col-md-4">
                 <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm"
                        placeholder="@(isAr ? "بحث برقم الأمر / المورد / الإيصال" : "Search by order #, supplier, receipt...")" />
@@ -44,11 +48,32 @@
             </div>
             <div class="col-md-2 d-flex gap-1">
                 <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="bi bi-search"></i></button>
-                <a asp-action="Index" class="btn btn-sm btn-outline-secondary flex-fill">✕</a>
+                <a asp-action="Index" asp-route-tab="@activeTab" class="btn btn-sm btn-outline-secondary flex-fill">✕</a>
             </div>
         </form>
     </div>
 </div>
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(activeTab == "all" ? "active fw-semibold" : "")"
+           asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-dateFrom="@ViewBag.DateFrom" asp-route-dateTo="@ViewBag.DateTo" asp-route-tab="all">
+            @(isAr ? "الكل" : "All") <span class="badge rounded-pill ms-1" style="background:#e8eef5;color:#0a2947;">@(matchedCount + unmatchedCount)</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(activeTab == "matched" ? "active fw-semibold" : "")"
+           asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-dateFrom="@ViewBag.DateFrom" asp-route-dateTo="@ViewBag.DateTo" asp-route-tab="matched">
+            @(isAr ? "المطابقة" : "Matched") <span class="badge rounded-pill ms-1" style="background:#dcfce7;color:#16a34a;">@matchedCount</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(activeTab == "unmatched" ? "active fw-semibold" : "")"
+           asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-dateFrom="@ViewBag.DateFrom" asp-route-dateTo="@ViewBag.DateTo" asp-route-tab="unmatched">
+            @(isAr ? "غير المطابقة" : "Unmatched") <span class="badge rounded-pill ms-1" style="background:#fee2e2;color:#dc2626;">@unmatchedCount</span>
+        </a>
+    </li>
+</ul>
 
 @if (!Model.Any())
 {
@@ -149,7 +174,8 @@ else
                        asp-route-page="@(page - 1)"
                        asp-route-search="@ViewBag.Search"
                        asp-route-dateFrom="@ViewBag.DateFrom"
-                       asp-route-dateTo="@ViewBag.DateTo">
+                       asp-route-dateTo="@ViewBag.DateTo"
+                       asp-route-tab="@activeTab">
                         <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
                     </a>
                 </li>
@@ -162,7 +188,8 @@ else
                            asp-route-page="@p"
                            asp-route-search="@ViewBag.Search"
                            asp-route-dateFrom="@ViewBag.DateFrom"
-                           asp-route-dateTo="@ViewBag.DateTo">@p</a>
+                           asp-route-dateTo="@ViewBag.DateTo"
+                           asp-route-tab="@activeTab">@p</a>
                     </li>
                 }
                 <li class="page-item @(page == totalPages ? "disabled" : "")">
@@ -172,7 +199,8 @@ else
                        asp-route-page="@(page + 1)"
                        asp-route-search="@ViewBag.Search"
                        asp-route-dateFrom="@ViewBag.DateFrom"
-                       asp-route-dateTo="@ViewBag.DateTo">
+                       asp-route-dateTo="@ViewBag.DateTo"
+                       asp-route-tab="@activeTab">
                         <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
                     </a>
                 </li>

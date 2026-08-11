@@ -38,17 +38,24 @@ public class LoadingOrdersController : Controller
 
     private const int PageSize = 15;
 
-    public async Task<IActionResult> Index(string? search, DateTime? dateFrom, DateTime? dateTo, int page = 1)
+    public async Task<IActionResult> Index(string? search, DateTime? dateFrom, DateTime? dateTo, int page = 1, string? tab = null)
     {
         if (!User.HasPermission(Permissions.LoadingOrders.View)) return Forbid();
-        var query = _db.LoadingOrders.AsQueryable();
 
+        var baseQuery = _db.LoadingOrders.AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
-            query = query.Where(o => o.OrderNumber.Contains(search)
-                                  || o.SupplierName.Contains(search)
-                                  || o.ReceiptNumber.Contains(search));
-        if (dateFrom.HasValue) query = query.Where(o => o.Date >= dateFrom.Value);
-        if (dateTo.HasValue)   query = query.Where(o => o.Date <= dateTo.Value);
+            baseQuery = baseQuery.Where(o => o.OrderNumber.Contains(search)
+                                          || o.SupplierName.Contains(search)
+                                          || o.ReceiptNumber.Contains(search));
+        if (dateFrom.HasValue) baseQuery = baseQuery.Where(o => o.Date >= dateFrom.Value);
+        if (dateTo.HasValue)   baseQuery = baseQuery.Where(o => o.Date <= dateTo.Value);
+
+        ViewBag.MatchedCount   = await baseQuery.CountAsync(o => o.IsMatched);
+        ViewBag.UnmatchedCount = await baseQuery.CountAsync(o => !o.IsMatched);
+
+        var query = tab == "matched"   ? baseQuery.Where(o => o.IsMatched)  :
+                    tab == "unmatched" ? baseQuery.Where(o => !o.IsMatched) :
+                    baseQuery;
 
         var totalCount = await query.CountAsync();
         var totalPages = (int)Math.Ceiling(totalCount / (double)PageSize);
@@ -66,6 +73,7 @@ public class LoadingOrdersController : Controller
         ViewBag.Page       = page;
         ViewBag.TotalPages = totalPages;
         ViewBag.TotalCount = totalCount;
+        ViewBag.Tab        = tab ?? "all";
         return View(orders);
     }
 
@@ -463,7 +471,7 @@ public class LoadingOrdersController : Controller
                     r.ConstantItem(60);
                     r.RelativeItem().Column(c =>
                     {
-                        c.Item().AlignRight().Text("توقيع السائق    Driver Sign.").FontSize(9).FontFamily("Amiri");
+                        c.Item().AlignRight().Text("Driver Sign.    توقيع السائق").FontSize(9).FontFamily("Amiri");
                         c.Item().PaddingTop(22).LineHorizontal(0.5f).LineColor(Colors.Grey.Darken1);
                     });
                 });
