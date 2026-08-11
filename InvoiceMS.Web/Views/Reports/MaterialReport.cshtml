@@ -383,6 +383,168 @@
     </div>
 </div>
 
+@* ── Summary: Weight & Amount by material type ── *@
+@{
+    // Pre-compute totals per material type for each entity group
+    decimal cW3 = showThree ? Model.ByCustomer.Sum(r => r.ThreeFourthsWeight) : 0;
+    decimal cA3 = showThree ? Model.ByCustomer.Sum(r => r.ThreeFourthsTotal)  : 0;
+    decimal vW3 = showThree ? Model.ByVendor.Sum(r => r.ThreeFourthsWeight)   : 0;
+    decimal vA3 = showThree ? Model.ByVendor.Sum(r => r.ThreeFourthsTotal)    : 0;
+    decimal kW3 = showThree ? Model.ByCarrier.Sum(r => r.ThreeFourthsWeight)  : 0;
+    decimal kA3 = showThree ? Model.ByCarrier.Sum(r => r.ThreeFourthsTotal)   : 0;
+
+    decimal cW4 = showFour ? Model.ByCustomer.Sum(r => r.ThreeEighthsWeight) : 0;
+    decimal cA4 = showFour ? Model.ByCustomer.Sum(r => r.ThreeEighthsTotal)  : 0;
+    decimal vW4 = showFour ? Model.ByVendor.Sum(r => r.ThreeEighthsWeight)   : 0;
+    decimal vA4 = showFour ? Model.ByVendor.Sum(r => r.ThreeEighthsTotal)    : 0;
+    decimal kW4 = showFour ? Model.ByCarrier.Sum(r => r.ThreeEighthsWeight)  : 0;
+    decimal kA4 = showFour ? Model.ByCarrier.Sum(r => r.ThreeEighthsTotal)   : 0;
+
+    decimal cW1 = showOne ? Model.ByCustomer.Sum(r => r.ThreeSixteenthsWeight) : 0;
+    decimal cA1 = showOne ? Model.ByCustomer.Sum(r => r.ThreeSixteenthsTotal)  : 0;
+    decimal vW1 = showOne ? Model.ByVendor.Sum(r => r.ThreeSixteenthsWeight)   : 0;
+    decimal vA1 = showOne ? Model.ByVendor.Sum(r => r.ThreeSixteenthsTotal)    : 0;
+    decimal kW1 = showOne ? Model.ByCarrier.Sum(r => r.ThreeSixteenthsWeight)  : 0;
+    decimal kA1 = showOne ? Model.ByCarrier.Sum(r => r.ThreeSixteenthsTotal)   : 0;
+
+    decimal cWS = showSand ? Model.ByCustomer.Sum(r => r.SandWeight) : 0;
+    decimal cAS = showSand ? Model.ByCustomer.Sum(r => r.SandTotal)  : 0;
+    decimal vWS = showSand ? Model.ByVendor.Sum(r => r.SandWeight)   : 0;
+    decimal vAS = showSand ? Model.ByVendor.Sum(r => r.SandTotal)    : 0;
+    decimal kWS = showSand ? Model.ByCarrier.Sum(r => r.SandWeight)  : 0;
+    decimal kAS = showSand ? Model.ByCarrier.Sum(r => r.SandTotal)   : 0;
+
+    decimal cWT = cW3 + cW4 + cW1 + cWS;
+    decimal cAT = cA3 + cA4 + cA1 + cAS;
+    decimal vWT = vW3 + vW4 + vW1 + vWS;
+    decimal vAT = vA3 + vA4 + vA1 + vAS;
+    decimal kWT = kW3 + kW4 + kW1 + kWS;
+    decimal kAT = kA3 + kA4 + kA1 + kAS;
+
+    // Net per material type = Customers − Vendors − Carriers (in Amount only)
+    decimal netA3 = cA3 - vA3 - kA3;
+    decimal netA4 = cA4 - vA4 - kA4;
+    decimal netA1 = cA1 - vA1 - kA1;
+    decimal netAS = cAS - vAS - kAS;
+    decimal netAT = cAT - vAT - kAT;
+
+    string netClass(decimal v) => v >= 0 ? "text-success" : "text-danger";
+}
+
+<div class="card mb-4">
+    <div class="card-header d-flex align-items-center gap-2">
+        <span class="badge bg-dark">⚖ @T.Get("Summary", lang)</span>
+        <span class="text-muted small">@T.Get("Total Weight & Amount by material type", lang)</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered mb-0 mat-table">
+                <thead class="table-dark">
+                    <tr>
+                        <th rowspan="2" class="align-middle text-center">@T.Get("Material", lang)</th>
+                        <th colspan="2" class="text-center border-start border-2 border-light">
+                            <span class="badge bg-success">@T.Get("Customers", lang)</span>
+                        </th>
+                        <th colspan="2" class="text-center border-start border-2 border-light">
+                            <span class="badge bg-primary">@T.Get("Vendors", lang)</span>
+                        </th>
+                        <th colspan="2" class="text-center border-start border-2 border-light">
+                            <span class="badge bg-warning text-dark">@T.Get("Carriers", lang)</span>
+                        </th>
+                        <th rowspan="2" class="align-middle text-center border-start border-2 border-light" style="white-space:nowrap">
+                            @T.Get("Net Amount", lang)<br/>
+                            <small class="fw-normal opacity-75">(@T.Get("Cust", lang) − @T.Get("Vend", lang) − @T.Get("Carr", lang))</small>
+                        </th>
+                    </tr>
+                    <tr>
+                        <th class="text-end border-start border-2 border-light">@T.Get("Weight", lang)</th>
+                        <th class="text-end">@T.Get("Amount", lang)</th>
+                        <th class="text-end border-start border-2 border-light">@T.Get("Weight", lang)</th>
+                        <th class="text-end">@T.Get("Amount", lang)</th>
+                        <th class="text-end border-start border-2 border-light">@T.Get("Weight", lang)</th>
+                        <th class="text-end">@T.Get("Amount", lang)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (showThree)
+                    {
+                        <tr>
+                            <td class="fw-semibold">3/4</td>
+                            <td class="text-end border-start border-2">@cW3.ToString("G29")</td>
+                            <td class="text-end">@cA3.ToString("G29")</td>
+                            <td class="text-end border-start border-2">@vW3.ToString("G29")</td>
+                            <td class="text-end">@vA3.ToString("G29")</td>
+                            <td class="text-end border-start border-2">@kW3.ToString("G29")</td>
+                            <td class="text-end">@kA3.ToString("G29")</td>
+                            <td class="text-end fw-semibold border-start border-2 @netClass(netA3)">@netA3.ToString("G29")</td>
+                        </tr>
+                    }
+                    @if (showFour)
+                    {
+                        <tr>
+                            <td class="fw-semibold">3/8</td>
+                            <td class="text-end border-start border-2">@cW4.ToString("G29")</td>
+                            <td class="text-end">@cA4.ToString("G29")</td>
+                            <td class="text-end border-start border-2">@vW4.ToString("G29")</td>
+                            <td class="text-end">@vA4.ToString("G29")</td>
+                            <td class="text-end border-start border-2">@kW4.ToString("G29")</td>
+                            <td class="text-end">@kA4.ToString("G29")</td>
+                            <td class="text-end fw-semibold border-start border-2 @netClass(netA4)">@netA4.ToString("G29")</td>
+                        </tr>
+                    }
+                    @if (showOne)
+                    {
+                        <tr>
+                            <td class="fw-semibold">3/16</td>
+                            <td class="text-end border-start border-2">@cW1.ToString("G29")</td>
+                            <td class="text-end">@cA1.ToString("G29")</td>
+                            <td class="text-end border-start border-2">@vW1.ToString("G29")</td>
+                            <td class="text-end">@vA1.ToString("G29")</td>
+                            <td class="text-end border-start border-2">@kW1.ToString("G29")</td>
+                            <td class="text-end">@kA1.ToString("G29")</td>
+                            <td class="text-end fw-semibold border-start border-2 @netClass(netA1)">@netA1.ToString("G29")</td>
+                        </tr>
+                    }
+                    @if (showSand)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@(lang.StartsWith("ar") ? "رمل" : "Sand")</td>
+                            <td class="text-end border-start border-2">@cWS.ToString("G29")</td>
+                            <td class="text-end">@cAS.ToString("G29")</td>
+                            <td class="text-end border-start border-2">@vWS.ToString("G29")</td>
+                            <td class="text-end">@vAS.ToString("G29")</td>
+                            <td class="text-end border-start border-2">@kWS.ToString("G29")</td>
+                            <td class="text-end">@kAS.ToString("G29")</td>
+                            <td class="text-end fw-semibold border-start border-2 @netClass(netAS)">@netAS.ToString("G29")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="table-secondary fw-bold">
+                        <td>@T.Get("Total", lang)</td>
+                        <td class="text-end border-start border-2">@cWT.ToString("G29")</td>
+                        <td class="text-end">@cAT.ToString("G29")</td>
+                        <td class="text-end border-start border-2">@vWT.ToString("G29")</td>
+                        <td class="text-end">@vAT.ToString("G29")</td>
+                        <td class="text-end border-start border-2">@kWT.ToString("G29")</td>
+                        <td class="text-end">@kAT.ToString("G29")</td>
+                        <td class="text-end fw-bold border-start border-2 @netClass(netAT)">@netAT.ToString("G29")</td>
+                    </tr>
+                    <tr class="@(netAT >= 0 ? "table-success" : "table-danger") fw-bold">
+                        <td colspan="8" class="text-center py-2">
+                            @T.Get("Net", lang) =
+                            @T.Get("Customers", lang) <strong>@cAT.ToString("G29")</strong>
+                            − @T.Get("Vendors", lang) <strong>@vAT.ToString("G29")</strong>
+                            − @T.Get("Carriers", lang) <strong>@kAT.ToString("G29")</strong>
+                            = <span class="fs-5 @netClass(netAT)">@netAT.ToString("G29")</span>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
 <script>
     function setThisMonth() {
