@@ -115,12 +115,10 @@
                 <span class="badge bg-primary mb-2">@T.Get("Total Invoices", lang)</span>
                 <h3 class="fw-bold mb-1"><span class="countup">@(Model.PendingInvoices.Count + Model.MatchedInvoices.Count)</span></h3>
                 <div class="mb-0">
-                    <span class="countup">@((Model.PendingInvoices.Sum(i => i.TotalAfterTax) +.ToString("G29"))
-                       Model.MatchedInvoices.Sum(i => i.TotalAfterTax)))</span>
+                    <span class="countup">@((Model.PendingInvoices.Sum(i => i.TotalAfterTax) + Model.MatchedInvoices.Sum(i => i.TotalAfterTax)).ToString("G29"))</span>
                 </div>
                 <small class="text-muted">
-                    @T.Get("Weight", lang): <span class="countup">@((Model.PendingInvoices.Sum(i => i.Weight) +.ToString("G29"))
-                               Model.MatchedInvoices.Sum(i => i.Weight)))</span>
+                    @T.Get("Weight", lang): <span class="countup">@((Model.PendingInvoices.Sum(i => i.Weight) + Model.MatchedInvoices.Sum(i => i.Weight)).ToString("G29"))</span>
                 </small>
             </div>
         </div>

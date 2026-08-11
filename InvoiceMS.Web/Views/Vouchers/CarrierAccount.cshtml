@@ -361,8 +361,7 @@
                                     }
                                 </td>
 
-                                <td class="col-reference ltr-value">@(string.IsNullOrWhiteSpace(entry.Reference)  ? "—" : )
-                                                            entry.Reference)</td>
+                                <td class="col-reference ltr-value">@(string.IsNullOrWhiteSpace(entry.Reference) ? "—" : entry.Reference)</td>
 
                                     <td class="col-plate">
                                         @if (!string.IsNullOrWhiteSpace(entry.VehiclePlate))
