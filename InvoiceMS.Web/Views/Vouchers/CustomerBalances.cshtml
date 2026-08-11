@@ -4,6 +4,7 @@
     var isAr  = lang.StartsWith("ar");
     var numFmt = new System.Globalization.CultureInfo("en-US");
     ViewData["Title"] = isAr ? "أرصدة العملاء" : "Client Balances";
+    var totalClosing = Model.Any() ? Model.Sum(c => c.Balance).ToString("G29") : 0m;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -26,46 +27,60 @@
         </div>
     </div>
 }
-
-<table class="table table-borderless align-middle">
-    <thead>
-        <tr>
-            <th style="color:#0a2947">@(isAr ? "العميل" : "Client")</th>
-            <th>@(isAr ? "الرصيد الافتتاحي" : "Opening Balance")</th>
-            <th>@(isAr ? "الرصيد الختامي" : "Closing Balance")</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var c in Model)
-        {
-            var balance = c.Balance;
-            <tr>
-                <td class="fw-bold" style="color:#0a2947">@c.CustomerName</td>
-                <td class="text-muted small">
-                    @if (c.OpeningBalance != 0)
-                    {
-                        @c.OpeningBalance.ToString("N2", numFmt)
-                    }
-                    else { <span class="text-muted">—</span> }
-                </td>
-                <td>
-                    <div class="card border-0 d-inline-block mb-0" style="background:@(balance > 0 ? "#fef9c3" : "#f0fdf4"); min-width:160px">
-                        <div class="card-body py-2 px-3 text-center">
-                            <div class="fw-bold fs-5" style="color:@(balance > 0 ? "#ca8a04" : "#16a34a")">
-                                @balance.ToString("N2", numFmt)
-                                <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;">
+else
+{
+    <div style="overflow-y:auto; max-height:calc(100vh - 260px);">
+        <table class="table table-borderless align-middle">
+            <thead class="sticky-top bg-white">
+                <tr>
+                    <th style="color:#0a2947">@(isAr ? "العميل" : "Client")</th>
+                    <th>@(isAr ? "الرصيد الافتتاحي" : "Opening Balance")</th>
+                    <th>@(isAr ? "الرصيد الختامي" : "Closing Balance")</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    var balance = c.Balance.ToString("G29");
+                    <tr>
+                        <td class="fw-bold" style="color:#0a2947">@c.CustomerName</td>
+                        <td class="text-muted small">
+                            @if (c.OpeningBalance.ToString("G29") != 0)
+                            {
+                                @c.OpeningBalance.ToString("G29")
+                            }
+                            else { <span class="text-muted">—</span> }
+                        </td>
+                        <td>
+                            <div class="card border-0 d-inline-block mb-0" style="background:@(balance > 0 ? "#fef9c3" : "#f0fdf4"); min-width:160px">
+                                <div class="card-body py-2 px-3 text-center">
+                                    <div class="fw-bold fs-5" style="color:@(balance > 0 ? "#ca8a04" : "#16a34a")">
+                                        @balance.ToString("G29")
+                                        <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;">
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                    </div>
-                </td>
-                <td class="text-end">
-                    <a asp-action="Account" asp-route-customerId="@c.CustomerId"
-                       class="btn btn-sm btn-outline-secondary">
-                        <i class="bi bi-card-list me-1"></i>@(isAr ? "كشف الحساب" : "Statement")
-                    </a>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="Account" asp-route-customerId="@c.CustomerId"
+                               class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-card-list me-1"></i>@(isAr ? "كشف الحساب" : "Statement")
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div style="position:sticky; bottom:0; background:#f8f9fa; border-top:2px solid #0a2947; padding:12px 16px; z-index:100;">
+        <div class="d-flex justify-content-end align-items-center gap-3">
+            <span class="text-muted">@(isAr ? "إجمالي الأرصدة الختامية" : "Total Closing Balances")</span>
+            <span class="fw-bold fs-4" style="color:@(totalClosing > 0 ? "#ca8a04" : "#16a34a")">
+                @totalClosing.ToString("G29")
+                <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;">
+            </span>
+        </div>
+    </div>
+}

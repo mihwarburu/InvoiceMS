@@ -172,10 +172,10 @@
         <tr>
             <td>@Model.InvoiceNumber</td>
             <td>@Model.MaterialTypeDisplay</td>
-            <td>@Model.Weight.ToString("N3")</td>
-            <td class="num">@Model.Total.ToString("N2")</td>
-            <td class="num">@Model.Tax.ToString("N2")</td>
-            <td class="num"><strong>@Model.TotalAfterTax.ToString("N2")</strong></td>
+            <td>@Model.Weight.ToString("G29")</td>
+            <td class="num">@Model.Total.ToString("G29")</td>
+            <td class="num">@Model.Tax.ToString("G29")</td>
+            <td class="num"><strong>@Model.TotalAfterTax.ToString("G29")</strong></td>
         </tr>
     </tbody>
 </table>
@@ -184,19 +184,19 @@
     <div class="totals-box">
         <div class="totals-row">
             <span class="t-label">@(isAr ? "السعر قبل الضريبة" : "Price Before Tax")</span>
-            <span class="t-value">@Model.Total.ToString("N2")</span>
+            <span class="t-value">@Model.Total.ToString("G29")</span>
         </div>
         <div class="totals-row">
             <span class="t-label">@(isAr ? "ضريبة القيمة المضافة (15%)" : "VAT (15%)")</span>
-            <span class="t-value">@Model.Tax.ToString("N2")</span>
+            <span class="t-value">@Model.Tax.ToString("G29")</span>
         </div>
         <div class="totals-row">
             <span class="t-label">@(isAr ? "الإجمالي بعد الضريبة" : "Total After Tax")</span>
-            <span class="t-value">@Model.TotalAfterTax.ToString("N2")</span>
+            <span class="t-value">@Model.TotalAfterTax.ToString("G29")</span>
         </div>
         <div class="totals-row highlight">
             <span class="t-label">@(isAr ? "إجمالي المستحق للناقل" : "Total Owed to Carrier")</span>
-            <span class="t-value">@totalOwed.ToString("N2")</span>
+            <span class="t-value">@totalOwed.ToString("G29")</span>
         </div>
     </div>
 </div>

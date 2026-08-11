@@ -5,7 +5,7 @@
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr = lang.StartsWith("ar");
     ViewData["Title"] = (isAr ? "أمر تحميل رقم " : "Loading Order #") + Model.OrderNumber;
-    var grandTotal = Model.Items.Sum(i => i.Total);
+    var grandTotal = Model.Items.Sum(i => i.Total).ToString("G29");
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -88,16 +88,16 @@
                             <td>@idx</td>
                             <td>@(item.MaterialType switch { MaterialType.ThreeFourths => "3/4", MaterialType.ThreeEighths => "3/8", MaterialType.ThreeSixteenths => "3/16", _ => item.MaterialType.ToString() })</td>
                             <td>@item.Unit</td>
-                            <td class="text-center">@item.Quantity.ToString("N3")</td>
-                            <td class="text-center">@item.Price.ToString("N2")</td>
-                            <td class="text-center fw-semibold">@item.Total.ToString("N2")</td>
+                            <td class="text-center">@item.Quantity.ToString("G29")</td>
+                            <td class="text-center">@item.Price.ToString("G29")</td>
+                            <td class="text-center fw-semibold">@item.Total.ToString("G29")</td>
                         </tr>
                     }
                 </tbody>
                 <tfoot class="table-light fw-bold">
                     <tr>
                         <td colspan="5" class="text-@(isAr ? "start" : "end")">@(isAr ? "الإجمالي الكلي" : "Grand Total")</td>
-                        <td class="text-center fs-5">@grandTotal.ToString("N2")</td>
+                        <td class="text-center fs-5">@grandTotal.ToString("G29")</td>
                     </tr>
                 </tfoot>
             </table>

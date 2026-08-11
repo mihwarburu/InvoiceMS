@@ -90,7 +90,7 @@ else
                                 </td>
                                 <td>@inv.VendorName</td>
                                 <td>@inv.CarrierName</td>
-                                <td class="text-end fw-semibold">@inv.TotalAfterTax.ToString("N2")</td>
+                                <td class="text-end fw-semibold">@inv.TotalAfterTax.ToString("G29")</td>
                                 <td>
                                     @if (inv.DeletedAt.HasValue)
                                     {

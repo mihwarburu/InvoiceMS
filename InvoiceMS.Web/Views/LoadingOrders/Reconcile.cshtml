@@ -235,7 +235,7 @@ else
                             </div>
                             <div class="d-flex justify-content-between">
                                 <span class="text-muted small">@(isAr ? "الإجمالي" : "Total")</span>
-                                <span class="fw-semibold small">@o.Items.Sum(i => i.Total).ToString("N2")</span>
+                                <span class="fw-semibold small">@o.Items.Sum(i => i.Total).ToString("G29")</span>
                             </div>
                             @if (isMatched && o.MatchedAt.HasValue)
                             {

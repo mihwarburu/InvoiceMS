@@ -122,8 +122,8 @@ else
                 <tbody>
                 @foreach (var row in Model)
                 {
-                    var pctClass = row.AchievePct >= 100 ? "text-success" :
-                                   row.AchievePct >= 50  ? "text-warning" : "text-danger";
+                    var pctClass = row.AchievePct.ToString("G29") >= 100 ? "text-success" :
+                                   row.AchievePct.ToString("G29") >= 50  ? "text-warning" : "text-danger";
                     <tr data-target="@row.DailyBEP.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                         <td class="fw-semibold" style="position:sticky; left:0; z-index:1; background:inherit">
                             @row.CustomerName
@@ -132,51 +132,51 @@ else
                             @row.MaterialLabel
                         </td>
                         <td class="text-center fw-bold text-info">
-                            @(row.DailyBEP > 0 ? row.DailyBEP.ToString("N1") : "—")
+                            @(row.DailyBEP.ToString("G29") > 0 ? row.DailyBEP.ToString("G29") : "—")
                         </td>
                         @for (int d = 1; d <= daysInMonth; d++)
                         {
                             bool isToday = isCurrent && d == today.Day;
-                            var tons = row.DailyTons.GetValueOrDefault(d);
+                            var tons = row.DailyTons.ToString("G29").GetValueOrDefault(d);
                             string cellBg = "", cellColor = "", cellFw = "";
-                            if (tons > 0 && row.DailyBEP > 0)
+                            if (tons > 0 && row.DailyBEP.ToString("G29") > 0)
                             {
-                                if (tons >= row.DailyBEP)
+                                if (tons >= row.DailyBEP.ToString("G29"))
                                 { cellBg = "#d1fae5"; cellColor = "#065f46"; cellFw = "font-weight:600"; }
                                 else
                                 { cellBg = "#fee2e2"; cellColor = "#991b1b"; }
                             }
                             <td class="text-center p-1 @(isToday ? "table-warning" : "")"
                                 style="@(cellBg != "" ? $"background:{cellBg};color:{cellColor};{cellFw}" : "")">
-                                @(tons > 0 ? tons.ToString("N1") : "")
+                                @(tons > 0 ? tons : "")
                             </td>
                         }
                         <td class="text-center fw-bold text-primary">
-                            @(row.TotalTons > 0 ? row.TotalTons.ToString("N1") : "—")
+                            @(row.TotalTons.ToString("G29") > 0 ? row.TotalTons.ToString("G29") : "—")
                         </td>
                         <td class="text-center text-muted">
-                            @(row.MonthlyBEP > 0 ? row.MonthlyBEP.ToString("N1") : "—")
+                            @(row.MonthlyBEP.ToString("G29") > 0 ? row.MonthlyBEP.ToString("G29") : "—")
                         </td>
                         <td class="text-center fw-bold @pctClass">
-                            @(row.MonthlyBEP > 0 ? row.AchievePct.ToString("N1") + "%" : "—")
+                            @(row.MonthlyBEP.ToString("G29") > 0 ? row.AchievePct.ToString("G29") + "%" : "—")
                         </td>
                         <td class="text-center fw-bold text-info">
-                            @(row.ExpectedTrucks > 0 ? row.ExpectedTrucks.ToString("N1") : "—")
+                            @(row.ExpectedTrucks.ToString("G29") > 0 ? row.ExpectedTrucks.ToString("G29") : "—")
                         </td>
                         @{
-                            var trucksClass = row.TotalTrucks >= row.ExpectedTrucks && row.ExpectedTrucks > 0
+                            var trucksClass = row.TotalTrucks >= row.ExpectedTrucks.ToString("G29") && row.ExpectedTrucks.ToString("G29") > 0
                                               ? "text-success" : row.TotalTrucks > 0 ? "text-danger" : "text-muted";
                         }
                         <td class="text-center fw-bold @trucksClass">
-                            @(row.TotalTrucks > 0 ? row.TotalTrucks.ToString("N1") : "—")
+                            @(row.TotalTrucks > 0 ? row.TotalTrucks : "—")
                         </td>
                     </tr>
                 }
                 </tbody>
                 <tfoot>
                     @{
-                        var grandTotal         = Model.Sum(r => r.TotalTons);
-                        var grandBEP           = Model.Sum(r => r.MonthlyBEP);
+                        var grandTotal         = Model.Sum(r => r.TotalTons).ToString("G29");
+                        var grandBEP           = Model.Sum(r => r.MonthlyBEP).ToString("G29");
                         var grandPct           = grandBEP > 0 ? grandTotal / grandBEP * 100 : 0;
                         var grandExpectedTrucks = settings.TruckCapacity > 0 && grandBEP > 0 ? grandBEP / settings.TruckCapacity : 0;
                         var grandActualTrucks  = settings.TruckCapacity > 0 ? grandTotal / settings.TruckCapacity : 0;
@@ -187,16 +187,16 @@ else
                         <td colspan="3" class="text-start ps-2">@(isAr ? "الإجمالي" : "Total")</td>
                         @for (int d = 1; d <= daysInMonth; d++)
                         {
-                            var colTotal = Model.Sum(r => r.DailyTons.GetValueOrDefault(d));
+                            var colTotal = Model.Sum(r => r.DailyTons.GetValueOrDefault(d)).ToString("G29");
                             <td class="@(colTotal > 0 ? "text-primary" : "text-muted")">
-                                @(colTotal > 0 ? colTotal.ToString("N0") : "")
+                                @(colTotal > 0 ? colTotal : "")
                             </td>
                         }
-                        <td class="text-primary">@(grandTotal > 0 ? grandTotal.ToString("N1") : "—")</td>
-                        <td class="text-muted">@(grandBEP > 0 ? grandBEP.ToString("N1") : "—")</td>
-                        <td class="@grandPctClass">@(grandBEP > 0 ? grandPct.ToString("N1") + "%" : "—")</td>
-                        <td class="text-info">@(grandExpectedTrucks > 0 ? grandExpectedTrucks.ToString("N1") : "—")</td>
-                        <td class="@grandTrucksClass">@(grandActualTrucks > 0 ? grandActualTrucks.ToString("N1") : "—")</td>
+                        <td class="text-primary">@(grandTotal > 0 ? grandTotal : "—")</td>
+                        <td class="text-muted">@(grandBEP > 0 ? grandBEP : "—")</td>
+                        <td class="@grandPctClass">@(grandBEP > 0 ? grandPct + "%" : "—")</td>
+                        <td class="text-info">@(grandExpectedTrucks > 0 ? grandExpectedTrucks : "—")</td>
+                        <td class="@grandTrucksClass">@(grandActualTrucks > 0 ? grandActualTrucks : "—")</td>
                     </tr>
                 </tfoot>
             </table>

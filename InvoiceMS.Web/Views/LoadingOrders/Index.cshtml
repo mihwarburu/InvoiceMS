@@ -108,7 +108,7 @@ else
                                 <td>@o.SupplierName</td>
                                 <td>@o.ReceiptNumber</td>
                                 <td>@o.CrusherName</td>
-                                <td class="text-center fw-semibold">@o.Items.Sum(i => i.Total).ToString("N2")</td>
+                                <td class="text-center fw-semibold">@o.Items.Sum(i => i.Total).ToString("G29")</td>
                                 <td class="text-center">
                                     @if (string.IsNullOrEmpty(o.ReceiptNumber))
                                     {
@@ -161,9 +161,9 @@ else
     <div class="d-flex flex-column align-items-center gap-2 mt-4">
         <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
             @if (isAr)
-            { @($"عرض {Math.Min((page - 1) * 15 + 1, totalCount)}–{Math.Min(page * 15, totalCount)} من {totalCount}") }
+            { @($"عرض {Math.Min((page - 1) * 15 + 1, totalCount).ToString("G29")}–{Math.Min(page * 15, totalCount).ToString("G29")} من {totalCount}") }
             else
-            { @($"Showing {Math.Min((page - 1) * 15 + 1, totalCount)}–{Math.Min(page * 15, totalCount)} of {totalCount}") }
+            { @($"Showing {Math.Min((page - 1) * 15 + 1, totalCount).ToString("G29")}–{Math.Min(page * 15, totalCount).ToString("G29")} of {totalCount}") }
         </span>
         <nav>
             <ul class="pagination mb-0" style="gap:4px;">
@@ -179,7 +179,7 @@ else
                         <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
                     </a>
                 </li>
-                @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
+                @for (int p = Math.Max(1, page - 2).ToString("G29"); p <= Math.Min(totalPages, page + 2).ToString("G29"); p++)
                 {
                     <li class="page-item">
                         <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"

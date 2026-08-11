@@ -163,25 +163,25 @@
         <div class="col-md-3">
             <div class="card border-0 bg-light text-center py-3">
                 <div class="small text-muted">@T.Get("Weight", lang)</div>
-                <div class="fs-4 fw-bold">@Model.TotalWeight.ToString("N3")</div>
+                <div class="fs-4 fw-bold">@Model.TotalWeight.ToString("G29")</div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="card border-0 bg-light text-center py-3">
                 <div class="small text-muted">@T.Get("Total Before Tax", lang)</div>
-                <div class="fs-4 fw-bold">@Model.TotalBeforeTax.ToString("N2")</div>
+                <div class="fs-4 fw-bold">@Model.TotalBeforeTax.ToString("G29")</div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="card border-0 bg-light text-center py-3">
                 <div class="small text-muted">@T.Get("Tax", lang)</div>
-                <div class="fs-4 fw-bold">@Model.TotalTax.ToString("N2")</div>
+                <div class="fs-4 fw-bold">@Model.TotalTax.ToString("G29")</div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="card border-0 bg-primary text-white text-center py-3">
                 <div class="small opacity-75">@T.Get("Total After Tax", lang)</div>
-                <div class="fs-4 fw-bold">@Model.TotalAfterTax.ToString("N2")</div>
+                <div class="fs-4 fw-bold">@Model.TotalAfterTax.ToString("G29")</div>
             </div>
         </div>
     </div>
@@ -208,10 +208,10 @@
                         <tr class="@(row.InvoiceCount == 0 ? "text-muted" : "")">
                             <td><strong>@row.MaterialLabel</strong></td>
                             <td class="text-center">@row.InvoiceCount</td>
-                            <td class="text-end">@row.Weight.ToString("N3")</td>
-                            <td class="text-end">@row.Total.ToString("N2")</td>
-                            <td class="text-end">@row.Tax.ToString("N2")</td>
-                            <td class="text-end">@row.TotalAfterTax.ToString("N2")</td>
+                            <td class="text-end">@row.Weight.ToString("G29")</td>
+                            <td class="text-end">@row.Total.ToString("G29")</td>
+                            <td class="text-end">@row.Tax.ToString("G29")</td>
+                            <td class="text-end">@row.TotalAfterTax.ToString("G29")</td>
                         </tr>
                     }
                 </tbody>
@@ -219,10 +219,10 @@
                     <tr>
                         <td>@T.Get("Grand Total", lang)</td>
                         <td class="text-center">@Model.TotalInvoices</td>
-                        <td class="text-end">@Model.TotalWeight.ToString("N3")</td>
-                        <td class="text-end">@Model.TotalBeforeTax.ToString("N2")</td>
-                        <td class="text-end">@Model.TotalTax.ToString("N2")</td>
-                        <td class="text-end">@Model.TotalAfterTax.ToString("N2")</td>
+                        <td class="text-end">@Model.TotalWeight.ToString("G29")</td>
+                        <td class="text-end">@Model.TotalBeforeTax.ToString("G29")</td>
+                        <td class="text-end">@Model.TotalTax.ToString("G29")</td>
+                        <td class="text-end">@Model.TotalAfterTax.ToString("G29")</td>
                     </tr>
                 </tfoot>
             </table>

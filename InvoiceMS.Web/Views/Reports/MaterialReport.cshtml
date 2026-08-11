@@ -22,9 +22,8 @@
     var showFour  = mt == null || mt == MaterialType.ThreeEighths;
     var showOne   = mt == null || mt == MaterialType.ThreeSixteenths;
     var showSand  = mt == null || mt == MaterialType.Sand;
-    // colspan for the entity column when some material groups are hidden
     int visibleGroups = (showThree ? 1 : 0) + (showFour ? 1 : 0) + (showOne ? 1 : 0) + (showSand ? 1 : 0);
-    int totalCols = 1 + visibleGroups * 3 + 2; // entity + groups×3(count+weight+total) + TotalCount + TotalAmount
+    int totalCols = 1 + visibleGroups * 3 + 3; // entity + groups×3 + TotalCount + TotalWeight + TotalAmount
 }
 
 <h2>@T.Get("Material Report", lang)</h2>
@@ -211,6 +210,7 @@
                         @if (showOne)   { <th colspan="3" class="group-header">3/16</th> }
                         @if (showSand)  { <th colspan="3" class="group-header">@(lang.StartsWith("ar") ? "رمل" : "Sand")</th> }
                         <th rowspan="2" class="text-center group-header">@T.Get("Total Count", lang)</th>
+                        <th rowspan="2" class="text-end group-header">@T.Get("Total Weight", lang)</th>
                         <th rowspan="2" class="text-end group-header">@T.Get("Total Amount", lang)</th>
                     </tr>
                     <tr>
@@ -227,22 +227,24 @@
                         {
                             <tr>
                                 <td>@row.EntityName</td>
-                                @if (showThree) { <td class="text-center group-start">@row.ThreeFourthsCount</td><td class="text-end">@row.ThreeFourthsWeight.ToString("N3")</td><td class="text-end">@row.ThreeFourthsTotal.ToString("N2")</td> }
-                                @if (showFour)  { <td class="text-center group-start">@row.ThreeEighthsCount</td><td class="text-end">@row.ThreeEighthsWeight.ToString("N3")</td><td class="text-end">@row.ThreeEighthsTotal.ToString("N2")</td> }
-                                @if (showOne)   { <td class="text-center group-start">@row.ThreeSixteenthsCount</td><td class="text-end">@row.ThreeSixteenthsWeight.ToString("N3")</td><td class="text-end">@row.ThreeSixteenthsTotal.ToString("N2")</td> }
-                                @if (showSand)  { <td class="text-center group-start">@row.SandCount</td><td class="text-end">@row.SandWeight.ToString("N3")</td><td class="text-end">@row.SandTotal.ToString("N2")</td> }
+                                @if (showThree) { <td class="text-center group-start">@row.ThreeFourthsCount</td><td class="text-end">@row.ThreeFourthsWeight.ToString("G29")</td><td class="text-end">@row.ThreeFourthsTotal.ToString("G29")</td> }
+                                @if (showFour)  { <td class="text-center group-start">@row.ThreeEighthsCount</td><td class="text-end">@row.ThreeEighthsWeight.ToString("G29")</td><td class="text-end">@row.ThreeEighthsTotal.ToString("G29")</td> }
+                                @if (showOne)   { <td class="text-center group-start">@row.ThreeSixteenthsCount</td><td class="text-end">@row.ThreeSixteenthsWeight.ToString("G29")</td><td class="text-end">@row.ThreeSixteenthsTotal.ToString("G29")</td> }
+                                @if (showSand)  { <td class="text-center group-start">@row.SandCount</td><td class="text-end">@row.SandWeight.ToString("G29")</td><td class="text-end">@row.SandTotal.ToString("G29")</td> }
                                 <td class="text-center group-start"><strong>@row.TotalCount</strong></td>
-                                <td class="text-end"><strong>@row.TotalAmount.ToString("N2")</strong></td>
+                                <td></td>
+                                <td class="text-end"><strong>@row.TotalAmount.ToString("G29")</strong></td>
                             </tr>
                         }
                         <tr class="row-total">
                             <td>@T.Get("Total", lang)</td>
-                            @if (showThree) { <td class="text-center group-start">@Model.ByCustomer.Sum(r => r.ThreeFourthsCount)</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeFourthsWeight).ToString("N3")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeFourthsTotal).ToString("N2")</td> }
-                            @if (showFour)  { <td class="text-center group-start">@Model.ByCustomer.Sum(r => r.ThreeEighthsCount)</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeEighthsWeight).ToString("N3")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeEighthsTotal).ToString("N2")</td> }
-                            @if (showOne)   { <td class="text-center group-start">@Model.ByCustomer.Sum(r => r.ThreeSixteenthsCount)</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeSixteenthsWeight).ToString("N3")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeSixteenthsTotal).ToString("N2")</td> }
-                            @if (showSand)  { <td class="text-center group-start">@Model.ByCustomer.Sum(r => r.SandCount)</td><td class="text-end">@Model.ByCustomer.Sum(r => r.SandWeight).ToString("N3")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.SandTotal).ToString("N2")</td> }
-                            <td class="text-center group-start"><strong>@Model.ByCustomer.Sum(r => r.TotalCount)</strong></td>
-                            <td class="text-end"><strong>@Model.ByCustomer.Sum(r => r.TotalAmount).ToString("N2")</strong></td>
+                            @if (showThree) { <td class="text-center group-start">@Model.ByCustomer.Sum(r => r.ThreeFourthsCount).ToString("G29")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeFourthsWeight).ToString("G29")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeFourthsTotal).ToString("G29")</td> }
+                            @if (showFour)  { <td class="text-center group-start">@Model.ByCustomer.Sum(r => r.ThreeEighthsCount).ToString("G29")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeEighthsWeight).ToString("G29")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeEighthsTotal).ToString("G29")</td> }
+                            @if (showOne)   { <td class="text-center group-start">@Model.ByCustomer.Sum(r => r.ThreeSixteenthsCount).ToString("G29")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeSixteenthsWeight).ToString("G29")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.ThreeSixteenthsTotal).ToString("G29")</td> }
+                            @if (showSand)  { <td class="text-center group-start">@Model.ByCustomer.Sum(r => r.SandCount).ToString("G29")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.SandWeight).ToString("G29")</td><td class="text-end">@Model.ByCustomer.Sum(r => r.SandTotal).ToString("G29")</td> }
+                            <td class="text-center group-start"><strong>@Model.ByCustomer.Sum(r => r.TotalCount).ToString("G29")</strong></td>
+                            <td class="text-end"><strong>@Model.ByCustomer.Sum(r => r.ThreeFourthsWeight + r.ThreeEighthsWeight + r.ThreeSixteenthsWeight + r.SandWeight).ToString("G29")</strong></td>
+                            <td class="text-end"><strong>@Model.ByCustomer.Sum(r => r.TotalAmount).ToString("G29")</strong></td>
                         </tr>
                     }
                     else
@@ -271,6 +273,7 @@
                         @if (showOne)   { <th colspan="3" class="group-header">3/16</th> }
                         @if (showSand)  { <th colspan="3" class="group-header">@(lang.StartsWith("ar") ? "رمل" : "Sand")</th> }
                         <th rowspan="2" class="text-center group-header">@T.Get("Total Count", lang)</th>
+                        <th rowspan="2" class="text-end group-header">@T.Get("Total Weight", lang)</th>
                         <th rowspan="2" class="text-end group-header">@T.Get("Total Amount", lang)</th>
                     </tr>
                     <tr>
@@ -287,22 +290,24 @@
                         {
                             <tr>
                                 <td>@row.EntityName</td>
-                                @if (showThree) { <td class="text-center group-start">@row.ThreeFourthsCount</td><td class="text-end">@row.ThreeFourthsWeight.ToString("N3")</td><td class="text-end">@row.ThreeFourthsTotal.ToString("N2")</td> }
-                                @if (showFour)  { <td class="text-center group-start">@row.ThreeEighthsCount</td><td class="text-end">@row.ThreeEighthsWeight.ToString("N3")</td><td class="text-end">@row.ThreeEighthsTotal.ToString("N2")</td> }
-                                @if (showOne)   { <td class="text-center group-start">@row.ThreeSixteenthsCount</td><td class="text-end">@row.ThreeSixteenthsWeight.ToString("N3")</td><td class="text-end">@row.ThreeSixteenthsTotal.ToString("N2")</td> }
-                                @if (showSand)  { <td class="text-center group-start">@row.SandCount</td><td class="text-end">@row.SandWeight.ToString("N3")</td><td class="text-end">@row.SandTotal.ToString("N2")</td> }
+                                @if (showThree) { <td class="text-center group-start">@row.ThreeFourthsCount</td><td class="text-end">@row.ThreeFourthsWeight.ToString("G29")</td><td class="text-end">@row.ThreeFourthsTotal.ToString("G29")</td> }
+                                @if (showFour)  { <td class="text-center group-start">@row.ThreeEighthsCount</td><td class="text-end">@row.ThreeEighthsWeight.ToString("G29")</td><td class="text-end">@row.ThreeEighthsTotal.ToString("G29")</td> }
+                                @if (showOne)   { <td class="text-center group-start">@row.ThreeSixteenthsCount</td><td class="text-end">@row.ThreeSixteenthsWeight.ToString("G29")</td><td class="text-end">@row.ThreeSixteenthsTotal.ToString("G29")</td> }
+                                @if (showSand)  { <td class="text-center group-start">@row.SandCount</td><td class="text-end">@row.SandWeight.ToString("G29")</td><td class="text-end">@row.SandTotal.ToString("G29")</td> }
                                 <td class="text-center group-start"><strong>@row.TotalCount</strong></td>
-                                <td class="text-end"><strong>@row.TotalAmount.ToString("N2")</strong></td>
+                                <td></td>
+                                <td class="text-end"><strong>@row.TotalAmount.ToString("G29")</strong></td>
                             </tr>
                         }
                         <tr class="row-total">
                             <td>@T.Get("Total", lang)</td>
-                            @if (showThree) { <td class="text-center group-start">@Model.ByVendor.Sum(r => r.ThreeFourthsCount)</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeFourthsWeight).ToString("N3")</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeFourthsTotal).ToString("N2")</td> }
-                            @if (showFour)  { <td class="text-center group-start">@Model.ByVendor.Sum(r => r.ThreeEighthsCount)</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeEighthsWeight).ToString("N3")</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeEighthsTotal).ToString("N2")</td> }
-                            @if (showOne)   { <td class="text-center group-start">@Model.ByVendor.Sum(r => r.ThreeSixteenthsCount)</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeSixteenthsWeight).ToString("N3")</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeSixteenthsTotal).ToString("N2")</td> }
-                            @if (showSand)  { <td class="text-center group-start">@Model.ByVendor.Sum(r => r.SandCount)</td><td class="text-end">@Model.ByVendor.Sum(r => r.SandWeight).ToString("N3")</td><td class="text-end">@Model.ByVendor.Sum(r => r.SandTotal).ToString("N2")</td> }
-                            <td class="text-center group-start"><strong>@Model.ByVendor.Sum(r => r.TotalCount)</strong></td>
-                            <td class="text-end"><strong>@Model.ByVendor.Sum(r => r.TotalAmount).ToString("N2")</strong></td>
+                            @if (showThree) { <td class="text-center group-start">@Model.ByVendor.Sum(r => r.ThreeFourthsCount).ToString("G29")</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeFourthsWeight).ToString("G29")</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeFourthsTotal).ToString("G29")</td> }
+                            @if (showFour)  { <td class="text-center group-start">@Model.ByVendor.Sum(r => r.ThreeEighthsCount).ToString("G29")</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeEighthsWeight).ToString("G29")</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeEighthsTotal).ToString("G29")</td> }
+                            @if (showOne)   { <td class="text-center group-start">@Model.ByVendor.Sum(r => r.ThreeSixteenthsCount).ToString("G29")</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeSixteenthsWeight).ToString("G29")</td><td class="text-end">@Model.ByVendor.Sum(r => r.ThreeSixteenthsTotal).ToString("G29")</td> }
+                            @if (showSand)  { <td class="text-center group-start">@Model.ByVendor.Sum(r => r.SandCount).ToString("G29")</td><td class="text-end">@Model.ByVendor.Sum(r => r.SandWeight).ToString("G29")</td><td class="text-end">@Model.ByVendor.Sum(r => r.SandTotal).ToString("G29")</td> }
+                            <td class="text-center group-start"><strong>@Model.ByVendor.Sum(r => r.TotalCount).ToString("G29")</strong></td>
+                            <td class="text-end"><strong>@Model.ByVendor.Sum(r => r.ThreeFourthsWeight + r.ThreeEighthsWeight + r.ThreeSixteenthsWeight + r.SandWeight).ToString("G29")</strong></td>
+                            <td class="text-end"><strong>@Model.ByVendor.Sum(r => r.TotalAmount).ToString("G29")</strong></td>
                         </tr>
                     }
                     else
@@ -331,6 +336,7 @@
                         @if (showOne)   { <th colspan="3" class="group-header">3/16</th> }
                         @if (showSand)  { <th colspan="3" class="group-header">@(lang.StartsWith("ar") ? "رمل" : "Sand")</th> }
                         <th rowspan="2" class="text-center group-header">@T.Get("Total Count", lang)</th>
+                        <th rowspan="2" class="text-end group-header">@T.Get("Total Weight", lang)</th>
                         <th rowspan="2" class="text-end group-header">@T.Get("Total Amount", lang)</th>
                     </tr>
                     <tr>
@@ -347,22 +353,24 @@
                         {
                             <tr>
                                 <td>@row.EntityName</td>
-                                @if (showThree) { <td class="text-center group-start">@row.ThreeFourthsCount</td><td class="text-end">@row.ThreeFourthsWeight.ToString("N3")</td><td class="text-end">@row.ThreeFourthsTotal.ToString("N2")</td> }
-                                @if (showFour)  { <td class="text-center group-start">@row.ThreeEighthsCount</td><td class="text-end">@row.ThreeEighthsWeight.ToString("N3")</td><td class="text-end">@row.ThreeEighthsTotal.ToString("N2")</td> }
-                                @if (showOne)   { <td class="text-center group-start">@row.ThreeSixteenthsCount</td><td class="text-end">@row.ThreeSixteenthsWeight.ToString("N3")</td><td class="text-end">@row.ThreeSixteenthsTotal.ToString("N2")</td> }
-                                @if (showSand)  { <td class="text-center group-start">@row.SandCount</td><td class="text-end">@row.SandWeight.ToString("N3")</td><td class="text-end">@row.SandTotal.ToString("N2")</td> }
+                                @if (showThree) { <td class="text-center group-start">@row.ThreeFourthsCount</td><td class="text-end">@row.ThreeFourthsWeight.ToString("G29")</td><td class="text-end">@row.ThreeFourthsTotal.ToString("G29")</td> }
+                                @if (showFour)  { <td class="text-center group-start">@row.ThreeEighthsCount</td><td class="text-end">@row.ThreeEighthsWeight.ToString("G29")</td><td class="text-end">@row.ThreeEighthsTotal.ToString("G29")</td> }
+                                @if (showOne)   { <td class="text-center group-start">@row.ThreeSixteenthsCount</td><td class="text-end">@row.ThreeSixteenthsWeight.ToString("G29")</td><td class="text-end">@row.ThreeSixteenthsTotal.ToString("G29")</td> }
+                                @if (showSand)  { <td class="text-center group-start">@row.SandCount</td><td class="text-end">@row.SandWeight.ToString("G29")</td><td class="text-end">@row.SandTotal.ToString("G29")</td> }
                                 <td class="text-center group-start"><strong>@row.TotalCount</strong></td>
-                                <td class="text-end"><strong>@row.TotalAmount.ToString("N2")</strong></td>
+                                <td></td>
+                                <td class="text-end"><strong>@row.TotalAmount.ToString("G29")</strong></td>
                             </tr>
                         }
                         <tr class="row-total">
                             <td>@T.Get("Total", lang)</td>
-                            @if (showThree) { <td class="text-center group-start">@Model.ByCarrier.Sum(r => r.ThreeFourthsCount)</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeFourthsWeight).ToString("N3")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeFourthsTotal).ToString("N2")</td> }
-                            @if (showFour)  { <td class="text-center group-start">@Model.ByCarrier.Sum(r => r.ThreeEighthsCount)</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeEighthsWeight).ToString("N3")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeEighthsTotal).ToString("N2")</td> }
-                            @if (showOne)   { <td class="text-center group-start">@Model.ByCarrier.Sum(r => r.ThreeSixteenthsCount)</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeSixteenthsWeight).ToString("N3")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeSixteenthsTotal).ToString("N2")</td> }
-                            @if (showSand)  { <td class="text-center group-start">@Model.ByCarrier.Sum(r => r.SandCount)</td><td class="text-end">@Model.ByCarrier.Sum(r => r.SandWeight).ToString("N3")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.SandTotal).ToString("N2")</td> }
-                            <td class="text-center group-start"><strong>@Model.ByCarrier.Sum(r => r.TotalCount)</strong></td>
-                            <td class="text-end"><strong>@Model.ByCarrier.Sum(r => r.TotalAmount).ToString("N2")</strong></td>
+                            @if (showThree) { <td class="text-center group-start">@Model.ByCarrier.Sum(r => r.ThreeFourthsCount).ToString("G29")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeFourthsWeight).ToString("G29")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeFourthsTotal).ToString("G29")</td> }
+                            @if (showFour)  { <td class="text-center group-start">@Model.ByCarrier.Sum(r => r.ThreeEighthsCount).ToString("G29")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeEighthsWeight).ToString("G29")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeEighthsTotal).ToString("G29")</td> }
+                            @if (showOne)   { <td class="text-center group-start">@Model.ByCarrier.Sum(r => r.ThreeSixteenthsCount).ToString("G29")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeSixteenthsWeight).ToString("G29")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.ThreeSixteenthsTotal).ToString("G29")</td> }
+                            @if (showSand)  { <td class="text-center group-start">@Model.ByCarrier.Sum(r => r.SandCount).ToString("G29")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.SandWeight).ToString("G29")</td><td class="text-end">@Model.ByCarrier.Sum(r => r.SandTotal).ToString("G29")</td> }
+                            <td class="text-center group-start"><strong>@Model.ByCarrier.Sum(r => r.TotalCount).ToString("G29")</strong></td>
+                            <td class="text-end"><strong>@Model.ByCarrier.Sum(r => r.ThreeFourthsWeight + r.ThreeEighthsWeight + r.ThreeSixteenthsWeight + r.SandWeight).ToString("G29")</strong></td>
+                            <td class="text-end"><strong>@Model.ByCarrier.Sum(r => r.TotalAmount).ToString("G29")</strong></td>
                         </tr>
                     }
                     else

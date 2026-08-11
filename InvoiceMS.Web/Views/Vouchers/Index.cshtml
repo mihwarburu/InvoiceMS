@@ -75,7 +75,7 @@
             </div>
             <div class="text-end">
                 <div class="text-muted small mb-1">@(isAr ? "إجمالي الفواتير" : "Total Invoices")</div>
-                <div class="fw-bold fs-5 text-primary">@customerTotal.ToString("N2") <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
+                <div class="fw-bold fs-5 text-primary">@customerTotal.ToString("G29") <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                 <div class="text-muted small">@Model.Count @(isAr ? "فاتورة" : "invoice(s)")</div>
             </div>
         </div>
@@ -130,10 +130,10 @@ else
                             <td>@inv.CarrierName</td>
                             <td><span class="badge bg-secondary">@inv.CarrierVehicleNumber</span></td>
                             <td>@inv.MaterialTypeDisplay</td>
-                            <td class="text-end">@inv.Weight.ToString("N3")</td>
-                            <td class="text-end">@inv.Total.ToString("N2")</td>
-                            <td class="text-end text-muted">@inv.Tax.ToString("N2")</td>
-                            <td class="text-end fw-semibold">@inv.TotalAfterTax.ToString("N2")</td>
+                            <td class="text-end">@inv.Weight.ToString("G29")</td>
+                            <td class="text-end">@inv.Total.ToString("G29")</td>
+                            <td class="text-end text-muted">@inv.Tax.ToString("G29")</td>
+                            <td class="text-end fw-semibold">@inv.TotalAfterTax.ToString("G29")</td>
                             <td>
                                 <a asp-controller="Vouchers" asp-action="Generate"
                                    asp-route-id="@inv.Id"
@@ -148,10 +148,10 @@ else
                 <tfoot class="table-light fw-bold">
                     <tr>
                         <td colspan="@(selCustomer == null ? 6 : 5)">@(isAr ? "الإجمالي" : "Total")</td>
-                        <td class="text-end">@Model.Sum(i => i.Weight).ToString("N3")</td>
-                        <td class="text-end">@Model.Sum(i => i.Total).ToString("N2")</td>
-                        <td class="text-end">@Model.Sum(i => i.Tax).ToString("N2")</td>
-                        <td class="text-end text-primary">@customerTotal.ToString("N2")</td>
+                        <td class="text-end">@Model.Sum(i => i.Weight).ToString("G29")</td>
+                        <td class="text-end">@Model.Sum(i => i.Total).ToString("G29")</td>
+                        <td class="text-end">@Model.Sum(i => i.Tax).ToString("G29")</td>
+                        <td class="text-end text-primary">@customerTotal.ToString("G29")</td>
                         <td></td>
                     </tr>
                 </tfoot>

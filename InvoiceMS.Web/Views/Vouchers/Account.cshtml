@@ -8,9 +8,9 @@
     var customers      = ViewBag.Customers as List<CustomerDto> ?? new();
     var selCustomerId  = ViewBag.SelectedCustomerId as Guid?;
     var selCustomer    = ViewBag.SelectedCustomer as CustomerDto;
-    var totalDebit     = ViewBag.TotalDebit  as decimal? ?? 0m;
-    var totalCredit    = ViewBag.TotalCredit as decimal? ?? 0m;
-    var netBalance     = ViewBag.NetBalance  as decimal? ?? 0m;
+    var totalDebit     = ViewBag.TotalDebit.ToString("G29")  as decimal? ?? 0m;
+    var totalCredit    = ViewBag.TotalCredit.ToString("G29") as decimal? ?? 0m;
+    var netBalance     = ViewBag.NetBalance.ToString("G29")  as decimal? ?? 0m;
     var dateFrom       = ViewBag.DateFrom   as DateTime?;
     var dateTo         = ViewBag.DateTo     as DateTime?;
     var companyNameAr  = ViewBag.CompanyNameAr  as string ?? "";
@@ -127,7 +127,7 @@
                 <div class="col-md-2">
                     <input type="number" name="openingBalance" class="form-control"
                            step="0.01" min="0"
-                           value="@Math.Abs(storedOb).ToString("F2", numFmt)"
+                           value="@Math.Abs(storedOb)"
                            placeholder="0.00" />
                 </div>
                 <div class="col-auto">
@@ -142,7 +142,7 @@
                             @(isAr ? "رصيد ما قبل الفترة (آلي):" : "Pre-period balance (auto):")
                         </span>
                         <span class="fw-bold" style="color:@(effectiveOb >= 0 ? "#ca8a04" : "#dc2626")">
-                            @effectiveOb.ToString("N2", numFmt)
+                            @effectiveOb.ToString("G29")
                         </span>
                     </div>
                 }
@@ -156,7 +156,7 @@
             <div class="card border-0" style="background:#fee2e2">
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "إجمالي المديونية (مدين)" : "Total Debit")</div>
-                    <div class="fw-bold fs-4" style="color:#dc2626"><span class="countup">@totalDebit.ToString("N2", numFmt)</span></div>
+                    <div class="fw-bold fs-4" style="color:#dc2626"><span class="countup">@totalDebit.ToString("G29")</span></div>
                     <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                 </div>
             </div>
@@ -165,7 +165,7 @@
             <div class="card border-0" style="background:#dcfce7">
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "إجمالي المدفوعات (دائن)" : "Total Credit")</div>
-                    <div class="fw-bold fs-4" style="color:#16a34a"><span class="countup">@totalCredit.ToString("N2", numFmt)</span></div>
+                    <div class="fw-bold fs-4" style="color:#16a34a"><span class="countup">@totalCredit.ToString("G29")</span></div>
                     <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                 </div>
             </div>
@@ -175,13 +175,13 @@
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "الرصيد الختامي" : "Closing Balance")</div>
                     <div class="fw-bold fs-4" style="color:@(netBalance > 0 ? "#ca8a04" : "#16a34a")">
-                        <span class="countup">@netBalance.ToString("N2", numFmt)</span>
+                        <span class="countup">@netBalance.ToString("G29")</span>
                     </div>
                     <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                     @if (effectiveOb != 0)
                     {
                         <div class="small mt-1" style="color:#6b7280">
-                            @(isAr ? "يشمل رصيد افتتاحي:" : "incl. opening:") @effectiveOb.ToString("N2", numFmt)
+                            @(isAr ? "يشمل رصيد افتتاحي:" : "incl. opening:") @effectiveOb.ToString("G29")
                         </div>
                     }
                 </div>
@@ -294,7 +294,7 @@
                                 <td class="col-number col-debit">—</td>
                                 <td class="col-number col-credit">—</td>
                                 <td class="col-number col-balance @(effectiveOb >= 0 ? "balance-positive" : "balance-negative")">
-                                    @effectiveOb.ToString("N2", numFmt)
+                                    @effectiveOb.ToString("G29")
                                 </td>
                                 <td class="col-index"></td>
                                 <td class="col-actions no-print"></td>
@@ -337,19 +337,19 @@
 
                                 <td class="col-material">@(entry.MaterialType ?? "—")</td>
                                 <td class="col-destination">@(entry.DestinationName ?? "—")</td>
-                                <td class="col-number col-weight">@(entry.Weight?.ToString("N3", numFmt) ?? "—")</td>
-                                <td class="col-number col-unit-price">@(entry.UnitPrice?.ToString("N2", numFmt) ?? "—")</td>
-                                <td class="col-number col-before-tax">@(entry.BeforeTax?.ToString("N2", numFmt) ?? "—")</td>
-                                <td class="col-number col-vat text-muted">@(entry.Vat?.ToString("N2", numFmt) ?? "—")</td>
+                                <td class="col-number col-weight">@(entry.Weight.ToString("G29")? ?? "—")</td>
+                                <td class="col-number col-unit-price">@(entry.UnitPrice.ToString("G29")? ?? "—")</td>
+                                <td class="col-number col-before-tax">@(entry.BeforeTax? ?? "—")</td>
+                                <td class="col-number col-vat text-muted">@(entry.Vat? ?? "—")</td>
 
                                 <td class="col-number col-debit">
-                                    @(entry.Debit > 0 ? entry.Debit.ToString("N2", numFmt) : "—")
+                                    @(entry.Debit.ToString("G29") > 0 ? entry.Debit.ToString("G29") : "—")
                                 </td>
                                 <td class="col-number col-credit">
-                                    @(entry.Credit > 0 ? entry.Credit.ToString("N2", numFmt) : "—")
+                                    @(entry.Credit.ToString("G29") > 0 ? entry.Credit.ToString("G29") : "—")
                                 </td>
-                                <td class="col-number col-balance @(entry.Balance >= 0 ? "balance-positive" : "balance-negative")">
-                                    @entry.Balance.ToString("N2", numFmt)
+                                <td class="col-number col-balance @(entry.Balance.ToString("G29") >= 0 ? "balance-positive" : "balance-negative")">
+                                    @entry.Balance.ToString("G29")
                                 </td>
 
                                 <td class="col-index">@rowNum</td>
@@ -380,10 +380,10 @@
                             <td colspan="11" class="ledger-total-label">
                                 @(isAr ? "الإجمالي" : "Total")
                             </td>
-                            <td class="col-number col-debit">@totalDebit.ToString("N2", numFmt)</td>
-                            <td class="col-number col-credit">@totalCredit.ToString("N2", numFmt)</td>
+                            <td class="col-number col-debit">@totalDebit.ToString("G29")</td>
+                            <td class="col-number col-credit">@totalCredit.ToString("G29")</td>
                             <td class="col-number col-balance @(netBalance >= 0 ? "balance-positive" : "balance-negative")">
-                                @netBalance.ToString("N2", numFmt)
+                                @netBalance.ToString("G29")
                             </td>
                             <td class="col-index"></td>
                             <td class="no-print"></td>
