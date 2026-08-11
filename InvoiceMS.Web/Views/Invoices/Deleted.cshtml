@@ -10,10 +10,10 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2>
         <i class="bi bi-trash3 me-2" style="color:#dc2626"></i>
-        @(isAr ? "الفواتير المحذوفة" : "Deleted Invoices")
+        @(isAr  ? "الفواتير المحذوفة" : "Deleted Invoices")
     </h2>
     <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
-        <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@(isAr ? "العودة" : "Back")
+        <i class="bi bi-arrow-@(isAr  ? "right" : "left") me-1"></i>@(isAr  ? "العودة" : "Back")
     </a>
 </div>
 
@@ -30,7 +30,7 @@
     <div class="card">
         <div class="card-body text-center text-muted py-5">
             <i class="bi bi-trash3 display-4 d-block mb-3" style="opacity:.2"></i>
-            <p class="mb-0">@(isAr ? "لا توجد فواتير محذوفة" : "No deleted invoices")</p>
+            <p class="mb-0">@(isAr  ? "لا توجد فواتير محذوفة" : "No deleted invoices")</p>
         </div>
     </div>
 }
@@ -38,17 +38,17 @@ else
 {
     <div class="alert alert-warning d-flex align-items-center gap-2 py-2">
         <i class="bi bi-exclamation-triangle-fill"></i>
-        <span>@(isAr ? "يمكن استعادة الفواتير المحذوفة أو حذفها نهائياً." : "Deleted invoices can be restored or permanently removed.")</span>
+        <span>@(isAr  ? "يمكن استعادة الفواتير المحذوفة أو حذفها نهائياً." : "Deleted invoices can be restored or permanently removed.")</span>
     </div>
 
     <div class="card">
         <div class="card-header d-flex justify-content-end align-items-center py-2">
             <button type="button" class="btn btn-outline-secondary btn-sm"
                     data-dir="desc"
-                    data-label-asc="@(isAr ? "ترتيب تصاعدي" : "Sort ascending")"
-                    data-label-desc="@(isAr ? "ترتيب تنازلي" : "Sort descending")"
+                    data-label-asc="@(isAr  ? "ترتيب تصاعدي" : "Sort ascending")"
+                    data-label-desc="@(isAr  ? "ترتيب تنازلي" : "Sort descending")"
                     onclick="toggleInvSort(this,'deleted-invoices-table')"
-                    title="@(isAr ? "ترتيب تصاعدي" : "Sort ascending")">
+                    title="@(isAr  ? "ترتيب تصاعدي" : "Sort ascending")">
                 <i class="bi bi-sort-numeric-down"></i>
             </button>
         </div>
@@ -57,26 +57,26 @@ else
                 <table id="deleted-invoices-table" class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>@(isAr ? "رقم الفاتورة" : "Invoice #")</th>
-                            <th>@(isAr ? "التاريخ" : "Date")</th>
-                            <th>@(isAr ? "النوع" : "Type")</th>
-                            <th>@(isAr ? "المورد" : "Vendor")</th>
-                            <th>@(isAr ? "الناقل" : "Carrier")</th>
-                            <th class="text-end">@(isAr ? "الإجمالي شامل الضريبة" : "Total (VAT)")</th>
-                            <th>@(isAr ? "تاريخ الحذف" : "Deleted At")</th>
-                            <th class="text-center">@(isAr ? "إجراءات" : "Actions")</th>
+                            <th>@(isAr  ? "رقم الفاتورة" : "Invoice #")</th>
+                            <th>@(isAr  ? "التاريخ" : "Date")</th>
+                            <th>@(isAr  ? "النوع" : "Type")</th>
+                            <th>@(isAr  ? "المورد" : "Vendor")</th>
+                            <th>@(isAr  ? "الناقل" : "Carrier")</th>
+                            <th class="text-end">@(isAr  ? "الإجمالي شامل الضريبة" : "Total (VAT)")</th>
+                            <th>@(isAr  ? "تاريخ الحذف" : "Deleted At")</th>
+                            <th class="text-center">@(isAr  ? "إجراءات" : "Actions")</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var inv in Model)
                         {
                             bool isCarrier = inv.ParentInvoiceId.HasValue;
-                            <tr class="@(isCarrier ? "table-secondary" : "")" data-ref="@(int.TryParse(inv.InvoiceNumber, out var _rn) ? _rn : -1)">
+                            <tr class="@(isCarrier  ? "table-secondary" : "")" data-ref="@(int.TryParse(inv.InvoiceNumber, out var _rn)  ? _rn : -1)">
                                 <td>
                                     <strong>@inv.InvoiceNumber</strong>
                                     @if (isCarrier)
                                     {
-                                        <span class="badge bg-secondary ms-1" style="font-size:.7rem;">@(isAr ? "ناقل" : "Carrier")</span>
+                                        <span class="badge bg-secondary ms-1" style="font-size:.7rem;">@(isAr  ? "ناقل" : "Carrier")</span>
                                     }
                                 </td>
                                 <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
@@ -90,7 +90,7 @@ else
                                 </td>
                                 <td>@inv.VendorName</td>
                                 <td>@inv.CarrierName</td>
-                                <td class="text-end fw-semibold">@inv.TotalAfterTax.ToString("G29")</td>
+                                <td class="text-end fw-semibold">@inv.TotalAfterTax</td>
                                 <td>
                                     @if (inv.DeletedAt.HasValue)
                                     {
@@ -103,14 +103,14 @@ else
                                         <div class="d-flex gap-1 justify-content-center">
                                             <form asp-action="Restore" asp-route-id="@inv.Id" method="post" class="d-inline">
                                                 @Html.AntiForgeryToken()
-                                                <button type="submit" class="btn btn-sm btn-success" title="@(isAr ? "استعادة" : "Restore")">
-                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>@(isAr ? "استعادة" : "Restore")
+                                                <button type="submit" class="btn btn-sm btn-success" title="@(isAr  ? "استعادة" : "Restore")">
+                                                    <i class="bi bi-arrow-counterclockwise me-1"></i>@(isAr  ? "استعادة" : "Restore")
                                                 </button>
                                             </form>
                                             <form asp-action="PermanentDelete" asp-route-id="@inv.Id" method="post" class="d-inline"
-                                                  data-confirm="@(isAr ? $"سيتم حذف الفاتورة {inv.InvoiceNumber} نهائياً ولا يمكن التراجع. هل أنت متأكد؟" : $"Permanently delete invoice {inv.InvoiceNumber}? This cannot be undone.")">
+                                                  data-confirm="@(isAr  ? $"سيتم حذف الفاتورة {inv.InvoiceNumber} نهائياً ولا يمكن التراجع. هل أنت متأكد؟" : $"Permanently delete invoice {inv.InvoiceNumber}? This cannot be undone.")">
                                                 @Html.AntiForgeryToken()
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="@(isAr ? "حذف نهائي" : "Delete permanently")">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="@(isAr  ? "حذف نهائي" : "Delete permanently")">
                                                     <i class="bi bi-trash3-fill"></i>
                                                 </button>
                                             </form>
@@ -118,7 +118,7 @@ else
                                     }
                                     else
                                     {
-                                        <span class="text-muted small">@(isAr ? "يُحذف مع الفاتورة الأصلية" : "Deleted with parent")</span>
+                                        <span class="text-muted small">@(isAr  ? "يُحذف مع الفاتورة الأصلية" : "Deleted with parent")</span>
                                     }
                                 </td>
                             </tr>

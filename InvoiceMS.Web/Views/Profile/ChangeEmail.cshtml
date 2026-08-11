@@ -7,7 +7,7 @@
 
 <div class="d-flex align-items-center gap-3 mb-4">
     <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-@(isAr ? "right" : "left")"></i>
+        <i class="bi bi-arrow-@(isAr  ? "right" : "left")"></i>
     </a>
     <h2 class="mb-0">@T.Get("Change Email", lang)</h2>
 </div>
@@ -23,7 +23,7 @@
                 }
 
                 <p class="text-muted" style="font-size:14px">
-                    @(isAr
+                    @(isAr)
                         ? "أدخل بريدك الإلكتروني الجديد. سيتم إرسال رمز تحقق إليه."
                         : "Enter your new email address. A verification code will be sent to it.")
                 </p>
@@ -37,7 +37,7 @@
                     </div>
                     <button type="submit" class="btn btn-primary w-100">
                         <i class="bi bi-send me-1"></i>
-                        @(isAr ? "إرسال الرمز" : "Send Code")
+                        @(isAr  ? "إرسال الرمز" : "Send Code")
                     </button>
                 </form>
 

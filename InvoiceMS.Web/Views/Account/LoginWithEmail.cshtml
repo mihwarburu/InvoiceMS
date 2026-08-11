@@ -6,7 +6,7 @@
     Layout = null;
 }
 <!DOCTYPE html>
-<html lang="@(isAr ? "ar" : "en")" dir="@(isAr ? "rtl" : "ltr")">
+<html lang="@(isAr  ? "ar" : "en")" dir="@(isAr  ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -112,7 +112,7 @@
         .lang-btn {
             position: fixed;
             top: 16px;
-            @(isAr ? "left" : "right"): 16px;
+            @(isAr  ? "left" : "right"): 16px;
             z-index: 999;
         }
 
@@ -125,9 +125,9 @@
 
     <form asp-controller="Language" asp-action="Switch" method="post" class="lang-btn">
         @Html.AntiForgeryToken()
-        <input type="hidden" name="culture" value="@(isAr ? "en" : "ar")" />
+        <input type="hidden" name="culture" value="@(isAr  ? "en" : "ar")" />
         <input type="hidden" name="returnUrl" value="/Account/LoginWithEmail" />
-        <button type="submit" class="btn btn-sm btn-link p-1" title="@(isAr ? "English" : "عربي")"
+        <button type="submit" class="btn btn-sm btn-link p-1" title="@(isAr  ? "English" : "عربي")"
                 style="font-size:20px; border:none; box-shadow:none; color:#fff;">
             <i class="bi bi-translate"></i>
         </button>
@@ -158,25 +158,25 @@
                 @Html.AntiForgeryToken()
 
                 <div class="mb-4 text-start">
-                    <label class="form-label">@(isAr ? "البريد الإلكتروني" : "Email Address")</label>
+                    <label class="form-label">@(isAr  ? "البريد الإلكتروني" : "Email Address")</label>
                     <input type="email" name="email" class="form-control"
-                           placeholder="@(isAr ? "example@domain.com" : "example@domain.com")"
+                           placeholder="@(isAr  ? "example@domain.com" : "example@domain.com")"
                            required autocomplete="email" autofocus inputmode="email" />
                     <div style="color:rgba(255,255,255,.4);font-size:12px;margin-top:6px">
-                        @(isAr ? "سيتم إرسال رمز التحقق إلى بريدك الإلكتروني" : "A verification code will be sent to your email")
+                        @(isAr  ? "سيتم إرسال رمز التحقق إلى بريدك الإلكتروني" : "A verification code will be sent to your email")
                     </div>
                 </div>
 
                 <button type="submit" class="btn-login">
-                    @(isAr ? "إرسال الرمز" : "Send Code")
+                    @(isAr  ? "إرسال الرمز" : "Send Code")
                 </button>
             </form>
 
         </div>
 
         <p class="alt-link">
-            @(isAr ? "تسجيل الدخول برقم الجوال؟" : "Login with phone instead?")
-            <a asp-action="Login">@(isAr ? "هنا" : "Click here")</a>
+            @(isAr  ? "تسجيل الدخول برقم الجوال؟" : "Login with phone instead?")
+            <a asp-action="Login">@(isAr  ? "هنا" : "Click here")</a>
         </p>
 
     </div>

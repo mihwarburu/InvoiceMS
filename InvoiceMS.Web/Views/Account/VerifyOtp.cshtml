@@ -6,7 +6,7 @@
     Layout = null;
 }
 <!DOCTYPE html>
-<html lang="@(isAr ? "ar" : "en")" dir="@(isAr ? "rtl" : "ltr")">
+<html lang="@(isAr  ? "ar" : "en")" dir="@(isAr  ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -146,8 +146,8 @@
         <div class="otp-box">
 
             <div class="otp-icon"><i class="bi bi-shield-lock"></i></div>
-            <div class="otp-title">@(isAr ? "أدخل رمز التحقق" : "Enter Verification Code")</div>
-            <div class="otp-sub">@(isAr ? "تم إرسال رمز مكوّن من 4 أرقام إلى رقم جوالك المسجّل" : "A 4-digit code was sent to your registered phone number")</div>
+            <div class="otp-title">@(isAr  ? "أدخل رمز التحقق" : "Enter Verification Code")</div>
+            <div class="otp-sub">@(isAr  ? "تم إرسال رمز مكوّن من 4 أرقام إلى رقم جوالك المسجّل" : "A 4-digit code was sent to your registered phone number")</div>
 
             @if (ViewBag.Error != null)
             {
@@ -172,7 +172,7 @@
 
                 <button type="submit" class="btn-verify" id="verifyBtn" disabled>
                     <span class="btn-spinner" id="verifySpinner"></span>
-                    <span id="verifyLabel">@(isAr ? "تحقق" : "Verify")</span>
+                    <span id="verifyLabel">@(isAr  ? "تحقق" : "Verify")</span>
                 </button>
             </form>
 
@@ -182,15 +182,15 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="token" value="@ViewBag.Token" />
                     <button type="submit" class="resend-btn" id="resendBtn" style="display:none" disabled>
-                        @(isAr ? "إعادة إرسال الرمز" : "Resend code")
+                        @(isAr  ? "إعادة إرسال الرمز" : "Resend code")
                     </button>
                 </form>
             </div>
 
             <div class="back-link">
                 <a asp-action="Login">
-                    <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>
-                    @(isAr ? "العودة لتسجيل الدخول" : "Back to login")
+                    <i class="bi bi-arrow-@(isAr  ? "right" : "left") me-1"></i>
+                    @(isAr  ? "العودة لتسجيل الدخول" : "Back to login")
                 </a>
             </div>
 

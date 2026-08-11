@@ -30,11 +30,11 @@
         </form>
         <div class="btn-group btn-group-sm" role="group">
             <a asp-action="Index" asp-route-search="@ViewBag.Search"
-               class="btn @(groupByCarrier ? "btn-outline-secondary" : "btn-primary")">
+               class="btn @(groupByCarrier  ? "btn-outline-secondary" : "btn-primary")">
                 <i class="bi bi-sort-alpha-down"></i> @T.Get("Plate Number", lang)
             </a>
             <a asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-sort="carrier"
-               class="btn @(groupByCarrier ? "btn-primary" : "btn-outline-secondary")">
+               class="btn @(groupByCarrier  ? "btn-primary" : "btn-outline-secondary")">
                 <i class="bi bi-truck"></i> @T.Get("By Carrier", lang)
             </a>
         </div>
@@ -70,7 +70,7 @@
                             </tr>
                             @foreach (var v in group)
                             {
-                                <tr class="@(v.IsActive ? "" : "table-secondary text-muted")">
+                                <tr class="@(v.IsActive  ? "" : "table-secondary text-muted")">
                                     <td><strong>@v.PlateNumber</strong></td>
                                     <td>@v.Notes</td>
                                     <td class="text-center">
@@ -85,14 +85,14 @@
                                             <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
                                             <form asp-action="ToggleActive" asp-route-id="@v.Id" method="post" class="d-inline">
                                                 @Html.AntiForgeryToken()
-                                                <button type="submit" class="btn btn-sm @(v.IsActive ? "btn-outline-danger" : "btn-outline-success")">
-                                                    @(v.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
+                                                <button type="submit" class="btn btn-sm @(v.IsActive  ? "btn-outline-danger" : "btn-outline-success")">
+                                                    @(v.IsActive  ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
                                                 </button>
                                             </form>
                                             @if (User.IsInRole("Admin") || User.HasPermission(Permissions.Vehicles.Delete))
                                             {
                                                 <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline"
-                                                      data-confirm="@(lang.StartsWith("ar") ? $"هل تريد حذف المركبة {v.PlateNumber}؟" : $"Delete vehicle {v.PlateNumber}?")">
+                                                      data-confirm="@(lang.StartsWith("ar")  ? $"هل تريد حذف المركبة {v.PlateNumber}؟" : $"Delete vehicle {v.PlateNumber}?")">
                                                     @Html.AntiForgeryToken()
                                                     <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
                                                 </form>
@@ -108,7 +108,7 @@
                     {
                         @foreach (var v in Model)
                         {
-                            <tr class="@(v.IsActive ? "" : "table-secondary text-muted")">
+                            <tr class="@(v.IsActive  ? "" : "table-secondary text-muted")">
                                 <td><strong>@v.PlateNumber</strong></td>
                                 <td>@v.CarrierName</td>
                                 <td>@v.Notes</td>
@@ -124,14 +124,14 @@
                                         <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
                                         <form asp-action="ToggleActive" asp-route-id="@v.Id" method="post" class="d-inline">
                                             @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm @(v.IsActive ? "btn-outline-danger" : "btn-outline-success")">
-                                                @(v.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
+                                            <button type="submit" class="btn btn-sm @(v.IsActive  ? "btn-outline-danger" : "btn-outline-success")">
+                                                @(v.IsActive  ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
                                             </button>
                                         </form>
                                         @if (User.IsInRole("Admin"))
                                         {
                                             <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline"
-                                                  data-confirm="@(lang.StartsWith("ar") ? $"هل تريد حذف المركبة {v.PlateNumber}؟" : $"Delete vehicle {v.PlateNumber}?")">
+                                                  data-confirm="@(lang.StartsWith("ar")  ? $"هل تريد حذف المركبة {v.PlateNumber}؟" : $"Delete vehicle {v.PlateNumber}?")">
                                                 @Html.AntiForgeryToken()
                                                 <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
                                             </form>
@@ -153,32 +153,32 @@
     <div class="d-flex flex-column align-items-center gap-2 mt-4">
         <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
             @if (isAr)
-            { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount).ToString("G29")}–{Math.Min(page * 20, totalCount).ToString("G29")} من {totalCount}") }
+            { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
             else
-            { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount).ToString("G29")}–{Math.Min(page * 20, totalCount).ToString("G29")} of {totalCount}") }
+            { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} of {totalCount}") }
         </span>
         <nav>
             <ul class="pagination mb-0" style="gap:4px;">
-                <li class="page-item @(page == 1 ? "disabled" : "")">
+                <li class="page-item @(page == 1  ? "disabled" : "")">
                     <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                        style="background:#f8f9fa;color:#495057;"
                        asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-sort="@sort" asp-route-page="@(page - 1)">
-                        <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+                        <i class="bi bi-chevron-@(isAr  ? "right" : "left")"></i>
                     </a>
                 </li>
-                @for (int p = Math.Max(1, page - 2).ToString("G29"); p <= Math.Min(totalPages, page + 2).ToString("G29"); p++)
+                @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
                 {
                     <li class="page-item">
                         <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                           style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                           style="@(p == page  ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
                            asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-sort="@sort" asp-route-page="@p">@p</a>
                     </li>
                 }
-                <li class="page-item @(page == totalPages ? "disabled" : "")">
+                <li class="page-item @(page == totalPages  ? "disabled" : "")">
                     <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                        style="background:#f8f9fa;color:#495057;"
                        asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-sort="@sort" asp-route-page="@(page + 1)">
-                        <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+                        <i class="bi bi-chevron-@(isAr  ? "left" : "right")"></i>
                     </a>
                 </li>
             </ul>

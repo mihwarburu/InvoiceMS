@@ -12,7 +12,7 @@
 <html lang="@lang" dir="@dir">
 <head>
     <meta charset="utf-8" />
-    <title>@(isAr ? "سند استلام" : "Receipt Voucher") — @Model.InvoiceNumber</title>
+    <title>@(isAr  ? "سند استلام" : "Receipt Voucher") — @Model.InvoiceNumber</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -123,36 +123,36 @@
 <body>
 
 <div class="print-actions">
-    <a class="btn-back" href="javascript:window.close()">@(isAr ? "&#8594;" : "&#8592;") @(isAr ? "رجوع" : "Back")</a>
-    <button class="btn-print" onclick="window.print()">&#128438; @(isAr ? "طباعة" : "Print")</button>
+    <a class="btn-back" href="javascript:window.close()">@(isAr  ? "&#8594;" : "&#8592;") @(isAr  ? "رجوع" : "Back")</a>
+    <button class="btn-print" onclick="window.print()">&#128438; @(isAr  ? "طباعة" : "Print")</button>
 </div>
 
 <div class="voucher-header">
     <div class="company-logo">
         <img src="/uploads/Logo.png" onerror="this.style.display='none'" alt="Logo" />
         <div>
-            <div class="company-name">@(isAr ? "نظام إدارة الفواتير" : "InvoiceMS")</div>
-            <div class="company-sub">@(isAr ? "سند استلام من ناقل" : "Carrier Receipt Voucher")</div>
+            <div class="company-name">@(isAr  ? "نظام إدارة الفواتير" : "InvoiceMS")</div>
+            <div class="company-sub">@(isAr  ? "سند استلام من ناقل" : "Carrier Receipt Voucher")</div>
         </div>
     </div>
     <div class="voucher-title">
-        <h1>@(isAr ? "سند استلام" : "Receipt Voucher")</h1>
-        <div class="voucher-no">@(isAr ? "رقم السند:" : "Voucher No:") @voucherNo</div>
-        <div class="voucher-date">@(isAr ? "التاريخ:" : "Date:") @Model.InvoiceDate.ToString("yyyy-MM-dd")</div>
+        <h1>@(isAr  ? "سند استلام" : "Receipt Voucher")</h1>
+        <div class="voucher-no">@(isAr  ? "رقم السند:" : "Voucher No:") @voucherNo</div>
+        <div class="voucher-date">@(isAr  ? "التاريخ:" : "Date:") @Model.InvoiceDate.ToString("yyyy-MM-dd")</div>
     </div>
 </div>
 
 <div class="info-section">
     <div>
-        <div class="label">@(isAr ? "اسم الناقل" : "Carrier Name")</div>
+        <div class="label">@(isAr  ? "اسم الناقل" : "Carrier Name")</div>
         <div class="value">@Model.CarrierName</div>
     </div>
     <div>
-        <div class="label">@(isAr ? "رقم الفاتورة" : "Invoice No")</div>
+        <div class="label">@(isAr  ? "رقم الفاتورة" : "Invoice No")</div>
         <div class="value">@Model.InvoiceNumber</div>
     </div>
     <div>
-        <div class="label">@(isAr ? "رقم لوحة السيارة" : "Vehicle Plate")</div>
+        <div class="label">@(isAr  ? "رقم لوحة السيارة" : "Vehicle Plate")</div>
         <div class="value">@Model.CarrierVehicleNumber</div>
     </div>
 </div>
@@ -160,22 +160,22 @@
 <table class="voucher-table">
     <thead>
         <tr>
-            <th>@(isAr ? "رقم الفاتورة" : "Invoice #")</th>
-            <th>@(isAr ? "نوع المادة" : "Material Type")</th>
-            <th>@(isAr ? "الوزن (طن)" : "Weight (ton)")</th>
-            <th class="num">@(isAr ? "السعر قبل الضريبة" : "Price Before Tax")</th>
-            <th class="num">@(isAr ? "ضريبة القيمة المضافة (15%)" : "VAT (15%)")</th>
-            <th class="num">@(isAr ? "الإجمالي بعد الضريبة" : "Total After Tax")</th>
+            <th>@(isAr  ? "رقم الفاتورة" : "Invoice #")</th>
+            <th>@(isAr  ? "نوع المادة" : "Material Type")</th>
+            <th>@(isAr  ? "الوزن (طن)" : "Weight (ton)")</th>
+            <th class="num">@(isAr  ? "السعر قبل الضريبة" : "Price Before Tax")</th>
+            <th class="num">@(isAr  ? "ضريبة القيمة المضافة (15%)" : "VAT (15%)")</th>
+            <th class="num">@(isAr  ? "الإجمالي بعد الضريبة" : "Total After Tax")</th>
         </tr>
     </thead>
     <tbody>
         <tr>
             <td>@Model.InvoiceNumber</td>
             <td>@Model.MaterialTypeDisplay</td>
-            <td>@Model.Weight.ToString("G29")</td>
-            <td class="num">@Model.Total.ToString("G29")</td>
-            <td class="num">@Model.Tax.ToString("G29")</td>
-            <td class="num"><strong>@Model.TotalAfterTax.ToString("G29")</strong></td>
+            <td>@Model.Weight</td>
+            <td class="num">@Model.Total</td>
+            <td class="num">@Model.Tax</td>
+            <td class="num"><strong>@Model.TotalAfterTax</strong></td>
         </tr>
     </tbody>
 </table>
@@ -183,19 +183,19 @@
 <div class="totals-section">
     <div class="totals-box">
         <div class="totals-row">
-            <span class="t-label">@(isAr ? "السعر قبل الضريبة" : "Price Before Tax")</span>
-            <span class="t-value">@Model.Total.ToString("G29")</span>
+            <span class="t-label">@(isAr  ? "السعر قبل الضريبة" : "Price Before Tax")</span>
+            <span class="t-value">@Model.Total</span>
         </div>
         <div class="totals-row">
-            <span class="t-label">@(isAr ? "ضريبة القيمة المضافة (15%)" : "VAT (15%)")</span>
-            <span class="t-value">@Model.Tax.ToString("G29")</span>
+            <span class="t-label">@(isAr  ? "ضريبة القيمة المضافة (15%)" : "VAT (15%)")</span>
+            <span class="t-value">@Model.Tax</span>
         </div>
         <div class="totals-row">
-            <span class="t-label">@(isAr ? "الإجمالي بعد الضريبة" : "Total After Tax")</span>
-            <span class="t-value">@Model.TotalAfterTax.ToString("G29")</span>
+            <span class="t-label">@(isAr  ? "الإجمالي بعد الضريبة" : "Total After Tax")</span>
+            <span class="t-value">@Model.TotalAfterTax</span>
         </div>
         <div class="totals-row highlight">
-            <span class="t-label">@(isAr ? "إجمالي المستحق للناقل" : "Total Owed to Carrier")</span>
+            <span class="t-label">@(isAr  ? "إجمالي المستحق للناقل" : "Total Owed to Carrier")</span>
             <span class="t-value">@totalOwed.ToString("G29")</span>
         </div>
     </div>

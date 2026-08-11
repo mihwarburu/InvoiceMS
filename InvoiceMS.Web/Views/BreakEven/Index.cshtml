@@ -15,15 +15,15 @@
         @if (canDelete && Model.Any())
         {
         <form asp-action="ResetAll" method="post"
-              onsubmit="return confirm('@(isAr ? "هل تريد مسح جميع الصفوف والبدء من جديد؟" : "Reset everything and start fresh?")')">
+              onsubmit="return confirm('@(isAr  ? "هل تريد مسح جميع الصفوف والبدء من جديد؟" : "Reset everything and start fresh?")')">
             @Html.AntiForgeryToken()
             <button type="submit" class="btn btn-outline-danger btn-sm">
-                <i class="bi bi-arrow-counterclockwise me-1"></i>@(isAr ? "إعادة تعيين" : "Reset All")
+                <i class="bi bi-arrow-counterclockwise me-1"></i>@(isAr  ? "إعادة تعيين" : "Reset All")
             </button>
         </form>
         }
         <a asp-action="Analysis" class="btn btn-primary btn-sm">
-            <i class="bi bi-calendar3 me-1"></i>@(isAr ? "التحليل الشهري" : "Monthly Analysis")
+            <i class="bi bi-calendar3 me-1"></i>@(isAr  ? "التحليل الشهري" : "Monthly Analysis")
         </a>
     </div>
 </div>
@@ -44,28 +44,28 @@
 @* Global settings *@
 <div class="card mb-4 shadow-sm">
     <div class="card-header fw-semibold">
-        <i class="bi bi-sliders me-1"></i>@(isAr ? "الإعدادات العامة" : "Global Settings")
+        <i class="bi bi-sliders me-1"></i>@(isAr  ? "الإعدادات العامة" : "Global Settings")
     </div>
     <div class="card-body">
         <form asp-action="SaveSettings" method="post" class="row g-3 align-items-end">
             @Html.AntiForgeryToken()
             <div class="col-auto">
-                <label class="form-label fw-semibold">@(isAr ? "متوسط حمولة السيارة (طن)" : "Avg. Truck Load (tons)")</label>
+                <label class="form-label fw-semibold">@(isAr  ? "متوسط حمولة السيارة (طن)" : "Avg. Truck Load (tons)")</label>
                 <input type="number" name="truckCapacity" value="@settings.TruckCapacity.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                        step="0.01" min="1" class="form-control" style="width:140px"
-                       @(!canEdit ? "readonly" : "") />
+                       @(!canEdit  ? "readonly" : "") />
             </div>
             <div class="col-auto">
-                <label class="form-label fw-semibold">@(isAr ? "أيام العمل شهرياً" : "Working Days / Month")</label>
+                <label class="form-label fw-semibold">@(isAr  ? "أيام العمل شهرياً" : "Working Days / Month")</label>
                 <input type="number" name="workingDays" value="@settings.WorkingDays.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                        min="1" max="31" class="form-control" style="width:110px"
-                       @(!canEdit ? "readonly" : "") />
+                       @(!canEdit  ? "readonly" : "") />
             </div>
             @if (canEdit)
             {
             <div class="col-auto">
                 <button type="submit" class="btn btn-outline-primary">
-                    <i class="bi bi-save me-1"></i>@(isAr ? "حفظ" : "Save")
+                    <i class="bi bi-save me-1"></i>@(isAr  ? "حفظ" : "Save")
                 </button>
             </div>
             }
@@ -81,8 +81,8 @@
 {
 <div class="card mb-4 shadow-sm border-primary">
     <div class="card-header fw-semibold text-primary d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-stars me-1"></i>@(isAr ? "الإعداد الذكي — أعلى 3 عملاء × 3 أصناف" : "Smart Setup — Top 3 Clients × 3 Materials")</span>
-        <span class="badge bg-primary">@suggest.NewRowCount @(isAr ? "صف جديد" : "new rows")</span>
+        <span><i class="bi bi-stars me-1"></i>@(isAr  ? "الإعداد الذكي — أعلى 3 عملاء × 3 أصناف" : "Smart Setup — Top 3 Clients × 3 Materials")</span>
+        <span class="badge bg-primary">@suggest.NewRowCount @(isAr  ? "صف جديد" : "new rows")</span>
     </div>
     <div class="card-body">
 
@@ -91,9 +91,9 @@
             <table class="table table-sm table-bordered align-middle mb-0 small">
                 <thead class="table-dark text-center">
                     <tr>
-                        <th>@(isAr ? "العميل" : "Client")</th>
-                        <th>@(isAr ? "إجمالي الأطنان" : "Total Tons")</th>
-                        <th>@(isAr ? "النسبة" : "Share %")</th>
+                        <th>@(isAr  ? "العميل" : "Client")</th>
+                        <th>@(isAr  ? "إجمالي الأطنان" : "Total Tons")</th>
+                        <th>@(isAr  ? "النسبة" : "Share %")</th>
                         <th>3/4</th>
                         <th>3/8</th>
                         <th>3/16</th>
@@ -105,17 +105,17 @@
                     <tr>
                         <td class="fw-semibold">@c.CustomerName</td>
                         <td class="text-end">@c.TotalTons.ToString("G29") t</td>
-                        <td class="text-center"><span class="badge bg-primary">@c.Pct.ToString("G29")%</span></td>
+                        <td class="text-center"><span class="badge bg-primary">@c.Pct%</span></td>
                         @foreach (var m in c.Materials)
                         {
-                            <td class="text-center @(m.AlreadyConfigured ? "table-success" : m.Tons.ToString("G29") > 0 ? "" : "table-secondary")">
+                            <td class="text-center @(m.AlreadyConfigured  ? "table-success" : m.Tons > 0 ? "" : "table-secondary")">
                                 @if (m.AlreadyConfigured)
                                 {
-                                    <i class="bi bi-check-circle-fill text-success" title="@(isAr ? "مضاف" : "Already added")"></i>
+                                    <i class="bi bi-check-circle-fill text-success" title="@(isAr  ? "مضاف" : "Already added")"></i>
                                 }
-                                else if (m.Tons.ToString("G29") > 0)
+                                else if (m.Tons > 0)
                                 {
-                                    <span class="fw-semibold">@m.SharePct.ToString("G29")%</span>
+                                    <span class="fw-semibold">@m.SharePct%</span>
                                     <br/><small class="text-muted">@m.Tons.ToString("G29") t</small>
                                 }
                                 else
@@ -131,7 +131,7 @@
         </div>
         <p class="text-muted small mb-3">
             <i class="bi bi-info-circle me-1"></i>
-            @(isAr
+            @(isAr)
                 ? "النسب المئوية تمثل حصة كل خلية من إجمالي المبيعات — التكاليف الثابتة ستُوزَّع بهذه النسب على الصفوف الجديدة فقط"
                 : "Percentages show each cell's share of total sales — fixed costs will be split by these ratios across new rows only")
         </p>
@@ -140,7 +140,7 @@
         {
             <div class="alert alert-success py-2 small mb-0">
                 <i class="bi bi-check-circle me-1"></i>
-                @(isAr ? "كل الصفوف المقترحة مضافة بالفعل" : "All suggested rows are already configured")
+                @(isAr  ? "كل الصفوف المقترحة مضافة بالفعل" : "All suggested rows are already configured")
             </div>
         }
         else
@@ -149,17 +149,17 @@
                 @Html.AntiForgeryToken()
                 <div>
                     <label class="form-label fw-semibold small mb-1">
-                        @(isAr ? "إجمالي التكاليف الثابتة الشهرية (ريال)" : "Total Monthly Fixed Costs (SAR)")
+                        @(isAr  ? "إجمالي التكاليف الثابتة الشهرية (ريال)" : "Total Monthly Fixed Costs (SAR)")
                         <span class="text-danger">*</span>
                     </label>
                     <input type="number" name="totalFixedCost" step="0.01" min="1"
                            class="form-control form-control-sm" style="width:180px" placeholder="0" required />
                 </div>
                 <button type="submit" class="btn btn-primary btn-sm">
-                    <i class="bi bi-magic me-1"></i>@(isAr ? "تطبيق الإعداد الذكي" : "Apply Smart Setup")
+                    <i class="bi bi-magic me-1"></i>@(isAr  ? "تطبيق الإعداد الذكي" : "Apply Smart Setup")
                 </button>
                 <span class="text-muted small align-self-center">
-                    @(isAr ? "الخلايا المضافة مسبقاً (✓) لن تُعدَّل" : "Already-added cells (✓) will be skipped")
+                    @(isAr  ? "الخلايا المضافة مسبقاً (✓) لن تُعدَّل" : "Already-added cells (✓) will be skipped")
                 </span>
             </form>
         }
@@ -173,37 +173,37 @@
 {
 <div class="card mb-4 shadow-sm">
     <div class="card-header fw-semibold">
-        <i class="bi bi-plus-circle me-1"></i>@(isAr ? "إضافة مورد / صنف" : "Add Vendor / Material")
+        <i class="bi bi-plus-circle me-1"></i>@(isAr  ? "إضافة مورد / صنف" : "Add Vendor / Material")
     </div>
     <div class="card-body">
         <form asp-action="AddConfig" method="post" class="row g-3 align-items-end">
             @Html.AntiForgeryToken()
             <div class="col-md-4">
-                <label class="form-label fw-semibold">@(isAr ? "العميل" : "Client") <span class="text-danger">*</span></label>
+                <label class="form-label fw-semibold">@(isAr  ? "العميل" : "Client") <span class="text-danger">*</span></label>
                 @Html.DropDownList("customerId", (IEnumerable<SelectListItem>)ViewBag.Customers,
                     isAr ? "— اختر عميلاً —" : "— Select client —",
                     new { @class = "form-select", required = "required" })
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">@(isAr ? "نوع المادة" : "Material Type") <span class="text-danger">*</span></label>
+                <label class="form-label fw-semibold">@(isAr  ? "نوع المادة" : "Material Type") <span class="text-danger">*</span></label>
                 @Html.DropDownList("materialType", (IEnumerable<SelectListItem>)ViewBag.Materials,
                     isAr ? "— اختر الصنف —" : "— Select material —",
                     new { @class = "form-select", required = "required" })
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">@(isAr ? "التكاليف الثابتة الشهرية (ريال)" : "Monthly Fixed Costs (SAR)") <span class="text-danger">*</span></label>
+                <label class="form-label fw-semibold">@(isAr  ? "التكاليف الثابتة الشهرية (ريال)" : "Monthly Fixed Costs (SAR)") <span class="text-danger">*</span></label>
                 <input type="number" name="fixedCost" step="0.01" min="0"
                        class="form-control" required placeholder="0" />
             </div>
             <div class="col-auto">
                 <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-plus-lg me-1"></i>@(isAr ? "إضافة" : "Add")
+                    <i class="bi bi-plus-lg me-1"></i>@(isAr  ? "إضافة" : "Add")
                 </button>
             </div>
         </form>
         <p class="text-muted small mt-2 mb-0">
             <i class="bi bi-info-circle me-1"></i>
-            @(isAr
+            @(isAr)
                 ? "سعر البيع والنقل من فواتير هذا العميل — سعر الشراء متوسط عام من فواتير الموردين"
                 : "Sale & transport from this client's invoices — purchase price is the overall average from vendor invoices")
         </p>
@@ -212,7 +212,7 @@
 } *@
 
 @* Total fixed cost banner — editable, redistributes all rows on change *@
-@if (settings.TotalFixedCost.ToString("G29") > 0)
+@if (settings.TotalFixedCost > 0)
 {
     @if (canEdit)
     {
@@ -221,18 +221,18 @@
         @Html.AntiForgeryToken()
         <i class="bi bi-cash-coin fs-5 flex-shrink-0"></i>
         <span class="fw-semibold flex-shrink-0">
-            @(isAr ? "إجمالي التكاليف الثابتة الشهرية" : "Total Monthly Fixed Costs")
+            @(isAr  ? "إجمالي التكاليف الثابتة الشهرية" : "Total Monthly Fixed Costs")
         </span>
         <input type="number" name="newTotal"
                value="@settings.TotalFixedCost.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
                step="0.01" min="1" class="form-control form-control-sm"
                style="width:160px" required />
-        <span class="text-muted">@(isAr ? "ريال" : "SAR")</span>
+        <span class="text-muted">@(isAr  ? "ريال" : "SAR")</span>
         <button type="submit" class="btn btn-sm btn-primary">
-            <i class="bi bi-arrow-repeat me-1"></i>@(isAr ? "تحديث وإعادة توزيع" : "Update & Redistribute")
+            <i class="bi bi-arrow-repeat me-1"></i>@(isAr  ? "تحديث وإعادة توزيع" : "Update & Redistribute")
         </button>
         <small class="text-muted flex-shrink-0">
-            @(isAr ? "يُعيد توزيع التكاليف على جميع الصفوف تلقائياً" : "Rescales all rows proportionally")
+            @(isAr  ? "يُعيد توزيع التكاليف على جميع الصفوف تلقائياً" : "Rescales all rows proportionally")
         </small>
     </form>
     }
@@ -241,8 +241,8 @@
     <div class="alert alert-primary d-flex align-items-center gap-2 py-2 mb-3">
         <i class="bi bi-cash-coin fs-5"></i>
         <span>
-            @(isAr ? "إجمالي التكاليف الثابتة الشهرية المُدخلة" : "Total Monthly Fixed Costs Entered")
-            <strong class="ms-2 me-1">@settings.TotalFixedCost.ToString("G29") @(isAr ? "ريال" : "SAR")</strong>
+            @(isAr  ? "إجمالي التكاليف الثابتة الشهرية المُدخلة" : "Total Monthly Fixed Costs Entered")
+            <strong class="ms-2 me-1">@settings.TotalFixedCost.ToString("G29") @(isAr  ? "ريال" : "SAR")</strong>
         </span>
     </div>
     }
@@ -251,22 +251,22 @@
 @* Break-even table *@
 <div class="card shadow-sm">
     <div class="card-header fw-semibold">
-        <i class="bi bi-table me-1"></i>@(isAr ? "نقاط التعادل المحسوبة من بيانات الفواتير" : "Break-Even Points — Derived from Invoice Data")
+        <i class="bi bi-table me-1"></i>@(isAr  ? "نقاط التعادل المحسوبة من بيانات الفواتير" : "Break-Even Points — Derived from Invoice Data")
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-bordered table-hover align-middle mb-0 small">
                 <thead class="table-dark text-center">
                     <tr>
-                        <th>@(isAr ? "العميل" : "Client")</th>
-                        <th>@(isAr ? "الصنف" : "Material")</th>
-                        <th>@(isAr ? "التكاليف الثابتة" : "Fixed Costs")</th>
-                        <th class="text-warning">@(isAr ? "تكلفة الاقتناء/طن (شراء + نقل)" : "Acquisition Cost/t (Purchase + Transport)")</th>
-                        <th class="text-info">@(isAr ? "متوسط سعر البيع/طن" : "Avg Sale/t")</th>
-                        <th class="text-success">@(isAr ? "هامش الربح/طن" : "Margin/t")</th>
-                        <th class="text-primary">@(isAr ? "نقطة التعادل (طن/شهر)" : "BEP (t/month)")</th>
-                        <th class="text-info">@(isAr ? "الهدف اليومي (طن)" : "Daily Target (t)")</th>
-                        <th class="text-warning">@(isAr ? "سيارات/يوم" : "Trucks/Day")</th>
+                        <th>@(isAr  ? "العميل" : "Client")</th>
+                        <th>@(isAr  ? "الصنف" : "Material")</th>
+                        <th>@(isAr  ? "التكاليف الثابتة" : "Fixed Costs")</th>
+                        <th class="text-warning">@(isAr  ? "تكلفة الاقتناء/طن (شراء + نقل)" : "Acquisition Cost/t (Purchase + Transport)")</th>
+                        <th class="text-info">@(isAr  ? "متوسط سعر البيع/طن" : "Avg Sale/t")</th>
+                        <th class="text-success">@(isAr  ? "هامش الربح/طن" : "Margin/t")</th>
+                        <th class="text-primary">@(isAr  ? "نقطة التعادل (طن/شهر)" : "BEP (t/month)")</th>
+                        <th class="text-info">@(isAr  ? "الهدف اليومي (طن)" : "Daily Target (t)")</th>
+                        <th class="text-warning">@(isAr  ? "سيارات/يوم" : "Trucks/Day")</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -275,7 +275,7 @@
                 {
                     <tr><td colspan="10" class="text-center text-muted py-5">
                         <i class="bi bi-inbox fs-3 d-block mb-2"></i>
-                        @(isAr ? "لا توجد صفوف — أضف موردًا وصنفًا للبدء" : "No rows — add a vendor + material to get started")
+                        @(isAr  ? "لا توجد صفوف — أضف موردًا وصنفًا للبدء" : "No rows — add a vendor + material to get started")
                     </td></tr>
                 }
                 @foreach (var row in Model)
@@ -292,7 +292,7 @@
                                 <input type="number" name="fixedCost" value="@row.FixedCost.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                        step="0.01" min="0" class="form-control form-control-sm text-end"
                                        style="width:110px" />
-                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="@(isAr ? "حفظ" : "Save")">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" title="@(isAr  ? "حفظ" : "Save")">
                                     <i class="bi bi-check-lg"></i>
                                 </button>
                             </form>
@@ -304,33 +304,33 @@
                         </td>
                         @if (row.HasPriceData)
                         {
-                        <td class="text-end text-warning">@row.AcquisitionCost.ToString("G29")</td>
-                        <td class="text-end text-info fw-semibold">@row.AvgSalePrice.ToString("G29")</td>
-                        <td class="text-end fw-bold @(row.Margin.ToString("G29") > 0 ? "text-success" : "text-danger")">
+                        <td class="text-end text-warning">@row.AcquisitionCost</td>
+                        <td class="text-end text-info fw-semibold">@row.AvgSalePrice</td>
+                        <td class="text-end fw-bold @(row.Margin > 0  ? "text-success" : "text-danger")">
                             @row.Margin.ToString("G29")
                         </td>
                         <td class="text-end fw-bold text-primary">
-                            @(row.Margin.ToString("G29") > 0 ? row.MonthlyBEP.ToString("G29") : "—")
+                            @(row.Margin > 0  ? row.MonthlyBEP.ToString("G29") : "—")
                         </td>
                         <td class="text-end text-info">
-                            @(row.Margin.ToString("G29") > 0 ? row.DailyBEP.ToString("G29") : "—")
+                            @(row.Margin > 0  ? row.DailyBEP.ToString("G29") : "—")
                         </td>
                         <td class="text-end fw-bold text-warning">
-                            @(row.Margin.ToString("G29") > 0 ? row.DailyTrucks.ToString("G29") : "—")
+                            @(row.Margin > 0  ? row.DailyTrucks.ToString("G29") : "—")
                         </td>
                         }
                         else
                         {
                         <td colspan="6" class="text-center text-muted fst-italic small">
                             <i class="bi bi-exclamation-circle me-1"></i>
-                            @(isAr ? "لا توجد فواتير لهذا المورد والصنف بعد" : "No invoices found for this vendor + material yet")
+                            @(isAr  ? "لا توجد فواتير لهذا المورد والصنف بعد" : "No invoices found for this vendor + material yet")
                         </td>
                         }
                         <td class="text-center">
                             @if (canDelete)
                             {
                             <form asp-action="DeleteConfig" method="post"
-                                  onsubmit="return confirm('@(isAr ? "حذف هذا السطر؟" : "Delete this row?")')">
+                                  onsubmit="return confirm('@(isAr  ? "حذف هذا السطر؟" : "Delete this row?")')">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="id" value="@row.ConfigId" />
                                 <button type="submit" class="btn btn-sm btn-outline-danger">

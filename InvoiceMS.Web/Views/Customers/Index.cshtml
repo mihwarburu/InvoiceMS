@@ -34,7 +34,7 @@
                 <tbody>
                     @foreach (var c in Model)
                     {
-                        <tr class="@(c.IsActive ? "" : "table-secondary text-muted")">
+                        <tr class="@(c.IsActive  ? "" : "table-secondary text-muted")">
                             <td><span title="@c.Name">@T.ShortName(c.Name)</span></td><td>@c.TaxId</td><td>@c.ContactInfo</td><td>@(string.IsNullOrEmpty(c.AddressState) ? c.Address : c.AddressState)</td>
                             <td class="text-center">
                                 @if (c.IsActive) { <span class="badge bg-success">@T.Get("Active", lang)</span> }
@@ -46,14 +46,14 @@
                                     <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
                                     <form asp-action="ToggleActive" asp-route-id="@c.Id" method="post" class="d-inline">
                                         @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-sm @(c.IsActive ? "btn-outline-danger" : "btn-outline-success")">
-                                            @(c.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
+                                        <button type="submit" class="btn btn-sm @(c.IsActive  ? "btn-outline-danger" : "btn-outline-success")">
+                                            @(c.IsActive  ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
                                         </button>
                                     </form>
                                     @if (User.IsInRole("Admin") || User.HasPermission(Permissions.Customers.Delete))
                                     {
                                         <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline"
-                                              data-confirm="@(lang.StartsWith("ar") ? $"هل تريد حذف العميل {c.Name}؟" : $"Delete customer {c.Name}?")">
+                                              data-confirm="@(lang.StartsWith("ar")  ? $"هل تريد حذف العميل {c.Name}؟" : $"Delete customer {c.Name}?")">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
                                         </form>

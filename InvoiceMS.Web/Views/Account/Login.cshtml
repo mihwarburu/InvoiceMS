@@ -6,7 +6,7 @@
     Layout = null;
 }
 <!DOCTYPE html>
-<html lang="@(isAr ? "ar" : "en")" dir="@(isAr ? "rtl" : "ltr")">
+<html lang="@(isAr  ? "ar" : "en")" dir="@(isAr  ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -131,7 +131,7 @@
         .lang-btn {
             position: fixed;
             top: 16px;
-            @(isAr ? "left" : "right"): 16px;
+            @(isAr  ? "left" : "right"): 16px;
             z-index: 999;
         }
     </style>
@@ -140,7 +140,7 @@
 
     <form asp-controller="Language" asp-action="Switch" method="post" class="lang-btn">
         @Html.AntiForgeryToken()
-        <input type="hidden" name="culture" value="@(isAr ? "en" : "ar")" />
+        <input type="hidden" name="culture" value="@(isAr  ? "en" : "ar")" />
         <input type="hidden" name="returnUrl" value="/Account/Login" />
         <button type="submit" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">
             <i class="bi bi-translate"></i>
@@ -154,8 +154,8 @@
                 <img src="/uploads/LOGO.png" alt="Logo" onerror="this.style.display='none'" />
             </div>
 
-            <div class="login-title">@(isAr ? "تسجيل الدخول" : "Sign In")</div>
-            <div class="login-sub">@(isAr ? "أدخل رقم جوالك لتلقي رمز التحقق" : "Enter your phone number to receive a verification code")</div>
+            <div class="login-title">@(isAr  ? "تسجيل الدخول" : "Sign In")</div>
+            <div class="login-sub">@(isAr  ? "أدخل رقم جوالك لتلقي رمز التحقق" : "Enter your phone number to receive a verification code")</div>
 
             @if (ViewBag.Error != null)
             {
@@ -165,10 +165,10 @@
             <form id="loginForm" method="post" asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl">
                 @Html.AntiForgeryToken()
 
-                <label class="form-label" for="phoneInput">@(isAr ? "رقم الجوال" : "Phone Number")</label>
+                <label class="form-label" for="phoneInput">@(isAr  ? "رقم الجوال" : "Phone Number")</label>
                 <input id="phoneInput" type="tel" name="phone"
                        class="form-control"
-                       placeholder="@(isAr ? "05xxxxxxxx" : "05xxxxxxxx")"
+                       placeholder="@(isAr  ? "05xxxxxxxx" : "05xxxxxxxx")"
                        inputmode="numeric"
                        autocomplete="tel"
                        autofocus
@@ -176,15 +176,15 @@
 
                 <button type="submit" id="loginBtn" class="btn-login">
                     <span class="btn-spinner" id="loginSpinner"></span>
-                    <span id="loginLabel">@(isAr ? "إرسال رمز التحقق" : "Send Verification Code")</span>
+                    <span id="loginLabel">@(isAr  ? "إرسال رمز التحقق" : "Send Verification Code")</span>
                 </button>
             </form>
 
         </div>
 
         <p class="alt-link">
-            @(isAr ? "تسجيل الدخول بالبريد الإلكتروني؟" : "Prefer email login?")
-            <a asp-action="LoginWithEmail">@(isAr ? "استخدم البريد الإلكتروني" : "Use Email")</a>
+            @(isAr  ? "تسجيل الدخول بالبريد الإلكتروني؟" : "Prefer email login?")
+            <a asp-action="LoginWithEmail">@(isAr  ? "استخدم البريد الإلكتروني" : "Use Email")</a>
         </p>
         <p class="alt-link">
             @T.Get("Don't have an account", lang)

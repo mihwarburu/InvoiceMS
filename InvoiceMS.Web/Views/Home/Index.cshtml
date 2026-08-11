@@ -21,7 +21,7 @@
                 <i class="bi bi-hourglass-split fs-3 text-warning d-block mb-1"></i>
                 <div class="fs-1 fw-bold"><span class="countup">@ViewBag.PendingCount</span></div>
                 <div class="small">@T.Get("Awaiting Original", lang)</div>
-                <div class="text-muted" style="font-size:10px">@(isAr ? "كل الأشهر" : "All months")</div>
+                <div class="text-muted" style="font-size:10px">@(isAr  ? "كل الأشهر" : "All months")</div>
             </div>
             <a asp-controller="Invoices" asp-action="Index" asp-route-Status="AwaitingOriginal"
                class="stretched-link" aria-label="@T.Get("Awaiting Original", lang)"></a>
@@ -33,7 +33,7 @@
                 <i class="bi bi-check2-circle fs-3 text-success d-block mb-1"></i>
                 <div class="fs-1 fw-bold"><span class="countup">@ViewBag.MatchedCount</span></div>
                 <div class="small">@T.Get("Matched", lang)</div>
-                <div class="text-muted" style="font-size:10px">@(isAr ? "هذا الشهر" : "This month")</div>
+                <div class="text-muted" style="font-size:10px">@(isAr  ? "هذا الشهر" : "This month")</div>
             </div>
             <a asp-controller="Invoices" asp-action="Index" asp-route-Status="Matched"
                class="stretched-link" aria-label="@T.Get("Matched", lang)"></a>
@@ -45,7 +45,7 @@
                 <i class="bi bi-file-earmark-text fs-3 text-primary d-block mb-1"></i>
                 <div class="fs-1 fw-bold"><span class="countup">@ViewBag.CurrentMonthInvoiceCount</span></div>
                 <div class="small">@T.Get("Invoices", lang)</div>
-                <div class="text-muted" style="font-size:10px">@(isAr ? "هذا الشهر" : "This month")</div>
+                <div class="text-muted" style="font-size:10px">@(isAr  ? "هذا الشهر" : "This month")</div>
             </div>
             <a asp-controller="Invoices" asp-action="Index"
                class="stretched-link" aria-label="@T.Get("Invoices", lang)"></a>
@@ -93,7 +93,7 @@
                 <span class="badge bg-primary-subtle text-primary mb-2">
                     @T.Get("Invoices Sales Report", lang)
                 </span>
-                <h6 class="text-muted mb-1">@(isAr ? "بدون ضريبة" : "Excl. Tax")</h6>
+                <h6 class="text-muted mb-1">@(isAr  ? "بدون ضريبة" : "Excl. Tax")</h6>
                 <h3 class="text-primary mb-0"><span class="countup">@(((decimal)ViewBag.CurrentMonthSales))</span> <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
             </div>
             <a asp-controller="Invoices" asp-action="Index"
@@ -125,8 +125,8 @@
                 </div>
                 <div class="flex-grow-1 overflow-hidden">
                     <div class="text-muted" style="font-size:11px;line-height:1.2">
-                        @T.Get("Total Sales", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")
-                        <span class="badge bg-success-subtle text-success ms-1" style="font-size:9px">@(isAr ? "هذا الشهر" : "This month")</span>
+                        @T.Get("Total Sales", lang) &middot; @(isAr  ? "بدون ضريبة" : "Excl. Tax")
+                        <span class="badge bg-success-subtle text-success ms-1" style="font-size:9px">@(isAr  ? "هذا الشهر" : "This month")</span>
                     </div>
                     <div class="fw-bold text-success" style="font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                         <span class="countup">@(((decimal)ViewBag.CurrentMonthSales))</span>
@@ -149,8 +149,8 @@
                 </div>
                 <div class="flex-grow-1 overflow-hidden">
                     <div class="text-muted" style="font-size:11px;line-height:1.2">
-                        @T.Get("Total Buys", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")
-                        <span class="badge bg-primary-subtle text-primary ms-1" style="font-size:9px">@(isAr ? "هذا الشهر" : "This month")</span>
+                        @T.Get("Total Buys", lang) &middot; @(isAr  ? "بدون ضريبة" : "Excl. Tax")
+                        <span class="badge bg-primary-subtle text-primary ms-1" style="font-size:9px">@(isAr  ? "هذا الشهر" : "This month")</span>
                     </div>
                     <div class="fw-bold text-primary" style="font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                         <span class="countup">@(((decimal)ViewBag.CurrentMonthVendorTotal))</span>
@@ -173,8 +173,8 @@
                 </div>
                 <div class="flex-grow-1 overflow-hidden">
                     <div class="text-muted" style="font-size:11px;line-height:1.2">
-                        @T.Get("Total Transport", lang) &middot; @(isAr ? "بدون ضريبة" : "Excl. Tax")
-                        <span class="badge bg-warning-subtle text-warning ms-1" style="font-size:9px">@(isAr ? "هذا الشهر" : "This month")</span>
+                        @T.Get("Total Transport", lang) &middot; @(isAr  ? "بدون ضريبة" : "Excl. Tax")
+                        <span class="badge bg-warning-subtle text-warning ms-1" style="font-size:9px">@(isAr  ? "هذا الشهر" : "This month")</span>
                     </div>
                     <div class="fw-bold text-warning" style="font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                         <span class="countup">@(((decimal)ViewBag.CurrentMonthCarrierTotal))</span>
@@ -213,13 +213,13 @@
     <div class="col-12">
         <div class="card border-@colorClass shadow-sm position-relative">
             <div class="card-body py-2 px-3 d-flex align-items-center gap-3 flex-wrap">
-                <div style="width:40px;height:40px;min-width:40px;background:rgba(@(isGain?"25,135,84":"220,53,69"),.12);border-radius:10px;display:flex;align-items:center;justify-content:center">
+                <div style="width:40px;height:40px;min-width:40px;background:rgba(@(isGain ? "25,135,84" : "220,53,69"),.12);border-radius:10px;display:flex;align-items:center;justify-content:center">
                     <i class="bi bi-@iconName fs-4 text-@colorClass"></i>
                 </div>
                 <div>
                     <div class="text-muted" style="font-size:11px">
                         @lblProfit
-                        <span class="badge bg-@colorClass-subtle text-@colorClass ms-1" style="font-size:9px">@(isAr ? "هذا الشهر" : "This month")</span>
+                        <span class="badge bg-@colorClass-subtle text-@colorClass ms-1" style="font-size:9px">@(isAr  ? "هذا الشهر" : "This month")</span>
                     </div>
                     <div class="fw-bold fs-5 text-@colorClass">
                         @netProfit.ToString("N2", nfi) <small class="fw-normal" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
@@ -279,7 +279,7 @@
             <div class="card-body">
                 <table class="table table-sm mb-0">
                     <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.VendorInvoiceCount</td></tr>
-                    <tr><th>@(isAr ? "بدون ضريبة" : "Excl. Tax")</th><td>@(((decimal)ViewBag.VendorInvoiceTotal))</td></tr>
+                    <tr><th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th><td>@(((decimal)ViewBag.VendorInvoiceTotal))</td></tr>
                 </table>
                 <div class="d-flex gap-2 mt-2">
                     <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Vendor"
@@ -298,7 +298,7 @@
             <div class="card-body">
                 <table class="table table-sm mb-0">
                     <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.CustomerInvoiceCount</td></tr>
-                    <tr><th>@(isAr ? "بدون ضريبة" : "Excl. Tax")</th><td>@(((decimal)ViewBag.CustomerInvoiceTotal))</td></tr>
+                    <tr><th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th><td>@(((decimal)ViewBag.CustomerInvoiceTotal))</td></tr>
                 </table>
                 <div class="d-flex gap-2 mt-2">
                     <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Customer"
@@ -317,7 +317,7 @@
             <div class="card-body">
                 <table class="table table-sm mb-0">
                     <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.CarrierInvoiceCount</td></tr>
-                    <tr><th>@(isAr ? "بدون ضريبة" : "Excl. Tax")</th><td>@(((decimal)ViewBag.CarrierInvoiceTotal))</td></tr>
+                    <tr><th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th><td>@(((decimal)ViewBag.CarrierInvoiceTotal))</td></tr>
                 </table>
                 <div class="d-flex gap-2 mt-2">
                     <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Carrier"
@@ -355,7 +355,7 @@
                     <th>@T.Get("Vendors", lang)</th>
                     <th>@T.Get("Customers", lang)</th>
                     <th>@T.Get("Weight", lang)</th>
-                    <th>@(isAr ? "بدون ضريبة" : "Excl. Tax")</th>
+                    <th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th>
                     <th></th>
                 </tr>
             </thead>
@@ -375,8 +375,8 @@
                         <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
                         <td><span title="@inv.VendorName">@T.ShortName(inv.VendorName)</span></td>
                         <td><span title="@inv.CustomerName">@T.ShortName(inv.CustomerName)</span></td>
-                        <td>@inv.Weight.ToString("G29")</td>
-                        <td>@inv.TotalAfterTax.ToString("G29")</td>
+                        <td>@inv.Weight</td>
+                        <td>@inv.TotalAfterTax</td>
                         <td>
                             <a asp-controller="Matching" asp-action="Match"
                                asp-route-id="@inv.Id" class="btn btn-sm btn-success">

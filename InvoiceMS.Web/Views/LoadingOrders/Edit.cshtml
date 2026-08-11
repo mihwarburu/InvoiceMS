@@ -10,7 +10,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>@ViewData["Title"]</h2>
     <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">
-        <i class="bi bi-arrow-@(isAr ? "right" : "left")"></i> @(isAr ? "العودة" : "Back")
+        <i class="bi bi-arrow-@(isAr  ? "right" : "left")"></i> @(isAr  ? "العودة" : "Back")
     </a>
 </div>
 
@@ -30,53 +30,53 @@
     <div class="card mb-4">
         <div class="card-header fw-semibold">
             <i class="bi bi-info-circle me-1"></i>
-            @(isAr ? "بيانات الأمر" : "Order Details")
+            @(isAr  ? "بيانات الأمر" : "Order Details")
         </div>
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-2">
-                    <label class="form-label">@(isAr ? "رقم الأمر" : "Order #") <span class="text-danger">*</span></label>
+                    <label class="form-label">@(isAr  ? "رقم الأمر" : "Order #") <span class="text-danger">*</span></label>
                     <input type="text" name="orderNumber" value="@Model.OrderNumber" class="form-control" required autocomplete="off" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">@(isAr ? "التاريخ" : "Date") <span class="text-danger">*</span></label>
+                    <label class="form-label">@(isAr  ? "التاريخ" : "Date") <span class="text-danger">*</span></label>
                     <input type="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" class="form-control" required />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">@(isAr ? "اسم المورد" : "Supplier Name")</label>
+                    <label class="form-label">@(isAr  ? "اسم المورد" : "Supplier Name")</label>
                     @Html.DropDownList("vendorId",
                         (IEnumerable<SelectListItem>)ViewBag.Vendors,
                         isAr ? "— اختر موردًا —" : "— Select vendor —",
                         new { id = "vendorSelect", @class = "form-select" })
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">@(isAr ? "رقم المورد" : "Supplier Ref")</label>
+                    <label class="form-label">@(isAr  ? "رقم المورد" : "Supplier Ref")</label>
                     <input type="text" name="supplierRef" id="supplierRef" value="@Model.SupplierRef" class="form-control" autocomplete="off" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">@(isAr ? "رقم الإيصال" : "Receipt #")</label>
+                    <label class="form-label">@(isAr  ? "رقم الإيصال" : "Receipt #")</label>
                     <input type="text" name="receiptNumber" value="@Model.ReceiptNumber" class="form-control" autocomplete="off" />
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">@(isAr ? "شركة النقل" : "Crusher Name")</label>
+                    <label class="form-label">@(isAr  ? "شركة النقل" : "Crusher Name")</label>
                     <input type="text" name="crusherName" id="crusherName" value="@Model.CrusherName" class="form-control" autocomplete="off" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label">@(isAr ? "رقم الشاحنة" : "Screen #")</label>
+                    <label class="form-label">@(isAr  ? "رقم الشاحنة" : "Screen #")</label>
                     <div class="position-relative">
                         <input type="text" name="screenNumber" id="screenNumber" value="@Model.ScreenNumber" class="form-control" autocomplete="off" />
                         <div id="plateSuggestions" class="list-group shadow-sm position-absolute w-100" style="z-index:1000;display:none;max-height:200px;overflow-y:auto;top:100%;left:0"></div>
                     </div>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">@(isAr ? "الوجهة (العميل)" : "Destination (Client)")</label>
+                    <label class="form-label">@(isAr  ? "الوجهة (العميل)" : "Destination (Client)")</label>
                     @Html.DropDownList("customerId",
                         (IEnumerable<SelectListItem>)ViewBag.Customers,
                         isAr ? "— اختر عميلًا —" : "— Select client —",
                         new { @class = "form-select" })
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label">@(isAr ? "ملاحظات" : "Notes")</label>
+                    <label class="form-label">@(isAr  ? "ملاحظات" : "Notes")</label>
                     <input type="text" name="notes" value="@Model.Notes" class="form-control" autocomplete="off" />
                 </div>
             </div>
@@ -85,9 +85,9 @@
 
     <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center fw-semibold">
-            <span><i class="bi bi-list-ul me-1"></i>@(isAr ? "أصناف الأمر" : "Order Items")</span>
+            <span><i class="bi bi-list-ul me-1"></i>@(isAr  ? "أصناف الأمر" : "Order Items")</span>
             <button type="button" class="btn btn-sm btn-outline-primary" id="addRowBtn">
-                <i class="bi bi-plus-circle"></i> @(isAr ? "إضافة صنف" : "Add Item")
+                <i class="bi bi-plus-circle"></i> @(isAr  ? "إضافة صنف" : "Add Item")
             </button>
         </div>
         <div class="card-body p-0">
@@ -95,9 +95,9 @@
                 <table class="table table-bordered align-middle mb-0" id="itemsTable">
                     <thead class="table-light">
                         <tr>
-                            <th>@(isAr ? "الصنف" : "Material")</th>
-                            <th style="width:120px">@(isAr ? "الوحدة" : "Unit")</th>
-                            <th style="width:160px">@(isAr ? "الكمية" : "Quantity")</th>
+                            <th>@(isAr  ? "الصنف" : "Material")</th>
+                            <th style="width:120px">@(isAr  ? "الوحدة" : "Unit")</th>
+                            <th style="width:160px">@(isAr  ? "الكمية" : "Quantity")</th>
                             <th style="width:48px"></th>
                         </tr>
                     </thead>
@@ -115,8 +115,8 @@
                                             @Html.Raw($"<option value=\"ThreeSixteenths\"{(item.MaterialType == MaterialType.ThreeSixteenths ? " selected" : "")}>3/16</option>")
                                         </select>
                                     </td>
-                                    <td><input type="text" name="unit" value="@(string.IsNullOrEmpty(item.Unit) ? "ton" : item.Unit)" class="form-control form-control-sm" autocomplete="off" /></td>
-                                    <td><input type="number" name="quantity" step="0.001" min="0" class="form-control form-control-sm qty" value="@item.Quantity.ToString("G29")" /></td>
+                                    <td><input type="text" name="unit" value="@(string.IsNullOrEmpty(item.Unit)  ? "ton" : item.Unit)" class="form-control form-control-sm" autocomplete="off" /></td>
+                                    <td><input type="number" name="quantity" step="0.001" min="0" class="form-control form-control-sm qty" value="@item.Quantity" /></td>
                                     <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-x"></i></button></td>
                                 </tr>
                             }
@@ -145,9 +145,9 @@
 
     <div class="d-flex gap-2">
         <button type="submit" class="btn btn-primary px-4">
-            <i class="bi bi-save me-1"></i> @(isAr ? "حفظ التعديلات" : "Save Changes")
+            <i class="bi bi-save me-1"></i> @(isAr  ? "حفظ التعديلات" : "Save Changes")
         </button>
-        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">@(isAr ? "إلغاء" : "Cancel")</a>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">@(isAr  ? "إلغاء" : "Cancel")</a>
     </div>
 </form>
 

@@ -11,7 +11,7 @@
 <html lang="@lang" dir="@dir">
 <head>
     <meta charset="utf-8" />
-    <title>@(isAr ? "سند صرف" : "Payment Voucher") — @Model.ReferenceNumber</title>
+    <title>@(isAr  ? "سند صرف" : "Payment Voucher") — @Model.ReferenceNumber</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -76,48 +76,48 @@
 <body>
 
 <div class="print-actions">
-    <a class="btn-back" href="javascript:window.close()">&#8592; @(isAr ? "رجوع" : "Back")</a>
-    <button class="btn-print" onclick="window.print()">&#128438; @(isAr ? "طباعة" : "Print")</button>
+    <a class="btn-back" href="javascript:window.close()">&#8592; @(isAr  ? "رجوع" : "Back")</a>
+    <button class="btn-print" onclick="window.print()">&#128438; @(isAr  ? "طباعة" : "Print")</button>
 </div>
 
 <div class="doc-header">
     <div class="company-logo">
         <img src="/uploads/Logo.png" onerror="this.style.display='none'" alt="Logo" />
         <div>
-            <div class="company-name">@(isAr ? "نظام إدارة الفواتير" : "InvoiceMS")</div>
-            <div class="company-sub">@(isAr ? "سند صرف للناقل" : "Carrier Payment Voucher")</div>
+            <div class="company-name">@(isAr  ? "نظام إدارة الفواتير" : "InvoiceMS")</div>
+            <div class="company-sub">@(isAr  ? "سند صرف للناقل" : "Carrier Payment Voucher")</div>
         </div>
     </div>
     <div class="doc-title">
-        <h1>@(isAr ? "سند صرف" : "Payment Voucher")</h1>
-        <div class="ref">@(isAr ? "رقم السند:" : "Voucher No:") @Model.ReferenceNumber</div>
-        <div class="date">@(isAr ? "التاريخ:" : "Date:") @Model.Date.ToString("yyyy-MM-dd")</div>
+        <h1>@(isAr  ? "سند صرف" : "Payment Voucher")</h1>
+        <div class="ref">@(isAr  ? "رقم السند:" : "Voucher No:") @Model.ReferenceNumber</div>
+        <div class="date">@(isAr  ? "التاريخ:" : "Date:") @Model.Date.ToString("yyyy-MM-dd")</div>
     </div>
 </div>
 
 <div class="info-grid">
     <div class="info-box">
-        <div class="info-label">@(isAr ? "اسم الناقل" : "Carrier")</div>
+        <div class="info-label">@(isAr  ? "اسم الناقل" : "Carrier")</div>
         <div class="info-value">@Model.CarrierName</div>
     </div>
     <div class="info-box">
-        <div class="info-label">@(isAr ? "رقم السند" : "Reference")</div>
+        <div class="info-label">@(isAr  ? "رقم السند" : "Reference")</div>
         <div class="info-value">@Model.ReferenceNumber</div>
     </div>
 </div>
 
 <div class="amount-box">
-    <div class="amount-label">@(isAr ? "المبلغ المصروف" : "Amount Paid")</div>
+    <div class="amount-label">@(isAr  ? "المبلغ المصروف" : "Amount Paid")</div>
     <div>
-        <span class="amount-value">@Model.Amount.ToString("G29")</span>
+        <span class="amount-value">@Model.Amount</span>
         <span class="amount-currency"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></span>
     </div>
     <div>
         <span class="method-badge">
             @if (Model.PaymentMethod == PaymentMethod.Cash)
-            { @(isAr ? "نقدي" : "Cash") }
+            { @(isAr  ? "نقدي" : "Cash") }
             else
-            { @(isAr ? "تحويل بنكي" : "Bank Transfer") }
+            { @(isAr  ? "تحويل بنكي" : "Bank Transfer") }
         </span>
         @if (Model.PaymentMethod == PaymentMethod.BankTransfer && !string.IsNullOrEmpty(Model.BankNameDisplay))
         {
@@ -129,19 +129,19 @@
 @if (!string.IsNullOrWhiteSpace(Model.Notes))
 {
     <div class="notes-box">
-        <div class="notes-label">@(isAr ? "ملاحظات" : "Notes")</div>
+        <div class="notes-label">@(isAr  ? "ملاحظات" : "Notes")</div>
         <div>@Model.Notes</div>
     </div>
 }
 
 <div class="signatures">
-    <div class="sig-box">@(isAr ? "المحاسب / Accountant" : "Accountant")</div>
-    <div class="sig-box">@(isAr ? "المدير / Manager" : "Manager")</div>
-    <div class="sig-box">@(isAr ? "المستفيد / Beneficiary" : "Beneficiary")</div>
+    <div class="sig-box">@(isAr  ? "المحاسب / Accountant" : "Accountant")</div>
+    <div class="sig-box">@(isAr  ? "المدير / Manager" : "Manager")</div>
+    <div class="sig-box">@(isAr  ? "المستفيد / Beneficiary" : "Beneficiary")</div>
 </div>
 
 <div class="doc-footer">
-    <span>@(isAr ? "وثيقة رسمية — يُرجى الاحتفاظ بها" : "Official document — please retain for your records")</span>
+    <span>@(isAr  ? "وثيقة رسمية — يُرجى الاحتفاظ بها" : "Official document — please retain for your records")</span>
     <span>@DateTime.Now.ToString("yyyy-MM-dd HH:mm")</span>
 </div>
 

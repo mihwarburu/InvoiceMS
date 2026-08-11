@@ -24,7 +24,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="mb-0"><i class="bi bi-calendar3-range me-2"></i>@ViewData["Title"]</h2>
     <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
-        <i class="bi bi-sliders me-1"></i>@(isAr ? "الإعداد" : "Setup")
+        <i class="bi bi-sliders me-1"></i>@(isAr  ? "الإعداد" : "Setup")
     </a>
 </div>
 
@@ -33,23 +33,23 @@
     <div class="card-body py-2 d-flex align-items-center gap-3 flex-wrap">
         <a asp-action="Analysis" asp-route-year="@prevMonth.Item1" asp-route-month="@prevMonth.Item2"
            class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+            <i class="bi bi-chevron-@(isAr  ? "right" : "left")"></i>
         </a>
         <span class="fw-bold fs-5">@MonthName(year, month)</span>
         @if (canGoNext)
         {
         <a asp-action="Analysis" asp-route-year="@nextMonth.Item1" asp-route-month="@nextMonth.Item2"
            class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+            <i class="bi bi-chevron-@(isAr  ? "left" : "right")"></i>
         </a>
         }
         <span class="text-muted small ms-2">
             <i class="bi bi-lightning-fill text-warning me-1"></i>
-            @(isAr ? "البيانات مستخرجة تلقائياً من الفواتير" : "Data pulled live from invoices")
+            @(isAr  ? "البيانات مستخرجة تلقائياً من الفواتير" : "Data pulled live from invoices")
             &nbsp;|&nbsp;
-            @(isAr ? "حمولة السيارة:" : "Truck capacity:") <strong>@settings.TruckCapacity t</strong>
+            @(isAr  ? "حمولة السيارة:" : "Truck capacity:") <strong>@settings.TruckCapacity t</strong>
             &nbsp;|&nbsp;
-            @(isAr ? "أيام العمل:" : "Working days:") <strong>@settings.WorkingDays</strong>
+            @(isAr  ? "أيام العمل:" : "Working days:") <strong>@settings.WorkingDays</strong>
         </span>
         <form asp-action="Analysis" method="get" class="d-flex gap-2 ms-auto align-items-center">
             <select name="month" class="form-select form-select-sm" style="width:130px">
@@ -64,7 +64,7 @@
             <input type="number" name="year" value="@year"
                    class="form-control form-control-sm" style="width:80px" min="2020" max="2099" />
             <button type="submit" class="btn btn-sm btn-outline-primary">
-                @(isAr ? "انتقال" : "Go")
+                @(isAr  ? "انتقال" : "Go")
             </button>
         </form>
     </div>
@@ -74,7 +74,7 @@
 {
     <div class="card shadow-sm"><div class="card-body text-center text-muted py-5">
         <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-        @(isAr ? "لا توجد إعدادات — اذهب إلى صفحة الإعداد أولاً" : "No rows configured — go to Setup first")
+        @(isAr  ? "لا توجد إعدادات — اذهب إلى صفحة الإعداد أولاً" : "No rows configured — go to Setup first")
     </div></div>
 }
 else
@@ -83,7 +83,7 @@ else
 <div class="card shadow-sm mb-4">
     <div class="card-header fw-semibold">
         <i class="bi bi-table me-1"></i>
-        @(isAr ? "المبيعات اليومية مقابل هدف التعادل" : "Daily Sales vs. Break-Even Target")
+        @(isAr  ? "المبيعات اليومية مقابل هدف التعادل" : "Daily Sales vs. Break-Even Target")
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -92,13 +92,13 @@ else
                 <thead>
                     <tr class="table-dark text-center">
                         <th style="min-width:100px; position:sticky; left:0; z-index:2; background:#212529">
-                            @(isAr ? "العميل" : "Client")
+                            @(isAr  ? "العميل" : "Client")
                         </th>
                         <th style="min-width:55px; position:sticky; left:100px; z-index:2; background:#212529">
-                            @(isAr ? "الصنف" : "Material")
+                            @(isAr  ? "الصنف" : "Material")
                         </th>
                         <th style="min-width:75px" class="text-info">
-                            @(isAr ? "الهدف/يوم (طن)" : "Target/Day (t)")
+                            @(isAr  ? "الهدف/يوم (طن)" : "Target/Day (t)")
                         </th>
                         @for (int d = 1; d <= daysInMonth; d++)
                         {
@@ -106,24 +106,24 @@ else
                             bool isPast   = !isCurrent || d < today.Day;
                             string dayOfWeek = new DateTime(year, month, d)
                                 .ToString("ddd", System.Globalization.CultureInfo.CurrentCulture);
-                            <th style="min-width:46px; padding:2px 3px; @(isToday ? "background:#f59e0b !important;" : "")"
+                            <th style="min-width:46px; padding:2px 3px; @(isToday  ? "background:#f59e0b !important;" : "")"
                                 title="@dayOfWeek">
                                 @d
                                 @if (isToday) { <br/><small style="font-size:9px;color:#78350f">@(isAr?"اليوم":"Today")</small> }
                             </th>
                         }
-                        <th style="min-width:70px" class="text-primary">@(isAr ? "الإجمالي (طن)" : "Total (t)")</th>
-                        <th style="min-width:65px" class="text-muted">@(isAr ? "BEP (طن)" : "BEP (t)")</th>
-                        <th style="min-width:65px">@(isAr ? "الإنجاز %" : "Achieve %")</th>
-                        <th style="min-width:68px" class="text-info">@(isAr ? "سيارات متوقعة" : "Expected Cars")</th>
-                        <th style="min-width:68px" class="text-warning">@(isAr ? "سيارات فعلية" : "Actual Cars")</th>
+                        <th style="min-width:70px" class="text-primary">@(isAr  ? "الإجمالي (طن)" : "Total (t)")</th>
+                        <th style="min-width:65px" class="text-muted">@(isAr  ? "BEP (طن)" : "BEP (t)")</th>
+                        <th style="min-width:65px">@(isAr  ? "الإنجاز %" : "Achieve %")</th>
+                        <th style="min-width:68px" class="text-info">@(isAr  ? "سيارات متوقعة" : "Expected Cars")</th>
+                        <th style="min-width:68px" class="text-warning">@(isAr  ? "سيارات فعلية" : "Actual Cars")</th>
                     </tr>
                 </thead>
                 <tbody>
                 @foreach (var row in Model)
                 {
-                    var pctClass = row.AchievePct.ToString("G29") >= 100 ? "text-success" :
-                                   row.AchievePct.ToString("G29") >= 50  ? "text-warning" : "text-danger";
+                    var pctClass = row.AchievePct >= 100 ? "text-success" :
+                                   row.AchievePct >= 50  ? "text-warning" : "text-danger";
                     <tr data-target="@row.DailyBEP.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                         <td class="fw-semibold" style="position:sticky; left:0; z-index:1; background:inherit">
                             @row.CustomerName
@@ -132,51 +132,51 @@ else
                             @row.MaterialLabel
                         </td>
                         <td class="text-center fw-bold text-info">
-                            @(row.DailyBEP.ToString("G29") > 0 ? row.DailyBEP.ToString("G29") : "—")
+                            @(row.DailyBEP > 0  ? row.DailyBEP.ToString("G29") : "—")
                         </td>
                         @for (int d = 1; d <= daysInMonth; d++)
                         {
                             bool isToday = isCurrent && d == today.Day;
-                            var tons = row.DailyTons.ToString("G29").GetValueOrDefault(d);
+                            var tons = row.DailyTons.GetValueOrDefault(d);
                             string cellBg = "", cellColor = "", cellFw = "";
-                            if (tons > 0 && row.DailyBEP.ToString("G29") > 0)
+                            if (tons > 0 && row.DailyBEP > 0)
                             {
-                                if (tons >= row.DailyBEP.ToString("G29"))
+                                if (tons >= row.DailyBEP)
                                 { cellBg = "#d1fae5"; cellColor = "#065f46"; cellFw = "font-weight:600"; }
                                 else
                                 { cellBg = "#fee2e2"; cellColor = "#991b1b"; }
                             }
-                            <td class="text-center p-1 @(isToday ? "table-warning" : "")"
-                                style="@(cellBg != "" ? $"background:{cellBg};color:{cellColor};{cellFw}" : "")">
-                                @(tons > 0 ? tons : "")
+                            <td class="text-center p-1 @(isToday  ? "table-warning" : "")"
+                                style="@(cellBg != ""  ? $"background:{cellBg};color:{cellColor};{cellFw}" : "")">
+                                @(tons > 0  ? tons.ToString("G29") : "")
                             </td>
                         }
                         <td class="text-center fw-bold text-primary">
-                            @(row.TotalTons.ToString("G29") > 0 ? row.TotalTons.ToString("G29") : "—")
+                            @(row.TotalTons > 0  ? row.TotalTons.ToString("G29") : "—")
                         </td>
                         <td class="text-center text-muted">
-                            @(row.MonthlyBEP.ToString("G29") > 0 ? row.MonthlyBEP.ToString("G29") : "—")
+                            @(row.MonthlyBEP > 0  ? row.MonthlyBEP.ToString("G29") : "—")
                         </td>
                         <td class="text-center fw-bold @pctClass">
-                            @(row.MonthlyBEP.ToString("G29") > 0 ? row.AchievePct.ToString("G29") + "%" : "—")
+                            @(row.MonthlyBEP > 0  ? row.AchievePct + "%" : "—")
                         </td>
                         <td class="text-center fw-bold text-info">
-                            @(row.ExpectedTrucks.ToString("G29") > 0 ? row.ExpectedTrucks.ToString("G29") : "—")
+                            @(row.ExpectedTrucks > 0  ? row.ExpectedTrucks.ToString("G29") : "—")
                         </td>
                         @{
-                            var trucksClass = row.TotalTrucks >= row.ExpectedTrucks.ToString("G29") && row.ExpectedTrucks.ToString("G29") > 0
+                            var trucksClass = row.TotalTrucks >= row.ExpectedTrucks && row.ExpectedTrucks > 0
                                               ? "text-success" : row.TotalTrucks > 0 ? "text-danger" : "text-muted";
                         }
                         <td class="text-center fw-bold @trucksClass">
-                            @(row.TotalTrucks > 0 ? row.TotalTrucks : "—")
+                            @(row.TotalTrucks > 0  ? row.TotalTrucks : "—")
                         </td>
                     </tr>
                 }
                 </tbody>
                 <tfoot>
                     @{
-                        var grandTotal         = Model.Sum(r => r.TotalTons).ToString("G29");
-                        var grandBEP           = Model.Sum(r => r.MonthlyBEP).ToString("G29");
+                        var grandTotal         = Model.Sum(r => r.TotalTons);
+                        var grandBEP           = Model.Sum(r => r.MonthlyBEP);
                         var grandPct           = grandBEP > 0 ? grandTotal / grandBEP * 100 : 0;
                         var grandExpectedTrucks = settings.TruckCapacity > 0 && grandBEP > 0 ? grandBEP / settings.TruckCapacity : 0;
                         var grandActualTrucks  = settings.TruckCapacity > 0 ? grandTotal / settings.TruckCapacity : 0;
@@ -184,18 +184,18 @@ else
                         var grandTrucksClass   = grandActualTrucks >= grandExpectedTrucks && grandExpectedTrucks > 0 ? "text-success" : "text-danger";
                     }
                     <tr class="table-secondary fw-bold text-center">
-                        <td colspan="3" class="text-start ps-2">@(isAr ? "الإجمالي" : "Total")</td>
+                        <td colspan="3" class="text-start ps-2">@(isAr  ? "الإجمالي" : "Total")</td>
                         @for (int d = 1; d <= daysInMonth; d++)
                         {
-                            var colTotal = Model.Sum(r => r.DailyTons.GetValueOrDefault(d)).ToString("G29");
-                            <td class="@(colTotal > 0 ? "text-primary" : "text-muted")">
-                                @(colTotal > 0 ? colTotal : "")
+                            var colTotal = Model.Sum(r => r.DailyTons.GetValueOrDefault(d));
+                            <td class="@(colTotal > 0  ? "text-primary" : "text-muted")">
+                                @(colTotal > 0  ? colTotal.ToString("G29") : "")
                             </td>
                         }
-                        <td class="text-primary">@(grandTotal > 0 ? grandTotal : "—")</td>
-                        <td class="text-muted">@(grandBEP > 0 ? grandBEP : "—")</td>
+                        <td class="text-primary">@(grandTotal > 0  ? grandTotal.ToString("G29") : "—")</td>
+                        <td class="text-muted">@(grandBEP > 0  ? grandBEP.ToString("G29") : "—")</td>
                         <td class="@grandPctClass">@(grandBEP > 0 ? grandPct + "%" : "—")</td>
-                        <td class="text-info">@(grandExpectedTrucks > 0 ? grandExpectedTrucks : "—")</td>
+                        <td class="text-info">@(grandExpectedTrucks > 0  ? grandExpectedTrucks.ToString("G29") : "—")</td>
                         <td class="@grandTrucksClass">@(grandActualTrucks > 0 ? grandActualTrucks : "—")</td>
                     </tr>
                 </tfoot>

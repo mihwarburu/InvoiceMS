@@ -33,7 +33,7 @@
                 <tbody>
                     @foreach (var c in Model)
                     {
-                        <tr class="@(c.IsActive ? "" : "table-secondary text-muted")">
+                        <tr class="@(c.IsActive  ? "" : "table-secondary text-muted")">
                             <td>@c.Name</td><td>@c.NationalId</td><td>@c.ContactInfo</td>
                             <td class="text-center">
                                 @if (c.IsActive) { <span class="badge bg-success">@T.Get("Active", lang)</span> }
@@ -45,14 +45,14 @@
                                     <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
                                     <form asp-action="ToggleActive" asp-route-id="@c.Id" method="post" class="d-inline">
                                         @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-sm @(c.IsActive ? "btn-outline-danger" : "btn-outline-success")">
-                                            @(c.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
+                                        <button type="submit" class="btn btn-sm @(c.IsActive  ? "btn-outline-danger" : "btn-outline-success")">
+                                            @(c.IsActive  ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
                                         </button>
                                     </form>
                                     @if (User.IsInRole("Admin") || User.HasPermission(Permissions.Carriers.Delete))
                                     {
                                         <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline"
-                                              data-confirm="@(lang.StartsWith("ar") ? $"هل تريد حذف الناقل {c.Name}؟" : $"Delete carrier {c.Name}?")">
+                                              data-confirm="@(lang.StartsWith("ar")  ? $"هل تريد حذف الناقل {c.Name}؟" : $"Delete carrier {c.Name}?")">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
                                         </form>

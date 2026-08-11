@@ -10,9 +10,9 @@
     var bankFilter   = ViewBag.BankFilter  as BankName?;
     var dateFrom     = ViewBag.DateFrom    as DateTime?;
     var dateTo       = ViewBag.DateTo      as DateTime?;
-    var totalDebit   = ViewBag.TotalDebit.ToString("G29")  as decimal? ?? 0m;
-    var totalCredit  = ViewBag.TotalCredit.ToString("G29") as decimal? ?? 0m;
-    var netBalance   = ViewBag.NetBalance.ToString("G29")  as decimal? ?? 0m;
+    var totalDebit   = ViewBag.TotalDebit  as decimal? ?? 0m;
+    var totalCredit  = ViewBag.TotalCredit as decimal? ?? 0m;
+    var netBalance   = ViewBag.NetBalance  as decimal? ?? 0m;
     var alRajhi      = ViewBag.AlRajhiSummary as BankSummaryVm ?? new BankSummaryVm { Bank = BankName.AlRajhi };
     var inma         = ViewBag.InmaSummary    as BankSummaryVm ?? new BankSummaryVm { Bank = BankName.Inma };
 }
@@ -20,10 +20,10 @@
 <div class="d-flex align-items-center mb-4 gap-3 flex-wrap">
     <h2 class="mb-0">
         <i class="bi bi-bank text-primary me-2"></i>
-        @(isAr ? "كشف حساب البنوك" : "Bank Account Statement")
+        @(isAr  ? "كشف حساب البنوك" : "Bank Account Statement")
     </h2>
     <span class="badge bg-primary-subtle text-primary fs-6">
-        @(isAr ? "محور برو — الحساب الرئيسي" : "Main Company Account")
+        @(isAr  ? "محور برو — الحساب الرئيسي" : "Main Company Account")
     </span>
 </div>
 
@@ -36,29 +36,29 @@
                 <div class="d-flex align-items-center gap-2 mb-3">
                     <img src="/uploads/raj.png" alt="Al-Rajhi" style="width:36px;height:36px;object-fit:contain;" />
                     <div>
-                        <div class="fw-bold fs-5">@(isAr ? "بنك الراجحي" : "Al-Rajhi Bank")</div>
-                        <div class="small text-muted">@(isAr ? "البنك الأول" : "Bank 1")</div>
+                        <div class="fw-bold fs-5">@(isAr  ? "بنك الراجحي" : "Al-Rajhi Bank")</div>
+                        <div class="small text-muted">@(isAr  ? "البنك الأول" : "Bank 1")</div>
                     </div>
                     <a asp-action="BankAccount" asp-route-bank="AlRajhi"
                        asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))"
                        asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
-                       class="btn btn-sm btn-outline-primary ms-auto @(bankFilter == BankName.AlRajhi ? "active" : "")">
-                        @(isAr ? "عرض" : "View")
+                       class="btn btn-sm btn-outline-primary ms-auto @(bankFilter == BankName.AlRajhi  ? "active" : "")">
+                        @(isAr  ? "عرض" : "View")
                     </a>
                 </div>
                 <div class="row g-2 text-center">
                     <div class="col-4">
-                        <div class="small text-muted mb-1">@(isAr ? "إيداع (مدين)" : "Deposits")</div>
-                        <div class="fw-bold text-success fs-6"><span class="countup">@alRajhi.TotalDebit.ToString("G29")</span></div>
+                        <div class="small text-muted mb-1">@(isAr  ? "إيداع (مدين)" : "Deposits")</div>
+                        <div class="fw-bold text-success fs-6"><span class="countup">@alRajhi.TotalDebit</span></div>
                     </div>
                     <div class="col-4">
-                        <div class="small text-muted mb-1">@(isAr ? "سحب (دائن)" : "Withdrawals")</div>
-                        <div class="fw-bold text-danger fs-6"><span class="countup">@alRajhi.TotalCredit.ToString("G29")</span></div>
+                        <div class="small text-muted mb-1">@(isAr  ? "سحب (دائن)" : "Withdrawals")</div>
+                        <div class="fw-bold text-danger fs-6"><span class="countup">@alRajhi.TotalCredit</span></div>
                     </div>
                     <div class="col-4">
-                        <div class="small text-muted mb-1">@(isAr ? "الرصيد" : "Balance")</div>
-                        <div class="fw-bold fs-6" style="color:@(alRajhi.NetBalance.ToString("G29") >= 0 ? "#16a34a" : "#dc2626")">
-                            <span class="countup">@alRajhi.NetBalance.ToString("G29")</span>
+                        <div class="small text-muted mb-1">@(isAr  ? "الرصيد" : "Balance")</div>
+                        <div class="fw-bold fs-6" style="color:@(alRajhi.NetBalance >= 0  ? "#16a34a" : "#dc2626")">
+                            <span class="countup">@alRajhi.NetBalance</span>
                         </div>
                     </div>
                 </div>
@@ -73,29 +73,29 @@
                 <div class="d-flex align-items-center gap-2 mb-3">
                             <img src="/uploads/Alinma.png" alt="Inma" style="width:66px;height:66px;object-fit:contain;" />
                     <div>
-                        <div class="fw-bold fs-5">@(isAr ? "بنك الإنماء" : "Inma Bank")</div>
-                        <div class="small text-muted">@(isAr ? "البنك الثاني" : "Bank 2")</div>
+                        <div class="fw-bold fs-5">@(isAr  ? "بنك الإنماء" : "Inma Bank")</div>
+                        <div class="small text-muted">@(isAr  ? "البنك الثاني" : "Bank 2")</div>
                     </div>
                     <a asp-action="BankAccount" asp-route-bank="Inma"
                        asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))"
                        asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
-                       class="btn btn-sm btn-outline-info ms-auto @(bankFilter == BankName.Inma ? "active" : "")">
-                        @(isAr ? "عرض" : "View")
+                       class="btn btn-sm btn-outline-info ms-auto @(bankFilter == BankName.Inma  ? "active" : "")">
+                        @(isAr  ? "عرض" : "View")
                     </a>
                 </div>
                 <div class="row g-2 text-center">
                     <div class="col-4">
-                        <div class="small text-muted mb-1">@(isAr ? "إيداع (مدين)" : "Deposits")</div>
-                        <div class="fw-bold text-success fs-6"><span class="countup">@inma.TotalDebit.ToString("G29")</span></div>
+                        <div class="small text-muted mb-1">@(isAr  ? "إيداع (مدين)" : "Deposits")</div>
+                        <div class="fw-bold text-success fs-6"><span class="countup">@inma.TotalDebit</span></div>
                     </div>
                     <div class="col-4">
-                        <div class="small text-muted mb-1">@(isAr ? "سحب (دائن)" : "Withdrawals")</div>
-                        <div class="fw-bold text-danger fs-6"><span class="countup">@inma.TotalCredit.ToString("G29")</span></div>
+                        <div class="small text-muted mb-1">@(isAr  ? "سحب (دائن)" : "Withdrawals")</div>
+                        <div class="fw-bold text-danger fs-6"><span class="countup">@inma.TotalCredit</span></div>
                     </div>
                     <div class="col-4">
-                        <div class="small text-muted mb-1">@(isAr ? "الرصيد" : "Balance")</div>
-                        <div class="fw-bold fs-6" style="color:@(inma.NetBalance.ToString("G29") >= 0 ? "#16a34a" : "#dc2626")">
-                            <span class="countup">@inma.NetBalance.ToString("G29")</span>
+                        <div class="small text-muted mb-1">@(isAr  ? "الرصيد" : "Balance")</div>
+                        <div class="fw-bold fs-6" style="color:@(inma.NetBalance >= 0  ? "#16a34a" : "#dc2626")">
+                            <span class="countup">@inma.NetBalance</span>
                         </div>
                     </div>
                 </div>
@@ -109,30 +109,30 @@
     <div class="card-body">
         <form method="get" class="row g-3 align-items-end">
             <div class="col-md-3">
-                <label class="form-label fw-semibold">@(isAr ? "البنك" : "Bank")</label>
+                <label class="form-label fw-semibold">@(isAr  ? "البنك" : "Bank")</label>
                 <select name="bank" class="form-select">
-                    <option value="">— @(isAr ? "الكل" : "All Banks") —</option>
+                    <option value="">— @(isAr  ? "الكل" : "All Banks") —</option>
                     @if (bankFilter == BankName.AlRajhi)
-                    { <option value="AlRajhi" selected="selected">@(isAr ? "بنك الراجحي" : "Al-Rajhi Bank")</option> }
+                    { <option value="AlRajhi" selected="selected">@(isAr  ? "بنك الراجحي" : "Al-Rajhi Bank")</option> }
                     else
-                    { <option value="AlRajhi">@(isAr ? "بنك الراجحي" : "Al-Rajhi Bank")</option> }
+                    { <option value="AlRajhi">@(isAr  ? "بنك الراجحي" : "Al-Rajhi Bank")</option> }
                     @if (bankFilter == BankName.Inma)
-                    { <option value="Inma" selected="selected">@(isAr ? "بنك الإنماء" : "Inma Bank")</option> }
+                    { <option value="Inma" selected="selected">@(isAr  ? "بنك الإنماء" : "Inma Bank")</option> }
                     else
-                    { <option value="Inma">@(isAr ? "بنك الإنماء" : "Inma Bank")</option> }
+                    { <option value="Inma">@(isAr  ? "بنك الإنماء" : "Inma Bank")</option> }
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">@(isAr ? "من" : "Date From")</label>
+                <label class="form-label fw-semibold">@(isAr  ? "من" : "Date From")</label>
                 <input type="date" name="dateFrom" class="form-control" value="@(dateFrom?.ToString("yyyy-MM-dd") ?? "")" />
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">@(isAr ? "إلى" : "Date To")</label>
+                <label class="form-label fw-semibold">@(isAr  ? "إلى" : "Date To")</label>
                 <input type="date" name="dateTo" class="form-control" value="@(dateTo?.ToString("yyyy-MM-dd") ?? "")" />
             </div>
             <div class="col-md-3 d-flex gap-2">
                 <button type="submit" class="btn btn-primary flex-fill">
-                    <i class="bi bi-funnel me-1"></i>@(isAr ? "تصفية" : "Filter")
+                    <i class="bi bi-funnel me-1"></i>@(isAr  ? "تصفية" : "Filter")
                 </button>
                 <a asp-action="BankAccount" class="btn btn-outline-secondary">
                     <i class="bi bi-x-lg"></i>
@@ -147,7 +147,7 @@
     <div class="card">
         <div class="card-body text-center text-muted py-5">
             <i class="bi bi-bank display-4 d-block mb-2"></i>
-            @(isAr ? "لا توجد حركات بنكية" : "No bank transactions found")
+            @(isAr  ? "لا توجد حركات بنكية" : "No bank transactions found")
         </div>
     </div>
 }
@@ -158,7 +158,7 @@ else
         <div class="col-md-4">
             <div class="card border-0" style="background:#dcfce7">
                 <div class="card-body text-center py-2">
-                    <div class="small text-muted">@(isAr ? "إجمالي الإيداعات (مدين)" : "Total Deposits (Debit)")</div>
+                    <div class="small text-muted">@(isAr  ? "إجمالي الإيداعات (مدين)" : "Total Deposits (Debit)")</div>
                     <div class="fw-bold fs-5 text-success"><span class="countup">@totalDebit.ToString("G29")</span></div>
                 </div>
             </div>
@@ -166,16 +166,16 @@ else
         <div class="col-md-4">
             <div class="card border-0" style="background:#fee2e2">
                 <div class="card-body text-center py-2">
-                    <div class="small text-muted">@(isAr ? "إجمالي السحوبات (دائن)" : "Total Withdrawals (Credit)")</div>
+                    <div class="small text-muted">@(isAr  ? "إجمالي السحوبات (دائن)" : "Total Withdrawals (Credit)")</div>
                     <div class="fw-bold fs-5 text-danger"><span class="countup">@totalCredit.ToString("G29")</span></div>
                 </div>
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card border-0" style="background:@(netBalance >= 0 ? "#f0fdf4" : "#fef2f2")">
+            <div class="card border-0" style="background:@(netBalance >= 0  ? "#f0fdf4" : "#fef2f2")">
                 <div class="card-body text-center py-2">
-                    <div class="small text-muted">@(isAr ? "الرصيد الصافي" : "Net Balance")</div>
-                    <div class="fw-bold fs-5" style="color:@(netBalance >= 0 ? "#16a34a" : "#dc2626")">
+                    <div class="small text-muted">@(isAr  ? "الرصيد الصافي" : "Net Balance")</div>
+                    <div class="fw-bold fs-5" style="color:@(netBalance >= 0  ? "#16a34a" : "#dc2626")">
                         <span class="countup">@netBalance.ToString("G29")</span>
                     </div>
                 </div>
@@ -189,11 +189,11 @@ else
             <i class="bi bi-list-columns-reverse text-primary"></i>
             <strong>
                 @if (bankFilter == BankName.AlRajhi)
-                { @(isAr ? "حركات بنك الراجحي" : "Al-Rajhi Bank Transactions") }
+                { @(isAr  ? "حركات بنك الراجحي" : "Al-Rajhi Bank Transactions") }
                 else if (bankFilter == BankName.Inma)
-                { @(isAr ? "حركات بنك الإنماء" : "Inma Bank Transactions") }
+                { @(isAr  ? "حركات بنك الإنماء" : "Inma Bank Transactions") }
                 else
-                { @(isAr ? "جميع الحركات البنكية" : "All Bank Transactions") }
+                { @(isAr  ? "جميع الحركات البنكية" : "All Bank Transactions") }
             </strong>
             <span class="badge bg-secondary ms-auto">@Model.Count</span>
         </div>
@@ -201,18 +201,18 @@ else
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>@(isAr ? "التاريخ" : "Date")</th>
-                        <th>@(isAr ? "النوع" : "Type")</th>
-                        <th>@(isAr ? "المرجع" : "Reference")</th>
-                        <th>@(isAr ? "الجهة" : "Entity")</th>
+                        <th>@(isAr  ? "التاريخ" : "Date")</th>
+                        <th>@(isAr  ? "النوع" : "Type")</th>
+                        <th>@(isAr  ? "المرجع" : "Reference")</th>
+                        <th>@(isAr  ? "الجهة" : "Entity")</th>
                         @if (!bankFilter.HasValue)
                         {
-                            <th>@(isAr ? "البنك" : "Bank")</th>
+                            <th>@(isAr  ? "البنك" : "Bank")</th>
                         }
-                        <th class="text-end text-success">@(isAr ? "إيداع (مدين)" : "Debit")</th>
-                        <th class="text-end text-danger">@(isAr ? "سحب (دائن)" : "Credit")</th>
-                        <th class="text-end">@(isAr ? "الرصيد" : "Balance")</th>
-                        <th>@(isAr ? "ملاحظات" : "Notes")</th>
+                        <th class="text-end text-success">@(isAr  ? "إيداع (مدين)" : "Debit")</th>
+                        <th class="text-end text-danger">@(isAr  ? "سحب (دائن)" : "Credit")</th>
+                        <th class="text-end">@(isAr  ? "الرصيد" : "Balance")</th>
+                        <th>@(isAr  ? "ملاحظات" : "Notes")</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -223,15 +223,15 @@ else
                             <td>
                                 @if (e.EntryType == "Receipt")
                                 {
-                                    <span class="badge bg-success">@(isAr ? "قبض" : "Receipt")</span>
+                                    <span class="badge bg-success">@(isAr  ? "قبض" : "Receipt")</span>
                                 }
                                 else if (e.EntryType == "VendorPayment")
                                 {
-                                    <span class="badge bg-danger">@(isAr ? "صرف - مورد" : "Vendor Pay")</span>
+                                    <span class="badge bg-danger">@(isAr  ? "صرف - مورد" : "Vendor Pay")</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-warning text-dark">@(isAr ? "صرف - ناقل" : "Carrier Pay")</span>
+                                    <span class="badge bg-warning text-dark">@(isAr  ? "صرف - ناقل" : "Carrier Pay")</span>
                                 }
                             </td>
                             <td><span class="fw-semibold text-primary small">@e.Reference</span></td>
@@ -240,20 +240,20 @@ else
                             {
                                 <td>
                                     @if (e.Bank == BankName.AlRajhi)
-                                    { <span class="badge bg-primary-subtle text-primary">@(isAr ? "الراجحي" : "Al-Rajhi")</span> }
+                                    { <span class="badge bg-primary-subtle text-primary">@(isAr  ? "الراجحي" : "Al-Rajhi")</span> }
                                     else if (e.Bank == BankName.Inma)
-                                    { <span class="badge bg-info-subtle text-info">@(isAr ? "الإنماء" : "Inma")</span> }
+                                    { <span class="badge bg-info-subtle text-info">@(isAr  ? "الإنماء" : "Inma")</span> }
                                     else
                                     { <span class="text-muted">—</span> }
                                 </td>
                             }
                             <td class="text-end fw-semibold text-success">
-                                @if (e.Debit.ToString("G29") > 0) { @e.Debit.ToString("G29") } else { <span class="text-muted">—</span> }
+                                @if (e.Debit > 0) { @e.Debit } else { <span class="text-muted">—</span> }
                             </td>
                             <td class="text-end fw-semibold text-danger">
-                                @if (e.Credit.ToString("G29") > 0) { @e.Credit.ToString("G29") } else { <span class="text-muted">—</span> }
+                                @if (e.Credit > 0) { @e.Credit } else { <span class="text-muted">—</span> }
                             </td>
-                            <td class="text-end fw-bold" style="color:@(e.Balance.ToString("G29") >= 0 ? "#16a34a" : "#dc2626")">
+                            <td class="text-end fw-bold" style="color:@(e.Balance >= 0  ? "#16a34a" : "#dc2626")">
                                 @e.Balance.ToString("G29")
                             </td>
                             <td class="text-muted small">@e.Notes</td>
@@ -262,10 +262,10 @@ else
                 </tbody>
                 <tfoot class="table-light fw-bold">
                     <tr>
-                        <td colspan="@(bankFilter.HasValue ? 4 : 5)">@(isAr ? "الإجمالي" : "Total")</td>
+                        <td colspan="@(bankFilter.HasValue  ? 4 : 5)">@(isAr  ? "الإجمالي" : "Total")</td>
                         <td class="text-end text-success">@totalDebit.ToString("G29")</td>
                         <td class="text-end text-danger">@totalCredit.ToString("G29")</td>
-                        <td class="text-end" style="color:@(netBalance >= 0 ? "#16a34a" : "#dc2626")">@netBalance.ToString("G29")</td>
+                        <td class="text-end" style="color:@(netBalance >= 0  ? "#16a34a" : "#dc2626")">@netBalance.ToString("G29")</td>
                         <td></td>
                     </tr>
                 </tfoot>

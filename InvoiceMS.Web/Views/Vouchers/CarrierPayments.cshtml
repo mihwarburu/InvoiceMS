@@ -31,7 +31,7 @@ function toggleBankField(rowId, method) {
 <div class="d-flex align-items-center mb-4 gap-3">
     <h2 class="mb-0">
         <i class="bi bi-cash-stack text-info me-2"></i>
-        @(isAr ? "سندات الصرف للناقلين" : "Carrier Payment Vouchers")
+        @(isAr  ? "سندات الصرف للناقلين" : "Carrier Payment Vouchers")
     </h2>
 </div>
 
@@ -40,9 +40,9 @@ function toggleBankField(rowId, method) {
     <div class="card-body">
         <form method="get" class="row g-3 align-items-end">
             <div class="col-md-5">
-                <label class="form-label fw-semibold">@(isAr ? "الناقل" : "Carrier")</label>
+                <label class="form-label fw-semibold">@(isAr  ? "الناقل" : "Carrier")</label>
                 <select name="carrierId" class="form-select">
-                    <option value="">— @(isAr ? "اختر الناقل" : "Select a carrier") —</option>
+                    <option value="">— @(isAr  ? "اختر الناقل" : "Select a carrier") —</option>
                     @foreach (var c in carriers)
                     {
                         if (c.Id == selCarrierId)
@@ -54,7 +54,7 @@ function toggleBankField(rowId, method) {
             </div>
             <div class="col-md-3">
                 <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-search me-1"></i>@(isAr ? "عرض" : "View")
+                    <i class="bi bi-search me-1"></i>@(isAr  ? "عرض" : "View")
                 </button>
             </div>
         </form>
@@ -66,7 +66,7 @@ function toggleBankField(rowId, method) {
     <!-- Create new payment form -->
     <div class="card mb-4 border-info">
         <div class="card-header bg-info text-white">
-            <strong><i class="bi bi-plus-circle me-1"></i>@(isAr ? "إضافة سند صرف" : "New Payment Voucher")</strong>
+            <strong><i class="bi bi-plus-circle me-1"></i>@(isAr  ? "إضافة سند صرف" : "New Payment Voucher")</strong>
         </div>
         <div class="card-body">
             <form asp-action="CreateCarrierPayment" method="post">
@@ -74,39 +74,39 @@ function toggleBankField(rowId, method) {
                 <input type="hidden" name="CarrierId" value="@selCarrier.Id" />
                 <div class="row g-3 align-items-end">
                     <div class="col-md-3">
-                        <label class="form-label fw-semibold">@(isAr ? "التاريخ" : "Date")</label>
+                        <label class="form-label fw-semibold">@(isAr  ? "التاريخ" : "Date")</label>
                         <input type="date" name="Date" class="form-control"
                                value="@newDto.Date.ToString("yyyy-MM-dd")"
                                max="@DateTime.Today.ToString("yyyy-MM-dd")" required />
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label fw-semibold">@(isAr ? "طريقة الدفع" : "Payment Method")</label>
+                        <label class="form-label fw-semibold">@(isAr  ? "طريقة الدفع" : "Payment Method")</label>
                         <select name="PaymentMethod" id="cpmPaymentMethod" class="form-select" required
                                 onchange="toggleBankField('cpmBankRow', this.value)">
-                            <option value="Cash">@(isAr ? "نقدي" : "Cash")</option>
-                            <option value="BankTransfer">@(isAr ? "تحويل بنكي" : "Bank Transfer")</option>
+                            <option value="Cash">@(isAr  ? "نقدي" : "Cash")</option>
+                            <option value="BankTransfer">@(isAr  ? "تحويل بنكي" : "Bank Transfer")</option>
                         </select>
                     </div>
                     <div class="col-md-3" id="cpmBankRow" style="display:none">
-                        <label class="form-label fw-semibold">@(isAr ? "البنك" : "Bank")</label>
+                        <label class="form-label fw-semibold">@(isAr  ? "البنك" : "Bank")</label>
                         <select name="BankName" id="cpmBankName" class="form-select">
-                            <option value="AlRajhi">@(isAr ? "بنك الراجحي" : "Al-Rajhi Bank")</option>
-                            <option value="Inma">@(isAr ? "بنك الإنماء" : "Inma Bank")</option>
+                            <option value="AlRajhi">@(isAr  ? "بنك الراجحي" : "Al-Rajhi Bank")</option>
+                            <option value="Inma">@(isAr  ? "بنك الإنماء" : "Inma Bank")</option>
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label fw-semibold">@(isAr ? "المبلغ" : "Amount")</label>
+                        <label class="form-label fw-semibold">@(isAr  ? "المبلغ" : "Amount")</label>
                         <input type="number" name="Amount" class="form-control"
                                step="0.01" min="0.01" placeholder="0.00" required />
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label fw-semibold">@(isAr ? "ملاحظات" : "Notes")</label>
+                        <label class="form-label fw-semibold">@(isAr  ? "ملاحظات" : "Notes")</label>
                         <input type="text" name="Notes" class="form-control"
-                               placeholder="@(isAr ? "اختياري" : "Optional")" />
+                               placeholder="@(isAr  ? "اختياري" : "Optional")" />
                     </div>
                     <div class="col-12">
                         <button type="submit" class="btn btn-info">
-                            <i class="bi bi-save me-1"></i>@(isAr ? "حفظ سند الصرف" : "Save Payment")
+                            <i class="bi bi-save me-1"></i>@(isAr  ? "حفظ سند الصرف" : "Save Payment")
                         </button>
                     </div>
                 </div>
@@ -120,7 +120,7 @@ function toggleBankField(rowId, method) {
     <div class="card">
         <div class="card-body text-center text-muted py-5">
             <i class="bi bi-inbox display-4 d-block mb-2"></i>
-            @(isAr ? "لا توجد سندات صرف" : "No payment vouchers found")
+            @(isAr  ? "لا توجد سندات صرف" : "No payment vouchers found")
         </div>
     </div>
 }
@@ -129,28 +129,28 @@ else
     <!-- Summary bar -->
     <div class="card mb-3 border-0" style="background:var(--bg-surface-alt)">
         <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
-            <span class="text-muted">@(isAr ? "إجمالي المدفوعات:" : "Total Paid:")</span>
+            <span class="text-muted">@(isAr  ? "إجمالي المدفوعات:" : "Total Paid:")</span>
             <span class="fw-bold fs-5 text-info"><span class="countup">@totalPaid.ToString("G29")</span> <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></span>
         </div>
     </div>
 
     <div class="card">
         <div class="card-header">
-            <strong>@(isAr ? "سجل المدفوعات" : "Payment Records")@(selCarrier != null ? $" — {selCarrier.Name}" : "")</strong>
+            <strong>@(isAr  ? "سجل المدفوعات" : "Payment Records")@(selCarrier != null  ? $" — {selCarrier.Name}" : "")</strong>
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>@(isAr ? "رقم السند" : "Ref #")</th>
-                        <th>@(isAr ? "التاريخ" : "Date")</th>
+                        <th>@(isAr  ? "رقم السند" : "Ref #")</th>
+                        <th>@(isAr  ? "التاريخ" : "Date")</th>
                         @if (selCarrier == null)
                         {
-                            <th>@(isAr ? "الناقل" : "Carrier")</th>
+                            <th>@(isAr  ? "الناقل" : "Carrier")</th>
                         }
-                        <th>@(isAr ? "طريقة الدفع" : "Method")</th>
-                        <th class="text-end">@(isAr ? "المبلغ" : "Amount")</th>
-                        <th>@(isAr ? "ملاحظات" : "Notes")</th>
+                        <th>@(isAr  ? "طريقة الدفع" : "Method")</th>
+                        <th class="text-end">@(isAr  ? "المبلغ" : "Amount")</th>
+                        <th>@(isAr  ? "ملاحظات" : "Notes")</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -166,15 +166,15 @@ else
                             }
                             <td>
                                 @if (p.PaymentMethod == PaymentMethod.Cash)
-                                { <span class="badge bg-success">@(isAr ? "نقدي" : "Cash")</span> }
+                                { <span class="badge bg-success">@(isAr  ? "نقدي" : "Cash")</span> }
                                 else
                                 {
-                                    <span class="badge bg-primary">@(isAr ? "تحويل بنكي" : "Bank Transfer")</span>
+                                    <span class="badge bg-primary">@(isAr  ? "تحويل بنكي" : "Bank Transfer")</span>
                                     @if (!string.IsNullOrEmpty(p.BankNameDisplay))
                                     { <span class="badge bg-info text-dark ms-1">@p.BankNameDisplay</span> }
                                 }
                             </td>
-                            <td class="text-end fw-semibold">@p.Amount.ToString("G29")</td>
+                            <td class="text-end fw-semibold">@p.Amount</td>
                             <td class="text-muted small">@p.Notes</td>
                             <td class="text-end">
                                 <div class="d-flex gap-1 justify-content-end">
@@ -183,7 +183,7 @@ else
                                         <i class="bi bi-printer"></i>
                                     </a>
                                     <form asp-action="DeleteCarrierPayment" method="post" class="d-inline"
-                                          data-confirm="@(isAr ? "هل أنت متأكد من حذف هذا السند؟" : "Delete this payment?")">
+                                          data-confirm="@(isAr  ? "هل أنت متأكد من حذف هذا السند؟" : "Delete this payment?")">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@p.Id" />
                                         <input type="hidden" name="carrierId" value="@p.CarrierId" />
@@ -198,7 +198,7 @@ else
                 </tbody>
                 <tfoot class="table-light fw-bold">
                     <tr>
-                        <td colspan="@(selCarrier == null ? 4 : 3)">@(isAr ? "الإجمالي" : "Total")</td>
+                        <td colspan="@(selCarrier == null  ? 4 : 3)">@(isAr  ? "الإجمالي" : "Total")</td>
                         <td class="text-end text-info">@totalPaid.ToString("G29")</td>
                         <td colspan="2"></td>
                     </tr>
@@ -212,32 +212,32 @@ else
         <div class="d-flex flex-column align-items-center gap-2 mt-4">
             <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
                 @if (isAr)
-                { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount).ToString("G29")}–{Math.Min(page * 20, totalCount).ToString("G29")} من {totalCount}") }
+                { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
                 else
-                { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount).ToString("G29")}–{Math.Min(page * 20, totalCount).ToString("G29")} of {totalCount}") }
+                { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} of {totalCount}") }
             </span>
             <nav>
                 <ul class="pagination mb-0" style="gap:4px;">
-                    <li class="page-item @(page == 1 ? "disabled" : "")">
+                    <li class="page-item @(page == 1  ? "disabled" : "")">
                         <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                            style="background:#f8f9fa;color:#495057;"
                            asp-action="CarrierPayments" asp-route-page="@(page - 1)" asp-route-carrierId="@selCarrierId">
-                            <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+                            <i class="bi bi-chevron-@(isAr  ? "right" : "left")"></i>
                         </a>
                     </li>
-                    @for (int p = Math.Max(1, page - 2).ToString("G29"); p <= Math.Min(totalPages, page + 2).ToString("G29"); p++)
+                    @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
                     {
                         <li class="page-item">
                             <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                               style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                               style="@(p == page  ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
                                asp-action="CarrierPayments" asp-route-page="@p" asp-route-carrierId="@selCarrierId">@p</a>
                         </li>
                     }
-                    <li class="page-item @(page == totalPages ? "disabled" : "")">
+                    <li class="page-item @(page == totalPages  ? "disabled" : "")">
                         <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                            style="background:#f8f9fa;color:#495057;"
                            asp-action="CarrierPayments" asp-route-page="@(page + 1)" asp-route-carrierId="@selCarrierId">
-                            <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+                            <i class="bi bi-chevron-@(isAr  ? "left" : "right")"></i>
                         </a>
                     </li>
                 </ul>

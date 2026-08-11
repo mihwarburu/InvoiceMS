@@ -5,20 +5,20 @@
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr = lang.StartsWith("ar");
     ViewData["Title"] = (isAr ? "أمر تحميل رقم " : "Loading Order #") + Model.OrderNumber;
-    var grandTotal = Model.Items.Sum(i => i.Total).ToString("G29");
+    var grandTotal = Model.Items.Sum(i => i.Total);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>@ViewData["Title"]</h2>
     <div class="d-flex gap-2">
         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">
-            <i class="bi bi-pencil me-1"></i> @(isAr ? "تعديل" : "Edit")
+            <i class="bi bi-pencil me-1"></i> @(isAr  ? "تعديل" : "Edit")
         </a>
         <a asp-action="ExportPdf" asp-route-id="@Model.Id" class="btn btn-danger" target="_blank">
-            <i class="bi bi-file-earmark-pdf me-1"></i> @(isAr ? "تصدير PDF" : "Export PDF")
+            <i class="bi bi-file-earmark-pdf me-1"></i> @(isAr  ? "تصدير PDF" : "Export PDF")
         </a>
         <a asp-action="Index" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i> @(isAr ? "العودة" : "Back")
+            <i class="bi bi-arrow-@(isAr  ? "right" : "left") me-1"></i> @(isAr  ? "العودة" : "Back")
         </a>
     </div>
 </div>
@@ -31,20 +31,20 @@
 <div class="row g-3 mb-4">
     <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header fw-semibold"><i class="bi bi-info-circle me-1"></i>@(isAr ? "بيانات الأمر" : "Order Details")</div>
+            <div class="card-header fw-semibold"><i class="bi bi-info-circle me-1"></i>@(isAr  ? "بيانات الأمر" : "Order Details")</div>
             <div class="card-body">
                 <table class="table table-sm mb-0">
-                    <tr><th class="text-muted" style="width:40%">@(isAr ? "رقم الأمر" : "Order #")</th><td><strong>@Model.OrderNumber</strong></td></tr>
-                    <tr><th class="text-muted">@(isAr ? "التاريخ" : "Date")</th><td>@Model.Date.ToString("yyyy-MM-dd")</td></tr>
-                    <tr><th class="text-muted">@(isAr ? "رقم الإيصال" : "Receipt #")</th><td>@Model.ReceiptNumber</td></tr>
-                    <tr><th class="text-muted">@(isAr ? "رقم الشاحنة" : "Screen #")</th><td>@Model.ScreenNumber</td></tr>
+                    <tr><th class="text-muted" style="width:40%">@(isAr  ? "رقم الأمر" : "Order #")</th><td><strong>@Model.OrderNumber</strong></td></tr>
+                    <tr><th class="text-muted">@(isAr  ? "التاريخ" : "Date")</th><td>@Model.Date.ToString("yyyy-MM-dd")</td></tr>
+                    <tr><th class="text-muted">@(isAr  ? "رقم الإيصال" : "Receipt #")</th><td>@Model.ReceiptNumber</td></tr>
+                    <tr><th class="text-muted">@(isAr  ? "رقم الشاحنة" : "Screen #")</th><td>@Model.ScreenNumber</td></tr>
                     @if (!string.IsNullOrEmpty(Model.DestinationName))
                     {
-                        <tr><th class="text-muted">@(isAr ? "الوجهة" : "Destination")</th><td><span class="badge bg-info text-dark">@Model.DestinationName</span></td></tr>
+                        <tr><th class="text-muted">@(isAr  ? "الوجهة" : "Destination")</th><td><span class="badge bg-info text-dark">@Model.DestinationName</span></td></tr>
                     }
                     @if (!string.IsNullOrEmpty(Model.Notes))
                     {
-                        <tr><th class="text-muted">@(isAr ? "ملاحظات" : "Notes")</th><td>@Model.Notes</td></tr>
+                        <tr><th class="text-muted">@(isAr  ? "ملاحظات" : "Notes")</th><td>@Model.Notes</td></tr>
                     }
                 </table>
             </div>
@@ -52,12 +52,12 @@
     </div>
     <div class="col-md-6">
         <div class="card h-100">
-            <div class="card-header fw-semibold"><i class="bi bi-building me-1"></i>@(isAr ? "بيانات المورد / السائق" : "Supplier / Crusher")</div>
+            <div class="card-header fw-semibold"><i class="bi bi-building me-1"></i>@(isAr  ? "بيانات المورد / السائق" : "Supplier / Crusher")</div>
             <div class="card-body">
                 <table class="table table-sm mb-0">
-                    <tr><th class="text-muted" style="width:40%">@(isAr ? "اسم المورد" : "Supplier")</th><td>@Model.SupplierName</td></tr>
-                    <tr><th class="text-muted">@(isAr ? "رقم المورد" : "Supplier Ref")</th><td>@Model.SupplierRef</td></tr>
-                    <tr><th class="text-muted">@(isAr ? "شركة النقل " : "Crusher")</th><td>@Model.CrusherName</td></tr>
+                    <tr><th class="text-muted" style="width:40%">@(isAr  ? "اسم المورد" : "Supplier")</th><td>@Model.SupplierName</td></tr>
+                    <tr><th class="text-muted">@(isAr  ? "رقم المورد" : "Supplier Ref")</th><td>@Model.SupplierRef</td></tr>
+                    <tr><th class="text-muted">@(isAr  ? "شركة النقل " : "Crusher")</th><td>@Model.CrusherName</td></tr>
                 </table>
             </div>
         </div>
@@ -65,18 +65,18 @@
 </div>
 
 <div class="card mb-4">
-    <div class="card-header fw-semibold"><i class="bi bi-list-ul me-1"></i>@(isAr ? "الأصناف" : "Items")</div>
+    <div class="card-header fw-semibold"><i class="bi bi-list-ul me-1"></i>@(isAr  ? "الأصناف" : "Items")</div>
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
                         <th>#</th>
-                        <th>@(isAr ? "الاسم" : "Material")</th>
-                        <th>@(isAr ? "الوحدة" : "Unit")</th>
-                        <th class="text-center">@(isAr ? "الكمية" : "Qty")</th>
-                        <th class="text-center">@(isAr ? "السعر" : "Price")</th>
-                        <th class="text-center">@(isAr ? "الإجمالي" : "Total")</th>
+                        <th>@(isAr  ? "الاسم" : "Material")</th>
+                        <th>@(isAr  ? "الوحدة" : "Unit")</th>
+                        <th class="text-center">@(isAr  ? "الكمية" : "Qty")</th>
+                        <th class="text-center">@(isAr  ? "السعر" : "Price")</th>
+                        <th class="text-center">@(isAr  ? "الإجمالي" : "Total")</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -88,15 +88,15 @@
                             <td>@idx</td>
                             <td>@(item.MaterialType switch { MaterialType.ThreeFourths => "3/4", MaterialType.ThreeEighths => "3/8", MaterialType.ThreeSixteenths => "3/16", _ => item.MaterialType.ToString() })</td>
                             <td>@item.Unit</td>
-                            <td class="text-center">@item.Quantity.ToString("G29")</td>
-                            <td class="text-center">@item.Price.ToString("G29")</td>
-                            <td class="text-center fw-semibold">@item.Total.ToString("G29")</td>
+                            <td class="text-center">@item.Quantity</td>
+                            <td class="text-center">@item.Price</td>
+                            <td class="text-center fw-semibold">@item.Total</td>
                         </tr>
                     }
                 </tbody>
                 <tfoot class="table-light fw-bold">
                     <tr>
-                        <td colspan="5" class="text-@(isAr ? "start" : "end")">@(isAr ? "الإجمالي الكلي" : "Grand Total")</td>
+                        <td colspan="5" class="text-@(isAr  ? "start" : "end")">@(isAr  ? "الإجمالي الكلي" : "Grand Total")</td>
                         <td class="text-center fs-5">@grandTotal.ToString("G29")</td>
                     </tr>
                 </tfoot>

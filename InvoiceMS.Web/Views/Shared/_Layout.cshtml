@@ -1,7 +1,7 @@
 @inject Microsoft.AspNetCore.Identity.UserManager<Microsoft.AspNetCore.Identity.IdentityUser> _layoutUserManager
 <!DOCTYPE html>
-<html lang="@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar") ? "ar" : "en")"
-      dir="@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar") ? "rtl" : "ltr")">
+<html lang="@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar")  ? "ar" : "en")"
+      dir="@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar")  ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -709,21 +709,21 @@
     var _impersonatedName  = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? _impersonatedEmail;
     var _impAr             = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
 }
-<body class="@(_isImpersonating ? "is-impersonating" : "")">
+<body class="@(_isImpersonating  ? "is-impersonating" : "")">
 
 @if (_isImpersonating)
 {
     <div id="impersonation-bar">
         <span>
             <i class="bi bi-person-fill-gear me-1"></i>
-            @(_impAr ? "أنت تتصفح كـ" : "Viewing as")
+            @(_impAr  ? "أنت تتصفح كـ" : "Viewing as")
             <strong style="margin-inline: 4px">@_impersonatedName</strong>
             <span style="opacity:.75;font-size:12px">(@_impersonatedEmail)</span>
         </span>
         <form asp-controller="Account" asp-action="StopImpersonation" method="post" class="d-inline no-loader" style="margin-inline-start:16px" onsubmit="document.body.classList.remove('is-impersonating')">
             @Html.AntiForgeryToken()
             <button type="submit" style="background:white;color:#92400e;border:none;padding:3px 12px;border-radius:4px;font-size:12px;font-weight:600;cursor:pointer">
-                @(_impAr ? "إيقاف التصفح" : "Stop Impersonating")
+                @(_impAr  ? "إيقاف التصفح" : "Stop Impersonating")
             </button>
         </form>
     </div>
@@ -748,15 +748,15 @@
                 <div style="width:64px;height:64px;background:#fee2e2;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
                     <i class="bi bi-trash3-fill" style="font-size:28px;color:#dc2626"></i>
                 </div>
-                <h5 class="fw-bold mb-1" id="confirmDeleteModal-title">@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar") ? "تأكيد الحذف" : "Confirm Delete")</h5>
+                <h5 class="fw-bold mb-1" id="confirmDeleteModal-title">@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar")  ? "تأكيد الحذف" : "Confirm Delete")</h5>
                 <p class="text-muted mb-0" id="confirmDeleteModal-message" style="font-size:14px"></p>
             </div>
             <div class="modal-footer border-0 justify-content-center gap-2 px-4 pb-4 pt-2">
                 <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
-                    @(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar") ? "إلغاء" : "Cancel")
+                    @(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar")  ? "إلغاء" : "Cancel")
                 </button>
                 <button type="button" class="btn btn-danger px-4" id="confirmDeleteModal-ok">
-                    <i class="bi bi-trash3 me-1"></i>@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar") ? "حذف" : "Delete")
+                    <i class="bi bi-trash3 me-1"></i>@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar")  ? "حذف" : "Delete")
                 </button>
             </div>
         </div>
@@ -786,51 +786,51 @@
         <div class="sidebar-nav">
             @if (!_isLoadingOrdersOnly)
             {
-            <div class="sidebar-section-label">@(_isAr ? "الرئيسية" : "Main")</div>
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")"
+            <div class="sidebar-section-label">@(_isAr  ? "الرئيسية" : "Main")</div>
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Home" ? "active" : "")"
                asp-controller="Home" asp-action="Index">
-                <i class="bi bi-grid-1x2"></i> @(_isAr ? "لوحة التحكم" : "Dashboard")
+                <i class="bi bi-grid-1x2"></i> @(_isAr  ? "لوحة التحكم" : "Dashboard")
             </a>
             }
             @if (User.HasPermission(Permissions.Invoices.View))
             {
-            <div class="sidebar-dropdown @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" ? "open" : "")">
-                <a class="sidebar-link has-submenu @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" ? "active" : "")"
+            <div class="sidebar-dropdown @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Invoices" ? "open" : "")">
+                <a class="sidebar-link has-submenu @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Invoices" ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
                     <i class="bi bi-file-earmark-text"></i>
-                    @(_isAr ? "الفواتير" : "Invoices")
+                    @(_isAr  ? "الفواتير" : "Invoices")
                     <i class="bi bi-chevron-down sidebar-chevron"></i>
                 </a>
                 <div class="sidebar-submenu">
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" && _invoiceTypeQuery == "Customer" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Invoices" && _invoiceTypeQuery == "Customer" ? "active" : "")"
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Customer">
                         <i class="bi bi-people"></i>
-                        @(_isAr ? "العملاء" : "Client")
+                        @(_isAr  ? "العملاء" : "Client")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" && _invoiceTypeQuery == "Vendor" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Invoices" && _invoiceTypeQuery == "Vendor" ? "active" : "")"
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Vendor">
                         <i class="bi bi-building"></i>
-                        @(_isAr ? "الموردون" : "Vendor")
+                        @(_isAr  ? "الموردون" : "Vendor")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" && _invoiceTypeQuery == "Carrier" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Invoices" && _invoiceTypeQuery == "Carrier" ? "active" : "")"
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Carrier">
                         <i class="bi bi-truck"></i>
-                        @(_isAr ? "الناقلون" : "Carrier")
+                        @(_isAr  ? "الناقلون" : "Carrier")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Invoices" && ViewContext.RouteData.Values["action"]?.ToString() == "EditHistory" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Invoices" && ViewContext.RouteData.Values["action"]?.ToString() == "EditHistory" ? "active" : "")"
                        asp-controller="Invoices" asp-action="EditHistory">
                         <i class="bi bi-clock-history"></i>
-                        @(_isAr ? "سجل التعديلات" : "Edit History")
+                        @(_isAr  ? "سجل التعديلات" : "Edit History")
                     </a>
                 </div>
             </div>
             } @* end Invoices *@
             @if (_isLoadingOrdersOnly)
             {
-                <div class="sidebar-section-label">@(_isAr ? "العمليات" : "Operations")</div>
-                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "LoadingOrders" ? "active" : "")"
+                <div class="sidebar-section-label">@(_isAr  ? "العمليات" : "Operations")</div>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "LoadingOrders" ? "active" : "")"
                    asp-controller="LoadingOrders" asp-action="Index">
-                    <i class="bi bi-truck-flatbed"></i> @(_isAr ? "أوامر التحميل" : "Loading Orders")
+                    <i class="bi bi-truck-flatbed"></i> @(_isAr  ? "أوامر التحميل" : "Loading Orders")
                 </a>
             }
             @if (User.HasPermission(Permissions.Reports.View))
@@ -839,85 +839,85 @@
                 var _rAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
                 var _rOpen   = _rCtrl == "Reports" ||
                                (_rCtrl == "Vouchers" && (_rAction == "CustomerBalances" || _rAction == "VendorBalances" || _rAction == "CarrierBalances"));
-            <div class="sidebar-dropdown @(_rOpen ? "open" : "")">
-                <a class="sidebar-link has-submenu @(_rOpen ? "active" : "")"
+            <div class="sidebar-dropdown @(_rOpen  ? "open" : "")">
+                <a class="sidebar-link has-submenu @(_rOpen  ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
                     <i class="bi bi-bar-chart-line"></i>
-                    @(_isAr ? "التقارير" : "Reports")
+                    @(_isAr  ? "التقارير" : "Reports")
                     <i class="bi bi-chevron-down sidebar-chevron"></i>
                 </a>
                 <div class="sidebar-submenu">
-                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "MaterialReport" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "MaterialReport"  ? "active" : "")"
                        asp-controller="Reports" asp-action="MaterialReport">
-                        <i class="bi bi-grid-3x3"></i> @(_isAr ? "تقرير المواد" : "Material Report")
+                        <i class="bi bi-grid-3x3"></i> @(_isAr  ? "تقرير المواد" : "Material Report")
                     </a>
-                    @* <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "SandReport" ? "active" : "")"
+                    @* <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "SandReport"  ? "active" : "")"
                        asp-controller="Reports" asp-action="SandReport">
-                        <i class="bi bi-geo-alt-fill"></i> @(_isAr ? "تقرير الرمل" : "Sand Report")
+                        <i class="bi bi-geo-alt-fill"></i> @(_isAr  ? "تقرير الرمل" : "Sand Report")
                     </a> *@
-                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "EntityReport" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "EntityReport"  ? "active" : "")"
                        asp-controller="Reports" asp-action="EntityReport">
-                        <i class="bi bi-person-lines-fill"></i> @(_isAr ? "تقرير الجهة" : "Entity Report")
+                        <i class="bi bi-person-lines-fill"></i> @(_isAr  ? "تقرير الجهة" : "Entity Report")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "CustomerBalances" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "CustomerBalances"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CustomerBalances">
-                        <i class="bi bi-people-fill"></i> @(_isAr ? "أرصدة العملاء" : "Client Balances")
+                        <i class="bi bi-people-fill"></i> @(_isAr  ? "أرصدة العملاء" : "Client Balances")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "VendorBalances" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "VendorBalances"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="VendorBalances">
-                        <i class="bi bi-building-fill"></i> @(_isAr ? "أرصدة الموردين" : "Vendor Balances")
+                        <i class="bi bi-building-fill"></i> @(_isAr  ? "أرصدة الموردين" : "Vendor Balances")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "CarrierBalances" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "CarrierBalances"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CarrierBalances">
-                        <i class="bi bi-truck-flatbed"></i> @(_isAr ? "أرصدة الناقلين" : "Carrier Balances")
+                        <i class="bi bi-truck-flatbed"></i> @(_isAr  ? "أرصدة الناقلين" : "Carrier Balances")
                     </a>
                 </div>
             </div>
             } @* end Reports *@
-            @* <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Profile" ? "active" : "")"
+            @* <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Profile" ? "active" : "")"
                asp-controller="Profile" asp-acqqqqqqqqqqqtion="Index">
-                <i class="bi bi-person-circle"></i> @(_isAr ? "ملفي الشخصي" : "My Profile")
+                <i class="bi bi-person-circle"></i> @(_isAr  ? "ملفي الشخصي" : "My Profile")
             </a> *@
             @if (User.IsInRole("Admin"))
             {
                 var _adminCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Admin";
                 var _adminAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
                 var _adminOpen   = _adminCtrl;
-                <div class="sidebar-section-label">@(_isAr ? "الإدارة" : "Administration")</div>
-                <div class="sidebar-dropdown @(_adminOpen ? "open" : "")">
-                    <a class="sidebar-link has-submenu @(_adminOpen ? "active" : "")"
+                <div class="sidebar-section-label">@(_isAr  ? "الإدارة" : "Administration")</div>
+                <div class="sidebar-dropdown @(_adminOpen  ? "open" : "")">
+                    <a class="sidebar-link has-submenu @(_adminOpen  ? "active" : "")"
                        href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
                         <i class="bi bi-shield-lock-fill"></i>
-                        @(_isAr ? "الإدارة" : "Admin Panel")
+                        @(_isAr  ? "الإدارة" : "Admin Panel")
                         <i class="bi bi-chevron-down sidebar-chevron"></i>
                     </a>
                     <div class="sidebar-submenu">
-                        <a class="sidebar-link sidebar-sublink @(_adminCtrl && _adminAction == "Users" ? "active" : "")"
+                        <a class="sidebar-link sidebar-sublink @(_adminCtrl && _adminAction == "Users"  ? "active" : "")"
                            asp-controller="Admin" asp-action="Users">
-                            <i class="bi bi-people-fill"></i> @(_isAr ? "إدارة المستخدمين" : "User Management")
+                            <i class="bi bi-people-fill"></i> @(_isAr  ? "إدارة المستخدمين" : "User Management")
                         </a>
-                        <a class="sidebar-link sidebar-sublink @(_adminCtrl && _adminAction == "ActivityLog" ? "active" : "")"
+                        <a class="sidebar-link sidebar-sublink @(_adminCtrl && _adminAction == "ActivityLog"  ? "active" : "")"
                            asp-controller="Admin" asp-action="ActivityLog">
-                            <i class="bi bi-journal-text"></i> @(_isAr ? "سجل النشاط" : "Activity Log")
+                            <i class="bi bi-journal-text"></i> @(_isAr  ? "سجل النشاط" : "Activity Log")
                         </a>
-                        <a class="sidebar-link sidebar-sublink @(_adminCtrl && _adminAction == "Pricing" ? "active" : "")"
+                        <a class="sidebar-link sidebar-sublink @(_adminCtrl && _adminAction == "Pricing"  ? "active" : "")"
                            asp-controller="Admin" asp-action="Pricing">
-                            <i class="bi bi-tags-fill"></i> @(_isAr ? "لوحة الأسعار" : "Pricing")
+                            <i class="bi bi-tags-fill"></i> @(_isAr  ? "لوحة الأسعار" : "Pricing")
                         </a>
 
-                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "LoadingOrders" && ViewContext.RouteData.Values["action"]?.ToString() != "Reconcile" ? "active" : "")"
+                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"] ? .ToString() == "LoadingOrders" && ViewContext.RouteData.Values["action"]?.ToString() != "Reconcile" ? "active" : "")"
                            asp-controller="LoadingOrders" asp-action="Index">
-                            <i class="bi bi-truck-flatbed"></i> @(_isAr ? "أوامر التحميل" : "Loading Orders")
+                            <i class="bi bi-truck-flatbed"></i> @(_isAr  ? "أوامر التحميل" : "Loading Orders")
                         </a>
-                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["action"]?.ToString() == "Reconcile" ? "active" : "")"
+                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["action"] ? .ToString() == "Reconcile" ? "active" : "")"
                            asp-controller="LoadingOrders" asp-action="Reconcile">
-                            <i class="bi bi-clipboard2-check"></i> @(_isAr ? "مطابقة الفواتير" : "Reconciliation")
+                            <i class="bi bi-clipboard2-check"></i> @(_isAr  ? "مطابقة الفواتير" : "Reconciliation")
                         </a>
                         @if (User.HasPermission(Permissions.BreakEven.View))
                         {
-                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "BreakEven" ? "active" : "")"
+                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"] ? .ToString() == "BreakEven" ? "active" : "")"
                            asp-controller="BreakEven" asp-action="Index">
-                            <i class="bi bi-graph-up-arrow"></i> @(_isAr ? "نقطة التعادل" : "Break-Even")
+                            <i class="bi bi-graph-up-arrow"></i> @(_isAr  ? "نقطة التعادل" : "Break-Even")
                         </a> 
                         }
                         @{
@@ -930,9 +930,9 @@
                         {
                         @* <form asp-controller="Admin" asp-action="ToggleLock" method="post" class="d-contents">
                             @Html.AntiForgeryToken()
-                            <button type="submit" class="sidebar-link sidebar-sublink border-0 bg-transparent w-100 text-start @(_isLocked ? "text-danger" : "text-warning")">
-                                <i class="bi @(_isLocked ? "bi-unlock-fill" : "bi-lock-fill")"></i>
-                                @(_isLocked ? (_isAr ? "رفع " : "Unlock System") : (_isAr ? "فتح " : "Lock System"))
+                            <button type="submit" class="sidebar-link sidebar-sublink border-0 bg-transparent w-100 text-start @(_isLocked  ? "text-danger" : "text-warning")">
+                                <i class="bi @(_isLocked  ? "bi-unlock-fill" : "bi-lock-fill")"></i>
+                                @(_isLocked  ? (_isAr ? "رفع " : "Unlock System") : (_isAr ? "فتح " : "Lock System"))
                             </button>
                         </form> *@
                         }
@@ -941,31 +941,31 @@
             }
             @if (User.HasPermission(Permissions.Vendors.View) || User.HasPermission(Permissions.Customers.View))
             {
-            <div class="sidebar-section-label">@(_isAr ? "البيانات الأساسية" : "Master Data")</div>
+            <div class="sidebar-section-label">@(_isAr  ? "البيانات الأساسية" : "Master Data")</div>
             @if (User.HasPermission(Permissions.Vendors.View))
             {
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vendors" ? "active" : "")" asp-controller="Vendors" asp-action="Index">
-                <i class="bi bi-building"></i> @(_isAr ? "الموردون" : "Vendors")
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Vendors" ? "active" : "")" asp-controller="Vendors" asp-action="Index">
+                <i class="bi bi-building"></i> @(_isAr  ? "الموردون" : "Vendors")
             </a>
             }
             @if (User.HasPermission(Permissions.Carriers.View))
             {
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Carriers" ? "active" : "")"
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Carriers" ? "active" : "")"
                asp-controller="Carriers" asp-action="Index">
-                <i class="bi bi-truck"></i> @(_isAr ? "الناقلون" : "Carriers")
+                <i class="bi bi-truck"></i> @(_isAr  ? "الناقلون" : "Carriers")
             </a>
             }
             @if (User.HasPermission(Permissions.Customers.View))
             {
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")" asp-controller="Customers" asp-action="Index">
-                <i class="bi bi-people"></i> @(_isAr ? "العملاء" : "Customers")
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Customers" ? "active" : "")" asp-controller="Customers" asp-action="Index">
+                <i class="bi bi-people"></i> @(_isAr  ? "العملاء" : "Customers")
             </a>
             }
             @if (User.HasPermission(Permissions.Vehicles.View))
             {
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vehicles" ? "active" : "")"
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Vehicles" ? "active" : "")"
                asp-controller="Vehicles" asp-action="Index">
-                <i class="bi bi-car-front"></i> @(_isAr ? "السيارات" : "Vehicles")
+                <i class="bi bi-car-front"></i> @(_isAr  ? "السيارات" : "Vehicles")
             </a>
             }
             } @* end Master Data *@
@@ -973,57 +973,57 @@
             {
                 var _vCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Vouchers";
                 var _vAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
-            <div class="sidebar-dropdown @(_vCtrl ? "open" : "")">
-                <a class="sidebar-link has-submenu @(_vCtrl ? "active" : "")"
+            <div class="sidebar-dropdown @(_vCtrl  ? "open" : "")">
+                <a class="sidebar-link has-submenu @(_vCtrl  ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
                     <i class="bi bi-journal-bookmark"></i>
-                    @(_isAr ? "السندات" : "Vouchers")
+                    @(_isAr  ? "السندات" : "Vouchers")
                     <i class="bi bi-chevron-down sidebar-chevron"></i>
                 </a>
                 <div class="sidebar-submenu">
-                    <div style="padding:4px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7">@(_isAr ? "العملاء" : "Customers")</div>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Index" ? "active" : "")"
+                    <div style="padding:4px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7">@(_isAr  ? "العملاء" : "Customers")</div>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Index"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="Index">
-                        <i class="bi bi-file-earmark-text me-1"></i>@(_isAr ? "سندات التسليم" : "Delivery Notes")
+                        <i class="bi bi-file-earmark-text me-1"></i>@(_isAr  ? "سندات التسليم" : "Delivery Notes")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Receipts" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Receipts"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="Receipts">
-                        <i class="bi bi-cash-coin me-1"></i>@(_isAr ? "سندات القبض" : "Cash Receipts")
+                        <i class="bi bi-cash-coin me-1"></i>@(_isAr  ? "سندات القبض" : "Cash Receipts")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Account" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Account"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="Account">
-                        <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف حساب العملاء" : "Account Statement")
+                        <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr  ? "كشف حساب العملاء" : "Account Statement")
                     </a>
-                    <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr ? "الموردون" : "Vendors")</div>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorIndex" ? "active" : "")"
+                    <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr  ? "الموردون" : "Vendors")</div>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorIndex"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="VendorIndex">
-                        <i class="bi bi-file-earmark-check me-1"></i>@(_isAr ? "سندات الاستلام" : "Receipt Vouchers")
+                        <i class="bi bi-file-earmark-check me-1"></i>@(_isAr  ? "سندات الاستلام" : "Receipt Vouchers")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorPayments" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorPayments"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="VendorPayments">
-                        <i class="bi bi-cash-stack me-1"></i>@(_isAr ? "سندات الصرف" : "Payment Vouchers")
+                        <i class="bi bi-cash-stack me-1"></i>@(_isAr  ? "سندات الصرف" : "Payment Vouchers")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorAccount" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorAccount"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="VendorAccount">
-                        <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف حساب الموردين" : "Vendor Statement")
+                        <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr  ? "كشف حساب الموردين" : "Vendor Statement")
                     </a>
-                    <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr ? "الناقلون" : "Carriers")</div>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierIndex" ? "active" : "")"
+                    <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr  ? "الناقلون" : "Carriers")</div>
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierIndex"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CarrierIndex">
-                        <i class="bi bi-file-earmark-check me-1"></i>@(_isAr ? "سندات استلام الناقل" : "Carrier Receipts")
+                        <i class="bi bi-file-earmark-check me-1"></i>@(_isAr  ? "سندات استلام الناقل" : "Carrier Receipts")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierPayments" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierPayments"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CarrierPayments">
-                        <i class="bi bi-cash-stack me-1"></i>@(_isAr ? "سندات صرف الناقل" : "Carrier Payments")
+                        <i class="bi bi-cash-stack me-1"></i>@(_isAr  ? "سندات صرف الناقل" : "Carrier Payments")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierAccount" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierAccount"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CarrierAccount">
-                        <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr ? "كشف حساب الناقلين" : "Carrier Statement")
+                        <i class="bi bi-bar-chart-steps me-1"></i>@(_isAr  ? "كشف حساب الناقلين" : "Carrier Statement")
                     </a>
-                    <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr ? "البنوك" : "Banks")</div>
-                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "BankAccount" ? "active" : "")"
+                    <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr  ? "البنوك" : "Banks")</div>
+                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "BankAccount"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="BankAccount">
-                        <i class="bi bi-bank me-1"></i>@(_isAr ? "حساب البنوك" : "Bank Account")
+                        <i class="bi bi-bank me-1"></i>@(_isAr  ? "حساب البنوك" : "Bank Account")
                     </a> 
                 </div>
             </div>
@@ -1063,15 +1063,15 @@
                 }
 
                 <button type="button" id="themeToggleBtn" class="btn btn-sm btn-link p-1 me-2"
-                        title="@(isArabic ? "تبديل المظهر" : "Toggle theme")" onclick="window.__toggleTheme()" style="font-size:18px; border:none; box-shadow:none; color:rgb(10,41,71);">
+                        title="@(isArabic  ? "تبديل المظهر" : "Toggle theme")" onclick="window.__toggleTheme()" style="font-size:18px; border:none; box-shadow:none; color:rgb(10,41,71);">
                     <i class="bi bi-circle-half" id="themeToggleIcon"></i>
                 </button>
 
                 <form asp-controller="Language" asp-action="Switch" method="post" class="d-inline me-2 no-loader">
                     @Html.AntiForgeryToken()
-                    <input type="hidden" name="culture" value="@(isArabic ? "en" : "ar")" />
+                    <input type="hidden" name="culture" value="@(isArabic  ? "en" : "ar")" />
                     <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
-                    <button type="submit" class="btn btn-sm btn-link p-1" title="@(isArabic ? "English" : "عربي")" style="font-size:18px; border:none; box-shadow:none; color:rgb(10,41,71);">
+                    <button type="submit" class="btn btn-sm btn-link p-1" title="@(isArabic  ? "English" : "عربي")" style="font-size:18px; border:none; box-shadow:none; color:rgb(10,41,71);">
                         <i class="bi bi-translate"></i>
                     </button>
                 </form>
@@ -1087,7 +1087,7 @@
                             <div style="position:absolute;inset:0;z-index:0;border-radius:50%;background:#e2e8f0;
                                         display:flex;align-items:center;justify-content:center;
                                         color:#0f172a;font-weight:700;font-size:12px">
-                                @(_displayName?.Length > 0 ? _displayName[0].ToString().ToUpper() : "?")
+                                @(_displayName ? .Length > 0 ? _displayName[0].ToString().ToUpper() : "?")
                             </div>
                             @if (!string.IsNullOrEmpty(_avatarPath))
                             {
@@ -1100,7 +1100,7 @@
                     </a>
                     <button type="button" class="btn btn-sm btn-link p-1"
                             data-bs-toggle="modal" data-bs-target="#logoutModal"
-                            title="@(isArabic ? "تسجيل الخروج" : "Sign out")"
+                            title="@(isArabic  ? "تسجيل الخروج" : "Sign out")"
                             style="font-size:20px;  font-weight:800; border:none; box-shadow:none; color:rgb(10,41,71);">
                         <i class="bi bi-box-arrow-right"></i>
                     </button>
@@ -1163,19 +1163,19 @@
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-body text-center py-4 px-4">
                     <div style="font-size:48px; margin-bottom:12px">👋</div>
-                    <h5 class="fw-bold mb-1">@(_isArModal ? "تسجيل الخروج" : "Sign Out")</h5>
+                    <h5 class="fw-bold mb-1">@(_isArModal  ? "تسجيل الخروج" : "Sign Out")</h5>
                     <p class="text-muted mb-4" style="font-size:14px">
-                        @(_isArModal ? "هل أنت متأكد أنك تريد تسجيل الخروج؟" : "Are you sure you want to sign out?")
+                        @(_isArModal  ? "هل أنت متأكد أنك تريد تسجيل الخروج؟" : "Are you sure you want to sign out?")
                     </p>
                     <div class="d-flex gap-2 justify-content-center">
                         <button type="button" class="btn btn-secondary px-4"
                                 data-bs-dismiss="modal">
-                            @(_isArModal ? "إلغاء" : "Cancel")
+                            @(_isArModal  ? "إلغاء" : "Cancel")
                         </button>
                         <button type="button" class="btn btn-danger px-4"
                                 onclick="window.__showPageLoader(); document.getElementById('logoutForm').submit()">
                             <i class="bi bi-box-arrow-right me-1"></i>
-                            @(_isArModal ? "تسجيل الخروج" : "Sign Out")
+                            @(_isArModal  ? "تسجيل الخروج" : "Sign Out")
                         </button>
                     </div>
                 </div>

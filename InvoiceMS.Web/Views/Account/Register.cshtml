@@ -6,7 +6,7 @@
     Layout = null;
 }
 <!DOCTYPE html>
-<html lang="@(isAr ? "ar" : "en")" dir="@(isAr ? "rtl" : "ltr")">
+<html lang="@(isAr  ? "ar" : "en")" dir="@(isAr  ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -119,7 +119,7 @@
         .lang-btn {
             position: fixed;
             top: 16px;
-            @(isAr ? "left" : "right"): 16px;
+            @(isAr  ? "left" : "right"): 16px;
             z-index: 999;
         }
 
@@ -141,9 +141,9 @@
 
     <form asp-controller="Language" asp-action="Switch" method="post" class="lang-btn">
         @Html.AntiForgeryToken()
-        <input type="hidden" name="culture" value="@(isAr ? "en" : "ar")" />
+        <input type="hidden" name="culture" value="@(isAr  ? "en" : "ar")" />
         <input type="hidden" name="returnUrl" value="/Account/Register" />
-        <button type="submit" class="btn btn-sm btn-link p-1" title="@(isAr ? "English" : "عربي")"
+        <button type="submit" class="btn btn-sm btn-link p-1" title="@(isAr  ? "English" : "عربي")"
                 style="font-size:20px; border:none; box-shadow:none; color:#fff;">
             <i class="bi bi-translate"></i>
         </button>
@@ -223,10 +223,10 @@
                 </div>
 
                 <div class="mb-4 text-start">
-                    <label class="form-label">@(isAr ? "رقم الجوال" : "Phone Number")</label>
+                    <label class="form-label">@(isAr  ? "رقم الجوال" : "Phone Number")</label>
                     <input type="tel" name="phoneNumber" class="form-control"
                            placeholder="05xxxxxxxx" autocomplete="tel" required />
-                    <div class="form-text">@(isAr ? "يُستخدم للتحقق بخطوتين عند تسجيل الدخول" : "Used for OTP verification on login")</div>
+                    <div class="form-text">@(isAr  ? "يُستخدم للتحقق بخطوتين عند تسجيل الدخول" : "Used for OTP verification on login")</div>
                 </div>
 
                 <button type="submit" class="btn-register">@T.Get("Create Account", lang)</button>

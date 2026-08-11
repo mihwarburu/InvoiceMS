@@ -13,7 +13,7 @@
             <label asp-for="PlateNumber" class="form-label">@T.Get("Plate Number", lang)</label>
             <input asp-for="PlateNumber" class="form-control" id="plateInput" autocomplete="off" />
             <div id="plateExistsWarning" class="text-warning small mt-1" style="display:none;">
-                <i class="bi bi-exclamation-triangle-fill me-1"></i>@(isAr ? "رقم اللوحة مسجّل مسبقاً" : "This plate number is already registered")
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>@(isAr  ? "رقم اللوحة مسجّل مسبقاً" : "This plate number is already registered")
             </div>
             <span asp-validation-for="PlateNumber" class="text-danger"></span>
         </div>

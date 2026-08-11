@@ -6,7 +6,7 @@
     Layout = null;
 }
 <!DOCTYPE html>
-<html lang="@(isAr ? "ar" : "en")" dir="@(isAr ? "rtl" : "ltr")">
+<html lang="@(isAr  ? "ar" : "en")" dir="@(isAr  ? "rtl" : "ltr")">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -144,9 +144,9 @@
 
             <div class="otp-icon"><i class="bi bi-envelope-check"></i></div>
 
-            <h2>@(isAr ? "أدخل رمز التحقق" : "Enter Verification Code")</h2>
+            <h2>@(isAr  ? "أدخل رمز التحقق" : "Enter Verification Code")</h2>
             <p class="subtitle">
-                @(isAr ? "تم إرسال رمز مكوّن من 6 أرقام إلى" : "A 6-digit code was sent to")
+                @(isAr  ? "تم إرسال رمز مكوّن من 6 أرقام إلى" : "A 6-digit code was sent to")
                 <span class="email-display">@ViewBag.Email</span>
             </p>
 
@@ -164,7 +164,7 @@
                 <input type="hidden" name="token" value="@ViewBag.Token" />
 
                 <div class="mb-4 text-start">
-                    <label class="form-label">@(isAr ? "الرمز" : "Code")</label>
+                    <label class="form-label">@(isAr  ? "الرمز" : "Code")</label>
                     <input type="text" name="code" id="otpInput"
                            class="form-control"
                            placeholder="000000"
@@ -179,7 +179,7 @@
                 <button type="submit" class="btn-verify" id="verifyBtn">
                     <span id="verifySpinner" class="spinner" style="display:none"></span>
                     <i class="bi bi-shield-check" id="verifyIcon" style="margin-inline-end:4px"></i>
-                    <span id="verifyLabel">@(isAr ? "تحقق" : "Verify")</span>
+                    <span id="verifyLabel">@(isAr  ? "تحقق" : "Verify")</span>
                 </button>
             </form>
 
@@ -189,15 +189,15 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="token" value="@ViewBag.Token" />
                     <button type="submit" id="resendBtn" style="display:none">
-                        @(isAr ? "إعادة الإرسال" : "Resend code")
+                        @(isAr  ? "إعادة الإرسال" : "Resend code")
                     </button>
                 </form>
             </div>
 
             <span class="back-link">
                 <a asp-action="LoginWithEmail">
-                    <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>
-                    @(isAr ? "العودة لتسجيل الدخول" : "Back to login")
+                    <i class="bi bi-arrow-@(isAr  ? "right" : "left") me-1"></i>
+                    @(isAr  ? "العودة لتسجيل الدخول" : "Back to login")
                 </a>
             </span>
 

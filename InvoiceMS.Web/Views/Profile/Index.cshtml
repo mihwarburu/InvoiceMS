@@ -34,14 +34,14 @@
                         <div id="avatarPreviewWrap"
                              style="position:relative;width:80px;height:80px;flex-shrink:0">
                             <div style="position:absolute;inset:0;z-index:0;border-radius:50%;
-                                        background:@(isAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
+                                        background:@(isAdmin  ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
                                         display:flex;align-items:center;justify-content:center;
                                         color:white;font-weight:700;font-size:28px">
                                 @initials
                             </div>
                             <img id="avatarPreview"
                                  src="@(Model.AvatarPath ?? "")"
-                                 style="position:absolute;inset:0;z-index:1;width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color);@(string.IsNullOrEmpty(Model.AvatarPath) ? "display:none" : "")"
+                                 style="position:absolute;inset:0;z-index:1;width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color);@(string.IsNullOrEmpty(Model.AvatarPath)  ? "display:none" : "")"
                                  onerror="this.style.display='none'" />
                         </div>
                         <div>

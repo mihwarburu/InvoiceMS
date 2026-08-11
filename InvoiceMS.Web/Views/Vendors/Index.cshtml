@@ -34,10 +34,10 @@
                 <tbody>
                     @foreach (var v in Model)
                     {
-                        <tr class="@(v.IsActive ? "" : "table-secondary text-muted")">
+                        <tr class="@(v.IsActive  ? "" : "table-secondary text-muted")">
                             <td><span title="@v.Name">@T.ShortName(v.Name)</span></td>
                             <td>@v.TaxId</td><td>@v.ContactInfo</td>
-                            <td>@(string.IsNullOrEmpty(v.AddressState) ? v.Address : v.AddressState)</td>
+                            <td>@(string.IsNullOrEmpty(v.AddressState)  ? v.Address : v.AddressState)</td>
                             <td class="text-center">
                                 @if (v.IsActive) { <span class="badge bg-success">@T.Get("Active", lang)</span> }
                                 else { <span class="badge bg-secondary">@T.Get("Inactive", lang)</span> }
@@ -48,14 +48,14 @@
                                     <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
                                     <form asp-action="ToggleActive" asp-route-id="@v.Id" method="post" class="d-inline">
                                         @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-sm @(v.IsActive ? "btn-outline-danger" : "btn-outline-success")">
-                                            @(v.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
+                                        <button type="submit" class="btn btn-sm @(v.IsActive  ? "btn-outline-danger" : "btn-outline-success")">
+                                            @(v.IsActive  ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
                                         </button>
                                     </form>
                                     @if (User.IsInRole("Admin") || User.HasPermission(Permissions.Vendors.Delete))
                                     {
                                         <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline"
-                                              data-confirm="@(lang.StartsWith("ar") ? $"هل تريد حذف المورد {v.Name}؟" : $"Delete vendor {v.Name}?")">
+                                              data-confirm="@(lang.StartsWith("ar")  ? $"هل تريد حذف المورد {v.Name}؟" : $"Delete vendor {v.Name}?")">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
                                         </form>

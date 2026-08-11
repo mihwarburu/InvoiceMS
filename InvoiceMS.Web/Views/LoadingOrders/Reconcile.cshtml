@@ -22,7 +22,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2>
         <i class="bi bi-clipboard2-check me-2" style="color:#0a2947"></i>
-        @(isAr ? "مطابقة الفواتير" : "Invoice Reconciliation")
+        @(isAr  ? "مطابقة الفواتير" : "Invoice Reconciliation")
     </h2>
     <div class="d-flex gap-2">
         @if (hasOrders)
@@ -32,11 +32,11 @@
                asp-route-dateFrom="@dateFrom"
                asp-route-dateTo="@dateTo"
                class="btn btn-sm btn-danger" target="_blank">
-                <i class="bi bi-file-earmark-pdf me-1"></i>@(isAr ? "تصدير PDF" : "Export PDF")
+                <i class="bi bi-file-earmark-pdf me-1"></i>@(isAr  ? "تصدير PDF" : "Export PDF")
             </a>
         }
         <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@(isAr ? "العودة" : "Back")
+            <i class="bi bi-arrow-@(isAr  ? "right" : "left") me-1"></i>@(isAr  ? "العودة" : "Back")
         </a>
     </div>
 </div>
@@ -46,21 +46,21 @@
     <div class="card-body py-2">
         <form method="get" class="row g-2 align-items-end">
             <div class="col-md-3">
-                <label class="form-label fw-semibold small">@(isAr ? "تاريخ محدد" : "Date")</label>
+                <label class="form-label fw-semibold small">@(isAr  ? "تاريخ محدد" : "Date")</label>
                 <input type="date" name="date" value="@dateVal" class="form-control form-control-sm" />
             </div>
-            <div class="col-auto d-flex align-items-end pb-1 text-muted small">@(isAr ? "أو" : "or")</div>
+            <div class="col-auto d-flex align-items-end pb-1 text-muted small">@(isAr  ? "أو" : "or")</div>
             <div class="col-md-2">
-                <label class="form-label fw-semibold small">@(isAr ? "من" : "From")</label>
+                <label class="form-label fw-semibold small">@(isAr  ? "من" : "From")</label>
                 <input type="date" name="dateFrom" value="@dateFrom" class="form-control form-control-sm" />
             </div>
             <div class="col-md-2">
-                <label class="form-label fw-semibold small">@(isAr ? "إلى" : "To")</label>
+                <label class="form-label fw-semibold small">@(isAr  ? "إلى" : "To")</label>
                 <input type="date" name="dateTo" value="@dateTo" class="form-control form-control-sm" />
             </div>
             <div class="col-auto d-flex gap-2">
                 <button type="submit" class="btn btn-sm btn-primary">
-                    <i class="bi bi-search me-1"></i>@(isAr ? "عرض" : "View")
+                    <i class="bi bi-search me-1"></i>@(isAr  ? "عرض" : "View")
                 </button>
                 <a asp-action="Reconcile" class="btn btn-sm btn-outline-secondary">✕</a>
             </div>
@@ -73,7 +73,7 @@
     <div class="card">
         <div class="card-body text-center text-muted py-5">
             <i class="bi bi-clipboard2-check display-4 d-block mb-3" style="color:#0a2947;opacity:.25"></i>
-            <p class="mb-0">@(isAr ? "اختر تاريخاً لعرض أوامر التحميل" : "Select a date to view loading orders")</p>
+            <p class="mb-0">@(isAr  ? "اختر تاريخاً لعرض أوامر التحميل" : "Select a date to view loading orders")</p>
         </div>
     </div>
 }
@@ -86,14 +86,14 @@ else
             {
                 <div class="alert alert-success py-2 mb-3 d-flex align-items-center gap-2">
                     <i class="bi bi-check-circle-fill"></i>
-                    <span>@(isAr ? $"تمت مطابقة الفاتورة رقم: " : "Invoice matched: ")<strong>@matchSuccess</strong></span>
+                    <span>@(isAr  ? $"تمت مطابقة الفاتورة رقم: " : "Invoice matched: ")<strong>@matchSuccess</strong></span>
                 </div>
             }
             @if (matchNotFound != null)
             {
                 <div class="alert alert-warning py-2 mb-3 d-flex align-items-center gap-2">
                     <i class="bi bi-exclamation-triangle-fill"></i>
-                    <span>@(isAr ? $"لم يُعثر على أمر تحميل برقم الإيصال: " : "No loading order found with receipt #: ")<strong>@matchNotFound</strong></span>
+                    <span>@(isAr  ? $"لم يُعثر على أمر تحميل برقم الإيصال: " : "No loading order found with receipt #: ")<strong>@matchNotFound</strong></span>
                 </div>
             }
             <form method="post" asp-action="MatchInvoice" class="d-flex gap-3 align-items-end">
@@ -104,14 +104,14 @@ else
                 <div class="flex-grow-1" style="max-width:320px;">
                     <label class="form-label fw-semibold mb-1">
                         <i class="bi bi-upc-scan me-1" style="color:#0a2947"></i>
-                        @(isAr ? "أدخل رقم الفاتورة الواردة" : "Enter received invoice number")
+                        @(isAr  ? "أدخل رقم الفاتورة الواردة" : "Enter received invoice number")
                     </label>
                     <input type="text" name="invoiceNumber" class="form-control"
-                           placeholder="@(isAr ? "مثال: 222" : "e.g. 222")"
+                           placeholder="@(isAr  ? "مثال: 222" : "e.g. 222")"
                            autocomplete="off" autofocus />
                 </div>
                 <button type="submit" class="btn px-4 fw-semibold" style="background:#0a2947;color:#fff;">
-                    <i class="bi bi-check2-circle me-1"></i>@(isAr ? "تأكيد المطابقة" : "Confirm Match")
+                    <i class="bi bi-check2-circle me-1"></i>@(isAr  ? "تأكيد المطابقة" : "Confirm Match")
                 </button>
             </form>
         </div>
@@ -122,7 +122,7 @@ else
         <div class="card">
             <div class="card-body text-center text-muted py-4">
                 <i class="bi bi-inbox display-4 d-block mb-2"></i>
-                <p class="mb-0">@(isAr ? "لا توجد أوامر تحميل لهذا التاريخ" : "No loading orders for this date")</p>
+                <p class="mb-0">@(isAr  ? "لا توجد أوامر تحميل لهذا التاريخ" : "No loading orders for this date")</p>
             </div>
         </div>
     }
@@ -137,7 +137,7 @@ else
                             <i class="bi bi-receipt text-white"></i>
                         </div>
                         <div>
-                            <div class="text-muted small">@(isAr ? "إجمالي الأوامر" : "Total Orders")</div>
+                            <div class="text-muted small">@(isAr  ? "إجمالي الأوامر" : "Total Orders")</div>
                             <div class="fw-bold fs-4" style="color:#0a2947">@Model.Count</div>
                         </div>
                     </div>
@@ -150,7 +150,7 @@ else
                             <i class="bi bi-check-circle text-white"></i>
                         </div>
                         <div>
-                            <div class="text-muted small">@(isAr ? "مطابقة" : "Matched")</div>
+                            <div class="text-muted small">@(isAr  ? "مطابقة" : "Matched")</div>
                             <div class="fw-bold fs-4 text-success">@countMatched</div>
                         </div>
                     </div>
@@ -163,7 +163,7 @@ else
                             <i class="bi bi-exclamation-triangle text-white"></i>
                         </div>
                         <div>
-                            <div class="text-muted small">@(isAr ? "غير مسجلة" : "Missing")</div>
+                            <div class="text-muted small">@(isAr  ? "غير مسجلة" : "Missing")</div>
                             <div class="fw-bold fs-4 text-danger">@countMissing</div>
                         </div>
                     </div>
@@ -176,7 +176,7 @@ else
                             <i class="bi bi-dash-circle text-white"></i>
                         </div>
                         <div>
-                            <div class="text-muted small">@(isAr ? "بدون رقم إيصال" : "No Receipt #")</div>
+                            <div class="text-muted small">@(isAr  ? "بدون رقم إيصال" : "No Receipt #")</div>
                             <div class="fw-bold fs-4 text-secondary">@countNoReceipt</div>
                         </div>
                     </div>
@@ -213,28 +213,28 @@ else
                                 <i class="bi @badgeIcon"></i> @badgeText
                             </span>
                             <span class="text-white fw-bold fs-5 font-monospace">
-                                @(noReceipt ? "—" : o.ReceiptNumber)
+                                @(noReceipt  ? "—" : o.ReceiptNumber)
                             </span>
                         </div>
                         <div class="card-body py-2 px-3">
                             <div class="d-flex justify-content-between mb-1">
-                                <span class="text-muted small">@(isAr ? "رقم الأمر" : "Order #")</span>
+                                <span class="text-muted small">@(isAr  ? "رقم الأمر" : "Order #")</span>
                                 <span class="fw-semibold small">@o.OrderNumber</span>
                             </div>
                             <div class="d-flex justify-content-between mb-1">
-                                <span class="text-muted small">@(isAr ? "التاريخ" : "Date")</span>
+                                <span class="text-muted small">@(isAr  ? "التاريخ" : "Date")</span>
                                 <span class="small">@o.Date.ToString("yyyy-MM-dd")</span>
                             </div>
                             <div class="d-flex justify-content-between mb-1">
-                                <span class="text-muted small">@(isAr ? "المورد" : "Supplier")</span>
+                                <span class="text-muted small">@(isAr  ? "المورد" : "Supplier")</span>
                                 <span class="small text-truncate ms-2" style="max-width:140px" title="@o.SupplierName">@o.SupplierName</span>
                             </div>
                             <div class="d-flex justify-content-between mb-1">
-                                <span class="text-muted small">@(isAr ? "الناقل" : "Carrier")</span>
+                                <span class="text-muted small">@(isAr  ? "الناقل" : "Carrier")</span>
                                 <span class="small text-truncate ms-2" style="max-width:140px" title="@o.CrusherName">@o.CrusherName</span>
                             </div>
                             <div class="d-flex justify-content-between">
-                                <span class="text-muted small">@(isAr ? "الإجمالي" : "Total")</span>
+                                <span class="text-muted small">@(isAr  ? "الإجمالي" : "Total")</span>
                                 <span class="fw-semibold small">@o.Items.Sum(i => i.Total).ToString("G29")</span>
                             </div>
                             @if (isMatched && o.MatchedAt.HasValue)
@@ -257,13 +257,13 @@ else
                                     <input type="hidden" name="dateFrom" value="@dateFrom" />
                                     <input type="hidden" name="dateTo"   value="@dateTo" />
                                     <button type="submit" class="btn btn-sm btn-outline-danger"
-                                            title="@(isAr ? "إلغاء المطابقة" : "Unmatch")">
+                                            title="@(isAr  ? "إلغاء المطابقة" : "Unmatch")">
                                         <i class="bi bi-x-circle"></i>
                                     </button>
                                 </form>
                             }
                             <a asp-action="Details" asp-route-id="@o.Id" class="btn btn-sm btn-outline-secondary">
-                                <i class="bi bi-eye me-1"></i>@(isAr ? "عرض" : "View")
+                                <i class="bi bi-eye me-1"></i>@(isAr  ? "عرض" : "View")
                             </a>
                         </div>
                     </div>

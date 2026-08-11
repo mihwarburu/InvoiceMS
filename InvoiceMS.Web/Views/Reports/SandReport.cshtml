@@ -12,25 +12,25 @@
 
     var byDest = Model
         .GroupBy(i => i.Destination?.Name ?? (isAr ? "بدون وجهة" : "No destination"))
-        .OrderByDescending(g => g.Sum(i => i.TotalAfterTax).ToString("G29"))
+        .OrderByDescending(g => g.Sum(i => i.TotalAfterTax))
         .ToList();
 
     var byCustomer = Model
         .Where(i => i.Customer != null)
         .GroupBy(i => i.Customer!.Name)
-        .OrderByDescending(g => g.Sum(i => i.TotalAfterTax).ToString("G29"))
+        .OrderByDescending(g => g.Sum(i => i.TotalAfterTax))
         .ToList();
 }
 
 <div class="page-header mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
-    <h1><i class="bi bi-geo-alt-fill me-2 text-warning"></i>@(isAr ? "تقرير الرمل" : "Sand Report")</h1>
+    <h1><i class="bi bi-geo-alt-fill me-2 text-warning"></i>@(isAr  ? "تقرير الرمل" : "Sand Report")</h1>
     <div class="d-flex gap-2">
         <a asp-action="ExportSandExcel"
            asp-route-dateFrom="@dateFrom?.ToString("yyyy-MM-dd")"
            asp-route-dateTo="@dateTo?.ToString("yyyy-MM-dd")"
            asp-route-destinationId="@destinationId"
            class="btn btn-success btn-sm">
-            <i class="bi bi-file-earmark-excel me-1"></i>@(isAr ? "تصدير Excel" : "Export Excel")
+            <i class="bi bi-file-earmark-excel me-1"></i>@(isAr  ? "تصدير Excel" : "Export Excel")
         </a>
     </div>
 </div>
@@ -40,19 +40,19 @@
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end">
             <div class="col-auto">
-                <label class="form-label small text-muted">@(isAr ? "من" : "Date From")</label>
+                <label class="form-label small text-muted">@(isAr  ? "من" : "Date From")</label>
                 <input type="date" name="dateFrom" class="form-control"
                        value="@dateFrom?.ToString("yyyy-MM-dd")" />
             </div>
             <div class="col-auto">
-                <label class="form-label small text-muted">@(isAr ? "إلى" : "Date To")</label>
+                <label class="form-label small text-muted">@(isAr  ? "إلى" : "Date To")</label>
                 <input type="date" name="dateTo" class="form-control"
                        value="@dateTo?.ToString("yyyy-MM-dd")" />
             </div>
             <div class="col-auto">
-                <label class="form-label small text-muted">@(isAr ? "الوجهة" : "Destination")</label>
+                <label class="form-label small text-muted">@(isAr  ? "الوجهة" : "Destination")</label>
                 <select name="destinationId" class="form-select">
-                    <option value="">— @(isAr ? "كل الوجهات" : "All destinations") —</option>
+                    <option value="">— @(isAr  ? "كل الوجهات" : "All destinations") —</option>
                     @foreach (var item in (ViewBag.Destinations as SelectList ?? new SelectList(Enumerable.Empty<object>())))
                     {
                         if (item.Selected)
@@ -64,10 +64,10 @@
             </div>
             <div class="col-auto align-self-end">
                 <button type="submit" class="btn btn-outline-primary">
-                    <i class="bi bi-search me-1"></i>@(isAr ? "بحث" : "Search")
+                    <i class="bi bi-search me-1"></i>@(isAr  ? "بحث" : "Search")
                 </button>
                 <a asp-action="SandReport" class="btn btn-outline-secondary ms-1">
-                    <i class="bi bi-x-lg me-1"></i>@(isAr ? "مسح" : "Clear")
+                    <i class="bi bi-x-lg me-1"></i>@(isAr  ? "مسح" : "Clear")
                 </a>
             </div>
         </form>
@@ -79,7 +79,7 @@
     <div class="col-md-4">
         <div class="card border-warning border-2">
             <div class="card-body">
-                <span class="badge bg-warning text-dark mb-2">@(isAr ? "إجمالي الفواتير" : "Total Invoices")</span>
+                <span class="badge bg-warning text-dark mb-2">@(isAr  ? "إجمالي الفواتير" : "Total Invoices")</span>
                 <h3 class="fw-bold mb-0">@Model.Count</h3>
             </div>
         </div>
@@ -87,15 +87,15 @@
     <div class="col-md-4">
         <div class="card border-warning border-2">
             <div class="card-body">
-                <span class="badge bg-warning text-dark mb-2">@(isAr ? "إجمالي الوزن" : "Total Weight")</span>
-                <h3 class="fw-bold mb-0">@Model.Sum(i => i.Weight).ToString("G29") <small class="fs-6 fw-normal">@(isAr ? "طن" : "Tons")</small></h3>
+                <span class="badge bg-warning text-dark mb-2">@(isAr  ? "إجمالي الوزن" : "Total Weight")</span>
+                <h3 class="fw-bold mb-0">@Model.Sum(i => i.Weight).ToString("G29") <small class="fs-6 fw-normal">@(isAr  ? "طن" : "Tons")</small></h3>
             </div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="card border-warning border-2">
             <div class="card-body">
-                <span class="badge bg-warning text-dark mb-2">@(isAr ? "الإجمالي بعد الضريبة" : "Total After Tax")</span>
+                <span class="badge bg-warning text-dark mb-2">@(isAr  ? "الإجمالي بعد الضريبة" : "Total After Tax")</span>
                 <h3 class="fw-bold mb-0">@Model.Sum(i => i.TotalAfterTax).ToString("G29") <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;"></small></h3>
             </div>
         </div>
@@ -107,16 +107,16 @@
     <div class="col-md-6">
         <div class="card h-100">
             <div class="card-header fw-semibold">
-                <i class="bi bi-geo-alt me-1"></i>@(isAr ? "حسب الوجهة" : "By Destination")
+                <i class="bi bi-geo-alt me-1"></i>@(isAr  ? "حسب الوجهة" : "By Destination")
             </div>
             <div class="card-body p-0">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>@(isAr ? "الوجهة" : "Destination")</th>
-                            <th class="text-end">@(isAr ? "العدد" : "Count")</th>
-                            <th class="text-end">@(isAr ? "الوزن" : "Weight")</th>
-                            <th class="text-end">@(isAr ? "الإجمالي" : "Total")</th>
+                            <th>@(isAr  ? "الوجهة" : "Destination")</th>
+                            <th class="text-end">@(isAr  ? "العدد" : "Count")</th>
+                            <th class="text-end">@(isAr  ? "الوزن" : "Weight")</th>
+                            <th class="text-end">@(isAr  ? "الإجمالي" : "Total")</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -125,20 +125,20 @@
                             <tr>
                                 <td>@g.Key</td>
                                 <td class="text-end">@g.Count()</td>
-                                <td class="text-end">@g.Sum(i => i.Weight).ToString("G29")</td>
-                                <td class="text-end">@g.Sum(i => i.TotalAfterTax).ToString("G29")</td>
+                                <td class="text-end">@g.Sum(i => i.Weight)</td>
+                                <td class="text-end">@g.Sum(i => i.TotalAfterTax)</td>
                             </tr>
                         }
                         @if (!byDest.Any())
                         {
-                            <tr><td colspan="4" class="text-center text-muted py-3">@(isAr ? "لا بيانات" : "No data")</td></tr>
+                            <tr><td colspan="4" class="text-center text-muted py-3">@(isAr  ? "لا بيانات" : "No data")</td></tr>
                         }
                     </tbody>
                     @if (byDest.Any())
                     {
                         <tfoot class="table-warning fw-bold">
                             <tr>
-                                <td>@(isAr ? "الإجمالي" : "Total")</td>
+                                <td>@(isAr  ? "الإجمالي" : "Total")</td>
                                 <td class="text-end">@Model.Count</td>
                                 <td class="text-end">@Model.Sum(i => i.Weight).ToString("G29")</td>
                                 <td class="text-end">@Model.Sum(i => i.TotalAfterTax).ToString("G29")</td>
@@ -153,16 +153,16 @@
     <div class="col-md-6">
         <div class="card h-100">
             <div class="card-header fw-semibold">
-                <i class="bi bi-people me-1"></i>@(isAr ? "حسب العميل" : "By Customer")
+                <i class="bi bi-people me-1"></i>@(isAr  ? "حسب العميل" : "By Customer")
             </div>
             <div class="card-body p-0">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>@(isAr ? "العميل" : "Customer")</th>
-                            <th class="text-end">@(isAr ? "العدد" : "Count")</th>
-                            <th class="text-end">@(isAr ? "الوزن" : "Weight")</th>
-                            <th class="text-end">@(isAr ? "الإجمالي" : "Total")</th>
+                            <th>@(isAr  ? "العميل" : "Customer")</th>
+                            <th class="text-end">@(isAr  ? "العدد" : "Count")</th>
+                            <th class="text-end">@(isAr  ? "الوزن" : "Weight")</th>
+                            <th class="text-end">@(isAr  ? "الإجمالي" : "Total")</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -171,13 +171,13 @@
                             <tr>
                                 <td>@g.Key</td>
                                 <td class="text-end">@g.Count()</td>
-                                <td class="text-end">@g.Sum(i => i.Weight).ToString("G29")</td>
-                                <td class="text-end">@g.Sum(i => i.TotalAfterTax).ToString("G29")</td>
+                                <td class="text-end">@g.Sum(i => i.Weight)</td>
+                                <td class="text-end">@g.Sum(i => i.TotalAfterTax)</td>
                             </tr>
                         }
                         @if (!byCustomer.Any())
                         {
-                            <tr><td colspan="4" class="text-center text-muted py-3">@(isAr ? "لا بيانات" : "No data")</td></tr>
+                            <tr><td colspan="4" class="text-center text-muted py-3">@(isAr  ? "لا بيانات" : "No data")</td></tr>
                         }
                     </tbody>
                 </table>
@@ -189,7 +189,7 @@
 @* Full invoice list *@
 <div class="card">
     <div class="card-header fw-semibold d-flex align-items-center gap-2">
-        <i class="bi bi-list-ul me-1"></i>@(isAr ? "قائمة فواتير الرمل" : "Sand Invoice List")
+        <i class="bi bi-list-ul me-1"></i>@(isAr  ? "قائمة فواتير الرمل" : "Sand Invoice List")
         <span class="badge bg-secondary ms-1">@Model.Count</span>
     </div>
     <div class="card-body p-0">
@@ -197,14 +197,14 @@
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>@(isAr ? "رقم الفاتورة" : "Invoice #")</th>
-                        <th>@(isAr ? "النوع" : "Type")</th>
-                        <th>@(isAr ? "التاريخ" : "Date")</th>
-                        <th>@(isAr ? "العميل" : "Customer")</th>
-                        <th>@(isAr ? "الناقل" : "Carrier")</th>
-                        <th>@(isAr ? "الوجهة" : "Destination")</th>
-                        <th class="text-end">@(isAr ? "الوزن" : "Weight")</th>
-                        <th class="text-end">@(isAr ? "الإجمالي" : "Total")</th>
+                        <th>@(isAr  ? "رقم الفاتورة" : "Invoice #")</th>
+                        <th>@(isAr  ? "النوع" : "Type")</th>
+                        <th>@(isAr  ? "التاريخ" : "Date")</th>
+                        <th>@(isAr  ? "العميل" : "Customer")</th>
+                        <th>@(isAr  ? "الناقل" : "Carrier")</th>
+                        <th>@(isAr  ? "الوجهة" : "Destination")</th>
+                        <th class="text-end">@(isAr  ? "الوزن" : "Weight")</th>
+                        <th class="text-end">@(isAr  ? "الإجمالي" : "Total")</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -215,11 +215,11 @@
                             <td>@inv.InvoiceNumber</td>
                             <td>
                                 @if (inv.InvoiceType == InvoiceType.Customer)
-                                { <span class="badge bg-success">@(isAr ? "عميل" : "Customer")</span> }
+                                { <span class="badge bg-success">@(isAr  ? "عميل" : "Customer")</span> }
                                 else if (inv.InvoiceType == InvoiceType.Vendor)
-                                { <span class="badge bg-primary">@(isAr ? "مورد" : "Vendor")</span> }
+                                { <span class="badge bg-primary">@(isAr  ? "مورد" : "Vendor")</span> }
                                 else
-                                { <span class="badge bg-warning text-dark">@(isAr ? "ناقل" : "Carrier")</span> }
+                                { <span class="badge bg-warning text-dark">@(isAr  ? "ناقل" : "Carrier")</span> }
                             </td>
                             <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
                             <td>@(inv.Customer?.Name ?? "—")</td>
@@ -236,8 +236,8 @@
                                     <span class="text-muted small">—</span>
                                 }
                             </td>
-                            <td class="text-end">@inv.Weight.ToString("G29")</td>
-                            <td class="text-end">@inv.TotalAfterTax.ToString("G29")</td>
+                            <td class="text-end">@inv.Weight</td>
+                            <td class="text-end">@inv.TotalAfterTax</td>
                             <td>
                                 <a asp-controller="Invoices" asp-action="Details"
                                    asp-route-id="@inv.Id"
@@ -251,7 +251,7 @@
                     {
                         <tr>
                             <td colspan="9" class="text-center text-muted py-4">
-                                @(isAr ? "لا توجد فواتير رمل في هذه الفترة" : "No sand invoices in this period")
+                                @(isAr  ? "لا توجد فواتير رمل في هذه الفترة" : "No sand invoices in this period")
                             </td>
                         </tr>
                     }

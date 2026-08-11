@@ -58,8 +58,8 @@
 @* Top summary cards *@
 @{
     var _allInvoices  = Model.PendingInvoices.Concat(Model.MatchedInvoices).ToList();
-    var _grandTotal   = _allInvoices.Sum(i => i.TotalAfterTax).ToString("G29");
-    var _grandWeight  = _allInvoices.Sum(i => i.Weight).ToString("G29");
+    var _grandTotal   = _allInvoices.Sum(i => i.TotalAfterTax);
+    var _grandWeight  = _allInvoices.Sum(i => i.Weight);
     var _isArR        = lang.StartsWith("ar");
 }
 <div class="row g-3 mb-4">
@@ -67,7 +67,7 @@
         <div class="card border-primary">
             <div class="card-body">
                 <span class="badge bg-primary-subtle text-primary mb-2">
-                    @(_isArR ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")
+                    @(_isArR  ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")
                 </span>
                 <h6 class="text-muted mb-1">@T.Get("Total After Tax", lang)</h6>
                 <h3 class="text-primary mb-0"><span class="countup">@_grandTotal.ToString("G29")</span> <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
@@ -78,10 +78,10 @@
         <div class="card border-secondary">
             <div class="card-body">
                 <span class="badge bg-secondary-subtle text-secondary mb-2">
-                    @(_isArR ? "تقرير أوزان الفواتير" : "Invoices Weight Report")
+                    @(_isArR  ? "تقرير أوزان الفواتير" : "Invoices Weight Report")
                 </span>
                 <h6 class="text-muted mb-1">@T.Get("Weight", lang)</h6>
-                <h3 class="text-secondary mb-0"><span class="countup">@_grandWeight.ToString("G29")</span> <small class="fs-6 fw-normal">@(_isArR ? "طن" : "Tons")</small></h3>
+                <h3 class="text-secondary mb-0"><span class="countup">@_grandWeight.ToString("G29")</span> <small class="fs-6 fw-normal">@(_isArR  ? "طن" : "Tons")</small></h3>
             </div>
         </div>
     </div>
@@ -115,12 +115,12 @@
                 <span class="badge bg-primary mb-2">@T.Get("Total Invoices", lang)</span>
                 <h3 class="fw-bold mb-1"><span class="countup">@(Model.PendingInvoices.Count + Model.MatchedInvoices.Count)</span></h3>
                 <div class="mb-0">
-                    <span class="countup">@((Model.PendingInvoices.Sum(i => i.TotalAfterTax).ToString("G29") +
-                       Model.MatchedInvoices.Sum(i => i.TotalAfterTax).ToString("G29")))</span>
+                    <span class="countup">@((Model.PendingInvoices.Sum(i => i.TotalAfterTax) +.ToString("G29"))
+                       Model.MatchedInvoices.Sum(i => i.TotalAfterTax)))</span>
                 </div>
                 <small class="text-muted">
-                    @T.Get("Weight", lang): <span class="countup">@((Model.PendingInvoices.Sum(i => i.Weight).ToString("G29") +
-                               Model.MatchedInvoices.Sum(i => i.Weight).ToString("G29")))</span>
+                    @T.Get("Weight", lang): <span class="countup">@((Model.PendingInvoices.Sum(i => i.Weight) +.ToString("G29"))
+                               Model.MatchedInvoices.Sum(i => i.Weight)))</span>
                 </small>
             </div>
         </div>
@@ -168,8 +168,8 @@
                         <td>@inv.VendorName</td>
                         <td>@inv.CarrierName</td>
                         <td>@inv.CustomerName</td>
-                        <td class="text-end">@inv.Weight.ToString("G29")</td>
-                        <td class="text-end">@inv.TotalAfterTax.ToString("G29")</td>
+                        <td class="text-end">@inv.Weight</td>
+                        <td class="text-end">@inv.TotalAfterTax</td>
                         <td>
                             <a asp-controller="Matching" asp-action="Match"
                                asp-route-id="@inv.Id"
@@ -232,8 +232,8 @@
                         <td>@inv.VendorName</td>
                         <td>@inv.CarrierName</td>
                         <td>@inv.CustomerName</td>
-                        <td class="text-end">@inv.Weight.ToString("G29")</td>
-                        <td class="text-end">@inv.TotalAfterTax.ToString("G29")</td>
+                        <td class="text-end">@inv.Weight</td>
+                        <td class="text-end">@inv.TotalAfterTax</td>
                         <td>
                             <a asp-controller="Invoices" asp-action="Details"
                                asp-route-id="@inv.Id"
@@ -277,8 +277,8 @@
                             <tr>
                                 <td>@row.Name</td>
                                 <td class="text-end">@row.InvoiceCount</td>
-                                <td class="text-end">@row.TotalWeight.ToString("G29")</td>
-                                <td class="text-end">@row.TotalAmount.ToString("G29")</td>
+                                <td class="text-end">@row.TotalWeight</td>
+                                <td class="text-end">@row.TotalAmount</td>
                             </tr>
                         }
                         @if (!Model.ByVendor.Any())
@@ -314,8 +314,8 @@
                             <tr>
                                 <td>@row.Name</td>
                                 <td class="text-end">@row.InvoiceCount</td>
-                                <td class="text-end">@row.TotalWeight.ToString("G29")</td>
-                                <td class="text-end">@row.TotalAmount.ToString("G29")</td>
+                                <td class="text-end">@row.TotalWeight</td>
+                                <td class="text-end">@row.TotalAmount</td>
                             </tr>
                         }
                         @if (!Model.ByCarrier.Any())
@@ -351,8 +351,8 @@
                             <tr>
                                 <td>@row.Name</td>
                                 <td class="text-end">@row.InvoiceCount</td>
-                                <td class="text-end">@row.TotalWeight.ToString("G29")</td>
-                                <td class="text-end">@row.TotalAmount.ToString("G29")</td>
+                                <td class="text-end">@row.TotalWeight</td>
+                                <td class="text-end">@row.TotalAmount</td>
                             </tr>
                         }
                         @if (!Model.ByCustomer.Any())

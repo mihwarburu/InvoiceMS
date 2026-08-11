@@ -20,8 +20,8 @@
                     <th style="width:40px"></th>
                     <th>@T.Get("Full Name", lang)</th>
                     <th>@T.Get("Email", lang)</th>
-                    <th>@(lang.StartsWith("ar") ? "رقم الجوال" : "Phone Number")</th>
-                    <th class="text-center">@(lang.StartsWith("ar") ? "رمز OTP" : "OTP")</th>
+                    <th>@(lang.StartsWith("ar")  ? "رقم الجوال" : "Phone Number")</th>
+                    <th class="text-center">@(lang.StartsWith("ar")  ? "رمز OTP" : "OTP")</th>
                     <th class="text-center">@T.Get("Role", lang)</th>
                     <th class="text-center">@T.Get("Status", lang)</th>
                     <th class="text-center">@T.Get("Actions", lang)</th>
@@ -35,11 +35,11 @@
                         ? user.FullName[0].ToString().ToUpper()
                         : user.Email[0].ToString().ToUpper();
                     var avatarStyle = string.IsNullOrEmpty(user.AvatarPath) ? "display:none" : "";
-                    <tr class="@(!user.IsActive ? "table-secondary text-muted" : "")">
+                    <tr class="@(!user.IsActive  ? "table-secondary text-muted" : "")">
                         <td>
                             <div style="position:relative;width:36px;height:36px">
                                 <div style="position:absolute;inset:0;z-index:0;border-radius:50%;
-                                            background:@(user.IsAdmin ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
+                                            background:@(user.IsAdmin  ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
                                             display:flex;align-items:center;justify-content:center;
                                             color:white;font-weight:700;font-size:14px">
                                     @initials
@@ -52,7 +52,7 @@
                         </td>
                         <td>
                             <span class="fw-semibold">
-                                @(string.IsNullOrEmpty(user.FullName) ? "—" : user.FullName)
+                                @(string.IsNullOrEmpty(user.FullName)  ? "—" : user.FullName)
                             </span>
                             @if (isSelf)
                             { <span class="badge bg-info ms-1" style="font-size:10px">@T.Get("You", lang)</span> }
@@ -72,12 +72,12 @@
                             @if (!string.IsNullOrEmpty(user.PhoneNumber))
                             {
                                 <span class="badge bg-success">
-                                    <i class="bi bi-phone-fill me-1"></i>@(lang.StartsWith("ar") ? "مفعّل" : "On")
+                                    <i class="bi bi-phone-fill me-1"></i>@(lang.StartsWith("ar")  ? "مفعّل" : "On")
                                 </span>
                             }
                             else
                             {
-                                <span class="badge bg-light text-muted border">@(lang.StartsWith("ar") ? "معطّل" : "Off")</span>
+                                <span class="badge bg-light text-muted border">@(lang.StartsWith("ar")  ? "معطّل" : "Off")</span>
                             }
                         </td>
                         <td class="text-center">
@@ -104,7 +104,7 @@
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@user.Id" />
                                         <button type="submit" class="btn btn-sm btn-info"
-                                                title="@(lang.StartsWith("ar") ? "تصفح كهذا المستخدم" : "View as this user")">
+                                                title="@(lang.StartsWith("ar")  ? "تصفح كهذا المستخدم" : "View as this user")">
                                             <i class="bi bi-person-fill-gear"></i>
                                         </button>
                                     </form>
@@ -112,7 +112,7 @@
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@user.Id" />
                                         <button type="submit"
-                                                class="btn btn-sm @(user.IsActive ? "btn-outline-secondary" : "btn-outline-success")">
+                                                class="btn btn-sm @(user.IsActive  ? "btn-outline-secondary" : "btn-outline-success")">
                                             @if (user.IsActive)
                                             { <text><i class="bi bi-lock"></i> @T.Get("Deactivate", lang)</text> }
                                             else
@@ -120,7 +120,7 @@
                                         </button>
                                     </form>
                                     <button type="button" class="btn btn-sm btn-outline-danger"
-                                            onclick="confirmDelete('@user.Id', '@(user.FullName.Length > 0 ? user.FullName : user.Email)')">
+                                            onclick="confirmDelete('@user.Id', '@(user.FullName.Length > 0  ? user.FullName : user.Email)')">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 }

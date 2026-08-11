@@ -18,11 +18,11 @@
     <div class="d-flex gap-2">
         <a asp-action="Reconcile" class="card border-0 text-decoration-none shadow card-action fw-semibold small d-flex flex-row align-items-center gap-2 px-3 py-1" style="color:#0a2947;">
             <i class="bi bi-clipboard2-check fs-6"></i>
-            @(isAr ? "مطابقة الفواتير" : "Reconcile")
+            @(isAr  ? "مطابقة الفواتير" : "Reconcile")
         </a>
         <a asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1">
             <i class="bi bi-plus-circle-fill fs-6"></i>
-            @(isAr ? "أمر تحميل جديد" : "New Loading Order")
+            @(isAr  ? "أمر تحميل جديد" : "New Loading Order")
         </a>
     </div>
 </div>
@@ -38,13 +38,13 @@
             <input type="hidden" name="tab" value="@activeTab" />
             <div class="col-md-4">
                 <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm"
-                       placeholder="@(isAr ? "بحث برقم الأمر / المورد / الإيصال" : "Search by order #, supplier, receipt...")" />
+                       placeholder="@(isAr  ? "بحث برقم الأمر / المورد / الإيصال" : "Search by order #, supplier, receipt...")" />
             </div>
             <div class="col-md-3">
-                <input type="date" name="dateFrom" value="@ViewBag.DateFrom" class="form-control form-control-sm" placeholder="@(isAr ? "من" : "From")" />
+                <input type="date" name="dateFrom" value="@ViewBag.DateFrom" class="form-control form-control-sm" placeholder="@(isAr  ? "من" : "From")" />
             </div>
             <div class="col-md-3">
-                <input type="date" name="dateTo" value="@ViewBag.DateTo" class="form-control form-control-sm" placeholder="@(isAr ? "إلى" : "To")" />
+                <input type="date" name="dateTo" value="@ViewBag.DateTo" class="form-control form-control-sm" placeholder="@(isAr  ? "إلى" : "To")" />
             </div>
             <div class="col-md-2 d-flex gap-1">
                 <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="bi bi-search"></i></button>
@@ -56,21 +56,21 @@
 
 <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
-        <a class="nav-link @(activeTab == "all" ? "active fw-semibold" : "")"
+        <a class="nav-link @(activeTab == "all"  ? "active fw-semibold" : "")"
            asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-dateFrom="@ViewBag.DateFrom" asp-route-dateTo="@ViewBag.DateTo" asp-route-tab="all">
-            @(isAr ? "الكل" : "All") <span class="badge rounded-pill ms-1" style="background:#e8eef5;color:#0a2947;">@(matchedCount + unmatchedCount)</span>
+            @(isAr  ? "الكل" : "All") <span class="badge rounded-pill ms-1" style="background:#e8eef5;color:#0a2947;">@(matchedCount + unmatchedCount)</span>
         </a>
     </li>
     <li class="nav-item">
-        <a class="nav-link @(activeTab == "matched" ? "active fw-semibold" : "")"
+        <a class="nav-link @(activeTab == "matched"  ? "active fw-semibold" : "")"
            asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-dateFrom="@ViewBag.DateFrom" asp-route-dateTo="@ViewBag.DateTo" asp-route-tab="matched">
-            @(isAr ? "المطابقة" : "Matched") <span class="badge rounded-pill ms-1" style="background:#dcfce7;color:#16a34a;">@matchedCount</span>
+            @(isAr  ? "المطابقة" : "Matched") <span class="badge rounded-pill ms-1" style="background:#dcfce7;color:#16a34a;">@matchedCount</span>
         </a>
     </li>
     <li class="nav-item">
-        <a class="nav-link @(activeTab == "unmatched" ? "active fw-semibold" : "")"
+        <a class="nav-link @(activeTab == "unmatched"  ? "active fw-semibold" : "")"
            asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-dateFrom="@ViewBag.DateFrom" asp-route-dateTo="@ViewBag.DateTo" asp-route-tab="unmatched">
-            @(isAr ? "غير المطابقة" : "Unmatched") <span class="badge rounded-pill ms-1" style="background:#fee2e2;color:#dc2626;">@unmatchedCount</span>
+            @(isAr  ? "غير المطابقة" : "Unmatched") <span class="badge rounded-pill ms-1" style="background:#fee2e2;color:#dc2626;">@unmatchedCount</span>
         </a>
     </li>
 </ul>
@@ -78,7 +78,7 @@
 @if (!Model.Any())
 {
     <div class="card">
-        <div class="card-body text-center text-muted py-5">@(isAr ? "لا توجد أوامر تحميل" : "No loading orders found")</div>
+        <div class="card-body text-center text-muted py-5">@(isAr  ? "لا توجد أوامر تحميل" : "No loading orders found")</div>
     </div>
 }
 else
@@ -89,14 +89,14 @@ else
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>@(isAr ? "رقم الأمر" : "Order #")</th>
-                            <th>@(isAr ? "التاريخ" : "Date")</th>
-                            <th>@(isAr ? "اسم المورد" : "Supplier")</th>
-                            <th>@(isAr ? "رقم الإيصال" : "Receipt #")</th>
-                            <th>@(isAr ? "شركة النقل" : "Crusher")</th>
-                            <th class="text-center">@(isAr ? "الإجمالي" : "Total")</th>
-                            <th class="text-center">@(isAr ? "المطابقة" : "Status")</th>
-                            <th class="text-center">@(isAr ? "إجراءات" : "Actions")</th>
+                            <th>@(isAr  ? "رقم الأمر" : "Order #")</th>
+                            <th>@(isAr  ? "التاريخ" : "Date")</th>
+                            <th>@(isAr  ? "اسم المورد" : "Supplier")</th>
+                            <th>@(isAr  ? "رقم الإيصال" : "Receipt #")</th>
+                            <th>@(isAr  ? "شركة النقل" : "Crusher")</th>
+                            <th class="text-center">@(isAr  ? "الإجمالي" : "Total")</th>
+                            <th class="text-center">@(isAr  ? "المطابقة" : "Status")</th>
+                            <th class="text-center">@(isAr  ? "إجراءات" : "Actions")</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -113,37 +113,37 @@ else
                                     @if (string.IsNullOrEmpty(o.ReceiptNumber))
                                     {
                                         <span class="badge rounded-pill" style="background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb;">
-                                            @(isAr ? "بدون رقم" : "No Receipt")
+                                            @(isAr  ? "بدون رقم" : "No Receipt")
                                         </span>
                                     }
                                     else if (o.IsMatched)
                                     {
-                                        <span class="badge rounded-pill" style="background:#dcfce7;color:#16a34a;border:1px solid #86efac;" title="@(o.MatchedAt.HasValue ? o.MatchedAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "")">
-                                            <i class="bi bi-check-circle-fill me-1"></i>@(isAr ? "مطابق" : "Matched")
+                                        <span class="badge rounded-pill" style="background:#dcfce7;color:#16a34a;border:1px solid #86efac;" title="@(o.MatchedAt.HasValue  ? o.MatchedAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "")">
+                                            <i class="bi bi-check-circle-fill me-1"></i>@(isAr  ? "مطابق" : "Matched")
                                         </span>
                                     }
                                     else
                                     {
                                         <span class="badge rounded-pill" style="background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;">
-                                            <i class="bi bi-exclamation-triangle-fill me-1"></i>@(isAr ? "مفقود" : "Missing")
+                                            <i class="bi bi-exclamation-triangle-fill me-1"></i>@(isAr  ? "مفقود" : "Missing")
                                         </span>
                                     }
                                 </td>
                                 <td class="text-center">
                                     <div class="d-flex gap-1 justify-content-center">
-                                        <a asp-action="Details" asp-route-id="@o.Id" class="btn btn-sm btn-info text-white" title="@(isAr ? "عرض" : "View")">
+                                        <a asp-action="Details" asp-route-id="@o.Id" class="btn btn-sm btn-info text-white" title="@(isAr  ? "عرض" : "View")">
                                             <i class="bi bi-eye"></i>
                                         </a>
-                                        <a asp-action="Edit" asp-route-id="@o.Id" class="btn btn-sm btn-warning" title="@(isAr ? "تعديل" : "Edit")">
+                                        <a asp-action="Edit" asp-route-id="@o.Id" class="btn btn-sm btn-warning" title="@(isAr  ? "تعديل" : "Edit")">
                                             <i class="bi bi-pencil"></i>
                                         </a>
                                         <a asp-action="ExportPdf" asp-route-id="@o.Id" class="btn btn-sm btn-danger" target="_blank" title="PDF">
                                             <i class="bi bi-file-earmark-pdf"></i>
                                         </a>
                                         <form asp-action="Delete" asp-route-id="@o.Id" method="post" class="d-inline"
-                                              data-confirm="@(isAr ? $"هل تريد حذف أمر التحميل {o.OrderNumber}؟" : $"Delete loading order {o.OrderNumber}?")">
+                                              data-confirm="@(isAr  ? $"هل تريد حذف أمر التحميل {o.OrderNumber}؟" : $"Delete loading order {o.OrderNumber}?")">
                                             @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="@(isAr ? "حذف" : "Delete")"><i class="bi bi-trash"></i></button>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="@(isAr  ? "حذف" : "Delete")"><i class="bi bi-trash"></i></button>
                                         </form>
                                     </div>
                                 </td>
@@ -161,13 +161,13 @@ else
     <div class="d-flex flex-column align-items-center gap-2 mt-4">
         <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
             @if (isAr)
-            { @($"عرض {Math.Min((page - 1) * 15 + 1, totalCount).ToString("G29")}–{Math.Min(page * 15, totalCount).ToString("G29")} من {totalCount}") }
+            { @($"عرض {Math.Min((page - 1) * 15 + 1, totalCount)}–{Math.Min(page * 15, totalCount)} من {totalCount}") }
             else
-            { @($"Showing {Math.Min((page - 1) * 15 + 1, totalCount).ToString("G29")}–{Math.Min(page * 15, totalCount).ToString("G29")} of {totalCount}") }
+            { @($"Showing {Math.Min((page - 1) * 15 + 1, totalCount)}–{Math.Min(page * 15, totalCount)} of {totalCount}") }
         </span>
         <nav>
             <ul class="pagination mb-0" style="gap:4px;">
-                <li class="page-item @(page == 1 ? "disabled" : "")">
+                <li class="page-item @(page == 1  ? "disabled" : "")">
                     <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                        style="background:#f8f9fa;color:#495057;"
                        asp-action="Index"
@@ -176,14 +176,14 @@ else
                        asp-route-dateFrom="@ViewBag.DateFrom"
                        asp-route-dateTo="@ViewBag.DateTo"
                        asp-route-tab="@activeTab">
-                        <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+                        <i class="bi bi-chevron-@(isAr  ? "right" : "left")"></i>
                     </a>
                 </li>
-                @for (int p = Math.Max(1, page - 2).ToString("G29"); p <= Math.Min(totalPages, page + 2).ToString("G29"); p++)
+                @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
                 {
                     <li class="page-item">
                         <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                           style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                           style="@(p == page  ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
                            asp-action="Index"
                            asp-route-page="@p"
                            asp-route-search="@ViewBag.Search"
@@ -192,7 +192,7 @@ else
                            asp-route-tab="@activeTab">@p</a>
                     </li>
                 }
-                <li class="page-item @(page == totalPages ? "disabled" : "")">
+                <li class="page-item @(page == totalPages  ? "disabled" : "")">
                     <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                        style="background:#f8f9fa;color:#495057;"
                        asp-action="Index"
@@ -201,7 +201,7 @@ else
                        asp-route-dateFrom="@ViewBag.DateFrom"
                        asp-route-dateTo="@ViewBag.DateTo"
                        asp-route-tab="@activeTab">
-                        <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+                        <i class="bi bi-chevron-@(isAr  ? "left" : "right")"></i>
                     </a>
                 </li>
             </ul>

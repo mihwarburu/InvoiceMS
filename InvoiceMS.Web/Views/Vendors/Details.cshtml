@@ -15,15 +15,15 @@
 
 <div class="d-flex align-items-center mb-4 gap-2">
     <h2 class="mb-0"><i class="bi bi-building text-warning me-2"></i>@Model.Name</h2>
-    <span class="badge @(Model.IsActive ? "bg-success" : "bg-secondary") ms-2">
-        @(Model.IsActive ? T.Get("Active", lang) : T.Get("Inactive", lang))
+    <span class="badge @(Model.IsActive  ? "bg-success" : "bg-secondary") ms-2">
+        @(Model.IsActive  ? T.Get("Active", lang) : T.Get("Inactive", lang))
     </span>
     <div class="ms-auto d-flex gap-2">
         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">
             <i class="bi bi-pencil me-1"></i>@T.Get("Edit", lang)
         </a>
         <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@T.Get("Back", lang)
+            <i class="bi bi-arrow-@(isAr  ? "right" : "left") me-1"></i>@T.Get("Back", lang)
         </a>
     </div>
 </div>
@@ -38,19 +38,19 @@
                     <dd class="col-sm-7">@Model.Name</dd>
 
                     <dt class="col-sm-5 text-muted">@L("Tax ID", "المعرف الضريبي")</dt>
-                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.TaxId) ? "—" : Model.TaxId)</dd>
+                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.TaxId)  ? "—" : Model.TaxId)</dd>
 
                     <dt class="col-sm-5 text-muted">@L("Tax Number", "الرقم الضريبي")</dt>
-                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.TaxNumber) ? "—" : Model.TaxNumber)</dd>
+                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.TaxNumber)  ? "—" : Model.TaxNumber)</dd>
 
                     <dt class="col-sm-5 text-muted">@T.Get("Contact Info", lang)</dt>
-                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ContactInfo) ? "—" : Model.ContactInfo)</dd>
+                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ContactInfo)  ? "—" : Model.ContactInfo)</dd>
 
                     <dt class="col-sm-5 text-muted">@T.Get("Address", lang)</dt>
-                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.Address) ? "—" : Model.Address)</dd>
+                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.Address)  ? "—" : Model.Address)</dd>
 
                     <dt class="col-sm-5 text-muted">@T.Get("Opening Balance", lang)</dt>
-                    <dd class="col-sm-7">@Model.OpeningBalance.ToString("G29")</dd>
+                    <dd class="col-sm-7">@Model.OpeningBalance</dd>
                 </dl>
             </div>
         </div>
@@ -71,19 +71,19 @@
                 {
                     <dl class="row mb-0">
                         <dt class="col-sm-5 text-muted">@L("Country", "الدولة")</dt>
-                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressCountry) ? "—" : Model.AddressCountry)</dd>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressCountry)  ? "—" : Model.AddressCountry)</dd>
 
                         <dt class="col-sm-5 text-muted">@L("State / City", "المنطقة / المدينة")</dt>
-                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressState) ? "—" : Model.AddressState)</dd>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressState)  ? "—" : Model.AddressState)</dd>
 
                         <dt class="col-sm-5 text-muted">@L("District", "الحي")</dt>
-                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressDistrict) ? "—" : Model.AddressDistrict)</dd>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressDistrict)  ? "—" : Model.AddressDistrict)</dd>
 
                         <dt class="col-sm-5 text-muted">@L("Street", "الشارع")</dt>
-                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressStreet) ? "—" : Model.AddressStreet)</dd>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressStreet)  ? "—" : Model.AddressStreet)</dd>
 
                         <dt class="col-sm-5 text-muted">@L("Postal Code", "الرمز البريدي")</dt>
-                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressPostalCode) ? "—" : Model.AddressPostalCode)</dd>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.AddressPostalCode)  ? "—" : Model.AddressPostalCode)</dd>
                     </dl>
                 }
             </div>
@@ -105,19 +105,19 @@
                 {
                     <dl class="row mb-0">
                         <dt class="col-sm-5 text-muted">@L("Country", "الدولة")</dt>
-                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingCountry) ? "—" : Model.ShippingCountry)</dd>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingCountry)  ? "—" : Model.ShippingCountry)</dd>
 
                         <dt class="col-sm-5 text-muted">@L("State / City", "المنطقة / المدينة")</dt>
-                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingState) ? "—" : Model.ShippingState)</dd>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingState)  ? "—" : Model.ShippingState)</dd>
 
                         <dt class="col-sm-5 text-muted">@L("District", "الحي")</dt>
-                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingDistrict) ? "—" : Model.ShippingDistrict)</dd>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingDistrict)  ? "—" : Model.ShippingDistrict)</dd>
 
                         <dt class="col-sm-5 text-muted">@L("Street", "الشارع")</dt>
-                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingStreet) ? "—" : Model.ShippingStreet)</dd>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingStreet)  ? "—" : Model.ShippingStreet)</dd>
 
                         <dt class="col-sm-5 text-muted">@L("Postal Code", "الرمز البريدي")</dt>
-                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingPostalCode) ? "—" : Model.ShippingPostalCode)</dd>
+                        <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.ShippingPostalCode)  ? "—" : Model.ShippingPostalCode)</dd>
                     </dl>
                 }
             </div>
