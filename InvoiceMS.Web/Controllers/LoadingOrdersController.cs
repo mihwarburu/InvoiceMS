@@ -107,6 +107,10 @@ public class LoadingOrdersController : Controller
         if (await _db.LoadingOrders.AnyAsync(o => o.OrderNumber == orderNumber.Trim()))
             ModelState.AddModelError("orderNumber", "رقم الأمر مستخدم مسبقاً / Order number already exists.");
 
+        if (!string.IsNullOrWhiteSpace(receiptNumber) &&
+            await _db.LoadingOrders.AnyAsync(o => o.ReceiptNumber == receiptNumber.Trim()))
+            ModelState.AddModelError("receiptNumber", "رقم الإيصال مستخدم مسبقاً / Receipt number already exists.");
+
         var vendors      = await _vendorService.GetAllAsync();
         var vendor       = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId.Value) : null;
         var supplierName = vendor?.Name ?? "";
@@ -214,6 +218,11 @@ public class LoadingOrdersController : Controller
             ModelState.AddModelError("orderNumber", "رقم الأمر مطلوب / Order number is required.");
         else if (await _db.LoadingOrders.AnyAsync(o => o.OrderNumber == trimmedNumber && o.Id != id))
             ModelState.AddModelError("orderNumber", "رقم الأمر مستخدم مسبقاً / Order number already exists.");
+
+        var trimmedReceipt = receiptNumber?.Trim() ?? "";
+        if (!string.IsNullOrWhiteSpace(trimmedReceipt) &&
+            await _db.LoadingOrders.AnyAsync(o => o.ReceiptNumber == trimmedReceipt && o.Id != id))
+            ModelState.AddModelError("receiptNumber", "رقم الإيصال مستخدم مسبقاً / Receipt number already exists.");
 
         if (!DateTime.TryParseExact(date, "yyyy-MM-dd",
                 System.Globalization.CultureInfo.InvariantCulture,
@@ -399,8 +408,8 @@ public class LoadingOrdersController : Controller
                         row.ConstantItem(4);
                         row.ConstantItem(85).CornerRadius(3).Background(gold).PaddingHorizontal(4).PaddingVertical(3).Column(c =>
                         {
-                            c.Item().AlignCenter().Text(arLabel).Bold().FontSize(7).FontColor(Colors.White).FontFamily("Amiri");
-                            c.Item().AlignCenter().Text(enLabel).FontSize(6).FontColor(Colors.White);
+                            c.Item().AlignCenter().Text(arLabel).Bold().FontSize(7).FontColor(navy).FontFamily("Amiri");
+                            c.Item().AlignCenter().Text(enLabel).FontSize(6).FontColor(navy);
                         });
                     });
                 }
@@ -451,8 +460,8 @@ public class LoadingOrdersController : Controller
                     row.ConstantItem(4);
                     row.ConstantItem(85).CornerRadius(3).Background(gold).PaddingHorizontal(4).PaddingVertical(3).Column(c =>
                     {
-                        c.Item().AlignCenter().Text("نوع المواد").Bold().FontSize(7).FontColor(Colors.White).FontFamily("Amiri");
-                        c.Item().AlignCenter().Text("Material Type").FontSize(6).FontColor(Colors.White);
+                        c.Item().AlignCenter().Text("نوع المواد").Bold().FontSize(7).FontColor(navy).FontFamily("Amiri");
+                        c.Item().AlignCenter().Text("Material Type").FontSize(6).FontColor(navy);
                     });
                 });
 
