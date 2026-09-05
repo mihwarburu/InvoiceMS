@@ -435,6 +435,19 @@
     <div class="card-header d-flex align-items-center gap-2">
         <span class="badge bg-dark">⚖ @T.Get("Summary", lang)</span>
         <span class="text-muted small">@T.Get("Total Weight & Amount by material type", lang)</span>
+        <a asp-action="ExportMaterialSummaryPdf"
+           asp-route-Year="@Model.Filter.Year"
+           asp-route-Month="@Model.Filter.Month"
+           asp-route-DateFrom="@(useMonthMode ? null : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
+           asp-route-DateTo="@(useMonthMode ? null : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
+           asp-route-CustomerId="@Model.Filter.CustomerId"
+           asp-route-VendorId="@Model.Filter.VendorId"
+           asp-route-CarrierId="@Model.Filter.CarrierId"
+           asp-route-MaterialType="@Model.Filter.MaterialType"
+           target="_blank"
+           class="btn btn-danger btn-sm ms-auto">
+            <i class="bi bi-file-earmark-pdf me-1"></i>@T.Get("Export PDF", lang)
+        </a>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">

@@ -728,6 +728,170 @@ public class ReportsController : Controller
             $"MaterialReport_{result.DateFrom:yyyy-MM-dd}_to_{result.DateTo:yyyy-MM-dd}.pdf");
     }
 
+    public async Task<IActionResult> ExportMaterialSummaryPdf(MaterialReportFilterDto filter)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        if (!filter.Year.HasValue && !filter.Month.HasValue && !filter.DateFrom.HasValue)
+        {
+            filter.Year  = DateTime.Today.Year;
+            filter.Month = DateTime.Today.Month;
+        }
+
+        var result = await _reportService.GetMaterialReportAsync(filter);
+        QuestPDF.Settings.License = LicenseType.Community;
+        bool isAr      = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        string dateLbl = $"{result.DateFrom:yyyy-MM-dd}  →  {result.DateTo:yyyy-MM-dd}";
+        string logoPath = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
+        string coName  = isAr ? (_config["CompanyInfo:NameAr"] ?? "") : (_config["CompanyInfo:NameEn"] ?? "");
+        string coTax   = _config["CompanyInfo:TaxNumber"] ?? "";
+        const string navy  = "#0A2947";
+        const float  fz    = 7.5f;
+
+        var mt = filter.MaterialType;
+        bool showThree = mt == null || mt == InvoiceMS.Domain.Enums.MaterialType.ThreeFourths;
+        bool showFour  = mt == null || mt == InvoiceMS.Domain.Enums.MaterialType.ThreeEighths;
+        bool showOne   = mt == null || mt == InvoiceMS.Domain.Enums.MaterialType.ThreeSixteenths;
+        bool showSand  = mt == null || mt == InvoiceMS.Domain.Enums.MaterialType.Sand;
+
+        var c = result.ByCustomer;
+        var v = result.ByVendor;
+        var k = result.ByCarrier;
+
+        decimal cW3 = showThree ? c.Sum(r => r.ThreeFourthsWeight)  : 0m; decimal cA3 = showThree ? c.Sum(r => r.ThreeFourthsTotal)  : 0m;
+        decimal vW3 = showThree ? v.Sum(r => r.ThreeFourthsWeight)  : 0m; decimal vA3 = showThree ? v.Sum(r => r.ThreeFourthsTotal)  : 0m;
+        decimal kW3 = showThree ? k.Sum(r => r.ThreeFourthsWeight)  : 0m; decimal kA3 = showThree ? k.Sum(r => r.ThreeFourthsTotal)  : 0m;
+        decimal cW4 = showFour  ? c.Sum(r => r.ThreeEighthsWeight)  : 0m; decimal cA4 = showFour  ? c.Sum(r => r.ThreeEighthsTotal)  : 0m;
+        decimal vW4 = showFour  ? v.Sum(r => r.ThreeEighthsWeight)  : 0m; decimal vA4 = showFour  ? v.Sum(r => r.ThreeEighthsTotal)  : 0m;
+        decimal kW4 = showFour  ? k.Sum(r => r.ThreeEighthsWeight)  : 0m; decimal kA4 = showFour  ? k.Sum(r => r.ThreeEighthsTotal)  : 0m;
+        decimal cW1 = showOne   ? c.Sum(r => r.ThreeSixteenthsWeight): 0m; decimal cA1 = showOne   ? c.Sum(r => r.ThreeSixteenthsTotal): 0m;
+        decimal vW1 = showOne   ? v.Sum(r => r.ThreeSixteenthsWeight): 0m; decimal vA1 = showOne   ? v.Sum(r => r.ThreeSixteenthsTotal): 0m;
+        decimal kW1 = showOne   ? k.Sum(r => r.ThreeSixteenthsWeight): 0m; decimal kA1 = showOne   ? k.Sum(r => r.ThreeSixteenthsTotal): 0m;
+        decimal cWS = showSand  ? c.Sum(r => r.SandWeight)           : 0m; decimal cAS = showSand  ? c.Sum(r => r.SandTotal)           : 0m;
+        decimal vWS = showSand  ? v.Sum(r => r.SandWeight)           : 0m; decimal vAS = showSand  ? v.Sum(r => r.SandTotal)           : 0m;
+        decimal kWS = showSand  ? k.Sum(r => r.SandWeight)           : 0m; decimal kAS = showSand  ? k.Sum(r => r.SandTotal)           : 0m;
+        decimal cWT = cW3+cW4+cW1+cWS; decimal cAT = cA3+cA4+cA1+cAS;
+        decimal vWT = vW3+vW4+vW1+vWS; decimal vAT = vA3+vA4+vA1+vAS;
+        decimal kWT = kW3+kW4+kW1+kWS; decimal kAT = kA3+kA4+kA1+kAS;
+        decimal netA3 = cA3-vA3-kA3; decimal netA4 = cA4-vA4-kA4;
+        decimal netA1 = cA1-vA1-kA1; decimal netAS = cAS-vAS-kAS;
+        decimal netAT = cAT-vAT-kAT;
+
+        string G(decimal d) => d.ToString("G29");
+        string netClr(decimal d) => d >= 0 ? "#16a34a" : "#dc2626";
+
+        var bytes = Document.Create(dc =>
+        {
+            dc.Page(pg =>
+            {
+                pg.Size(PageSizes.A4.Landscape());
+                pg.Margin(18);
+                pg.DefaultTextStyle(s => s.FontSize(fz).FontFamily("Amiri"));
+
+                pg.Header().Column(hc =>
+                {
+                    hc.Item().Row(hr =>
+                    {
+                        if (System.IO.File.Exists(logoPath)) hr.ConstantItem(60).Image(logoPath).FitWidth();
+                        else hr.ConstantItem(60);
+                        hr.RelativeItem().PaddingLeft(6).Column(cc =>
+                        {
+                            cc.Item().Text(coName).Bold().FontSize(11).FontColor(navy).FontFamily("Amiri");
+                            if (!string.IsNullOrEmpty(coTax))
+                                cc.Item().Text((isAr ? "الرقم الضريبي: " : "Tax #: ") + coTax).FontSize(7);
+                        });
+                        hr.RelativeItem().AlignRight().Column(cc =>
+                        {
+                            cc.Item().AlignRight().Text(isAr ? "ملخص تقرير المواد" : "Material Report — Summary")
+                                .Bold().FontSize(11).FontColor(navy).FontFamily("Amiri");
+                            cc.Item().AlignRight().Text((isAr ? "الفترة: " : "Period: ") + dateLbl).FontSize(7);
+                            cc.Item().AlignRight().Text(DateTime.Now.ToString("yyyy-MM-dd HH:mm")).FontSize(6).FontColor("#888");
+                        });
+                    });
+                    hc.Item().PaddingTop(4).LineHorizontal(1.5f).LineColor(navy);
+                });
+
+                pg.Content().PaddingTop(10).Column(col =>
+                {
+                    col.Item().Background(navy).Padding(5).PaddingHorizontal(10)
+                        .Text(isAr ? "الوزن والمبلغ الإجمالي حسب نوع المادة" : "Total Weight & Amount by Material Type")
+                        .Bold().FontSize(9).FontColor(Colors.White).FontFamily("Amiri");
+
+                    col.Item().Table(t =>
+                    {
+                        t.ColumnsDefinition(cd =>
+                        {
+                            cd.RelativeColumn(1.5f);
+                            cd.RelativeColumn(1.4f); cd.RelativeColumn(1.6f);
+                            cd.RelativeColumn(1.4f); cd.RelativeColumn(1.6f);
+                            cd.RelativeColumn(1.4f); cd.RelativeColumn(1.6f);
+                            cd.RelativeColumn(1.8f);
+                        });
+                        t.Header(h =>
+                        {
+                            // row 1: group headers
+                            h.Cell().Background(navy).Padding(3).AlignCenter().Text(isAr ? "المادة" : "Material").FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
+                            h.Cell().ColumnSpan(2).Background(navy).BorderLeft(1).BorderColor("#ffffff").Padding(3).AlignCenter().Text(isAr ? "العملاء" : "Customers").FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
+                            h.Cell().ColumnSpan(2).Background(navy).BorderLeft(1).BorderColor("#ffffff").Padding(3).AlignCenter().Text(isAr ? "الموردون" : "Vendors").FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
+                            h.Cell().ColumnSpan(2).Background(navy).BorderLeft(1).BorderColor("#ffffff").Padding(3).AlignCenter().Text(isAr ? "الناقلون" : "Carriers").FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
+                            h.Cell().Background(navy).BorderLeft(1).BorderColor("#ffffff").Padding(3).AlignCenter().Text(isAr ? "صافي المبلغ" : "Net Amount").FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
+                            // row 2: sub-headers
+                            h.Cell().Background(navy).Padding(2).AlignCenter().Text("").FontColor(Colors.White).FontSize(fz).FontFamily("Amiri");
+                            h.Cell().Background(navy).BorderLeft(1).BorderColor("#ffffff").Padding(2).AlignCenter().Text(isAr ? "الوزن" : "Weight").FontColor(Colors.White).FontSize(fz).FontFamily("Amiri");
+                            h.Cell().Background(navy).Padding(2).AlignCenter().Text(isAr ? "المبلغ" : "Amount").FontColor(Colors.White).FontSize(fz).FontFamily("Amiri");
+                            h.Cell().Background(navy).BorderLeft(1).BorderColor("#ffffff").Padding(2).AlignCenter().Text(isAr ? "الوزن" : "Weight").FontColor(Colors.White).FontSize(fz).FontFamily("Amiri");
+                            h.Cell().Background(navy).Padding(2).AlignCenter().Text(isAr ? "المبلغ" : "Amount").FontColor(Colors.White).FontSize(fz).FontFamily("Amiri");
+                            h.Cell().Background(navy).BorderLeft(1).BorderColor("#ffffff").Padding(2).AlignCenter().Text(isAr ? "الوزن" : "Weight").FontColor(Colors.White).FontSize(fz).FontFamily("Amiri");
+                            h.Cell().Background(navy).Padding(2).AlignCenter().Text(isAr ? "المبلغ" : "Amount").FontColor(Colors.White).FontSize(fz).FontFamily("Amiri");
+                            h.Cell().Background(navy).Padding(2).AlignCenter().Text("").FontColor(Colors.White).FontSize(fz).FontFamily("Amiri");
+                        });
+
+                        int rn = 0;
+                        void Row(string mat, decimal cw, decimal ca, decimal vw, decimal va, decimal kw, decimal ka, decimal net, string bg)
+                        {
+                            t.Cell().Background(bg).Padding(3).AlignCenter().Text(mat).Bold().FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(3).AlignRight().BorderLeft(1).BorderColor("#dee2e6").Text(G(cw)).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(3).AlignRight().Text(G(ca)).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(3).AlignRight().BorderLeft(1).BorderColor("#dee2e6").Text(G(vw)).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(3).AlignRight().Text(G(va)).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(3).AlignRight().BorderLeft(1).BorderColor("#dee2e6").Text(G(kw)).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(3).AlignRight().Text(G(ka)).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(3).AlignRight().BorderLeft(1).BorderColor("#dee2e6").Text(G(net)).Bold().FontSize(fz).FontColor(netClr(net)).FontFamily("Amiri");
+                        }
+
+                        if (showThree) { rn++; Row("3/4",  cW3,cA3,vW3,vA3,kW3,kA3,netA3, rn%2==0?"#f4f6f9":Colors.White); }
+                        if (showFour)  { rn++; Row("3/8",  cW4,cA4,vW4,vA4,kW4,kA4,netA4, rn%2==0?"#f4f6f9":Colors.White); }
+                        if (showOne)   { rn++; Row("3/16", cW1,cA1,vW1,vA1,kW1,kA1,netA1, rn%2==0?"#f4f6f9":Colors.White); }
+                        if (showSand)  { rn++; Row(isAr?"رمل":"Sand", cWS,cAS,vWS,vAS,kWS,kAS,netAS, rn%2==0?"#f4f6f9":Colors.White); }
+                        Row(isAr?"الإجمالي":"Total", cWT,cAT,vWT,vAT,kWT,kAT,netAT, "#fef9c3");
+                    });
+
+                    col.Item().PaddingTop(8).Background(netAT >= 0 ? "#dcfce7" : "#fee2e2")
+                        .Padding(6).AlignCenter()
+                        .Text(txt =>
+                        {
+                            txt.Span(isAr ? "الصافي = العملاء " : "Net = Customers ").FontSize(fz+1).FontFamily("Amiri");
+                            txt.Span(G(cAT)).Bold().FontSize(fz+1).FontFamily("Amiri");
+                            txt.Span(isAr ? " − الموردون " : " − Vendors ").FontSize(fz+1).FontFamily("Amiri");
+                            txt.Span(G(vAT)).Bold().FontSize(fz+1).FontFamily("Amiri");
+                            txt.Span(isAr ? " − الناقلون " : " − Carriers ").FontSize(fz+1).FontFamily("Amiri");
+                            txt.Span(G(kAT)).Bold().FontSize(fz+1).FontFamily("Amiri");
+                            txt.Span(" = ").FontSize(fz+1).FontFamily("Amiri");
+                            txt.Span(G(netAT)).Bold().FontSize(10).FontColor(netClr(netAT)).FontFamily("Amiri");
+                        });
+                });
+
+                pg.Footer().AlignCenter().Text(x =>
+                {
+                    x.Span(isAr ? "صفحة " : "Page "); x.CurrentPageNumber();
+                    x.Span(isAr ? " من " : " of "); x.TotalPages();
+                });
+            });
+        }).GeneratePdf();
+
+        return File(bytes, "application/pdf",
+            $"MaterialSummary_{result.DateFrom:yyyy-MM-dd}_to_{result.DateTo:yyyy-MM-dd}.pdf");
+    }
+
     public async Task<IActionResult> ExportPdf(ReportFilterDto filter)
     {
         if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
