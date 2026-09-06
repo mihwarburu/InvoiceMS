@@ -102,6 +102,11 @@ public class InvoicesController : Controller
             ModelState.AddModelError("VehicleId", "Vehicle is required.");
         if (dto.CarrierId == Guid.Empty)
             ModelState.AddModelError("CarrierId", "Carrier is required (select a vehicle from the list).");
+        if (dto.InvoiceType == InvoiceType.Customer && (!dto.CustomerId.HasValue || dto.CustomerId == Guid.Empty))
+        {
+            var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+            ModelState.AddModelError("CustomerId", isAr ? "العميل مطلوب في فاتورة العميل." : "Customer is required for customer invoices.");
+        }
 
         if (!ModelState.IsValid)
         {
@@ -250,6 +255,11 @@ public class InvoicesController : Controller
             ModelState.AddModelError("VendorId", "Vendor is required.");
         if (dto.VehicleId == Guid.Empty)
             ModelState.AddModelError("VehicleId", "Vehicle is required.");
+        if (dto.InvoiceType == InvoiceType.Customer && (!dto.CustomerId.HasValue || dto.CustomerId == Guid.Empty))
+        {
+            var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+            ModelState.AddModelError("CustomerId", isAr ? "العميل مطلوب في فاتورة العميل." : "Customer is required for customer invoices.");
+        }
 
         if (!ModelState.IsValid)
         {

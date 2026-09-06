@@ -87,9 +87,10 @@
                     @if (Model.InvoiceType == InvoiceType.Customer)
                     {
                         <div class="mb-3">
-                            <label asp-for="CustomerId" class="form-label">@T.Get("Customer", lang)</label>
+                            <label asp-for="CustomerId" class="form-label">@T.Get("Customer", lang) <span class="text-danger">*</span></label>
                             <select asp-for="CustomerId" asp-items="ViewBag.Customers"
                                     class="form-select" id="customerSel"></select>
+                            <span asp-validation-for="CustomerId" class="text-danger"></span>
                         </div>
                     }
 
