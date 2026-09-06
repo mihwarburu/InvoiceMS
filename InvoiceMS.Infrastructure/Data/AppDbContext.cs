@@ -52,7 +52,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
         {
             e.HasKey(v => v.Id);
             e.Property(v => v.PlateNumber).IsRequired().HasMaxLength(50);
-            e.HasIndex(v => v.PlateNumber).IsUnique();
+            e.HasIndex(v => new { v.PlateNumber, v.CarrierId }).IsUnique();
             e.HasOne(v => v.Carrier)
              .WithMany(c => c.Vehicles)
              .HasForeignKey(v => v.CarrierId)

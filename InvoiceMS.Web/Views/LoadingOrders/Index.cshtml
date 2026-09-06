@@ -108,7 +108,7 @@ else
                                 <td>@o.SupplierName</td>
                                 <td>@o.ReceiptNumber</td>
                                 <td>@o.CrusherName</td>
-                                <td class="text-center fw-semibold">@o.Items.Sum(i => i.Total).ToString("G29")</td>
+                                <td class="text-center fw-semibold">@T.Num(o.Items.Sum(i => i.Total))</td>
                                 <td class="text-center">
                                     @if (string.IsNullOrEmpty(o.ReceiptNumber))
                                     {

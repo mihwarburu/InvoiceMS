@@ -170,10 +170,15 @@ public class VehiclesController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> CheckPlate(string plate, Guid? excludeId = null)
+    public async Task<IActionResult> CheckPlate(string plate, Guid? carrierId = null, Guid? excludeId = null)
     {
         if (string.IsNullOrWhiteSpace(plate)) return Json(new { exists = false });
-        var existing = await _vehicleService.GetByPlateAsync(plate.Trim());
+
+        // Without a carrier selected there is nothing to check — same plate is allowed for different carriers
+        if (!carrierId.HasValue || carrierId.Value == Guid.Empty)
+            return Json(new { exists = false });
+
+        var existing = await _vehicleService.GetByPlateAndCarrierAsync(plate.Trim(), carrierId.Value);
         var exists = existing != null && (!excludeId.HasValue || existing.Id != excludeId.Value);
         return Json(new { exists });
     }
@@ -220,16 +225,21 @@ public class VehiclesController : Controller
         if (string.IsNullOrWhiteSpace(plateNumber))
             return Json(new { success = false, error = "رقم اللوحة مطلوب." });
 
-        var existing = await _vehicleService.GetByPlateAsync(plateNumber.Trim());
-        if (existing != null)
-            return Json(new
-            {
-                success = true,
-                vehicleId = existing.Id,
-                carrierId = existing.CarrierId,
-                carrierName = existing.CarrierName,
-                plateNumber = existing.PlateNumber
-            });
+        // Check if exact plate+carrier combo already exists
+        Guid? preCheckCarrierId = carrierId.HasValue && carrierId.Value != Guid.Empty ? carrierId : null;
+        if (preCheckCarrierId.HasValue)
+        {
+            var existing = await _vehicleService.GetByPlateAndCarrierAsync(plateNumber.Trim(), preCheckCarrierId.Value);
+            if (existing != null)
+                return Json(new
+                {
+                    success = true,
+                    vehicleId = existing.Id,
+                    carrierId = existing.CarrierId,
+                    carrierName = existing.CarrierName,
+                    plateNumber = existing.PlateNumber
+                });
+        }
 
         Guid resolvedCarrierId;
         string resolvedCarrierName;
@@ -259,7 +269,7 @@ public class VehiclesController : Controller
             CarrierId   = resolvedCarrierId,
             Notes       = string.Empty
         });
-        var vehicle = await _vehicleService.GetByPlateAsync(plateNumber.Trim());
+        var vehicle = await _vehicleService.GetByPlateAndCarrierAsync(plateNumber.Trim(), resolvedCarrierId);
 
         return Json(new
         {

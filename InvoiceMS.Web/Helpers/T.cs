@@ -322,6 +322,10 @@ public static class T
         ["CarrierPayment"] = new() { ["ar"] = "سند دفع ناقل", ["en"] = "Carrier Payment" },
     };
 
+    private static readonly System.Globalization.CultureInfo _inv = System.Globalization.CultureInfo.InvariantCulture;
+
+    public static string Num(decimal value, string format = "N2") => value.ToString(format, _inv);
+
     public static string ShortName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return name ?? "";

@@ -683,7 +683,7 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.HasIndex("CarrierId");
 
-                    b.HasIndex("PlateNumber")
+                    b.HasIndex("PlateNumber", "CarrierId")
                         .IsUnique();
 
                     b.ToTable("Vehicles");

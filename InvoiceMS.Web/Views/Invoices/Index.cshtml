@@ -42,7 +42,7 @@
                     @(lang.StartsWith("ar")  ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")
                 </span>
                 <h6 class="text-muted mb-1">@(isAr  ? "الإجمالي (بدون ضريبة)" : "Total (Excl. Tax)")</h6>
-                <h3 class="text-primary mb-0">@(((decimal)ViewBag.GrandTotal)) <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
+                <h3 class="text-primary mb-0">@T.Num((decimal)ViewBag.GrandTotal) <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
             </div>
         </div>
     </div>
@@ -53,7 +53,7 @@
                     @(lang.StartsWith("ar")  ? "تقرير أوزان الفواتير" : "Invoices Weight Report")
                 </span>
                 <h6 class="text-muted mb-1">@T.Get("Weight", lang)</h6>
-                <h3 class="text-secondary mb-0">@Model.Sum(i => i.Weight).ToString("G29") <small class="fs-6 fw-normal">@(lang.StartsWith("ar")  ? "طن" : "Tons")</small></h3>
+                <h3 class="text-secondary mb-0">@T.Num(Model.Sum(i => i.Weight), "N3") <small class="fs-6 fw-normal">@(lang.StartsWith("ar")  ? "طن" : "Tons")</small></h3>
             </div>
         </div>
     </div>
@@ -176,8 +176,8 @@
                             {
                                 <td><span title="@inv.CustomerName">@T.ShortName(inv.CustomerName)</span></td>
                             }
-                            <td class="text-end">@inv.Weight</td>
-                            <td class="text-end">@inv.TotalAfterTax</td>
+                            <td class="text-end">@T.Num(inv.Weight, "N3")</td>
+                            <td class="text-end">@T.Num(inv.TotalAfterTax)</td>
                             <td class="text-center">
                                 @if (inv.Status == InvoiceStatus.AwaitingOriginal)
                                 { <span class="badge bg-warning text-dark">@T.Get("Awaiting Original", lang)</span> }

@@ -8,6 +8,7 @@ public interface IVehicleService
     Task<VehicleDto?> GetByIdAsync(Guid id);
     Task<List<VehicleDto>> GetByCarrierAsync(Guid carrierId);
     Task<VehicleDto?> GetByPlateAsync(string plate);
+    Task<VehicleDto?> GetByPlateAndCarrierAsync(string plate, Guid carrierId);
     Task CreateAsync(CreateVehicleDto dto);
     Task UpdateAsync(EditVehicleDto dto);
     Task ToggleActiveAsync(Guid id);

@@ -88,7 +88,7 @@
         <div class="card border-warning border-2">
             <div class="card-body">
                 <span class="badge bg-warning text-dark mb-2">@(isAr  ? "إجمالي الوزن" : "Total Weight")</span>
-                <h3 class="fw-bold mb-0">@Model.Sum(i => i.Weight).ToString("G29") <small class="fs-6 fw-normal">@(isAr  ? "طن" : "Tons")</small></h3>
+                <h3 class="fw-bold mb-0">@T.Num(Model.Sum(i => i.Weight), "N3") <small class="fs-6 fw-normal">@(isAr  ? "طن" : "Tons")</small></h3>
             </div>
         </div>
     </div>

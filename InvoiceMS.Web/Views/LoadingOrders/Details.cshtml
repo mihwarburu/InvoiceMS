@@ -97,7 +97,7 @@
                 <tfoot class="table-light fw-bold">
                     <tr>
                         <td colspan="5" class="text-@(isAr  ? "start" : "end")">@(isAr  ? "الإجمالي الكلي" : "Grand Total")</td>
-                        <td class="text-center fs-5">@grandTotal.ToString("G29")</td>
+                        <td class="text-center fs-5">@T.Num(grandTotal)</td>
                     </tr>
                 </tfoot>
             </table>

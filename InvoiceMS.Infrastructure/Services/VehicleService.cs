@@ -90,6 +90,23 @@ public class VehicleService : IVehicleService
         };
     }
 
+    public async Task<VehicleDto?> GetByPlateAndCarrierAsync(string plate, Guid carrierId)
+    {
+        var v = await _db.Vehicles.Include(v => v.Carrier)
+            .FirstOrDefaultAsync(v => v.PlateNumber == plate && v.CarrierId == carrierId);
+        if (v == null) return null;
+
+        return new VehicleDto
+        {
+            Id = v.Id,
+            PlateNumber = v.PlateNumber,
+            Notes = v.Notes,
+            IsActive = v.IsActive,
+            CarrierId = v.CarrierId,
+            CarrierName = v.Carrier.Name
+        };
+    }
+
     public async Task CreateAsync(CreateVehicleDto dto)
     {
         var vehicle = new Vehicle

@@ -114,21 +114,21 @@
             <div class="card-header"><strong>@T.Get("Pricing", lang)</strong></div>
             <div class="card-body">
                 <table class="table table-kv mb-0">
-                    <tr><th>@T.Get("Weight", lang)</th><td>@Model.Weight</td></tr>
+                    <tr><th>@T.Get("Weight", lang)</th><td>@T.Num(Model.Weight, "N3")</td></tr>
                     @if (Model.InvoiceType == InvoiceType.Vendor)
-                    { <tr><th>@T.Get("Buying Price", lang)</th><td>@Model.UnitPrice</td></tr> }
+                    { <tr><th>@T.Get("Buying Price", lang)</th><td>@T.Num(Model.UnitPrice)</td></tr> }
                     else if (Model.InvoiceType == InvoiceType.Customer)
                     {
-                        <tr><th>@T.Get("Selling Price", lang)</th><td>@Model.UnitPrice</td></tr>
-                        <tr><th>@T.Get("Transport Price", lang)</th><td>@Model.TransportPrice</td></tr>
+                        <tr><th>@T.Get("Selling Price", lang)</th><td>@T.Num(Model.UnitPrice)</td></tr>
+                        <tr><th>@T.Get("Transport Price", lang)</th><td>@T.Num(Model.TransportPrice)</td></tr>
                     }
                     else
-                    { <tr><th>@T.Get("Transport Price", lang)</th><td>@Model.TransportPrice</td></tr> }
-                    <tr><th>@T.Get("Price x Weight", lang)</th><td>@Model.Total</td></tr>
-                    <tr><th>@T.Get("Tax", lang)</th><td>@Model.Tax</td></tr>
+                    { <tr><th>@T.Get("Transport Price", lang)</th><td>@T.Num(Model.TransportPrice)</td></tr> }
+                    <tr><th>@T.Get("Price x Weight", lang)</th><td>@T.Num(Model.Total)</td></tr>
+                    <tr><th>@T.Get("Tax", lang)</th><td>@T.Num(Model.Tax)</td></tr>
                     <tr class="row-total">
                         <th>@T.Get("Total After Tax", lang)</th>
-                        <td><strong>@Model.TotalAfterTax</strong></td>
+                        <td><strong>@T.Num(Model.TotalAfterTax)</strong></td>
                     </tr>
                 </table>
             </div>
@@ -145,11 +145,11 @@
                         <tr><th>@T.Get("Invoice Number", lang)</th><td>@carrierInvoice.InvoiceNumber</td></tr>
                         <tr><th>@T.Get("Carrier", lang)</th><td>@carrierInvoice.CarrierName</td></tr>
                         <tr><th>@T.Get("Plate", lang)</th><td>@carrierInvoice.CarrierVehicleNumber</td></tr>
-                        <tr><th>@T.Get("Weight", lang)</th><td>@carrierInvoice.Weight</td></tr>
-                        <tr><th>@T.Get("Transport Price", lang)</th><td>@carrierInvoice.TransportPrice</td></tr>
-                        <tr><th>@T.Get("Total", lang)</th><td>@carrierInvoice.Total</td></tr>
-                        <tr><th>@T.Get("Tax", lang)</th><td>@carrierInvoice.Tax</td></tr>
-                        <tr class="row-total"><th>@T.Get("Total After Tax", lang)</th><td><strong>@carrierInvoice.TotalAfterTax</strong></td></tr>
+                        <tr><th>@T.Get("Weight", lang)</th><td>@T.Num(carrierInvoice.Weight, "N3")</td></tr>
+                        <tr><th>@T.Get("Transport Price", lang)</th><td>@T.Num(carrierInvoice.TransportPrice)</td></tr>
+                        <tr><th>@T.Get("Total", lang)</th><td>@T.Num(carrierInvoice.Total)</td></tr>
+                        <tr><th>@T.Get("Tax", lang)</th><td>@T.Num(carrierInvoice.Tax)</td></tr>
+                        <tr class="row-total"><th>@T.Get("Total After Tax", lang)</th><td><strong>@T.Num(carrierInvoice.TotalAfterTax)</strong></td></tr>
                         <tr>
                             <th>@T.Get("Status", lang)</th>
                             <td>

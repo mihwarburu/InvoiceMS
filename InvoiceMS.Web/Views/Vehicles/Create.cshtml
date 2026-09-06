@@ -13,7 +13,7 @@
             <label asp-for="PlateNumber" class="form-label">@T.Get("Plate Number", lang)</label>
             <input asp-for="PlateNumber" class="form-control" id="plateInput" autocomplete="off" />
             <div id="plateExistsWarning" class="text-warning small mt-1" style="display:none;">
-                <i class="bi bi-exclamation-triangle-fill me-1"></i>@(isAr  ? "رقم اللوحة مسجّل مسبقاً" : "This plate number is already registered")
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>@(isAr  ? "هذا الناقل مرتبط بهذه اللوحة مسبقاً" : "This plate is already registered for this carrier")
             </div>
             <span asp-validation-for="PlateNumber" class="text-danger"></span>
         </div>
@@ -36,21 +36,29 @@
 @section Scripts {
 <script>
 (function () {
-    var input   = document.getElementById('plateInput');
-    var warning = document.getElementById('plateExistsWarning');
+    var input      = document.getElementById('plateInput');
+    var carrierSel = document.querySelector('select[name="CarrierId"]');
+    var warning    = document.getElementById('plateExistsWarning');
     var timer;
-    input.addEventListener('input', function () {
+
+    function checkPlate() {
         clearTimeout(timer);
         warning.style.display = 'none';
-        var val = this.value.trim();
+        var val = input.value.trim();
         if (!val) return;
         timer = setTimeout(async function () {
-            var res = await fetch('/Vehicles/CheckPlate?plate=' + encodeURIComponent(val));
+            var carrierId = carrierSel ? carrierSel.value : '';
+            var url = '/Vehicles/CheckPlate?plate=' + encodeURIComponent(val);
+            if (carrierId) url += '&carrierId=' + encodeURIComponent(carrierId);
+            var res = await fetch(url);
             if (!res.ok) return;
             var data = await res.json();
             warning.style.display = data.exists ? '' : 'none';
         }, 400);
-    });
+    }
+
+    input.addEventListener('input', checkPlate);
+    if (carrierSel) carrierSel.addEventListener('change', checkPlate);
 })();
 </script>
 }
