@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace InvoiceMS.Web.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin,SuperAdmin")]
 public class AdminController : Controller
 {
     private readonly UserManager<IdentityUser>  _userManager;
@@ -46,16 +46,18 @@ public class AdminController : Controller
             var claims = await _userManager.GetClaimsAsync(u);
             var fullName = claims.FirstOrDefault(c => c.Type == ClaimTypes.GivenName)?.Value ?? string.Empty;
             var avatar   = claims.FirstOrDefault(c => c.Type == "avatar")?.Value;
-            var isAdmin = await _userManager.IsInRoleAsync(u, "Admin");
+            var isAdmin      = await _userManager.IsInRoleAsync(u, "Admin");
+            var isSuperAdmin = await _userManager.IsInRoleAsync(u, "SuperAdmin");
             models.Add(new UserRowViewModel
             {
-                Id          = u.Id,
-                Email       = u.Email ?? string.Empty,
-                FullName    = fullName,
-                AvatarPath  = avatar,
-                PhoneNumber = u.PhoneNumber,
-                IsAdmin     = isAdmin,
-                IsActive    = u.LockoutEnd == null || u.LockoutEnd <= DateTimeOffset.UtcNow,
+                Id           = u.Id,
+                Email        = u.Email ?? string.Empty,
+                FullName     = fullName,
+                AvatarPath   = avatar,
+                PhoneNumber  = u.PhoneNumber,
+                IsAdmin      = isAdmin,
+                IsSuperAdmin = isSuperAdmin,
+                IsActive     = u.LockoutEnd == null || u.LockoutEnd <= DateTimeOffset.UtcNow,
             });
         }
 
@@ -67,6 +69,13 @@ public class AdminController : Controller
     {
         var user = await _userManager.FindByIdAsync(id);
         if (user == null) return NotFound();
+
+        var isSuperAdmin = await _userManager.IsInRoleAsync(user, "SuperAdmin");
+        if (isSuperAdmin && !User.IsInRole("SuperAdmin"))
+        {
+            TempData["Error"] = "Only a Super Admin can edit another Super Admin.";
+            return RedirectToAction(nameof(Users));
+        }
 
         var claims   = await _userManager.GetClaimsAsync(user);
         var fullName = claims.FirstOrDefault(c => c.Type == ClaimTypes.GivenName)?.Value ?? string.Empty;
@@ -85,6 +94,7 @@ public class AdminController : Controller
             PhoneNumber          = user.PhoneNumber,
             AvatarPath           = avatar,
             IsAdmin              = isAdmin,
+            IsSuperAdmin         = isSuperAdmin,
             IsActive             = user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
             SelectedPermissions  = selectedPermissions,
         });
@@ -96,6 +106,13 @@ public class AdminController : Controller
     {
         var user = await _userManager.FindByIdAsync(model.Id);
         if (user == null) return NotFound();
+
+        var targetIsSuperAdmin = await _userManager.IsInRoleAsync(user, "SuperAdmin");
+        if (targetIsSuperAdmin && !User.IsInRole("SuperAdmin"))
+        {
+            TempData["Error"] = "Only a Super Admin can edit another Super Admin.";
+            return RedirectToAction(nameof(Users));
+        }
 
         // Prevent editing own account via this page
         var currentUserId = _userManager.GetUserId(User);
@@ -240,6 +257,12 @@ public class AdminController : Controller
         var targetUser = await _userManager.FindByIdAsync(id);
         if (targetUser == null) return NotFound();
 
+        if (await _userManager.IsInRoleAsync(targetUser, "SuperAdmin") && !User.IsInRole("SuperAdmin"))
+        {
+            TempData["Error"] = "Cannot impersonate a Super Admin.";
+            return RedirectToAction(nameof(Users));
+        }
+
         // Refuse to impersonate a locked-out account
         var isActive = targetUser.LockoutEnd == null || targetUser.LockoutEnd <= DateTimeOffset.UtcNow;
         if (!isActive)
@@ -263,6 +286,12 @@ public class AdminController : Controller
 
         var user = await _userManager.FindByIdAsync(id);
         if (user == null) return NotFound();
+
+        if (await _userManager.IsInRoleAsync(user, "SuperAdmin") && !User.IsInRole("SuperAdmin"))
+        {
+            TempData["Error"] = "Cannot change the status of a Super Admin.";
+            return RedirectToAction(nameof(Users));
+        }
 
         var isActive = user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow;
         if (isActive)
@@ -288,7 +317,14 @@ public class AdminController : Controller
 
         var user = await _userManager.FindByIdAsync(id);
         if (user != null)
+        {
+            if (await _userManager.IsInRoleAsync(user, "SuperAdmin") && !User.IsInRole("SuperAdmin"))
+            {
+                TempData["Error"] = "Cannot delete a Super Admin.";
+                return RedirectToAction(nameof(Users));
+            }
             await _userManager.DeleteAsync(user);
+        }
 
         return RedirectToAction(nameof(Users));
     }
@@ -368,13 +404,14 @@ public class AdminController : Controller
 
 public class UserRowViewModel
 {
-    public string  Id          { get; set; } = string.Empty;
-    public string  Email       { get; set; } = string.Empty;
-    public string  FullName    { get; set; } = string.Empty;
-    public string? AvatarPath  { get; set; }
-    public string? PhoneNumber { get; set; }
-    public bool    IsAdmin     { get; set; }
-    public bool    IsActive    { get; set; }
+    public string  Id           { get; set; } = string.Empty;
+    public string  Email        { get; set; } = string.Empty;
+    public string  FullName     { get; set; } = string.Empty;
+    public string? AvatarPath   { get; set; }
+    public string? PhoneNumber  { get; set; }
+    public bool    IsAdmin      { get; set; }
+    public bool    IsSuperAdmin { get; set; }
+    public bool    IsActive     { get; set; }
 }
 
 public class UserEditViewModel
@@ -386,6 +423,7 @@ public class UserEditViewModel
     public string?      NewPassword         { get; set; }
     public string?      AvatarPath          { get; set; }
     public bool         IsAdmin             { get; set; }
+    public bool         IsSuperAdmin        { get; set; }
     public bool         IsActive            { get; set; }
     public List<string> SelectedPermissions { get; set; } = [];
 }

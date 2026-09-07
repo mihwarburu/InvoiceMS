@@ -13,7 +13,7 @@ public class SystemLockMiddleware(RequestDelegate next, SystemLockService lockSe
         {
             var path = context.Request.Path.Value?.ToLowerInvariant() ?? "";
             var isAdmin = context.User.Identity?.IsAuthenticated == true
-                          && context.User.IsInRole("Admin");
+                          && (context.User.IsInRole("Admin") || context.User.IsInRole("SuperAdmin"));
 
             if (!isAdmin && !_allowed.Any(path.StartsWith))
             {

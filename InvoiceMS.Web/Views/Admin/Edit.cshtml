@@ -6,6 +6,7 @@
     ViewData["Title"] = T.Get("Edit User", lang);
     var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     var isSelf = Model.Id == currentUserId;
+    var currentIsSuperAdmin = User.IsInRole("SuperAdmin");
 }
 
 <div class="d-flex align-items-center gap-3 mb-4">
@@ -42,7 +43,7 @@
                         <div id="avatarPreviewWrap" class="d-inline-block mb-2"
                              style="position:relative;width:72px;height:72px">
                             <div style="position:absolute;inset:0;z-index:0;border-radius:50%;
-                                        background:@(Model.IsAdmin  ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
+                                        background:@(Model.IsSuperAdmin ? "#7c3aed" : Model.IsAdmin  ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
                                         display:flex;align-items:center;justify-content:center;
                                         color:white;font-weight:700;font-size:26px">
                                 @initials
@@ -96,30 +97,45 @@
                     @* Role *@
                     <div class="mb-3">
                         <label class="form-label fw-semibold">@T.Get("Role", lang)</label>
-                        <div class="d-flex gap-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="IsAdmin"
-                                       id="roleUser" value="false"
-                                       @(!Model.IsAdmin || isSelf  ? "checked" : "")
-                                       @(isSelf  ? "disabled" : "") />
-                                <label class="form-check-label" for="roleUser">
-                                    <span class="badge bg-secondary">@T.Get("User", lang)</span>
-                                </label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="IsAdmin"
-                                       id="roleAdmin" value="true"
-                                       @(Model.IsAdmin  ? "checked" : "")
-                                       @(isSelf  ? "disabled" : "") />
-                                <label class="form-check-label" for="roleAdmin">
-                                    <span class="badge bg-admin">@T.Get("Admin", lang)</span>
-                                </label>
-                            </div>
-                        </div>
-                        @if (isSelf)
+                        @if (Model.IsSuperAdmin)
                         {
-                            <input type="hidden" name="IsAdmin" value="@Model.IsAdmin.ToString().ToLower()" />
-                            <div class="form-text text-muted">@T.Get("Cannot change own role", lang)</div>
+                            <div>
+                                <span class="badge" style="background:#7c3aed;font-size:13px">
+                                    <i class="bi bi-shield-fill-check me-1"></i>@(lang.StartsWith("ar") ? "سوبر أدمن" : "Super Admin")
+                                </span>
+                            </div>
+                            <input type="hidden" name="IsAdmin" value="false" />
+                            <div class="form-text text-muted">
+                                @(lang.StartsWith("ar") ? "دور السوبر أدمن محمي ولا يمكن تغييره من هنا." : "Super Admin role is protected and cannot be changed here.")
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="d-flex gap-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="IsAdmin"
+                                           id="roleUser" value="false"
+                                           @(!Model.IsAdmin || isSelf  ? "checked" : "")
+                                           @(isSelf  ? "disabled" : "") />
+                                    <label class="form-check-label" for="roleUser">
+                                        <span class="badge bg-secondary">@T.Get("User", lang)</span>
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="IsAdmin"
+                                           id="roleAdmin" value="true"
+                                           @(Model.IsAdmin  ? "checked" : "")
+                                           @(isSelf  ? "disabled" : "") />
+                                    <label class="form-check-label" for="roleAdmin">
+                                        <span class="badge bg-admin">@T.Get("Admin", lang)</span>
+                                    </label>
+                                </div>
+                            </div>
+                            @if (isSelf)
+                            {
+                                <input type="hidden" name="IsAdmin" value="@Model.IsAdmin.ToString().ToLower()" />
+                                <div class="form-text text-muted">@T.Get("Cannot change own role", lang)</div>
+                            }
                         }
                     </div>
 
@@ -153,8 +169,8 @@
                         }
                     </div>
 
-                    @* Permissions grid — only for non-admin, non-self users *@
-                    @if (!isSelf && !Model.IsAdmin)
+                    @* Permissions grid — only for non-admin, non-superadmin, non-self users *@
+                    @if (!isSelf && !Model.IsAdmin && !Model.IsSuperAdmin)
                     {
                         <hr class="my-3" />
                         <div class="mb-4">

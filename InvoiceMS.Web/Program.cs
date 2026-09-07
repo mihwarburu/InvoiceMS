@@ -172,6 +172,9 @@ using (var scope = app.Services.CreateScope())
     var userManager  = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
     var roleManager  = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
+    if (!await roleManager.RoleExistsAsync("SuperAdmin"))
+        await roleManager.CreateAsync(new IdentityRole("SuperAdmin"));
+
     if (!await roleManager.RoleExistsAsync("Admin"))
         await roleManager.CreateAsync(new IdentityRole("Admin"));
 
@@ -205,6 +208,21 @@ using (var scope = app.Services.CreateScope())
 
     if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
         await userManager.AddToRoleAsync(adminUser, "Admin");
+
+    // Assign SuperAdmin role to the designated user (phone: 0508860113)
+    var superAdminPhone = "0508860113";
+    var superAdminUser = userManager.Users.FirstOrDefault(u => u.PhoneNumber == superAdminPhone);
+    if (superAdminUser != null && !await userManager.IsInRoleAsync(superAdminUser, "SuperAdmin"))
+        await userManager.AddToRoleAsync(superAdminUser, "SuperAdmin");
+
+    // Ensure every other user has at least the "User" role
+    var allUsers = userManager.Users.ToList();
+    foreach (var u in allUsers)
+    {
+        var roles = await userManager.GetRolesAsync(u);
+        if (roles.Count == 0)
+            await userManager.AddToRoleAsync(u, "User");
+    }
 
     // Bulk-match loading orders against existing vendor invoices
     var vendorNumbers = await db.Invoices

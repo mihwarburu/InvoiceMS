@@ -21,7 +21,7 @@ public class CreateInvoiceDto
     public MaterialType MaterialType { get; set; }
 
     [Required(ErrorMessage = "Weight is required")]
-    [Range(0, double.MaxValue, ErrorMessage = "Weight must be 0 or greater")]
+    [Range(0, 60, ErrorMessage = "الوزن لا يمكن أن يتجاوز 60 طن / Weight cannot exceed 60 tons")]
     public decimal Weight { get; set; }
 
     [Required(ErrorMessage = "Price is required")]
