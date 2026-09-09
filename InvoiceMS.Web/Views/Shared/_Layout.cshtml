@@ -832,7 +832,7 @@
             var _currentCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
             var _sandTypeQuery = Context.Request.Query["InvoiceType"].ToString();
             var _sandOpen      = _isSandCtrl || (_currentCtrl == "Invoices" && (_sandTypeQuery == "SandCustomer" || _sandTypeQuery == "SandCarrier"));
-            <div class="sidebar-dropdown @(_sandOpen ? "open" : "")">
+            @* <div class="sidebar-dropdown @(_sandOpen ? "open" : "")">
                 <a class="sidebar-link has-submenu @(_sandOpen ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
                     <i class="bi bi-layers"></i>
@@ -864,7 +864,7 @@
                         @(_isAr  ? "ناقلو الرمل" : "Sand Carriers")
                     </a>
                 </div>
-            </div>
+            </div> *@
             } @* end Sand Invoices *@
             @if (_isLoadingOrdersOnly)
             {
