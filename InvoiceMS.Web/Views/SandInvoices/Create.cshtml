@@ -58,12 +58,24 @@
             </div>
 
             <div class="mb-3">
-                <label asp-for="PlateNumber" class="form-label">
+                <label class="form-label">
                     @(isAr ? "رقم اللوحة (الناقل)" : "Plate Number (Carrier)")
                     <span class="text-danger">*</span>
                 </label>
-                <input asp-for="PlateNumber" class="form-control" autocomplete="off"
-                       placeholder="@(isAr ? "مثال: أ ب ج 1234" : "e.g. ABC 1234")" />
+                <div class="input-group">
+                    <input type="text" id="plateInput" class="form-control"
+                           placeholder="@(isAr ? "اكتب رقم اللوحة..." : "Type plate number...")"
+                           autocomplete="off" />
+                    <span class="input-group-text" id="carrierDisplay">
+                        @(isAr ? "الناقل" : "Carrier"): —
+                    </span>
+                </div>
+                <input asp-for="PlateNumber" type="hidden" id="plateNumberHidden" />
+                <input asp-for="VehicleId"   type="hidden" id="vehicleIdHidden" />
+                <input asp-for="CarrierId"   type="hidden" id="carrierIdHidden" />
+                <div id="plateError" class="text-danger small mt-1"></div>
+                <div id="plateSuggestions" class="list-group position-absolute"
+                     style="z-index:1000; max-height:200px; overflow-y:auto;"></div>
                 <span asp-validation-for="PlateNumber" class="text-danger"></span>
             </div>
 
@@ -180,6 +192,67 @@
             }, 400);
         });
     })();
+
+    // ── Plate autocomplete ───────────────────────────────────────────────────
+    const plateInput       = document.getElementById('plateInput');
+    const plateNumberHidden = document.getElementById('plateNumberHidden');
+    const vehicleIdHidden  = document.getElementById('vehicleIdHidden');
+    const carrierIdHidden  = document.getElementById('carrierIdHidden');
+    const carrierDisplay   = document.getElementById('carrierDisplay');
+    const plateError       = document.getElementById('plateError');
+    const suggestions      = document.getElementById('plateSuggestions');
+    const carrierLabel     = @Html.Raw(Json.Serialize(isAr ? "الناقل" : "Carrier"));
+    const noVehicleMsg     = @Html.Raw(Json.Serialize(isAr ? "لا توجد مركبة بهذه اللوحة" : "No vehicle with this plate"));
+
+    function clearPlate() {
+        vehicleIdHidden.value  = '';
+        carrierIdHidden.value  = '';
+        plateNumberHidden.value = '';
+        carrierDisplay.textContent = carrierLabel + ': —';
+    }
+
+    plateInput.addEventListener('input', async function () {
+        const val = this.value.trim();
+        suggestions.innerHTML = '';
+        plateError.textContent = '';
+        if (val.length < 1) { clearPlate(); return; }
+
+        suggestions.innerHTML = '<div class="list-group-item"><div class="skeleton-line w-75"></div></div>';
+        const res = await fetch(`/Vehicles/SearchPlate?term=${encodeURIComponent(val)}`);
+        suggestions.innerHTML = '';
+        if (!res.ok) return;
+        const data = await res.json();
+
+        if (data.length === 0) {
+            plateError.textContent = noVehicleMsg;
+            clearPlate();
+            plateNumberHidden.value = val;
+            return;
+        }
+
+        data.forEach(v => {
+            const item = document.createElement('a');
+            item.className = 'list-group-item list-group-item-action';
+            item.textContent = `${v.plateNumber} — ${v.carrierName}`;
+            item.href = '#';
+            item.addEventListener('click', e => {
+                e.preventDefault();
+                plateInput.value           = v.plateNumber;
+                plateNumberHidden.value    = v.plateNumber;
+                vehicleIdHidden.value      = v.id;
+                carrierIdHidden.value      = v.carrierId;
+                carrierDisplay.textContent = `${carrierLabel}: ${v.carrierName}`;
+                plateError.textContent     = '';
+                suggestions.innerHTML      = '';
+            });
+            suggestions.appendChild(item);
+        });
+    });
+
+    document.addEventListener('click', e => {
+        if (!suggestions.contains(e.target) && e.target !== plateInput)
+            suggestions.innerHTML = '';
+    });
 
     // ── Clear zeros on focus ─────────────────────────────────────────────────
     document.querySelectorAll('input[type="number"]').forEach(function (el) {

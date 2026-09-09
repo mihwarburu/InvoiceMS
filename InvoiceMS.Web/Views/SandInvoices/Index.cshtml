@@ -1,0 +1,101 @@
+@model List<InvoiceMS.Application.DTOs.Invoice.InvoiceDto>
+@using InvoiceMS.Domain.Enums
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "فواتير الرمل" : "Sand Invoices";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>@(isAr ? "فواتير الرمل" : "Sand Invoices")</h2>
+    @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.Invoices.Add))
+    {
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>@(isAr ? "فاتورة رمل جديدة" : "New Sand Invoice")
+        </a>
+    }
+</div>
+
+@* Filters *@
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input type="text" name="search" value="@ViewBag.Search" class="form-control"
+               placeholder="@(isAr ? "رقم الفاتورة..." : "Invoice number...")" />
+    </div>
+    <div class="col-md-3">
+        <input type="date" name="from" value="@ViewBag.From" class="form-control" />
+    </div>
+    <div class="col-md-3">
+        <input type="date" name="to" value="@ViewBag.To" class="form-control" />
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-outline-secondary w-100">
+            <i class="bi bi-search me-1"></i>@T.Get("Search", lang)
+        </button>
+    </div>
+</form>
+
+@* Grand total card *@
+<div class="card mb-3 border-0 shadow-sm" style="background:var(--sidebar-active-bg);color:#fff;max-width:260px">
+    <div class="card-body py-2 px-3">
+        <div class="small opacity-75">@(isAr ? "الإجمالي" : "Grand Total")</div>
+        <div class="fw-bold fs-5">@T.Num((decimal)(ViewBag.GrandTotal ?? 0m))</div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>@(isAr ? "رقم الفاتورة" : "Invoice #")</th>
+                        <th>@(isAr ? "التاريخ" : "Date")</th>
+                        <th>@(isAr ? "العميل" : "Customer")</th>
+                        <th>@(isAr ? "الناقل" : "Carrier")</th>
+                        <th>@(isAr ? "اللوحة" : "Plate")</th>
+                        <th class="text-end">@(isAr ? "الكمية (م³)" : "Qty (m³)")</th>
+                        <th class="text-end">@(isAr ? "الإجمالي بعد الضريبة" : "Total incl. Tax")</th>
+                        <th class="text-center">@(isAr ? "الحالة" : "Status")</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-4">
+                                @(isAr ? "لا توجد فواتير رمل" : "No sand invoices found")
+                            </td>
+                        </tr>
+                    }
+                    @foreach (var inv in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@inv.InvoiceNumber</td>
+                            <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                            <td>@inv.CustomerName</td>
+                            <td>@inv.CarrierName</td>
+                            <td>@inv.CarrierVehicleNumber</td>
+                            <td class="text-end">@T.Num(inv.Weight, "N3")</td>
+                            <td class="text-end fw-semibold">@T.Num(inv.TotalAfterTax)</td>
+                            <td class="text-center">
+                                @if (inv.Status == InvoiceStatus.AwaitingOriginal)
+                                { <span class="badge bg-warning text-dark">@T.Get("Awaiting Original", lang)</span> }
+                                else
+                                { <span class="badge bg-success">@T.Get("Matched", lang)</span> }
+                            </td>
+                            <td>
+                                <a asp-controller="Invoices" asp-action="Details" asp-route-id="@inv.Id"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

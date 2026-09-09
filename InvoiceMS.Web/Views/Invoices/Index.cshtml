@@ -169,7 +169,8 @@
                             </td>
                             <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
                             <td>@inv.MaterialTypeDisplay</td>
-                            <td><span title="@inv.VendorName">@T.ShortName(inv.VendorName)</span></td>
+                            @{ var displayVendor = string.IsNullOrEmpty(inv.VendorName) ? inv.CarrierName : inv.VendorName; }
+                            <td><span title="@displayVendor">@T.ShortName(displayVendor)</span></td>
                             <td><span title="@inv.CarrierName">@T.ShortName(inv.CarrierName)</span></td>
                             <td>@inv.CarrierVehicleNumber</td>
                             @if (filter.InvoiceType != InvoiceType.Vendor)

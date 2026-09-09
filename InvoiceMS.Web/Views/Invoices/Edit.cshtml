@@ -67,7 +67,9 @@
 
                     <div class="mb-3">
                         <label asp-for="VendorId" class="form-label">@T.Get("Vendor", lang)</label>
-                        <select asp-for="VendorId" asp-items="ViewBag.Vendors" class="form-select"></select>
+                        <select asp-for="VendorId" asp-items="ViewBag.Vendors" class="form-select">
+                            <option value="">@(isAr ? "— الناقل هو المورد —" : "— Carrier is the Vendor —")</option>
+                        </select>
                     </div>
 
                     <div class="mb-3">

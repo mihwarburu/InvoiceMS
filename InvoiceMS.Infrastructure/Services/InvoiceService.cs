@@ -202,7 +202,7 @@ public class InvoiceService : IInvoiceService
             Description = dto.Description ?? string.Empty,
             ImagePath = dto.ImagePath,
             Status = InvoiceStatus.AwaitingOriginal,
-            VendorId = dto.VendorId,
+            VendorId = dto.VendorId == Guid.Empty ? null : dto.VendorId,
             CarrierId = dto.CarrierId,
             VehicleId = dto.VehicleId,
             CustomerId = dto.CustomerId == Guid.Empty ? null : dto.CustomerId,
@@ -267,7 +267,7 @@ public class InvoiceService : IInvoiceService
         invoice.TotalAfterTax = totalAfterTax;
         invoice.TransportPrice = dto.TransportPrice;
         invoice.Description = dto.Description ?? string.Empty;
-        invoice.VendorId = dto.VendorId;
+        invoice.VendorId = dto.VendorId == Guid.Empty ? null : dto.VendorId;
         invoice.CarrierId = dto.CarrierId;
         invoice.VehicleId = dto.VehicleId;
         invoice.CustomerId    = dto.CustomerId == Guid.Empty ? null : dto.CustomerId;

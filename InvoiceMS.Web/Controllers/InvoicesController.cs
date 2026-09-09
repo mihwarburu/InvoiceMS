@@ -96,8 +96,6 @@ public class InvoicesController : Controller
         _logger.LogInformation("Invoice Create POST: InvoiceNumber={Number}, VendorId={VendorId}, VehicleId={VehicleId}, CarrierId={CarrierId}, Type={Type}",
             dto.InvoiceNumber, dto.VendorId, dto.VehicleId, dto.CarrierId, dto.InvoiceType);
 
-        if (dto.VendorId == Guid.Empty)
-            ModelState.AddModelError("VendorId", "Vendor is required.");
         if (dto.VehicleId == Guid.Empty)
             ModelState.AddModelError("VehicleId", "Vehicle is required.");
         if (dto.CarrierId == Guid.Empty)
@@ -202,7 +200,8 @@ public class InvoicesController : Controller
         var invoice = await _invoiceService.GetByIdAsync(id);
         if (invoice == null) return NotFound();
 
-        if (invoice.InvoiceType == InvoiceType.Customer)
+        if (invoice.InvoiceType == InvoiceType.Customer ||
+            invoice.InvoiceType == InvoiceType.SandCustomer)
         {
             var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto());
             ViewBag.CarrierInvoice = allInvoices
@@ -251,8 +250,6 @@ public class InvoicesController : Controller
     public async Task<IActionResult> Edit(EditInvoiceDto dto, IFormFile? imageFile)
     {
         if (!User.HasPermission(Permissions.Invoices.Edit)) return Forbid();
-        if (dto.VendorId == Guid.Empty)
-            ModelState.AddModelError("VendorId", "Vendor is required.");
         if (dto.VehicleId == Guid.Empty)
             ModelState.AddModelError("VehicleId", "Vehicle is required.");
         if (dto.InvoiceType == InvoiceType.Customer && (!dto.CustomerId.HasValue || dto.CustomerId == Guid.Empty))
@@ -599,7 +596,8 @@ public class InvoicesController : Controller
         var invoice = await _invoiceService.GetByIdAsync(id);
         if (invoice == null) return NotFound();
 
-        if (invoice.InvoiceType == InvoiceType.Customer)
+        if (invoice.InvoiceType == InvoiceType.Customer ||
+            invoice.InvoiceType == InvoiceType.SandCustomer)
         {
             var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto());
             ViewBag.CarrierInvoice = allInvoices

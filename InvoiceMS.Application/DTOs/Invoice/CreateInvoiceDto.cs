@@ -35,7 +35,6 @@ public class CreateInvoiceDto
 
     public string? Description { get; set; }
 
-    [Required(ErrorMessage = "Vendor is required")]
     public Guid VendorId { get; set; }
 
     [Required(ErrorMessage = "Vehicle is required")]

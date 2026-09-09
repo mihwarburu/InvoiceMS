@@ -35,7 +35,6 @@ public class EditInvoiceDto
     public string? Description { get; set; }
     public string? ImagePath { get; set; }
 
-    [Required(ErrorMessage = "Vendor is required")]
     public Guid VendorId { get; set; }
 
     [Required(ErrorMessage = "Vehicle is required")]

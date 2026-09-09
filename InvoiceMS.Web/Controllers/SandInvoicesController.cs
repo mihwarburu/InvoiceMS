@@ -32,6 +32,31 @@ public class SandInvoicesController : Controller
         _logger             = logger;
     }
 
+    public async Task<IActionResult> Index(string? search, DateTime? from, DateTime? to, int page = 1)
+    {
+        if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
+
+        var filter = new InvoiceMS.Application.DTOs.Invoice.InvoiceFilterDto
+        {
+            InvoiceType   = InvoiceMS.Domain.Enums.InvoiceType.SandCustomer,
+            InvoiceNumber = search,
+            DateFrom = from,
+            DateTo   = to,
+            Page     = page
+        };
+
+        var invoices = await _invoiceService.GetAllAsync(filter);
+        var total    = await _invoiceService.GetTotalAsync(filter);
+
+        ViewBag.Search = search;
+        ViewBag.From   = from?.ToString("yyyy-MM-dd");
+        ViewBag.To     = to?.ToString("yyyy-MM-dd");
+        ViewBag.Page   = page;
+        ViewBag.GrandTotal = total;
+
+        return View(invoices);
+    }
+
     public async Task<IActionResult> Create()
     {
         if (!User.HasPermission(Permissions.Invoices.Add)) return Forbid();
