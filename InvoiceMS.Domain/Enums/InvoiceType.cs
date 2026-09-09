@@ -4,5 +4,7 @@ public enum InvoiceType
 {
     Vendor,
     Customer,
-    Carrier
+    Carrier,
+    SandCustomer,
+    SandCarrier
 }

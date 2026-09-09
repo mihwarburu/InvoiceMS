@@ -159,10 +159,10 @@ public class ReportService : IReportService
                 Description = i.Description,
                 ImagePath = i.ImagePath,
                 Status = i.Status,
-                VendorId = i.VendorId,
-                VendorName = i.Vendor.Name,
-                CarrierId = i.CarrierId,
-                CarrierName = i.Carrier.Name,
+                VendorId = i.VendorId ?? Guid.Empty,
+                VendorName = i.Vendor != null ? i.Vendor.Name : string.Empty,
+                CarrierId = i.CarrierId ?? Guid.Empty,
+                CarrierName = i.Carrier != null ? i.Carrier.Name : string.Empty,
                 CustomerId = i.CustomerId ?? Guid.Empty,
                 CustomerName = i.Customer != null ? i.Customer.Name : string.Empty
             }).ToListAsync();

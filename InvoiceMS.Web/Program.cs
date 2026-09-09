@@ -112,6 +112,7 @@ builder.Services.AddScoped<ICashReceiptService, CashReceiptService>();
 builder.Services.AddScoped<IVendorPaymentService, VendorPaymentService>();
 builder.Services.AddScoped<ICarrierPaymentService, CarrierPaymentService>();
 builder.Services.AddScoped<IPricingService, PricingService>();
+builder.Services.AddScoped<ISandInvoiceService, SandInvoiceService>();
 
 var app = builder.Build();
 

@@ -1,0 +1,210 @@
+@model InvoiceMS.Application.DTOs.Invoice.CreateSandInvoiceDto
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "فاتورة رمل جديدة" : "New Sand Invoice";
+}
+
+<h2>@ViewData["Title"]</h2>
+<div class="alert alert-info">
+    @(isAr
+        ? "سيتم إنشاء فاتورتين تلقائياً: فاتورة عميل وفاتورة ناقل بنفس الرقم."
+        : "Two invoices will be created automatically: a client invoice and a carrier invoice sharing the same number.")
+</div>
+<hr />
+
+<div class="row">
+    <div class="col-md-7">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger">
+                    <ul class="mb-0">
+                        @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <li>@err.ErrorMessage</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <div class="mb-3">
+                <label asp-for="InvoiceNumber" class="form-label">@(isAr ? "رقم الفاتورة" : "Invoice Number")</label>
+                <input asp-for="InvoiceNumber" class="form-control" id="invoiceNumberInput" autocomplete="off" />
+                <span asp-validation-for="InvoiceNumber" class="text-danger"></span>
+                <div id="numberExistsWarning" class="text-warning small mt-1" style="display:none;">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                    @(isAr ? "رقم الفاتورة مستخدم مسبقاً" : "This invoice number already exists")
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="InvoiceDate" class="form-label">@(isAr ? "تاريخ الفاتورة" : "Invoice Date")</label>
+                <input asp-for="InvoiceDate" type="date" class="form-control"
+                       max="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="InvoiceDate" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="CustomerId" class="form-label">
+                    @(isAr ? "العميل" : "Client") <span class="text-danger">*</span>
+                </label>
+                <select asp-for="CustomerId" asp-items="ViewBag.Customers" class="form-select">
+                    <option value="">@(isAr ? "— اختر عميلاً —" : "— Select client —")</option>
+                </select>
+                <span asp-validation-for="CustomerId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="PlateNumber" class="form-label">
+                    @(isAr ? "رقم اللوحة (الناقل)" : "Plate Number (Carrier)")
+                    <span class="text-danger">*</span>
+                </label>
+                <input asp-for="PlateNumber" class="form-control" autocomplete="off"
+                       placeholder="@(isAr ? "مثال: أ ب ج 1234" : "e.g. ABC 1234")" />
+                <span asp-validation-for="PlateNumber" class="text-danger"></span>
+            </div>
+
+            <hr />
+            <h6 class="text-muted">@(isAr ? "الكميات والأسعار" : "Quantity & Pricing")</h6>
+
+            <div class="mb-3">
+                <label asp-for="Quantity" class="form-label">
+                    @(isAr ? "الكمية (م³)" : "Quantity (m³)")
+                </label>
+                <input asp-for="Quantity" type="number" step="0.001" min="0.001"
+                       class="form-control" id="quantity" oninput="calcTotals()" />
+                <span asp-validation-for="Quantity" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="SalePrice" class="form-label">
+                        @(isAr ? "سعر البيع (للعميل)" : "Sale Price (to client)")
+                    </label>
+                    <input asp-for="SalePrice" type="number" step="0.01" min="0.01"
+                           class="form-control" id="salePrice" oninput="calcTotals()" placeholder="0.00" />
+                    <span asp-validation-for="SalePrice" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="CarryPrice" class="form-label">
+                        @(isAr ? "سعر النقل (للناقل)" : "Carry Price (to carrier)")
+                    </label>
+                    <input asp-for="CarryPrice" type="number" step="0.01" min="0.01"
+                           class="form-control" id="carryPrice" oninput="calcTotals()" placeholder="0.00" />
+                    <span asp-validation-for="CarryPrice" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <i class="bi bi-people me-1"></i>
+                            @(isAr ? "فاتورة العميل" : "Client Invoice")
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-2">
+                                <label class="form-label small text-muted">@(isAr ? "الإجمالي" : "Total")</label>
+                                <input type="text" id="clientTotal" class="form-control form-control-sm bg-light" readonly />
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small text-muted">@(isAr ? "الضريبة 15%" : "Tax 15%")</label>
+                                <input type="text" id="clientTax" class="form-control form-control-sm bg-light" readonly />
+                            </div>
+                            <div>
+                                <label class="form-label small fw-bold">@(isAr ? "الإجمالي بعد الضريبة" : "Total After Tax")</label>
+                                <input type="text" id="clientTotalAfterTax" class="form-control form-control-sm bg-light fw-bold" readonly />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <i class="bi bi-truck me-1"></i>
+                            @(isAr ? "فاتورة الناقل" : "Carrier Invoice")
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-2">
+                                <label class="form-label small text-muted">@(isAr ? "الإجمالي" : "Total")</label>
+                                <input type="text" id="carrierTotal" class="form-control form-control-sm bg-light" readonly />
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small text-muted">@(isAr ? "الضريبة 15%" : "Tax 15%")</label>
+                                <input type="text" id="carrierTax" class="form-control form-control-sm bg-light" readonly />
+                            </div>
+                            <div>
+                                <label class="form-label small fw-bold">@(isAr ? "الإجمالي بعد الضريبة" : "Total After Tax")</label>
+                                <input type="text" id="carrierTotalAfterTax" class="form-control form-control-sm bg-light fw-bold" readonly />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">@(isAr ? "الوصف" : "Description")</label>
+                <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i>
+                @(isAr ? "إنشاء الفاتورتين" : "Create Both Invoices")
+            </button>
+            <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="SandCustomer"
+               class="btn btn-secondary ms-2">@(isAr ? "إلغاء" : "Cancel")</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // ── Number exists warning ────────────────────────────────────────────────
+    (function () {
+        var numInput = document.getElementById('invoiceNumberInput');
+        var warning  = document.getElementById('numberExistsWarning');
+        var timer;
+        numInput.addEventListener('input', function () {
+            clearTimeout(timer);
+            warning.style.display = 'none';
+            var val = this.value.trim();
+            if (!val) return;
+            timer = setTimeout(async function () {
+                var res = await fetch('/Invoices/CheckNumber?number=' + encodeURIComponent(val));
+                if (!res.ok) return;
+                var data = await res.json();
+                warning.style.display = data.exists ? '' : 'none';
+            }, 400);
+        });
+    })();
+
+    // ── Clear zeros on focus ─────────────────────────────────────────────────
+    document.querySelectorAll('input[type="number"]').forEach(function (el) {
+        el.addEventListener('focus', function () { if (+this.value === 0) this.value = ''; });
+        el.addEventListener('blur',  function () { if (this.value === '') this.value = '0'; });
+    });
+
+    // ── Live totals ──────────────────────────────────────────────────────────
+    function calcTotals() {
+        var qty   = parseFloat(document.getElementById('quantity').value)   || 0;
+        var sale  = parseFloat(document.getElementById('salePrice').value)  || 0;
+        var carry = parseFloat(document.getElementById('carryPrice').value) || 0;
+
+        var cliTotal = qty * sale;
+        var cliTax   = Math.round(cliTotal * 0.15 * 100) / 100;
+        document.getElementById('clientTotal').value        = cliTotal.toFixed(2);
+        document.getElementById('clientTax').value          = cliTax.toFixed(2);
+        document.getElementById('clientTotalAfterTax').value = (cliTotal + cliTax).toFixed(2);
+
+        var carTotal = qty * carry;
+        var carTax   = Math.round(carTotal * 0.15 * 100) / 100;
+        document.getElementById('carrierTotal').value        = carTotal.toFixed(2);
+        document.getElementById('carrierTax').value          = carTax.toFixed(2);
+        document.getElementById('carrierTotalAfterTax').value = (carTotal + carTax).toFixed(2);
+    }
+    calcTotals();
+</script>
+}

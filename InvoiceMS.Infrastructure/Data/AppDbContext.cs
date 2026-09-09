@@ -77,6 +77,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.Property(i => i.Tax).HasColumnType("decimal(18,2)");
             e.Property(i => i.TotalAfterTax).HasColumnType("decimal(18,2)");
             e.Property(i => i.TransportPrice).HasColumnType("decimal(18,2)");
+            e.Property(i => i.PlateNumber).HasMaxLength(100);
             e.Property(i => i.Status).HasConversion<string>();
             e.Property(i => i.InvoiceType).HasConversion<string>();
             e.Property(i => i.MaterialType).HasConversion<string>();
@@ -92,16 +93,19 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.HasOne(i => i.Vendor)
              .WithMany(v => v.Invoices)
              .HasForeignKey(i => i.VendorId)
+             .IsRequired(false)
              .OnDelete(DeleteBehavior.Restrict);
 
             e.HasOne(i => i.Carrier)
              .WithMany(c => c.Invoices)
              .HasForeignKey(i => i.CarrierId)
+             .IsRequired(false)
              .OnDelete(DeleteBehavior.Restrict);
 
             e.HasOne(i => i.Vehicle)
              .WithMany(v => v.Invoices)
              .HasForeignKey(i => i.VehicleId)
+             .IsRequired(false)
              .OnDelete(DeleteBehavior.Restrict);
 
             e.HasOne(i => i.Customer)

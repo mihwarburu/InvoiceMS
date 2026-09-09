@@ -401,7 +401,7 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
-                    b.Property<Guid>("CarrierId")
+                    b.Property<Guid?>("CarrierId")
                         .HasColumnType("char(36)");
 
                     b.Property<Guid?>("CustomerId")
@@ -443,6 +443,11 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<Guid?>("ParentInvoiceId")
                         .HasColumnType("char(36)");
 
+                    b.Property<string>("PlateNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("varchar(255)");
@@ -471,10 +476,10 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<string>("UpdatedByName")
                         .HasColumnType("longtext");
 
-                    b.Property<Guid>("VehicleId")
+                    b.Property<Guid?>("VehicleId")
                         .HasColumnType("char(36)");
 
-                    b.Property<Guid>("VendorId")
+                    b.Property<Guid?>("VendorId")
                         .HasColumnType("char(36)");
 
                     b.Property<decimal>("Weight")
@@ -1073,8 +1078,7 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.HasOne("InvoiceMS.Domain.Entities.Carrier", "Carrier")
                         .WithMany("Invoices")
                         .HasForeignKey("CarrierId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("InvoiceMS.Domain.Entities.Customer", "Customer")
                         .WithMany("Invoices")
@@ -1094,14 +1098,12 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.HasOne("InvoiceMS.Domain.Entities.Vehicle", "Vehicle")
                         .WithMany("Invoices")
                         .HasForeignKey("VehicleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("InvoiceMS.Domain.Entities.Vendor", "Vendor")
                         .WithMany("Invoices")
                         .HasForeignKey("VendorId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Carrier");
 

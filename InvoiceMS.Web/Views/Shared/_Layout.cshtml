@@ -794,30 +794,31 @@
             }
             @if (User.HasPermission(Permissions.Invoices.View))
             {
-            <div class="sidebar-dropdown @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Invoices" ? "open" : "")">
-                <a class="sidebar-link has-submenu @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Invoices" ? "active" : "")"
+            var _sandCtrl = ViewContext.RouteData.Values["controller"]?.ToString();
+            <div class="sidebar-dropdown @(_sandCtrl == "Invoices" ? "open" : "")">
+                <a class="sidebar-link has-submenu @(_sandCtrl == "Invoices" ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
                     <i class="bi bi-file-earmark-text"></i>
                     @(_isAr  ? "الفواتير" : "Invoices")
                     <i class="bi bi-chevron-down sidebar-chevron"></i>
                 </a>
                 <div class="sidebar-submenu">
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Invoices" && _invoiceTypeQuery == "Customer" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_sandCtrl == "Invoices" && _invoiceTypeQuery == "Customer" ? "active" : "")"
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Customer">
                         <i class="bi bi-people"></i>
                         @(_isAr  ? "العملاء" : "Client")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Invoices" && _invoiceTypeQuery == "Vendor" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_sandCtrl == "Invoices" && _invoiceTypeQuery == "Vendor" ? "active" : "")"
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Vendor">
                         <i class="bi bi-building"></i>
                         @(_isAr  ? "الموردون" : "Vendor")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Invoices" && _invoiceTypeQuery == "Carrier" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_sandCtrl == "Invoices" && _invoiceTypeQuery == "Carrier" ? "active" : "")"
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Carrier">
                         <i class="bi bi-truck"></i>
                         @(_isAr  ? "الناقلون" : "Carrier")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Invoices" && ViewContext.RouteData.Values["action"]?.ToString() == "EditHistory" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_sandCtrl == "Invoices" && ViewContext.RouteData.Values["action"]?.ToString() == "EditHistory" ? "active" : "")"
                        asp-controller="Invoices" asp-action="EditHistory">
                         <i class="bi bi-clock-history"></i>
                         @(_isAr  ? "سجل التعديلات" : "Edit History")
@@ -825,6 +826,41 @@
                 </div>
             </div>
             } @* end Invoices *@
+            @if (User.HasPermission(Permissions.Invoices.View))
+            {
+            var _isSandCtrl    = ViewContext.RouteData.Values["controller"]?.ToString() == "SandInvoices";
+            var _currentCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
+            var _sandTypeQuery = Context.Request.Query["InvoiceType"].ToString();
+            var _sandOpen      = _isSandCtrl || (_currentCtrl == "Invoices" && (_sandTypeQuery == "SandCustomer" || _sandTypeQuery == "SandCarrier"));
+            <div class="sidebar-dropdown @(_sandOpen ? "open" : "")">
+                <a class="sidebar-link has-submenu @(_sandOpen ? "active" : "")"
+                   href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
+                    <i class="bi bi-layers"></i>
+                    @(_isAr  ? "فواتير الرمل" : "Sand Invoices")
+                    <i class="bi bi-chevron-down sidebar-chevron"></i>
+                </a>
+                <div class="sidebar-submenu">
+                    @if (User.HasPermission(Permissions.Invoices.Add))
+                    {
+                    <a class="sidebar-link sidebar-sublink @(_isSandCtrl ? "active" : "")"
+                       asp-controller="SandInvoices" asp-action="Create">
+                        <i class="bi bi-plus-circle"></i>
+                        @(_isAr  ? "فاتورة رمل جديدة" : "New Sand Invoice")
+                    </a>
+                    }
+                    <a class="sidebar-link sidebar-sublink @(_currentCtrl == "Invoices" && _sandTypeQuery == "SandCustomer" ? "active" : "")"
+                       asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="SandCustomer">
+                        <i class="bi bi-people"></i>
+                        @(_isAr  ? "عملاء الرمل" : "Sand Clients")
+                    </a>
+                    <a class="sidebar-link sidebar-sublink @(_currentCtrl == "Invoices" && _sandTypeQuery == "SandCarrier" ? "active" : "")"
+                       asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="SandCarrier">
+                        <i class="bi bi-truck"></i>
+                        @(_isAr  ? "ناقلو الرمل" : "Sand Carriers")
+                    </a>
+                </div>
+            </div>
+            } @* end Sand Invoices *@
             @if (_isLoadingOrdersOnly)
             {
                 <div class="sidebar-section-label">@(_isAr  ? "العمليات" : "Operations")</div>

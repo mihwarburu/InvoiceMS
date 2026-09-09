@@ -25,14 +25,17 @@ public class Invoice
     // Carrier invoice only
     public decimal TransportPrice { get; set; }
 
-    public Guid VendorId { get; set; }
-    public Vendor Vendor { get; set; } = null!;
+    // Sand invoice only
+    public string PlateNumber { get; set; } = string.Empty;
 
-    public Guid CarrierId { get; set; }
-    public Carrier Carrier { get; set; } = null!;
+    public Guid? VendorId { get; set; }
+    public Vendor? Vendor { get; set; }
 
-    public Guid VehicleId { get; set; }
-    public Vehicle Vehicle { get; set; } = null!;
+    public Guid? CarrierId { get; set; }
+    public Carrier? Carrier { get; set; }
+
+    public Guid? VehicleId { get; set; }
+    public Vehicle? Vehicle { get; set; }
 
     public Guid? CustomerId { get; set; }
     public Customer? Customer { get; set; }

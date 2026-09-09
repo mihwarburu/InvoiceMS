@@ -44,6 +44,8 @@ public class InvoiceDto
     public Guid VehicleId { get; set; }
     public string CarrierVehicleNumber { get; set; } = string.Empty;
 
+    public string PlateNumber { get; set; } = string.Empty;
+
     public Guid CustomerId { get; set; }
     public string CustomerName { get; set; } = string.Empty;
 
