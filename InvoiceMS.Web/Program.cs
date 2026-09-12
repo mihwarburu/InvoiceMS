@@ -49,17 +49,10 @@ if (builder.Environment.IsDevelopment())
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
-    // UI cultures drive translations; format culture is pinned to en-US so that
-    // number formatting (N2/N3) always uses "," thousands separator regardless of language.
-    var enUs = System.Globalization.CultureInfo.GetCultureInfo("en-US");
-    var supportedCultures = new[] { enUs };
-    options.DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture(culture: enUs, uiCulture: enUs);
-    options.SupportedCultures   = supportedCultures;
-    options.SupportedUICultures = new[]
-    {
-        System.Globalization.CultureInfo.GetCultureInfo("en"),
-        System.Globalization.CultureInfo.GetCultureInfo("ar")
-    };
+    var supportedCultures = new[] { "en", "ar" };
+    options.SetDefaultCulture("ar")
+           .AddSupportedCultures(supportedCultures)
+           .AddSupportedUICultures(supportedCultures);
     options.RequestCultureProviders.Insert(0,
         new Microsoft.AspNetCore.Localization.CookieRequestCultureProvider());
 });
@@ -134,6 +127,18 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRequestLocalization();
+
+// Pin number formatting to en-US (comma thousands separator, dot decimal)
+// while keeping the UI language (Arabic/English) from the cookie unchanged.
+app.Use(async (ctx, next) =>
+{
+    var enUs = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+    var culture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.CurrentCulture.Clone();
+    culture.NumberFormat = enUs.NumberFormat;
+    System.Globalization.CultureInfo.CurrentCulture = culture;
+    await next();
+});
+
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
