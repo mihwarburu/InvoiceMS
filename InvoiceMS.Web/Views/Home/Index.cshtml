@@ -375,7 +375,7 @@
                         <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
                         <td><span title="@inv.VendorName">@T.ShortName(inv.VendorName)</span></td>
                         <td><span title="@inv.CustomerName">@T.ShortName(inv.CustomerName)</span></td>
-                        <td>@inv.Weight</td>
+                        <td>@inv.Weight.ToString("N3")</td>
                         <td>@inv.TotalAfterTax</td>
                         <td>
                             <a asp-controller="Matching" asp-action="Match"

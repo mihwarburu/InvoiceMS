@@ -132,7 +132,7 @@ else
                             @row.MaterialLabel
                         </td>
                         <td class="text-center fw-bold text-info">
-                            @(row.DailyBEP > 0  ? row.DailyBEP.ToString("G29") : "—")
+                            @(row.DailyBEP > 0  ? row.DailyBEP.ToString("N2") : "—")
                         </td>
                         @for (int d = 1; d <= daysInMonth; d++)
                         {
@@ -148,20 +148,20 @@ else
                             }
                             <td class="text-center p-1 @(isToday  ? "table-warning" : "")"
                                 style="@(cellBg != ""  ? $"background:{cellBg};color:{cellColor};{cellFw}" : "")">
-                                @(tons > 0  ? tons.ToString("G29") : "")
+                                @(tons > 0  ? tons.ToString("N2") : "")
                             </td>
                         }
                         <td class="text-center fw-bold text-primary">
-                            @(row.TotalTons > 0  ? row.TotalTons.ToString("G29") : "—")
+                            @(row.TotalTons > 0  ? row.TotalTons.ToString("N2") : "—")
                         </td>
                         <td class="text-center text-muted">
-                            @(row.MonthlyBEP > 0  ? row.MonthlyBEP.ToString("G29") : "—")
+                            @(row.MonthlyBEP > 0  ? row.MonthlyBEP.ToString("N2") : "—")
                         </td>
                         <td class="text-center fw-bold @pctClass">
                             @(row.MonthlyBEP > 0  ? row.AchievePct + "%" : "—")
                         </td>
                         <td class="text-center fw-bold text-info">
-                            @(row.ExpectedTrucks > 0  ? row.ExpectedTrucks.ToString("G29") : "—")
+                            @(row.ExpectedTrucks > 0  ? row.ExpectedTrucks.ToString("N2") : "—")
                         </td>
                         @{
                             var trucksClass = row.TotalTrucks >= row.ExpectedTrucks && row.ExpectedTrucks > 0
@@ -189,13 +189,13 @@ else
                         {
                             var colTotal = Model.Sum(r => r.DailyTons.GetValueOrDefault(d));
                             <td class="@(colTotal > 0  ? "text-primary" : "text-muted")">
-                                @(colTotal > 0  ? colTotal.ToString("G29") : "")
+                                @(colTotal > 0  ? colTotal.ToString("N2") : "")
                             </td>
                         }
-                        <td class="text-primary">@(grandTotal > 0  ? grandTotal.ToString("G29") : "—")</td>
-                        <td class="text-muted">@(grandBEP > 0  ? grandBEP.ToString("G29") : "—")</td>
+                        <td class="text-primary">@(grandTotal > 0  ? grandTotal.ToString("N2") : "—")</td>
+                        <td class="text-muted">@(grandBEP > 0  ? grandBEP.ToString("N2") : "—")</td>
                         <td class="@grandPctClass">@(grandBEP > 0 ? grandPct + "%" : "—")</td>
-                        <td class="text-info">@(grandExpectedTrucks > 0  ? grandExpectedTrucks.ToString("G29") : "—")</td>
+                        <td class="text-info">@(grandExpectedTrucks > 0  ? grandExpectedTrucks.ToString("N2") : "—")</td>
                         <td class="@grandTrucksClass">@(grandActualTrucks > 0 ? grandActualTrucks : "—")</td>
                     </tr>
                 </tfoot>

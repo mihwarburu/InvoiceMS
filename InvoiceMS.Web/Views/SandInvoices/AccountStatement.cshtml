@@ -130,7 +130,7 @@
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "رصيد الافتتاح" : "Opening Balance")</div>
                     <div class="fw-bold fs-4 @(effectiveOb >= 0 ? "balance-positive" : "balance-negative")">
-                        <span class="countup">@effectiveOb.ToString("G29")</span>
+                        <span class="countup">@effectiveOb.ToString("N2")</span>
                     </div>
                     <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                 </div>
@@ -141,7 +141,7 @@
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "إجمالي الفواتير" : "Total Invoices")</div>
                     <div class="fw-bold fs-4 summary-invoices-value">
-                        <span class="countup">@totalAmount.ToString("G29")</span>
+                        <span class="countup">@totalAmount.ToString("N2")</span>
                     </div>
                     <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                 </div>
@@ -152,13 +152,13 @@
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "الرصيد الختامي" : "Closing Balance")</div>
                     <div class="fw-bold fs-4 @(closingBal >= 0 ? "balance-positive" : "balance-negative")">
-                        <span class="countup">@closingBal.ToString("G29")</span>
+                        <span class="countup">@closingBal.ToString("N2")</span>
                     </div>
                     <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                     @if (effectiveOb != 0)
                     {
                         <div class="small mt-1" style="color:#6b7280">
-                            @(isAr ? "يشمل رصيد افتتاحي:" : "incl. opening:") @effectiveOb.ToString("G29")
+                            @(isAr ? "يشمل رصيد افتتاحي:" : "incl. opening:") @effectiveOb.ToString("N2")
                         </div>
                     }
                 </div>
@@ -271,7 +271,7 @@
                                 <td class="col-number col-vat">—</td>
                                 <td class="col-number col-credit">—</td>
                                 <td class="col-number col-balance @(effectiveOb >= 0 ? "balance-positive" : "balance-negative")">
-                                    @effectiveOb.ToString("G29")
+                                    @effectiveOb.ToString("N2")
                                 </td>
                                 <td class="col-index"></td>
                                 <td class="col-actions no-print"></td>
@@ -294,13 +294,13 @@
                                     else { <span class="text-muted">—</span> }
                                 </td>
                                 <td class="col-material">@(string.IsNullOrWhiteSpace(row.DestinationName) ? "—" : row.DestinationName)</td>
-                                <td class="col-number col-weight">@row.Weight.ToString("G29")</td>
-                                <td class="col-number col-unit-price">@row.UnitPrice.ToString("G29")</td>
-                                <td class="col-number col-before-tax">@row.BeforeTax.ToString("G29")</td>
-                                <td class="col-number col-vat text-muted">@row.Tax.ToString("G29")</td>
-                                <td class="col-number col-credit">@row.Amount.ToString("G29")</td>
+                                <td class="col-number col-weight">@row.Weight.ToString("N2")</td>
+                                <td class="col-number col-unit-price">@row.UnitPrice.ToString("N2")</td>
+                                <td class="col-number col-before-tax">@row.BeforeTax.ToString("N2")</td>
+                                <td class="col-number col-vat text-muted">@row.Tax.ToString("N2")</td>
+                                <td class="col-number col-credit">@row.Amount.ToString("N2")</td>
                                 <td class="col-number col-balance @(row.Balance >= 0 ? "balance-positive" : "balance-negative")">
-                                    @row.Balance.ToString("G29")
+                                    @row.Balance.ToString("N2")
                                 </td>
                                 <td class="col-index">@rowNum</td>
                                 <td class="col-actions no-print">
@@ -317,9 +317,9 @@
                     <tfoot>
                         <tr class="ledger-total-row">
                             <td colspan="8" class="ledger-total-label">@(isAr ? "الإجمالي" : "Total")</td>
-                            <td class="col-number col-credit">@totalAmount.ToString("G29")</td>
+                            <td class="col-number col-credit">@totalAmount.ToString("N2")</td>
                             <td class="col-number col-balance @(closingBal >= 0 ? "balance-positive" : "balance-negative")">
-                                @closingBal.ToString("G29")
+                                @closingBal.ToString("N2")
                             </td>
                             <td class="col-index"></td>
                             <td class="no-print"></td>

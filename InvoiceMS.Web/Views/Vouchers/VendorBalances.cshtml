@@ -46,14 +46,14 @@ else
                     <tr>
                         <td class="fw-bold" style="color:#0a2947">@v.VendorName</td>
                         <td class="text-muted small">
-                            @if (v.OpeningBalance != 0) { @v.OpeningBalance.ToString("G29") }
+                            @if (v.OpeningBalance != 0) { @v.OpeningBalance.ToString("N2") }
                             else { <span class="text-muted">—</span> }
                         </td>
                         <td>
                             <div class="card border-0 d-inline-block mb-0" style="background:@(balance > 0  ? "#fef9c3" : "#f0fdf4"); min-width:160px">
                                 <div class="card-body py-2 px-3 text-center">
                                     <div class="fw-bold fs-5" style="color:@(balance > 0  ? "#ca8a04" : "#16a34a")">
-                                        @balance.ToString("G29")
+                                        @balance.ToString("N2")
                                         <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;">
                                     </div>
                                 </div>
@@ -75,7 +75,7 @@ else
         <div class="d-flex justify-content-end align-items-center gap-3">
             <span class="text-muted">@(isAr  ? "إجمالي الأرصدة الختامية" : "Total Closing Balances")</span>
             <span class="fw-bold fs-4" style="color:@(totalClosing > 0  ? "#ca8a04" : "#16a34a")">
-                @totalClosing.ToString("G29")
+                @totalClosing.ToString("N2")
                 <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;">
             </span>
         </div>

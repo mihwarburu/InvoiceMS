@@ -104,7 +104,7 @@
                 {
                     <tr>
                         <td class="fw-semibold">@c.CustomerName</td>
-                        <td class="text-end">@c.TotalTons.ToString("G29") t</td>
+                        <td class="text-end">@c.TotalTons.ToString("N2") t</td>
                         <td class="text-center"><span class="badge bg-primary">@c.Pct%</span></td>
                         @foreach (var m in c.Materials)
                         {
@@ -116,7 +116,7 @@
                                 else if (m.Tons > 0)
                                 {
                                     <span class="fw-semibold">@m.SharePct%</span>
-                                    <br/><small class="text-muted">@m.Tons.ToString("G29") t</small>
+                                    <br/><small class="text-muted">@m.Tons.ToString("N2") t</small>
                                 }
                                 else
                                 {
@@ -242,7 +242,7 @@
         <i class="bi bi-cash-coin fs-5"></i>
         <span>
             @(isAr  ? "إجمالي التكاليف الثابتة الشهرية المُدخلة" : "Total Monthly Fixed Costs Entered")
-            <strong class="ms-2 me-1">@settings.TotalFixedCost.ToString("G29") @(isAr  ? "ريال" : "SAR")</strong>
+            <strong class="ms-2 me-1">@settings.TotalFixedCost.ToString("N2") @(isAr  ? "ريال" : "SAR")</strong>
         </span>
     </div>
     }
@@ -299,7 +299,7 @@
                             }
                             else
                             {
-                                @row.FixedCost.ToString("G29")
+                                @row.FixedCost.ToString("N2")
                             }
                         </td>
                         @if (row.HasPriceData)
@@ -307,16 +307,16 @@
                         <td class="text-end text-warning">@row.AcquisitionCost</td>
                         <td class="text-end text-info fw-semibold">@row.AvgSalePrice</td>
                         <td class="text-end fw-bold @(row.Margin > 0  ? "text-success" : "text-danger")">
-                            @row.Margin.ToString("G29")
+                            @row.Margin.ToString("N2")
                         </td>
                         <td class="text-end fw-bold text-primary">
-                            @(row.Margin > 0  ? row.MonthlyBEP.ToString("G29") : "—")
+                            @(row.Margin > 0  ? row.MonthlyBEP.ToString("N2") : "—")
                         </td>
                         <td class="text-end text-info">
-                            @(row.Margin > 0  ? row.DailyBEP.ToString("G29") : "—")
+                            @(row.Margin > 0  ? row.DailyBEP.ToString("N2") : "—")
                         </td>
                         <td class="text-end fw-bold text-warning">
-                            @(row.Margin > 0  ? row.DailyTrucks.ToString("G29") : "—")
+                            @(row.Margin > 0  ? row.DailyTrucks.ToString("N2") : "—")
                         </td>
                         }
                         else

@@ -71,7 +71,7 @@
             </div>
             <div class="text-end">
                 <div class="text-muted small mb-1">@(isAr  ? "إجمالي الفواتير" : "Total Invoices")</div>
-                <div class="fw-bold fs-5 text-info">@carrierTotal.ToString("G29") <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
+                <div class="fw-bold fs-5 text-info">@carrierTotal.ToString("N2") <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                 <div class="text-muted small">@Model.Count @(isAr  ? "فاتورة" : "invoice(s)")</div>
             </div>
         </div>
@@ -148,10 +148,10 @@ else
                 <tfoot class="table-light fw-bold">
                     <tr>
                         <td colspan="@(selCarrier == null  ? 4 : 3)">@(isAr  ? "الإجمالي" : "Total")</td>
-                        <td class="text-end">@Model.Sum(i => i.Weight).ToString("G29")</td>
-                        <td class="text-end">@Model.Sum(i => i.Total).ToString("G29")</td>
-                        <td class="text-end">@Model.Sum(i => i.Tax).ToString("G29")</td>
-                        <td class="text-end text-info">@carrierTotal.ToString("G29")</td>
+                        <td class="text-end">@Model.Sum(i => i.Weight).ToString("N2")</td>
+                        <td class="text-end">@Model.Sum(i => i.Total).ToString("N2")</td>
+                        <td class="text-end">@Model.Sum(i => i.Tax).ToString("N2")</td>
+                        <td class="text-end text-info">@carrierTotal.ToString("N2")</td>
                         <td></td>
                     </tr>
                 </tfoot>
