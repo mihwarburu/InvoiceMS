@@ -2,10 +2,14 @@ using System.Security.Claims;
 using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.Invoice;
 using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Domain.Enums;
 using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
 
 namespace InvoiceMS.Web.Controllers;
 
@@ -14,21 +18,30 @@ public class SandInvoicesController : Controller
 {
     private readonly ISandInvoiceService _sandInvoiceService;
     private readonly ICustomerService _customerService;
+    private readonly ICarrierService _carrierService;
     private readonly IInvoiceService _invoiceService;
     private readonly IAuditService _audit;
+    private readonly IConfiguration _config;
+    private readonly IWebHostEnvironment _env;
     private readonly ILogger<SandInvoicesController> _logger;
 
     public SandInvoicesController(
         ISandInvoiceService sandInvoiceService,
         ICustomerService customerService,
+        ICarrierService carrierService,
         IInvoiceService invoiceService,
         IAuditService audit,
+        IConfiguration config,
+        IWebHostEnvironment env,
         ILogger<SandInvoicesController> logger)
     {
         _sandInvoiceService = sandInvoiceService;
         _customerService    = customerService;
+        _carrierService     = carrierService;
         _invoiceService     = invoiceService;
         _audit              = audit;
+        _config             = config;
+        _env                = env;
         _logger             = logger;
     }
 
@@ -110,9 +123,308 @@ public class SandInvoicesController : Controller
         }
     }
 
+    public async Task<IActionResult> AccountStatement(
+        string entityType = "Customer",
+        Guid? entityId = null,
+        DateTime? dateFrom = null,
+        DateTime? dateTo = null)
+    {
+        if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
+
+        var customers = await _customerService.GetAllAsync();
+        var carriers  = await _carrierService.GetAllAsync();
+
+        ViewBag.Customers   = customers;
+        ViewBag.Carriers    = carriers;
+        ViewBag.EntityType  = entityType;
+        ViewBag.EntityId    = entityId;
+        ViewBag.DateFrom    = dateFrom;
+        ViewBag.DateTo      = dateTo;
+
+        if (!entityId.HasValue)
+            return View(new List<SandStatementRow>());
+
+        bool isCustomer = entityType == "Customer";
+        var invoiceType = isCustomer ? InvoiceType.SandCustomer : InvoiceType.SandCarrier;
+
+        // Opening balance — use GetById (FindAsync) to guarantee all columns are fetched
+        decimal storedOb = 0m;
+        if (isCustomer)
+        {
+            var c = await _customerService.GetByIdAsync(entityId.Value);
+            storedOb = c?.OpeningBalance ?? 0m;
+            ViewBag.EntityName = c?.Name ?? "";
+        }
+        else
+        {
+            var c = await _carrierService.GetByIdAsync(entityId.Value);
+            storedOb = c?.OpeningBalance ?? 0m;
+            ViewBag.EntityName = c?.Name ?? "";
+        }
+
+        decimal autoOb = 0m;
+        if (dateFrom.HasValue)
+        {
+            var preFilter = new InvoiceFilterDto
+            {
+                InvoiceType = invoiceType,
+                CustomerId  = isCustomer ? entityId : null,
+                CarrierId   = !isCustomer ? entityId : null,
+                DateTo      = dateFrom.Value.AddDays(-1)
+            };
+            var preInvoices = await _invoiceService.GetAllAsync(preFilter);
+            autoOb = preInvoices.Sum(i => i.TotalAfterTax);
+        }
+
+        decimal effectiveOb = storedOb + autoOb;
+        ViewBag.StoredOpeningBalance    = storedOb;
+        ViewBag.OpeningBalance          = effectiveOb;
+        ViewBag.EffectiveOpeningBalance = effectiveOb;
+
+        var filter = new InvoiceFilterDto
+        {
+            InvoiceType = invoiceType,
+            CustomerId  = isCustomer ? entityId : null,
+            CarrierId   = !isCustomer ? entityId : null,
+            DateFrom    = dateFrom,
+            DateTo      = dateTo
+        };
+        var invoices = await _invoiceService.GetAllAsync(filter);
+
+        decimal running = effectiveOb;
+        var rows = invoices
+            .OrderBy(i => i.InvoiceDate)
+            .ThenBy(i => i.InvoiceNumber)
+            .Select(i =>
+            {
+                running += i.TotalAfterTax;
+                return new SandStatementRow
+                {
+                    Date            = i.InvoiceDate,
+                    InvoiceNumber   = i.InvoiceNumber,
+                    PlateNumber     = i.PlateNumber,
+                    DestinationName = i.DestinationName ?? "",
+                    Weight          = i.Weight,
+                    UnitPrice       = i.UnitPrice,
+                    BeforeTax       = i.Total,
+                    Tax             = i.Tax,
+                    Amount          = i.TotalAfterTax,
+                    Balance         = running,
+                    InvoiceId       = i.Id
+                };
+            }).ToList();
+
+        ViewBag.TotalAmount    = rows.Sum(r => r.Amount);
+        ViewBag.ClosingBalance = running;
+
+        return View(rows);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetSandOpeningBalance(
+        string entityType, Guid entityId, decimal openingBalance,
+        string? balanceType, string? dateFrom, string? dateTo)
+    {
+        if (!User.HasPermission(Permissions.Invoices.Edit)) return Forbid();
+        var signed = Math.Round(balanceType == "Credit" ? -Math.Abs(openingBalance) : Math.Abs(openingBalance), 2);
+        if (entityType == "Customer")
+            await _customerService.SetOpeningBalanceAsync(entityId, signed);
+        else
+            await _carrierService.SetOpeningBalanceAsync(entityId, signed);
+        return RedirectToAction("AccountStatement", new { entityType, entityId, dateFrom, dateTo });
+    }
+
+    public async Task<IActionResult> ExportSandAccountPdf(
+        string entityType = "Customer",
+        Guid? entityId = null,
+        DateTime? dateFrom = null,
+        DateTime? dateTo = null)
+    {
+        if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
+        QuestPDF.Settings.License = LicenseType.Community;
+
+        bool isCustomer = entityType == "Customer";
+        var invoiceType = isCustomer ? InvoiceType.SandCustomer : InvoiceType.SandCarrier;
+        bool isAr       = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+
+        string entityName = "";
+        decimal storedOb  = 0m;
+        if (isCustomer)
+        {
+            var c = await _customerService.GetByIdAsync(entityId!.Value);
+            entityName = c?.Name ?? "";
+            storedOb   = c?.OpeningBalance ?? 0m;
+        }
+        else
+        {
+            var c = await _carrierService.GetByIdAsync(entityId!.Value);
+            entityName = c?.Name ?? "";
+            storedOb   = c?.OpeningBalance ?? 0m;
+        }
+
+        decimal autoOb = 0m;
+        if (dateFrom.HasValue)
+        {
+            var preInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+            {
+                InvoiceType = invoiceType,
+                CustomerId  = isCustomer ? entityId : null,
+                CarrierId   = !isCustomer ? entityId : null,
+                DateTo      = dateFrom.Value.AddDays(-1)
+            });
+            autoOb = preInvoices.Sum(i => i.TotalAfterTax);
+        }
+        decimal effectiveOb = storedOb + autoOb;
+
+        var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+        {
+            InvoiceType = invoiceType,
+            CustomerId  = isCustomer ? entityId : null,
+            CarrierId   = !isCustomer ? entityId : null,
+            DateFrom    = dateFrom,
+            DateTo      = dateTo
+        });
+
+        decimal running = effectiveOb;
+        var rows = invoices
+            .OrderBy(i => i.InvoiceDate).ThenBy(i => i.InvoiceNumber)
+            .Select(i => { running += i.TotalAfterTax; return new SandStatementRow { Date = i.InvoiceDate, InvoiceNumber = i.InvoiceNumber, PlateNumber = i.PlateNumber, DestinationName = i.DestinationName ?? "", Weight = i.Weight, UnitPrice = i.UnitPrice, BeforeTax = i.Total, Tax = i.Tax, Amount = i.TotalAfterTax, Balance = running }; })
+            .ToList();
+
+        string coName   = isAr ? (_config["CompanyInfo:NameAr"] ?? "") : (_config["CompanyInfo:NameEn"] ?? "");
+        string coTax    = _config["CompanyInfo:TaxNumber"] ?? "";
+        string logoPath = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
+        string entityLabel = isAr ? (isCustomer ? "العميل" : "الناقل") : (isCustomer ? "Client" : "Carrier");
+        string title    = isAr ? "كشف حساب رمل" : "Sand Account Statement";
+        const string navy = "#0A2947";
+        const float fz    = 8f;
+
+        string[] hdrs = isAr
+            ? new[] { "التاريخ", "رقم الفاتورة", "اللوحة", "الوجهة", "الوزن", "السعر", "قبل الضريبة", "الضريبة", "الإجمالي", "الرصيد" }
+            : new[] { "Date", "Invoice #", "Plate", "Destination", "Weight", "Unit Price", "Before Tax", "Tax", "Total", "Balance" };
+
+        var bytes = Document.Create(dc => dc.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(20);
+            page.DefaultTextStyle(s => s.FontSize(fz).FontFamily("Amiri"));
+
+            page.Header().Column(hc =>
+            {
+                hc.Item().Row(hr =>
+                {
+                    if (System.IO.File.Exists(logoPath)) hr.ConstantItem(50).Image(logoPath).FitWidth();
+                    else hr.ConstantItem(50);
+                    hr.RelativeItem().PaddingLeft(8).Column(cc =>
+                    {
+                        cc.Item().Text(coName).Bold().FontSize(12).FontColor(navy).FontFamily("Amiri");
+                        if (!string.IsNullOrEmpty(coTax))
+                            cc.Item().Text((isAr ? "الرقم الضريبي: " : "Tax #: ") + coTax).FontSize(7);
+                    });
+                    hr.RelativeItem().AlignRight().Column(cc =>
+                    {
+                        cc.Item().AlignRight().Text(title).Bold().FontSize(12).FontColor(navy).FontFamily("Amiri");
+                        cc.Item().AlignRight().Text($"{entityLabel}: {entityName}").FontSize(9).FontFamily("Amiri");
+                        if (dateFrom.HasValue || dateTo.HasValue)
+                            cc.Item().AlignRight().Text($"{dateFrom:yyyy-MM-dd} → {dateTo:yyyy-MM-dd}").FontSize(7);
+                    });
+                });
+                hc.Item().PaddingTop(4).LineHorizontal(1.5f).LineColor(navy);
+            });
+
+            var content = isAr ? page.Content().ContentFromRightToLeft() : page.Content();
+            content.PaddingTop(8).Column(col =>
+            {
+                col.Item().Text($"{(isAr ? "رصيد الافتتاح" : "Opening Balance")}: {effectiveOb:N2}")
+                    .FontSize(9).Bold().FontFamily("Amiri");
+
+                col.Item().PaddingTop(6).Table(t =>
+                {
+                    t.ColumnsDefinition(c =>
+                    {
+                        c.RelativeColumn(1.5f); c.RelativeColumn(2f); c.RelativeColumn(1.5f);
+                        c.RelativeColumn(2f);   c.RelativeColumn(1.2f); c.RelativeColumn(1.2f);
+                        c.RelativeColumn(1.5f); c.RelativeColumn(1.2f); c.RelativeColumn(1.5f); c.RelativeColumn(1.5f);
+                    });
+
+                    t.Header(h =>
+                    {
+                        foreach (var hdr in hdrs)
+                            h.Cell().Background(navy).Padding(4).AlignCenter()
+                                .Text(hdr).FontColor(Colors.White).Bold().FontSize(fz - 0.5f).FontFamily("Amiri");
+                    });
+
+                    int rn = 0;
+                    foreach (var r in rows)
+                    {
+                        rn++;
+                        var bg = rn % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
+                        t.Cell().Background(bg).Padding(3).AlignCenter().Text(r.Date.ToString("yyyy-MM-dd")).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(3).AlignCenter().Text(r.InvoiceNumber).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(3).AlignCenter().Text(r.PlateNumber).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(3).AlignCenter().Text(r.DestinationName).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(3).AlignRight().Text(r.Weight.ToString("N3")).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(3).AlignRight().Text(r.UnitPrice.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(3).AlignRight().Text(r.BeforeTax.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(3).AlignRight().Text(r.Tax.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(3).AlignRight().Text(r.Amount.ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(bg).Padding(3).AlignRight().Text(r.Balance.ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri").FontColor(r.Balance >= 0 ? "#16a34a" : "#dc2626");
+                    }
+
+                    // Total row
+                    var tot = rows.Sum(r => r.Amount);
+                    t.Cell().ColumnSpan(8).Background("#fef9c3").Padding(3)
+                        .AlignRight().Text(isAr ? "الإجمالي" : "Total").Bold().FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background("#fef9c3").Padding(3).AlignRight()
+                        .Text(tot.ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    t.Cell().Background("#fef9c3").Padding(3).AlignRight()
+                        .Text(running.ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                });
+
+                col.Item().PaddingTop(10).Row(r =>
+                {
+                    r.RelativeItem();
+                    r.ConstantItem(200).Background(running >= 0 ? "#dcfce7" : "#fee2e2").Padding(8).Column(c =>
+                    {
+                        c.Item().Text(isAr ? "الرصيد الختامي" : "Closing Balance")
+                            .Bold().FontSize(9).FontFamily("Amiri");
+                        c.Item().Text(running.ToString("N2")).Bold().FontSize(14)
+                            .FontColor(running >= 0 ? "#16a34a" : "#dc2626").FontFamily("Amiri");
+                    });
+                });
+            });
+
+            page.Footer().AlignCenter().Text(x =>
+            {
+                x.Span(isAr ? "صفحة " : "Page "); x.CurrentPageNumber();
+                x.Span(isAr ? " من " : " of "); x.TotalPages();
+            });
+        })).GeneratePdf();
+
+        var safeName = string.Concat(entityName.Split(System.IO.Path.GetInvalidFileNameChars()));
+        return File(bytes, "application/pdf", $"SandStatement_{safeName}_{DateTime.Today:yyyy-MM-dd}.pdf");
+    }
+
     private async Task PopulateDropdownsAsync()
     {
         ViewBag.Customers = new SelectList(
             await _customerService.GetAllAsync(), "Id", "Name");
+        ViewBag.Carriers = new SelectList(
+            await _carrierService.GetAllAsync(), "Id", "Name");
     }
+}
+
+public class SandStatementRow
+{
+    public DateTime Date            { get; set; }
+    public string InvoiceNumber     { get; set; } = string.Empty;
+    public string PlateNumber       { get; set; } = string.Empty;
+    public string DestinationName   { get; set; } = string.Empty;
+    public decimal Weight           { get; set; }
+    public decimal UnitPrice        { get; set; }
+    public decimal BeforeTax        { get; set; }
+    public decimal Tax              { get; set; }
+    public decimal Amount           { get; set; }
+    public decimal Balance          { get; set; }
+    public Guid InvoiceId           { get; set; }
 }

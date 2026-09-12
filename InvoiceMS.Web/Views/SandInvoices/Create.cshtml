@@ -59,24 +59,33 @@
 
             <div class="mb-3">
                 <label class="form-label">
-                    @(isAr ? "رقم اللوحة (الناقل)" : "Plate Number (Carrier)")
+                    @(isAr ? "رقم اللوحة" : "Plate Number")
                     <span class="text-danger">*</span>
                 </label>
                 <div class="input-group">
                     <input type="text" id="plateInput" class="form-control"
                            placeholder="@(isAr ? "اكتب رقم اللوحة..." : "Type plate number...")"
                            autocomplete="off" />
-                    <span class="input-group-text" id="carrierDisplay">
-                        @(isAr ? "الناقل" : "Carrier"): —
-                    </span>
                 </div>
                 <input asp-for="PlateNumber" type="hidden" id="plateNumberHidden" />
                 <input asp-for="VehicleId"   type="hidden" id="vehicleIdHidden" />
-                <input asp-for="CarrierId"   type="hidden" id="carrierIdHidden" />
                 <div id="plateError" class="text-danger small mt-1"></div>
                 <div id="plateSuggestions" class="list-group position-absolute"
                      style="z-index:1000; max-height:200px; overflow-y:auto;"></div>
                 <span asp-validation-for="PlateNumber" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="CarrierId" class="form-label">
+                    @(isAr ? "الناقل" : "Carrier")
+                </label>
+                <select asp-for="CarrierId" asp-items="ViewBag.Carriers" class="form-select" id="carrierSelect">
+                    <option value="">@(isAr ? "— اختر ناقلاً —" : "— Select carrier —")</option>
+                </select>
+                <div class="form-text text-muted" id="carrierAutoNote" style="display:none">
+                    <i class="bi bi-info-circle me-1"></i>
+                    @(isAr ? "تم تعبئة الناقل تلقائياً من المركبة" : "Auto-filled from vehicle")
+                </div>
             </div>
 
             <hr />
@@ -194,21 +203,19 @@
     })();
 
     // ── Plate autocomplete ───────────────────────────────────────────────────
-    const plateInput       = document.getElementById('plateInput');
+    const plateInput        = document.getElementById('plateInput');
     const plateNumberHidden = document.getElementById('plateNumberHidden');
-    const vehicleIdHidden  = document.getElementById('vehicleIdHidden');
-    const carrierIdHidden  = document.getElementById('carrierIdHidden');
-    const carrierDisplay   = document.getElementById('carrierDisplay');
-    const plateError       = document.getElementById('plateError');
-    const suggestions      = document.getElementById('plateSuggestions');
-    const carrierLabel     = @Html.Raw(Json.Serialize(isAr ? "الناقل" : "Carrier"));
-    const noVehicleMsg     = @Html.Raw(Json.Serialize(isAr ? "لا توجد مركبة بهذه اللوحة" : "No vehicle with this plate"));
+    const vehicleIdHidden   = document.getElementById('vehicleIdHidden');
+    const carrierSelect     = document.getElementById('carrierSelect');
+    const carrierAutoNote   = document.getElementById('carrierAutoNote');
+    const plateError        = document.getElementById('plateError');
+    const suggestions       = document.getElementById('plateSuggestions');
+    const noVehicleMsg      = @Html.Raw(Json.Serialize(isAr ? "لا توجد مركبة بهذه اللوحة" : "No vehicle with this plate"));
 
     function clearPlate() {
-        vehicleIdHidden.value  = '';
-        carrierIdHidden.value  = '';
+        vehicleIdHidden.value   = '';
         plateNumberHidden.value = '';
-        carrierDisplay.textContent = carrierLabel + ': —';
+        carrierAutoNote.style.display = 'none';
     }
 
     plateInput.addEventListener('input', async function () {
@@ -237,13 +244,16 @@
             item.href = '#';
             item.addEventListener('click', e => {
                 e.preventDefault();
-                plateInput.value           = v.plateNumber;
-                plateNumberHidden.value    = v.plateNumber;
-                vehicleIdHidden.value      = v.id;
-                carrierIdHidden.value      = v.carrierId;
-                carrierDisplay.textContent = `${carrierLabel}: ${v.carrierName}`;
-                plateError.textContent     = '';
-                suggestions.innerHTML      = '';
+                plateInput.value        = v.plateNumber;
+                plateNumberHidden.value = v.plateNumber;
+                vehicleIdHidden.value   = v.id;
+                plateError.textContent  = '';
+                suggestions.innerHTML   = '';
+                // Auto-select the carrier from the vehicle if available
+                if (v.carrierId) {
+                    carrierSelect.value = v.carrierId;
+                    carrierAutoNote.style.display = '';
+                }
             });
             suggestions.appendChild(item);
         });

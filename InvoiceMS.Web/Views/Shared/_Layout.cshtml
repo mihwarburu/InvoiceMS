@@ -831,8 +831,8 @@
             var _isSandCtrl    = ViewContext.RouteData.Values["controller"]?.ToString() == "SandInvoices";
             var _currentCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
             var _sandTypeQuery = Context.Request.Query["InvoiceType"].ToString();
-            var _sandOpen      = _isSandCtrl || (_currentCtrl == "Invoices" && (_sandTypeQuery == "SandCustomer" || _sandTypeQuery == "SandCarrier"));
-            @* <div class="sidebar-dropdown @(_sandOpen ? "open" : "")">
+            var _sandOpen      = _isSandCtrl || (_currentCtrl == "Invoices" && (_sandTypeQuery == "SandCustomer" || _sandTypeQuery == "SandCarrier")) || (_isSandCtrl && ViewContext.RouteData.Values["action"]?.ToString() == "AccountStatement");
+            <div class="sidebar-dropdown @(_sandOpen ? "open" : "")">
                 <a class="sidebar-link has-submenu @(_sandOpen ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
                     <i class="bi bi-layers"></i>
@@ -853,7 +853,7 @@
                         @(_isAr  ? "فاتورة رمل جديدة" : "New Sand Invoice")
                     </a>
                     }
-                    <a class="sidebar-link sidebar-sublink @(_currentCtrl == "Invoices" && _sandTypeQuery == "SandCustomer" ? "active" : "")"
+                    @* <a class="sidebar-link sidebar-sublink @(_currentCtrl == "Invoices" && _sandTypeQuery == "SandCustomer" ? "active" : "")"
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="SandCustomer">
                         <i class="bi bi-people"></i>
                         @(_isAr  ? "عملاء الرمل" : "Sand Clients")
@@ -862,9 +862,14 @@
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="SandCarrier">
                         <i class="bi bi-truck"></i>
                         @(_isAr  ? "ناقلو الرمل" : "Sand Carriers")
+                    </a> *@
+                    <a class="sidebar-link sidebar-sublink @(_isSandCtrl && ViewContext.RouteData.Values["action"]?.ToString() == "AccountStatement" ? "active" : "")"
+                       asp-controller="SandInvoices" asp-action="AccountStatement">
+                        <i class="bi bi-bar-chart-steps"></i>
+                        @(_isAr  ? "كشف حساب الرمل" : "Sand Statement")
                     </a>
                 </div>
-            </div> *@
+            </div>
             } @* end Sand Invoices *@
             @if (_isLoadingOrdersOnly)
             {
@@ -973,7 +978,7 @@
                             @Html.AntiForgeryToken()
                             <button type="submit" class="sidebar-link sidebar-sublink border-0 bg-transparent w-100 text-start @(_isLocked  ? "text-danger" : "text-warning")">
                                 <i class="bi @(_isLocked  ? "bi-unlock-fill" : "bi-lock-fill")"></i>
-                                @(_isLocked  ? (_isAr ? "رفع " : "Unlock System") : (_isAr ? "فتح " : "Lock System"))
+                                @(_isLocked  ? (_isAr ? "رفع " : "up ") : (_isAr ? "تحت " : "down "))
                             </button>
                         </form> *@
                         }
