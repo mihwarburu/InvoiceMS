@@ -158,7 +158,7 @@ else
                             @(row.MonthlyBEP > 0  ? row.MonthlyBEP.ToString("N2") : "—")
                         </td>
                         <td class="text-center fw-bold @pctClass">
-                            @(row.MonthlyBEP > 0  ? row.AchievePct + "%" : "—")
+                            @(row.MonthlyBEP > 0  ? row.AchievePct.ToString("N2") + "%" : "—")
                         </td>
                         <td class="text-center fw-bold text-info">
                             @(row.ExpectedTrucks > 0  ? row.ExpectedTrucks.ToString("N2") : "—")
@@ -168,7 +168,7 @@ else
                                               ? "text-success" : row.TotalTrucks > 0 ? "text-danger" : "text-muted";
                         }
                         <td class="text-center fw-bold @trucksClass">
-                            @(row.TotalTrucks > 0  ? row.TotalTrucks : "—")
+                            @(row.TotalTrucks > 0  ? row.TotalTrucks.ToString("N2") : "—")
                         </td>
                     </tr>
                 }
@@ -194,9 +194,9 @@ else
                         }
                         <td class="text-primary">@(grandTotal > 0  ? grandTotal.ToString("N2") : "—")</td>
                         <td class="text-muted">@(grandBEP > 0  ? grandBEP.ToString("N2") : "—")</td>
-                        <td class="@grandPctClass">@(grandBEP > 0 ? grandPct + "%" : "—")</td>
+                        <td class="@grandPctClass">@(grandBEP > 0 ? grandPct.ToString("N2") + "%" : "—")</td>
                         <td class="text-info">@(grandExpectedTrucks > 0  ? grandExpectedTrucks.ToString("N2") : "—")</td>
-                        <td class="@grandTrucksClass">@(grandActualTrucks > 0 ? grandActualTrucks : "—")</td>
+                        <td class="@grandTrucksClass">@(grandActualTrucks > 0 ? grandActualTrucks.ToString("N2") : "—")</td>
                     </tr>
                 </tfoot>
             </table>

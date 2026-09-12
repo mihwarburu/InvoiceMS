@@ -105,7 +105,7 @@
                     <tr>
                         <td class="fw-semibold">@c.CustomerName</td>
                         <td class="text-end">@c.TotalTons.ToString("N2") t</td>
-                        <td class="text-center"><span class="badge bg-primary">@c.Pct%</span></td>
+                        <td class="text-center"><span class="badge bg-primary">@c.Pct.ToString("N2")%</span></td>
                         @foreach (var m in c.Materials)
                         {
                             <td class="text-center @(m.AlreadyConfigured  ? "table-success" : m.Tons > 0 ? "" : "table-secondary")">
@@ -115,7 +115,7 @@
                                 }
                                 else if (m.Tons > 0)
                                 {
-                                    <span class="fw-semibold">@m.SharePct%</span>
+                                    <span class="fw-semibold">@m.SharePct.ToString("N2")%</span>
                                     <br/><small class="text-muted">@m.Tons.ToString("N2") t</small>
                                 }
                                 else
@@ -131,7 +131,7 @@
         </div>
         <p class="text-muted small mb-3">
             <i class="bi bi-info-circle me-1"></i>
-            @(isAr)
+            @(isAr
                 ? "النسب المئوية تمثل حصة كل خلية من إجمالي المبيعات — التكاليف الثابتة ستُوزَّع بهذه النسب على الصفوف الجديدة فقط"
                 : "Percentages show each cell's share of total sales — fixed costs will be split by these ratios across new rows only")
         </p>
@@ -304,8 +304,8 @@
                         </td>
                         @if (row.HasPriceData)
                         {
-                        <td class="text-end text-warning">@row.AcquisitionCost</td>
-                        <td class="text-end text-info fw-semibold">@row.AvgSalePrice</td>
+                        <td class="text-end text-warning">@row.AcquisitionCost.ToString("N2")</td>
+                        <td class="text-end text-info fw-semibold">@row.AvgSalePrice.ToString("N2")</td>
                         <td class="text-end fw-bold @(row.Margin > 0  ? "text-success" : "text-danger")">
                             @row.Margin.ToString("N2")
                         </td>
