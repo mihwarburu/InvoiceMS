@@ -58,7 +58,7 @@
                     <div class="col-4">
                         <div class="small text-muted mb-1">@(isAr  ? "الرصيد" : "Balance")</div>
                         <div class="fw-bold fs-6" style="color:@(alRajhi.NetBalance >= 0  ? "#16a34a" : "#dc2626")">
-                            <span class="countup">@alRajhi.NetBalance</span>
+                            <span class="countup">@alRajhi.NetBalance.ToString("N2")</span>
                         </div>
                     </div>
                 </div>
@@ -95,7 +95,7 @@
                     <div class="col-4">
                         <div class="small text-muted mb-1">@(isAr  ? "الرصيد" : "Balance")</div>
                         <div class="fw-bold fs-6" style="color:@(inma.NetBalance >= 0  ? "#16a34a" : "#dc2626")">
-                            <span class="countup">@inma.NetBalance</span>
+                            <span class="countup">@inma.NetBalance.ToString("N2")</span>
                         </div>
                     </div>
                 </div>
@@ -248,10 +248,10 @@ else
                                 </td>
                             }
                             <td class="text-end fw-semibold text-success">
-                                @if (e.Debit > 0) { @e.Debit } else { <span class="text-muted">—</span> }
+                                @if (e.Debit > 0) { @e.Debit.ToString("N2") } else { <span class="text-muted">—</span> }
                             </td>
                             <td class="text-end fw-semibold text-danger">
-                                @if (e.Credit > 0) { @e.Credit } else { <span class="text-muted">—</span> }
+                                @if (e.Credit > 0) { @e.Credit.ToString("N2") } else { <span class="text-muted">—</span> }
                             </td>
                             <td class="text-end fw-bold" style="color:@(e.Balance >= 0  ? "#16a34a" : "#dc2626")">
                                 @e.Balance.ToString("N2")

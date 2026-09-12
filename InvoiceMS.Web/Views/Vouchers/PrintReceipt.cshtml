@@ -109,7 +109,7 @@
 <div class="amount-box">
     <div class="amount-label">@(isAr  ? "المبلغ المستلم" : "Amount Received")</div>
     <div>
-        <span class="amount-value">@Model.Amount</span>
+        <span class="amount-value">@Model.Amount.ToString("N2")</span>
         <span class="amount-currency"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></span>
     </div>
     <div>

@@ -130,10 +130,10 @@ else
                                 <td>@inv.VendorName</td>
                             }
                             <td>@inv.MaterialTypeDisplay</td>
-                            <td class="text-end">@inv.Weight</td>
-                            <td class="text-end">@inv.Total</td>
-                            <td class="text-end text-muted">@inv.Tax</td>
-                            <td class="text-end fw-semibold">@inv.TotalAfterTax</td>
+                            <td class="text-end">@inv.Weight.ToString("N3")</td>
+                            <td class="text-end">@inv.Total.ToString("N2")</td>
+                            <td class="text-end text-muted">@inv.Tax.ToString("N2")</td>
+                            <td class="text-end fw-semibold">@inv.Total.ToString("N2")AfterTax</td>
                             <td>
                                 <a asp-controller="Vouchers" asp-action="VendorReceipt"
                                    asp-route-id="@inv.Id"
