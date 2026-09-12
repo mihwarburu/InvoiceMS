@@ -49,10 +49,17 @@ if (builder.Environment.IsDevelopment())
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {
-    var supportedCultures = new[] { "en", "ar" };
-    options.SetDefaultCulture("ar")
-           .AddSupportedCultures(supportedCultures)
-           .AddSupportedUICultures(supportedCultures);
+    // UI cultures drive translations; format culture is pinned to en-US so that
+    // number formatting (N2/N3) always uses "," thousands separator regardless of language.
+    var enUs = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+    var supportedCultures = new[] { enUs };
+    options.DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture(culture: enUs, uiCulture: enUs);
+    options.SupportedCultures   = supportedCultures;
+    options.SupportedUICultures = new[]
+    {
+        System.Globalization.CultureInfo.GetCultureInfo("en"),
+        System.Globalization.CultureInfo.GetCultureInfo("ar")
+    };
     options.RequestCultureProviders.Insert(0,
         new Microsoft.AspNetCore.Localization.CookieRequestCultureProvider());
 });
