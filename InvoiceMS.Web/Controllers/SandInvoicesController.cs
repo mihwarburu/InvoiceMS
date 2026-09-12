@@ -20,6 +20,8 @@ public class SandInvoicesController : Controller
     private readonly ICustomerService _customerService;
     private readonly ICarrierService _carrierService;
     private readonly IInvoiceService _invoiceService;
+    private readonly ICashReceiptService _receiptService;
+    private readonly ICarrierPaymentService _carrierPaymentService;
     private readonly IAuditService _audit;
     private readonly IConfiguration _config;
     private readonly IWebHostEnvironment _env;
@@ -30,19 +32,23 @@ public class SandInvoicesController : Controller
         ICustomerService customerService,
         ICarrierService carrierService,
         IInvoiceService invoiceService,
+        ICashReceiptService receiptService,
+        ICarrierPaymentService carrierPaymentService,
         IAuditService audit,
         IConfiguration config,
         IWebHostEnvironment env,
         ILogger<SandInvoicesController> logger)
     {
-        _sandInvoiceService = sandInvoiceService;
-        _customerService    = customerService;
-        _carrierService     = carrierService;
-        _invoiceService     = invoiceService;
-        _audit              = audit;
-        _config             = config;
-        _env                = env;
-        _logger             = logger;
+        _sandInvoiceService   = sandInvoiceService;
+        _customerService      = customerService;
+        _carrierService       = carrierService;
+        _invoiceService       = invoiceService;
+        _receiptService       = receiptService;
+        _carrierPaymentService = carrierPaymentService;
+        _audit                = audit;
+        _config               = config;
+        _env                  = env;
+        _logger               = logger;
     }
 
     public async Task<IActionResult> Index(string? search, DateTime? from, DateTime? to, int page = 1)
@@ -147,37 +153,44 @@ public class SandInvoicesController : Controller
         bool isCustomer = entityType == "Customer";
         var invoiceType = isCustomer ? InvoiceType.SandCustomer : InvoiceType.SandCarrier;
 
-        // Opening balance — use GetById (FindAsync) to guarantee all columns are fetched
-        decimal storedOb = 0m;
+        // Base opening balance = closing balance of the regular (non-sand) account for this entity.
+        // This mirrors what VouchersController.Account / CarrierAccount computes all-time.
+        decimal baseOb = 0m;
         if (isCustomer)
         {
             var c = await _customerService.GetByIdAsync(entityId.Value);
-            storedOb = c?.OpeningBalance ?? 0m;
+            var regularOb       = c?.OpeningBalance ?? 0m;
+            var regularInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { CustomerId = entityId, InvoiceType = InvoiceType.Customer });
+            var allReceipts     = await _receiptService.GetByCustomerAsync(entityId.Value);
+            baseOb = regularOb + regularInvoices.Sum(i => i.TotalAfterTax) - allReceipts.Sum(r => r.Amount);
             ViewBag.EntityName = c?.Name ?? "";
         }
         else
         {
             var c = await _carrierService.GetByIdAsync(entityId.Value);
-            storedOb = c?.OpeningBalance ?? 0m;
+            var regularOb       = c?.OpeningBalance ?? 0m;
+            var regularInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { CarrierId = entityId, InvoiceType = InvoiceType.Carrier });
+            var allPayments     = await _carrierPaymentService.GetByCarrierAsync(entityId.Value);
+            // Carrier ledger: negate storedOb (credit-positive), invoices add, payments subtract
+            baseOb = -regularOb + regularInvoices.Sum(i => i.TotalAfterTax) - allPayments.Sum(p => p.Amount);
             ViewBag.EntityName = c?.Name ?? "";
         }
 
+        // If a date filter is active, add pre-period sand invoices on top of the base
         decimal autoOb = 0m;
         if (dateFrom.HasValue)
         {
-            var preFilter = new InvoiceFilterDto
+            var preInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
             {
                 InvoiceType = invoiceType,
                 CustomerId  = isCustomer ? entityId : null,
                 CarrierId   = !isCustomer ? entityId : null,
                 DateTo      = dateFrom.Value.AddDays(-1)
-            };
-            var preInvoices = await _invoiceService.GetAllAsync(preFilter);
+            });
             autoOb = preInvoices.Sum(i => i.TotalAfterTax);
         }
 
-        decimal effectiveOb = storedOb + autoOb;
-        ViewBag.StoredOpeningBalance    = storedOb;
+        decimal effectiveOb = baseOb + autoOb;
         ViewBag.OpeningBalance          = effectiveOb;
         ViewBag.EffectiveOpeningBalance = effectiveOb;
 
@@ -248,18 +261,24 @@ public class SandInvoicesController : Controller
         bool isAr       = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
 
         string entityName = "";
-        decimal storedOb  = 0m;
+        decimal baseOb    = 0m;
         if (isCustomer)
         {
             var c = await _customerService.GetByIdAsync(entityId!.Value);
             entityName = c?.Name ?? "";
-            storedOb   = c?.OpeningBalance ?? 0m;
+            var regularOb       = c?.OpeningBalance ?? 0m;
+            var regularInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { CustomerId = entityId, InvoiceType = InvoiceType.Customer });
+            var allReceipts     = await _receiptService.GetByCustomerAsync(entityId!.Value);
+            baseOb = regularOb + regularInvoices.Sum(i => i.TotalAfterTax) - allReceipts.Sum(r => r.Amount);
         }
         else
         {
             var c = await _carrierService.GetByIdAsync(entityId!.Value);
             entityName = c?.Name ?? "";
-            storedOb   = c?.OpeningBalance ?? 0m;
+            var regularOb       = c?.OpeningBalance ?? 0m;
+            var regularInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { CarrierId = entityId, InvoiceType = InvoiceType.Carrier });
+            var allPayments     = await _carrierPaymentService.GetByCarrierAsync(entityId!.Value);
+            baseOb = -regularOb + regularInvoices.Sum(i => i.TotalAfterTax) - allPayments.Sum(p => p.Amount);
         }
 
         decimal autoOb = 0m;
@@ -274,7 +293,7 @@ public class SandInvoicesController : Controller
             });
             autoOb = preInvoices.Sum(i => i.TotalAfterTax);
         }
-        decimal effectiveOb = storedOb + autoOb;
+        decimal effectiveOb = baseOb + autoOb;
 
         var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
