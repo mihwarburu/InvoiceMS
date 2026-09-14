@@ -5,10 +5,12 @@ using InvoiceMS.Application.DTOs.CarrierPayment;
 using InvoiceMS.Application.DTOs.Invoice;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Enums;
+using InvoiceMS.Infrastructure.Data;
 using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -28,6 +30,7 @@ public class SandInvoicesController : Controller
     private readonly IConfiguration _config;
     private readonly IWebHostEnvironment _env;
     private readonly ILogger<SandInvoicesController> _logger;
+    private readonly AppDbContext _db;
 
     public SandInvoicesController(
         ISandInvoiceService sandInvoiceService,
@@ -39,18 +42,20 @@ public class SandInvoicesController : Controller
         IAuditService audit,
         IConfiguration config,
         IWebHostEnvironment env,
-        ILogger<SandInvoicesController> logger)
+        ILogger<SandInvoicesController> logger,
+        AppDbContext db)
     {
-        _sandInvoiceService   = sandInvoiceService;
-        _customerService      = customerService;
-        _carrierService       = carrierService;
-        _invoiceService       = invoiceService;
-        _receiptService       = receiptService;
+        _sandInvoiceService    = sandInvoiceService;
+        _customerService       = customerService;
+        _carrierService        = carrierService;
+        _invoiceService        = invoiceService;
+        _receiptService        = receiptService;
         _carrierPaymentService = carrierPaymentService;
-        _audit                = audit;
-        _config               = config;
-        _env                  = env;
-        _logger               = logger;
+        _audit                 = audit;
+        _config                = config;
+        _env                   = env;
+        _logger                = logger;
+        _db                    = db;
     }
 
     public async Task<IActionResult> Index(string? search, DateTime? from, DateTime? to, int page = 1)
@@ -538,6 +543,8 @@ public class SandInvoicesController : Controller
             await _customerService.GetAllAsync(), "Id", "Name");
         ViewBag.Carriers = new SelectList(
             await _carrierService.GetAllAsync(), "Id", "Name");
+        ViewBag.SandDestinations = new SelectList(
+            await _db.SandDestinations.OrderBy(d => d.Name).ToListAsync(), "Id", "Name");
     }
 }
 

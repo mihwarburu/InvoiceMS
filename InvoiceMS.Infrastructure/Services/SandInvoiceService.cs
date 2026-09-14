@@ -36,6 +36,8 @@ public class SandInvoiceService : ISandInvoiceService
         var carrierId = dto.CarrierId == Guid.Empty ? null : dto.CarrierId;
         var vehicleId = dto.VehicleId == Guid.Empty ? null : dto.VehicleId;
 
+        var destinationId = dto.DestinationId == Guid.Empty ? null : dto.DestinationId;
+
         var clientInvoice = new Invoice
         {
             Id            = clientId,
@@ -52,6 +54,7 @@ public class SandInvoiceService : ISandInvoiceService
             CustomerId    = dto.CustomerId,
             CarrierId     = carrierId,
             VehicleId     = vehicleId,
+            DestinationId = destinationId,
             Status        = InvoiceStatus.AwaitingOriginal,
             Description   = dto.Description ?? string.Empty,
         };
@@ -72,6 +75,7 @@ public class SandInvoiceService : ISandInvoiceService
             CustomerId      = dto.CustomerId,
             CarrierId       = carrierId,
             VehicleId       = vehicleId,
+            DestinationId   = destinationId,
             Status          = InvoiceStatus.AwaitingOriginal,
             Description     = dto.Description ?? string.Empty,
             ParentInvoiceId = clientId,

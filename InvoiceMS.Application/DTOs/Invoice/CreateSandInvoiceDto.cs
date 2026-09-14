@@ -20,8 +20,9 @@ public class CreateSandInvoiceDto
     [MaxLength(100)]
     public string PlateNumber { get; set; } = string.Empty;
 
-    public Guid? VehicleId { get; set; }
-    public Guid? CarrierId { get; set; }
+    public Guid? VehicleId     { get; set; }
+    public Guid? CarrierId     { get; set; }
+    public Guid? DestinationId { get; set; }
 
     [Required(ErrorMessage = "Quantity is required")]
     [Range(0.001, double.MaxValue, ErrorMessage = "Quantity must be greater than 0")]
