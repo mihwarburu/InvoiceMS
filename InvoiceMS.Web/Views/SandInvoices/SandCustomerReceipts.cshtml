@@ -1,0 +1,207 @@
+@using InvoiceMS.Application.DTOs.CashReceipt
+@using InvoiceMS.Application.DTOs.Customer
+@using InvoiceMS.Domain.Enums
+@model List<CashReceiptDto>
+@{
+    var lang           = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr           = lang.StartsWith("ar");
+    ViewData["Title"]  = isAr ? "سندات القبض — رمل" : "Sand Cash Receipts";
+    var customers      = ViewBag.Customers as List<CustomerDto> ?? new();
+    var selCustomerId  = ViewBag.SelectedCustomerId as Guid?;
+    var selCustomer    = ViewBag.SelectedCustomer as CustomerDto;
+    var totalPaid      = ViewBag.TotalPaid as decimal? ?? 0m;
+    var newDto         = ViewBag.NewReceipt as CreateCashReceiptDto ?? new CreateCashReceiptDto { Date = DateTime.Today };
+}
+
+@section Scripts {
+<script>
+function toggleBankField(rowId, method) {
+    var row = document.getElementById(rowId);
+    if (!row) return;
+    row.style.display = method === 'BankTransfer' ? '' : 'none';
+    var sel = row.querySelector('select');
+    if (sel) sel.required = method === 'BankTransfer';
+}
+</script>
+}
+
+<div class="d-flex align-items-center mb-4 gap-3">
+    <h2 class="mb-0">
+        <i class="bi bi-cash-coin text-success me-2"></i>
+        @(isAr ? "سندات القبض — رمل" : "Sand Cash Receipts")
+    </h2>
+</div>
+
+<!-- Customer selector -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">@(isAr ? "العميل" : "Customer")</label>
+                <select name="customerId" class="form-select">
+                    <option value="">— @(isAr ? "اختر العميل" : "Select a customer") —</option>
+                    @foreach (var c in customers)
+                    {
+                        if (c.Id == selCustomerId)
+                        { <option value="@c.Id" selected="selected">@c.Name</option> }
+                        else
+                        { <option value="@c.Id">@c.Name</option> }
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">@(isAr ? "عرض" : "View")</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (selCustomer != null)
+{
+    <!-- Create new receipt form -->
+    <div class="card mb-4 border-success">
+        <div class="card-header bg-success text-white">
+            <strong><i class="bi bi-plus-circle me-1"></i>@(isAr ? "إضافة سند قبض" : "New Cash Receipt")</strong>
+        </div>
+        <div class="card-body">
+            <form asp-action="CreateSandCustomerReceipt" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="CustomerId" value="@selCustomer.Id" />
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@(isAr ? "التاريخ" : "Date")</label>
+                        <input type="date" name="Date" class="form-control"
+                               value="@newDto.Date.ToString("yyyy-MM-dd")"
+                               max="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@(isAr ? "طريقة الدفع" : "Payment Method")</label>
+                        <select name="PaymentMethod" id="rcptPaymentMethod" class="form-select" required
+                                onchange="toggleBankField('rcptBankRow', this.value)">
+                            <option value="Cash">@(isAr ? "نقدي" : "Cash")</option>
+                            <option value="BankTransfer">@(isAr ? "تحويل بنكي" : "Bank Transfer")</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3" id="rcptBankRow" style="display:none">
+                        <label class="form-label fw-semibold">@(isAr ? "البنك" : "Bank")</label>
+                        <select name="BankName" class="form-select">
+                            <option value="AlRajhi">@(isAr ? "بنك الراجحي" : "Al-Rajhi Bank")</option>
+                            <option value="Inma">@(isAr ? "بنك الإنماء" : "Inma Bank")</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@(isAr ? "المبلغ" : "Amount")</label>
+                        <input type="number" name="Amount" class="form-control"
+                               step="0.01" min="0.01" placeholder="0.00" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@(isAr ? "ملاحظات" : "Notes")</label>
+                        <input type="text" name="Notes" class="form-control"
+                               placeholder="@(isAr ? "اختياري" : "Optional")" />
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-save me-1"></i>@(isAr ? "حفظ السند" : "Save Receipt")
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-inbox display-4 d-block mb-2"></i>
+            @(isAr ? "لا توجد سندات قبض" : "No receipts found")
+        </div>
+    </div>
+}
+else
+{
+    <!-- Summary bar -->
+    <div class="card mb-3 border-0" style="background:var(--bg-surface-alt)">
+        <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
+            <span class="text-muted">@(isAr ? "إجمالي المقبوضات:" : "Total Received:")</span>
+            <span class="fw-bold fs-5 text-success">
+                <span class="countup">@totalPaid.ToString("N2")</span>
+                <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;">
+            </span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <strong>@(isAr ? "سجل المقبوضات" : "Receipt Records")@(selCustomer != null ? $" — {selCustomer.Name}" : "")</strong>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@(isAr ? "رقم السند" : "Ref #")</th>
+                        <th>@(isAr ? "التاريخ" : "Date")</th>
+                        @if (selCustomer == null)
+                        {
+                            <th>@(isAr ? "العميل" : "Customer")</th>
+                        }
+                        <th>@(isAr ? "طريقة الدفع" : "Method")</th>
+                        <th class="text-end">@(isAr ? "المبلغ" : "Amount")</th>
+                        <th>@(isAr ? "ملاحظات" : "Notes")</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        <tr>
+                            <td><span class="fw-semibold text-success">@r.ReferenceNumber</span></td>
+                            <td>@r.Date.ToString("yyyy-MM-dd")</td>
+                            @if (selCustomer == null)
+                            {
+                                <td>@r.CustomerName</td>
+                            }
+                            <td>
+                                @if (r.PaymentMethod == PaymentMethod.Cash)
+                                { <span class="badge bg-success">@(isAr ? "نقدي" : "Cash")</span> }
+                                else
+                                {
+                                    <span class="badge bg-primary">@(isAr ? "تحويل بنكي" : "Bank Transfer")</span>
+                                    @if (!string.IsNullOrEmpty(r.BankNameDisplay))
+                                    { <span class="badge bg-info text-dark ms-1">@r.BankNameDisplay</span> }
+                                }
+                            </td>
+                            <td class="text-end fw-semibold">@r.Amount.ToString("N2")</td>
+                            <td class="text-muted small">@r.Notes</td>
+                            <td class="text-end">
+                                <div class="d-flex gap-1 justify-content-end">
+                                    <a asp-controller="Vouchers" asp-action="PrintReceipt" asp-route-id="@r.Id"
+                                       class="btn btn-sm btn-outline-primary" target="_blank">
+                                        <i class="bi bi-printer"></i>
+                                    </a>
+                                    <form asp-action="DeleteSandCustomerReceipt" method="post" class="d-inline"
+                                          data-confirm="@(isAr ? "هل أنت متأكد من حذف هذا السند؟" : "Delete this receipt?")">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="customerId" value="@r.CustomerId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td colspan="@(selCustomer == null ? 4 : 3)">@(isAr ? "الإجمالي" : "Total")</td>
+                        <td class="text-end text-success">@totalPaid.ToString("N2")</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+}

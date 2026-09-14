@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using InvoiceMS.Application.Constants;
+using InvoiceMS.Application.DTOs.CashReceipt;
+using InvoiceMS.Application.DTOs.CarrierPayment;
 using InvoiceMS.Application.DTOs.Invoice;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Enums;
@@ -422,6 +424,112 @@ public class SandInvoicesController : Controller
 
         var safeName = string.Concat(entityName.Split(System.IO.Path.GetInvalidFileNameChars()));
         return File(bytes, "application/pdf", $"SandStatement_{safeName}_{DateTime.Today:yyyy-MM-dd}.pdf");
+    }
+
+    // ── Sand Customer Cash Receipts ──────────────────────────────────────────
+
+    public async Task<IActionResult> SandCustomerReceipts(Guid? customerId = null)
+    {
+        if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
+
+        var customers = await _customerService.GetAllAsync();
+        ViewBag.Customers       = customers;
+        ViewBag.SelectedCustomerId = customerId;
+        ViewBag.NewReceipt      = new CreateCashReceiptDto { Date = DateTime.Today };
+
+        if (!customerId.HasValue)
+        {
+            ViewBag.TotalPaid   = 0m;
+            return View(new List<CashReceiptDto>());
+        }
+
+        var selectedCustomer = await _customerService.GetByIdAsync(customerId.Value);
+        ViewBag.SelectedCustomer = selectedCustomer;
+
+        var list      = await _receiptService.GetByCustomerAsync(customerId.Value);
+        ViewBag.TotalPaid = list.Sum(r => r.Amount);
+        return View(list);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateSandCustomerReceipt(CreateCashReceiptDto dto)
+    {
+        if (!User.HasPermission(Permissions.Invoices.Add)) return Forbid();
+
+        if (!ModelState.IsValid)
+            return RedirectToAction("SandCustomerReceipts", new { customerId = dto.CustomerId });
+
+        await _receiptService.CreateAsync(dto);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Created", "SandCashReceipt", dto.CustomerId.ToString(), "");
+
+        TempData["Success"] = "تم حفظ سند القبض بنجاح.";
+        return RedirectToAction("SandCustomerReceipts", new { customerId = dto.CustomerId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteSandCustomerReceipt(Guid id, Guid? customerId)
+    {
+        if (!User.HasPermission(Permissions.Invoices.Edit)) return Forbid();
+
+        await _receiptService.DeleteAsync(id);
+        return RedirectToAction("SandCustomerReceipts", new { customerId });
+    }
+
+    // ── Sand Carrier Payments ─────────────────────────────────────────────────
+
+    public async Task<IActionResult> SandCarrierPayments(Guid? carrierId = null)
+    {
+        if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
+
+        var carriers = await _carrierService.GetAllAsync();
+        ViewBag.Carriers          = carriers;
+        ViewBag.SelectedCarrierId = carrierId;
+        ViewBag.NewPayment        = new CreateCarrierPaymentDto { Date = DateTime.Today };
+
+        if (!carrierId.HasValue)
+        {
+            ViewBag.TotalPaid = 0m;
+            return View(new List<CarrierPaymentDto>());
+        }
+
+        var selectedCarrier = await _carrierService.GetByIdAsync(carrierId.Value);
+        ViewBag.SelectedCarrier = selectedCarrier;
+
+        var list      = await _carrierPaymentService.GetByCarrierAsync(carrierId.Value);
+        ViewBag.TotalPaid = list.Sum(p => p.Amount);
+        return View(list);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateSandCarrierPayment(CreateCarrierPaymentDto dto)
+    {
+        if (!User.HasPermission(Permissions.Invoices.Add)) return Forbid();
+
+        if (!ModelState.IsValid)
+            return RedirectToAction("SandCarrierPayments", new { carrierId = dto.CarrierId });
+
+        await _carrierPaymentService.CreateAsync(dto);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Created", "SandCarrierPayment", dto.CarrierId.ToString(), "");
+
+        TempData["Success"] = "تم حفظ سند الصرف بنجاح.";
+        return RedirectToAction("SandCarrierPayments", new { carrierId = dto.CarrierId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteSandCarrierPayment(Guid id, Guid? carrierId)
+    {
+        if (!User.HasPermission(Permissions.Invoices.Edit)) return Forbid();
+
+        await _carrierPaymentService.DeleteAsync(id);
+        return RedirectToAction("SandCarrierPayments", new { carrierId });
     }
 
     private async Task PopulateDropdownsAsync()
