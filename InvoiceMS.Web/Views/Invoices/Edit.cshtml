@@ -86,7 +86,7 @@
                              style="z-index:1000; max-height:200px; overflow-y:auto;"></div>
                     </div>
 
-                    @if (Model.InvoiceType == InvoiceType.Customer)
+                    @if (Model.InvoiceType == InvoiceType.Customer || Model.InvoiceType == InvoiceType.SandCustomer)
                     {
                         <div class="mb-3">
                             <label asp-for="CustomerId" class="form-label">@T.Get("Customer", lang) <span class="text-danger">*</span></label>
@@ -114,7 +114,7 @@
                                    value="@Model.UnitPrice.ToString(inv)" />
                         </div>
                     }
-                    else if (Model.InvoiceType == InvoiceType.Customer)
+                    else if (Model.InvoiceType == InvoiceType.Customer || Model.InvoiceType == InvoiceType.SandCustomer)
                     {
                         <div class="mb-3">
                             <label asp-for="UnitPrice" class="form-label">
@@ -310,7 +310,7 @@
     document.getElementById('unitPrice')?.addEventListener('input', calcTotal);
 
     // ── Auto-fill price from pricing table (Customer invoices only) ─────────
-    @if (Model.InvoiceType == InvoiceType.Customer)
+    @if (Model.InvoiceType == InvoiceType.Customer || Model.InvoiceType == InvoiceType.SandCustomer)
     {
         <text>
     async function fetchAndSetPrice() {

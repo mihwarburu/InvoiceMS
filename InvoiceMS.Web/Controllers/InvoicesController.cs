@@ -252,7 +252,7 @@ public class InvoicesController : Controller
         if (!User.HasPermission(Permissions.Invoices.Edit)) return Forbid();
         if (dto.VehicleId == Guid.Empty)
             ModelState.AddModelError("VehicleId", "Vehicle is required.");
-        if (dto.InvoiceType == InvoiceType.Customer && (!dto.CustomerId.HasValue || dto.CustomerId == Guid.Empty))
+        if ((dto.InvoiceType == InvoiceType.Customer || dto.InvoiceType == InvoiceType.SandCustomer) && (!dto.CustomerId.HasValue || dto.CustomerId == Guid.Empty))
         {
             var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
             ModelState.AddModelError("CustomerId", isAr ? "العميل مطلوب في فاتورة العميل." : "Customer is required for customer invoices.");
