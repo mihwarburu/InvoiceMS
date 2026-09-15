@@ -269,9 +269,10 @@ public class InvoiceService : IInvoiceService
         invoice.Description = dto.Description ?? string.Empty;
         invoice.VendorId = dto.VendorId == Guid.Empty ? null : dto.VendorId;
         invoice.CarrierId = dto.CarrierId;
-        invoice.VehicleId = dto.VehicleId;
+        invoice.VehicleId = dto.VehicleId == Guid.Empty ? null : dto.VehicleId;
         invoice.CustomerId    = dto.CustomerId == Guid.Empty ? null : dto.CustomerId;
         invoice.DestinationId = dto.DestinationId;
+        invoice.PlateNumber   = dto.PlateNumber ?? string.Empty;
 
         if (!string.IsNullOrEmpty(dto.ImagePath))
             invoice.ImagePath = dto.ImagePath;
@@ -308,6 +309,26 @@ public class InvoiceService : IInvoiceService
 
                 if (!string.IsNullOrEmpty(dto.ImagePath))
                     carrierInvoice.ImagePath = dto.ImagePath;
+            }
+        }
+
+        if (invoice.InvoiceType == InvoiceType.SandCustomer)
+        {
+            var sandCarrier = await _db.Invoices
+                .FirstOrDefaultAsync(i => i.ParentInvoiceId == invoice.Id && i.InvoiceType == InvoiceType.SandCarrier);
+
+            if (sandCarrier != null)
+            {
+                sandCarrier.InvoiceNumber  = invoice.InvoiceNumber;
+                sandCarrier.InvoiceDate    = invoice.InvoiceDate;
+                sandCarrier.Weight         = invoice.Weight;
+                sandCarrier.PlateNumber    = invoice.PlateNumber;
+                sandCarrier.DestinationId  = invoice.DestinationId;
+                sandCarrier.CarrierId      = dto.CarrierId;
+                sandCarrier.Description    = invoice.Description;
+
+                if (!string.IsNullOrEmpty(dto.ImagePath))
+                    sandCarrier.ImagePath = dto.ImagePath;
             }
         }
 

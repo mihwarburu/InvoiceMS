@@ -236,7 +236,10 @@ public class InvoicesController : Controller
             CarrierId = invoice.CarrierId,
             VehicleId = invoice.VehicleId,
             CustomerId = invoice.CustomerId,
-            VehiclePlateNumber = invoice.CarrierVehicleNumber,
+            VehiclePlateNumber = invoice.InvoiceType is InvoiceType.SandCustomer or InvoiceType.SandCarrier
+                ? invoice.PlateNumber
+                : invoice.CarrierVehicleNumber,
+            PlateNumber = invoice.PlateNumber,
             CarrierName = invoice.CarrierName,
             DestinationId = invoice.DestinationId
         };
@@ -250,7 +253,7 @@ public class InvoicesController : Controller
     public async Task<IActionResult> Edit(EditInvoiceDto dto, IFormFile? imageFile)
     {
         if (!User.HasPermission(Permissions.Invoices.Edit)) return Forbid();
-        if (dto.VehicleId == Guid.Empty)
+        if (dto.VehicleId == Guid.Empty && dto.InvoiceType != InvoiceType.SandCustomer && dto.InvoiceType != InvoiceType.SandCarrier)
             ModelState.AddModelError("VehicleId", "Vehicle is required.");
         if ((dto.InvoiceType == InvoiceType.Customer || dto.InvoiceType == InvoiceType.SandCustomer) && (!dto.CustomerId.HasValue || dto.CustomerId == Guid.Empty))
         {

@@ -1076,6 +1076,117 @@ public class ReportsController : Controller
         return File(bytes, "application/pdf", fileName);
     }
 
+    public async Task<IActionResult> SandClientReport(Guid? customerId, Guid? destinationId, DateTime? dateFrom, DateTime? dateTo)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+
+        var customers = await _customerService.GetAllAsync();
+        ViewBag.Customers = customers.Select(c => new SelectListItem(c.Name, c.Id.ToString())).ToList();
+
+        var invoices = new List<InvoiceMS.Domain.Entities.Invoice>();
+        var availableDestinations = new List<InvoiceMS.Domain.Entities.SandDestination>();
+
+        if (customerId.HasValue)
+        {
+            availableDestinations = await _db.SandDestinations
+                .OrderBy(d => d.Name)
+                .ToListAsync();
+
+            var q = _db.Invoices
+                .Include(i => i.Customer)
+                .Include(i => i.Destination)
+                .AsNoTracking()
+                .Where(i => !i.IsDeleted
+                         && i.InvoiceType == InvoiceType.SandCustomer
+                         && i.CustomerId  == customerId.Value);
+
+            if (dateFrom.HasValue)      q = q.Where(i => i.InvoiceDate >= dateFrom.Value);
+            if (dateTo.HasValue)        q = q.Where(i => i.InvoiceDate <= dateTo.Value);
+            if (destinationId.HasValue) q = q.Where(i => i.DestinationId == destinationId.Value);
+
+            invoices = await q.OrderByDescending(i => i.InvoiceDate).ToListAsync();
+        }
+
+        ViewBag.CustomerId            = customerId;
+        ViewBag.SelectedDestinationId = destinationId;
+        ViewBag.DateFrom              = dateFrom;
+        ViewBag.DateTo                = dateTo;
+        ViewBag.Destinations          = new SelectList(availableDestinations, "Id", "Name", destinationId);
+        ViewBag.CustomerName          = customerId.HasValue
+            ? customers.FirstOrDefault(c => c.Id == customerId.Value)?.Name
+            : null;
+
+        return View(invoices);
+    }
+
+    public async Task<IActionResult> ExportSandClientExcel(Guid? customerId, Guid? destinationId, DateTime? dateFrom, DateTime? dateTo)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        if (!customerId.HasValue) return BadRequest();
+
+        var q = _db.Invoices
+            .Include(i => i.Customer)
+            .Include(i => i.Destination)
+            .AsNoTracking()
+            .Where(i => !i.IsDeleted
+                     && i.InvoiceType == InvoiceType.SandCustomer
+                     && i.CustomerId  == customerId.Value);
+
+        if (dateFrom.HasValue)      q = q.Where(i => i.InvoiceDate >= dateFrom.Value);
+        if (dateTo.HasValue)        q = q.Where(i => i.InvoiceDate <= dateTo.Value);
+        if (destinationId.HasValue) q = q.Where(i => i.DestinationId == destinationId.Value);
+
+        var invoices = await q.OrderByDescending(i => i.InvoiceDate).ToListAsync();
+        var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        string L(string en, string ar) => isAr ? ar : en;
+
+        using var workbook = new XLWorkbook();
+        var ws = workbook.Worksheets.Add(L("Sand Client Report", "تقرير عميل الرمل"));
+        if (isAr) ws.RightToLeft = true;
+
+        ws.Cell(1, 1).Value = L("Invoice #",       "رقم الفاتورة");
+        ws.Cell(1, 2).Value = L("Date",             "التاريخ");
+        ws.Cell(1, 3).Value = L("Plate #",          "رقم اللوحة");
+        ws.Cell(1, 4).Value = L("Destination",      "الوجهة");
+        ws.Cell(1, 5).Value = L("Quantity (m³)",    "الكمية (م³)");
+        ws.Cell(1, 6).Value = L("Unit Price",       "سعر الوحدة");
+        ws.Cell(1, 7).Value = L("Total",            "الإجمالي");
+        ws.Cell(1, 8).Value = L("Tax",              "الضريبة");
+        ws.Cell(1, 9).Value = L("Total After Tax",  "الإجمالي بعد الضريبة");
+        ws.Row(1).Style.Font.Bold = true;
+
+        int row = 2;
+        foreach (var inv in invoices)
+        {
+            ws.Cell(row, 1).Value = inv.InvoiceNumber;
+            ws.Cell(row, 2).Value = inv.InvoiceDate.ToString("yyyy-MM-dd");
+            ws.Cell(row, 3).Value = inv.PlateNumber ?? "";
+            ws.Cell(row, 4).Value = inv.Destination?.Name ?? L("No destination", "بدون وجهة");
+            ws.Cell(row, 5).Value = inv.Weight;
+            ws.Cell(row, 6).Value = inv.UnitPrice;
+            ws.Cell(row, 7).Value = inv.Total;
+            ws.Cell(row, 8).Value = inv.Tax;
+            ws.Cell(row, 9).Value = inv.TotalAfterTax;
+            row++;
+        }
+        ws.Cell(row, 1).Value = L("Total", "الإجمالي");
+        ws.Cell(row, 5).Value = invoices.Sum(i => i.Weight);
+        ws.Cell(row, 7).Value = invoices.Sum(i => i.Total);
+        ws.Cell(row, 8).Value = invoices.Sum(i => i.Tax);
+        ws.Cell(row, 9).Value = invoices.Sum(i => i.TotalAfterTax);
+        ws.Row(row).Style.Font.Bold = true;
+        ws.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
+        ws.Columns().AdjustToContents();
+
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        var customerName = invoices.FirstOrDefault()?.Customer?.Name ?? "Client";
+        var safeName = string.Concat(customerName.Split(System.IO.Path.GetInvalidFileNameChars()));
+        return File(stream.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"SandClientReport_{safeName}_{DateTime.Today:yyyy-MM-dd}.xlsx");
+    }
+
     public async Task<IActionResult> SandReport(DateTime? dateFrom, DateTime? dateTo, Guid? destinationId)
     {
         if (!User.HasPermission(Permissions.Reports.View)) return Forbid();

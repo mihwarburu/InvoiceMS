@@ -68,7 +68,7 @@
                     <div class="mb-3">
                         <label asp-for="VendorId" class="form-label">@T.Get("Vendor", lang)</label>
                         <select asp-for="VendorId" asp-items="ViewBag.Vendors" class="form-select">
-                            <option value="">@(isAr ? "— الناقل هو المورد —" : "— Carrier is the Vendor —")</option>
+                            <option value="00000000-0000-0000-0000-000000000000">@(isAr ? "— الناقل هو المورد —" : "— Carrier is the Vendor —")</option>
                         </select>
                     </div>
 
@@ -76,12 +76,15 @@
                         <label class="form-label">@T.Get("Plate Number", lang)</label>
                         <div class="input-group">
                             <input type="text" id="plateInput" class="form-control" autocomplete="off"
-                                   value="@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.VehiclePlateNumber).Trim('"'))" />
+                                   value="@Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                                       !string.IsNullOrEmpty(Model.VehiclePlateNumber) ? Model.VehiclePlateNumber : Model.PlateNumber
+                                   ).Trim('"'))" />
                             <span class="input-group-text" id="carrierDisplay">
                                 @T.Get("Carrier", lang): @(string.IsNullOrEmpty(Model.CarrierName)  ? "—" : Model.CarrierName)
                             </span>
                         </div>
                         <input asp-for="VehicleId" type="hidden" id="vehicleId" />
+                        <input asp-for="PlateNumber" type="hidden" id="plateNumberHidden" />
                         <div id="plateSuggestions" class="list-group position-absolute"
                              style="z-index:1000; max-height:200px; overflow-y:auto;"></div>
                     </div>
@@ -237,15 +240,17 @@
 <script>
 (function () {
     // ── Plate autocomplete ──────────────────────────────────────────────────
-    const carrierLabel  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Get("Carrier", lang)));
-    const plateInput    = document.getElementById('plateInput');
-    const vehicleIdInp  = document.getElementById('vehicleId');
-    const carrierIdInp  = document.getElementById('carrierId');
-    const carrierDisp   = document.getElementById('carrierDisplay');
-    const suggestions   = document.getElementById('plateSuggestions');
+    const carrierLabel    = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Get("Carrier", lang)));
+    const plateInput      = document.getElementById('plateInput');
+    const vehicleIdInp    = document.getElementById('vehicleId');
+    const carrierIdInp    = document.getElementById('carrierId');
+    const carrierDisp     = document.getElementById('carrierDisplay');
+    const suggestions     = document.getElementById('plateSuggestions');
+    const plateNumHidden  = document.getElementById('plateNumberHidden');
 
     plateInput.addEventListener('input', async function () {
         const val = this.value.trim();
+        if (plateNumHidden) plateNumHidden.value = this.value;
         suggestions.innerHTML = '';
         if (val.length < 1) return;
         suggestions.innerHTML = '<div class="list-group-item"><div class="skeleton-line w-75"></div></div>';
@@ -261,6 +266,7 @@
             item.addEventListener('click', e => {
                 e.preventDefault();
                 plateInput.value      = v.plateNumber;
+                if (plateNumHidden) plateNumHidden.value = v.plateNumber;
                 vehicleIdInp.value    = v.id;
                 carrierIdInp.value    = v.carrierId;
                 carrierDisp.textContent = `${carrierLabel}: ${v.carrierName}`;

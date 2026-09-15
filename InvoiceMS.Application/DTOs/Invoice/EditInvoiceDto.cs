@@ -47,4 +47,5 @@ public class EditInvoiceDto
 
     public string VehiclePlateNumber { get; set; } = string.Empty;
     public string CarrierName { get; set; } = string.Empty;
+    public string PlateNumber { get; set; } = string.Empty;
 }

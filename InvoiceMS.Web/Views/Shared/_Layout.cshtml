@@ -831,7 +831,7 @@
             var _isSandCtrl    = ViewContext.RouteData.Values["controller"]?.ToString() == "SandInvoices";
             var _currentCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
             var _sandTypeQuery = Context.Request.Query["InvoiceType"].ToString();
-            var _sandOpen      = _isSandCtrl || (_currentCtrl == "Invoices" && (_sandTypeQuery == "SandCustomer" || _sandTypeQuery == "SandCarrier")) || (_isSandCtrl && ViewContext.RouteData.Values["action"]?.ToString() == "AccountStatement");
+            var _sandOpen      = _isSandCtrl || (_currentCtrl == "Invoices" && (_sandTypeQuery == "SandCustomer" || _sandTypeQuery == "SandCarrier")) || (_isSandCtrl && ViewContext.RouteData.Values["action"]?.ToString() == "AccountStatement") || (_currentCtrl == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "SandClientReport");
             <div class="sidebar-dropdown @(_sandOpen ? "open" : "")">
                 <a class="sidebar-link has-submenu @(_sandOpen ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
@@ -878,6 +878,10 @@
                         <i class="bi bi-cash-stack"></i>
                         @(_isAr  ? "سندات الصرف — رمل" : "Sand Carrier Payments")
                     </a>
+                    <a class="sidebar-link sidebar-sublink @(_currentCtrl == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "SandClientReport" ? "active" : "")"
+                       asp-controller="Reports" asp-action="SandClientReport">
+                        <i class="bi bi-person-fill text-warning"></i> @(_isAr  ? "تقرير عميل الرمل" : "Sand Client Report")
+                    </a>
                 </div>
             </div>
             } @* end Sand Invoices *@
@@ -907,10 +911,6 @@
                        asp-controller="Reports" asp-action="MaterialReport">
                         <i class="bi bi-grid-3x3"></i> @(_isAr  ? "تقرير المواد" : "Material Report")
                     </a>
-                    @* <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "SandReport"  ? "active" : "")"
-                       asp-controller="Reports" asp-action="SandReport">
-                        <i class="bi bi-geo-alt-fill"></i> @(_isAr  ? "تقرير الرمل" : "Sand Report")
-                    </a> *@
                     <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "EntityReport"  ? "active" : "")"
                        asp-controller="Reports" asp-action="EntityReport">
                         <i class="bi bi-person-lines-fill"></i> @(_isAr  ? "تقرير الجهة" : "Entity Report")
