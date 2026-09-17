@@ -250,6 +250,10 @@
     const plateNumHidden     = document.getElementById('plateNumberHidden');
     const vehiclePlateHidden = document.getElementById('vehiclePlateHidden');
 
+    // On load: ensure hidden plate fields match what is visually shown.
+    // PlateNumber hidden may be empty when the plate comes from VehiclePlateNumber (linked vehicle).
+    syncPlateHiddens(plateInput.value);
+
     // Snapshot original values so we can restore if user abandons search
     const origPlate     = plateInput.value;
     const origPlateNum  = plateNumHidden  ? plateNumHidden.value  : '';
