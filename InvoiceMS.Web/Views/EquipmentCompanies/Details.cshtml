@@ -1,0 +1,152 @@
+@model InvoiceMS.Application.DTOs.EquipmentCompany.EquipmentCompanyDto
+@using InvoiceMS.Application.Constants
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = Model.Name;
+    string L(string en, string ar) => isAr ? ar : en;
+}
+
+<div class="d-flex align-items-center mb-4 gap-2 flex-wrap">
+    <div>
+        <h2 class="mb-0">
+            <i class="bi bi-buildings me-2 text-primary"></i>@Model.Name
+        </h2>
+        @if (!string.IsNullOrEmpty(Model.TradeName))
+        {
+            <small class="text-muted">@Model.TradeName</small>
+        }
+    </div>
+    <div class="ms-auto d-flex gap-2 flex-wrap">
+        @if (User.HasPermission(Permissions.EquipmentCompanies.Edit))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">
+                <i class="bi bi-pencil me-1"></i>@L("Edit", "تعديل")
+            </a>
+            <form asp-action="ToggleActive" asp-route-id="@Model.Id" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm @(Model.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                    @(Model.IsActive ? L("Deactivate", "تعطيل") : L("Activate", "تفعيل"))
+                </button>
+            </form>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@L("Back", "رجوع")
+        </a>
+    </div>
+</div>
+
+@if (!Model.IsActive)
+{
+    <div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        @L("This company is currently inactive.", "هذه الشركة غير نشطة حالياً.")
+    </div>
+}
+
+@* Summary cards *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-primary border-2 h-100">
+            <div class="card-body text-center">
+                <div class="text-primary mb-1"><i class="bi bi-currency-dollar fs-4"></i></div>
+                <div class="small text-muted mb-1">@L("Monthly Value", "القيمة الشهرية")</div>
+                <h4 class="fw-bold mb-0 countup">@Model.MonthlyContractValue.ToString("N2")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-info border-2 h-100">
+            <div class="card-body text-center">
+                <div class="text-info mb-1"><i class="bi bi-clock fs-4"></i></div>
+                <div class="small text-muted mb-1">@L("Monthly Hours", "الساعات الشهرية")</div>
+                <h4 class="fw-bold mb-0">@Model.MonthlyHours</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-success border-2 h-100">
+            <div class="card-body text-center">
+                <div class="text-success mb-1"><i class="bi bi-hourglass-split fs-4"></i></div>
+                <div class="small text-muted mb-1">@L("Value per Hour", "قيمة الساعة")</div>
+                <h4 class="fw-bold mb-0 countup">@Model.HourlyRate.ToString("N2")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-warning border-2 h-100">
+            <div class="card-body text-center">
+                <div class="text-warning mb-1"><i class="bi bi-wallet2 fs-4"></i></div>
+                <div class="small text-muted mb-1">@L("Previous Balance", "الرصيد السابق")</div>
+                <h4 class="fw-bold mb-0 countup">@Model.PreviousBalance.ToString("N2")</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Company details *@
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-info-circle me-1"></i>@L("Company Information", "معلومات الشركة")
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">@L("Company Name", "اسم الشركة")</dt>
+                    <dd class="col-sm-7">@Model.Name</dd>
+
+                    <dt class="col-sm-5 text-muted">@L("Trade Name", "الاسم التجاري")</dt>
+                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.TradeName) ? "—" : Model.TradeName)</dd>
+
+                    <dt class="col-sm-5 text-muted">@L("Tax ID", "الرقم الضريبي")</dt>
+                    <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.TaxId) ? "—" : Model.TaxId)</dd>
+
+                    <dt class="col-sm-5 text-muted">@L("Contract Start", "بداية العقد")</dt>
+                    <dd class="col-sm-7">@Model.ContractStartDate.ToString("yyyy-MM-dd")</dd>
+
+                    <dt class="col-sm-5 text-muted">@L("Status", "الحالة")</dt>
+                    <dd class="col-sm-7">
+                        @if (Model.IsActive)
+                        { <span class="badge bg-success">@L("Active", "نشط")</span> }
+                        else
+                        { <span class="badge bg-secondary">@L("Inactive", "غير نشط")</span> }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold">
+                <i class="bi bi-file-earmark-text me-1"></i>@L("Notes", "ملاحظات")
+            </div>
+            <div class="card-body">
+                @if (string.IsNullOrEmpty(Model.Notes))
+                {
+                    <span class="text-muted fst-italic">@L("No notes.", "لا توجد ملاحظات.")</span>
+                }
+                else
+                {
+                    <p class="mb-0" style="white-space:pre-wrap;">@Model.Notes</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Action: Add Equipment *@
+<div class="card border-dashed">
+    <div class="card-body d-flex align-items-center gap-3 py-3">
+        <i class="bi bi-gear-wide-connected fs-2 text-primary opacity-50"></i>
+        <div>
+            <div class="fw-semibold">@L("Equipment", "المعدات")</div>
+            <small class="text-muted">@L("Add and manage equipment belonging to this company.", "أضف وأدر المعدات التابعة لهذه الشركة.")</small>
+        </div>
+        <a asp-controller="Equipments" asp-action="Create" asp-route-companyId="@Model.Id" class="btn btn-primary ms-auto">
+            <i class="bi bi-plus-lg me-1"></i>@L("Add Equipment", "إضافة معدة")
+        </a>
+    </div>
+</div>

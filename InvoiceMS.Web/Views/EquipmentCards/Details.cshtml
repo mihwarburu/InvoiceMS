@@ -1,0 +1,170 @@
+@model InvoiceMS.Application.DTOs.EquipmentCard.EquipmentCardDto
+@using InvoiceMS.Application.Constants
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? $"بطاقة {Model.CardNumber}" : $"Card {Model.CardNumber}";
+    string L(string en, string ar) => isAr ? ar : en;
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show mb-3">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="d-flex align-items-center mb-4 gap-2">
+    <h2 class="mb-0">
+        <i class="bi bi-journal-text text-primary me-2"></i>
+        <span class="badge bg-primary fs-5 me-2">@Model.CardNumber</span>
+    </h2>
+    <div class="ms-auto d-flex gap-2">
+        @if (User.HasPermission(Permissions.EquipmentCards.Edit))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">
+                <i class="bi bi-pencil me-1"></i>@L("Edit", "تعديل")
+            </a>
+        }
+        @if (User.HasPermission(Permissions.EquipmentCards.Delete))
+        {
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline"
+                  data-confirm="@L($"Delete card {Model.CardNumber}?", $"حذف البطاقة {Model.CardNumber}؟")">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-danger btn-sm">
+                    <i class="bi bi-trash me-1"></i>@L("Delete", "حذف")
+                </button>
+            </form>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@L("Back", "رجوع")
+        </a>
+    </div>
+</div>
+
+@* Equipment info cards *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1"><i class="bi bi-gear-wide-connected me-1"></i>@L("Equipment", "المعدة")</div>
+                <div class="fw-semibold">@Model.EquipmentName</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1"><i class="bi bi-person me-1"></i>@L("Driver", "السائق")</div>
+                <div class="fw-semibold">@(string.IsNullOrEmpty(Model.DriverName) ? "—" : Model.DriverName)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1"><i class="bi bi-card-text me-1"></i>@L("Plate", "اللوحة")</div>
+                <div class="fw-semibold">@(string.IsNullOrEmpty(Model.PlateNumber) ? "—" : Model.PlateNumber)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1"><i class="bi bi-buildings me-1"></i>@L("Company", "الشركة")</div>
+                <div class="fw-semibold">@(string.IsNullOrEmpty(Model.CompanyName) ? "—" : Model.CompanyName)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1"><i class="bi bi-geo-alt me-1"></i>@L("Location", "الموقع")</div>
+                <div class="fw-semibold">@(string.IsNullOrEmpty(Model.LocationName) ? "—" : Model.LocationName)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Day entries table *@
+<div class="card mb-4">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-calendar-week me-1"></i>@L("Working Days", "أيام العمل")
+    </div>
+    <div class="card-body p-0">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>@L("Date", "التاريخ")</th>
+                    <th>@L("Day", "اليوم")</th>
+                    <th class="text-end">@L("Working Hours", "ساعات العمل")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{int rowNum = 0;}
+                @foreach (var day in Model.Days.OrderBy(d => d.Date))
+                {
+                    rowNum++;
+                    <tr>
+                        <td class="text-muted small">@rowNum</td>
+                        <td>@day.Date.ToString("yyyy-MM-dd")</td>
+                        <td><span class="badge bg-light text-dark border">@day.DayName</span></td>
+                        <td class="text-end fw-semibold">@day.WorkingHours.ToString("N2")</td>
+                    </tr>
+                }
+                @if (!Model.Days.Any())
+                {
+                    <tr><td colspan="4" class="text-center text-muted py-3">@L("No day entries.", "لا توجد أيام عمل.")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@* Note *@
+@if (!string.IsNullOrWhiteSpace(Model.Note))
+{
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">
+            <i class="bi bi-chat-left-text me-1"></i>@L("Note", "ملاحظة")
+        </div>
+        <div class="card-body">
+            <p class="mb-0 text-secondary">@Model.Note</p>
+        </div>
+    </div>
+}
+
+@* Financial summary *@
+<div class="card border-primary">
+    <div class="card-header fw-semibold bg-primary text-white">
+        <i class="bi bi-calculator me-1"></i>@L("Summary", "الملخص")
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-6 col-md-3">
+                <div class="text-muted small mb-1">@L("Hour Price", "سعر الساعة")</div>
+                <div class="fw-bold fs-5">@Model.HourPrice.ToString("N2")</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-muted small mb-1">@L("Total Hours", "إجمالي الساعات")</div>
+                <div class="fw-bold fs-5">@Model.TotalHours.ToString("N2")</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-muted small mb-1">@L("Net Amount", "المبلغ الصافي")</div>
+                <div class="fw-bold fs-5">@Model.NetAmount.ToString("N2")</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-muted small mb-1">@L("Tax (15%)", "الضريبة (15%)")</div>
+                <div class="fw-bold fs-5 text-muted">@Model.TaxAmount.ToString("N2")</div>
+            </div>
+            <div class="col-12">
+                <hr class="my-1" />
+                <div class="text-muted small mb-1">@L("Total Due", "الإجمالي المستحق")</div>
+                <div class="fw-bold fs-3 text-primary">@Model.TotalDue.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,108 @@
+@model List<InvoiceMS.Application.DTOs.Equipment.EquipmentDto>
+@using InvoiceMS.Application.Constants
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "المعدات" : "Equipment";
+    string L(string en, string ar) => isAr ? ar : en;
+    Guid? companyId = ViewBag.CompanyId as Guid?;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-gear-wide-connected me-2"></i>@L("Equipment", "المعدات")</h2>
+    @if (User.HasPermission(Permissions.Equipments.Add))
+    {
+        <a asp-action="Create" asp-route-companyId="@companyId" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1">
+            <i class="bi bi-plus-circle-fill fs-6"></i>@L("New Equipment", "معدة جديدة")
+        </a>
+    }
+</div>
+
+<form method="get" class="mb-3 d-flex gap-2 flex-wrap align-items-end">
+    <div style="min-width:220px">
+        <label class="form-label small text-muted mb-1">@L("Company", "الشركة")</label>
+        <select name="companyId" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">— @L("All companies", "كل الشركات") —</option>
+            @foreach (var item in (ViewBag.Companies as Microsoft.AspNetCore.Mvc.Rendering.SelectList ?? new Microsoft.AspNetCore.Mvc.Rendering.SelectList(Enumerable.Empty<object>())))
+            {
+                if (item.Selected)
+                { <option value="@item.Value" selected>@item.Text</option> }
+                else
+                { <option value="@item.Value">@item.Text</option> }
+            }
+        </select>
+    </div>
+    <div class="input-group" style="max-width:320px">
+        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+        <input type="text" name="search" value="@ViewBag.Search" class="form-control border-start-0 form-control-sm"
+               placeholder="@L("Search by name, driver or plate...", "بحث بالاسم أو السائق أو اللوحة...")"
+               autocomplete="off" />
+        @if (!string.IsNullOrEmpty(ViewBag.Search as string))
+        {
+            <a asp-action="Index" asp-route-companyId="@companyId" class="btn btn-outline-secondary btn-sm">✕</a>
+        }
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@L("Equipment Name", "اسم المعدة")</th>
+                        <th>@L("Driver", "السائق")</th>
+                        <th>@L("Plate Number", "رقم اللوحة")</th>
+                        <th>@L("Company", "الشركة")</th>
+                        <th class="text-end">@L("Price / Hour", "سعر الساعة")</th>
+                        <th class="text-center">@L("Status", "الحالة")</th>
+                        <th class="text-center">@L("Actions", "الإجراءات")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model)
+                    {
+                        <tr class="@(e.IsActive ? "" : "table-secondary text-muted")">
+                            <td class="fw-semibold">@e.Name</td>
+                            <td>@(string.IsNullOrEmpty(e.DriverName) ? "—" : e.DriverName)</td>
+                            <td><span class="badge bg-light text-dark border">@(string.IsNullOrEmpty(e.PlateNumber) ? "—" : e.PlateNumber)</span></td>
+                            <td>
+                                <a asp-controller="EquipmentCompanies" asp-action="Details" asp-route-id="@e.EquipmentCompanyId"
+                                   class="text-decoration-none">@e.CompanyName</a>
+                            </td>
+                            <td class="text-end">@e.PricePerHour.ToString("N2")</td>
+                            <td class="text-center">
+                                @if (e.IsActive)
+                                { <span class="badge bg-success">@L("Active", "نشط")</span> }
+                                else
+                                { <span class="badge bg-secondary">@L("Inactive", "غير نشط")</span> }
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <a asp-action="Details" asp-route-id="@e.Id" class="btn btn-sm btn-info text-white">@L("View", "عرض")</a>
+                                    @if (User.HasPermission(Permissions.Equipments.Edit))
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-warning">@L("Edit", "تعديل")</a>
+                                    }
+                                    @if (User.HasPermission(Permissions.Equipments.Delete))
+                                    {
+                                        <form asp-action="Delete" asp-route-id="@e.Id" method="post" class="d-inline"
+                                              data-confirm="@L($"Delete {e.Name}?", $"حذف {e.Name}؟")">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="7" class="text-center text-muted py-4">@L("No equipment found.", "لا توجد معدات.")</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

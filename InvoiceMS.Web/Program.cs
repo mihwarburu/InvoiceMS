@@ -113,6 +113,10 @@ builder.Services.AddScoped<IVendorPaymentService, VendorPaymentService>();
 builder.Services.AddScoped<ICarrierPaymentService, CarrierPaymentService>();
 builder.Services.AddScoped<IPricingService, PricingService>();
 builder.Services.AddScoped<ISandInvoiceService, SandInvoiceService>();
+builder.Services.AddScoped<IEquipmentCompanyService, EquipmentCompanyService>();
+builder.Services.AddScoped<IEquipmentService, EquipmentService>();
+builder.Services.AddScoped<IEquipmentCardService, EquipmentCardService>();
+builder.Services.AddScoped<ILocationService, LocationService>();
 
 var app = builder.Build();
 

@@ -1,0 +1,161 @@
+using InvoiceMS.Application.DTOs.EquipmentCard;
+using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Domain.Entities;
+using InvoiceMS.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace InvoiceMS.Infrastructure.Services;
+
+public class EquipmentCardService : IEquipmentCardService
+{
+    private readonly AppDbContext _db;
+    public EquipmentCardService(AppDbContext db) => _db = db;
+
+    public async Task<List<EquipmentCardDto>> GetAllAsync(Guid? equipmentId = null)
+    {
+        var query = _db.EquipmentCards
+            .Include(c => c.Equipment).ThenInclude(e => e.Company)
+            .Include(c => c.Location)
+            .AsQueryable();
+        if (equipmentId.HasValue)
+            query = query.Where(c => c.EquipmentId == equipmentId.Value);
+        return await query.OrderByDescending(c => c.CreatedDate)
+                          .Select(c => MapHeader(c))
+                          .ToListAsync();
+    }
+
+    public async Task<EquipmentCardDto?> GetByIdAsync(Guid id)
+    {
+        var card = await _db.EquipmentCards
+            .Include(c => c.Equipment).ThenInclude(e => e.Company)
+            .Include(c => c.Location)
+            .Include(c => c.Days)
+            .FirstOrDefaultAsync(c => c.Id == id);
+        if (card == null) return null;
+        var dto = MapHeader(card);
+        dto.Days = card.Days.OrderBy(d => d.Date).Select(d => new EquipmentCardDayDto
+        {
+            Id           = d.Id,
+            Date         = d.Date,
+            DayName      = d.DayName,
+            WorkingHours = d.WorkingHours,
+        }).ToList();
+        return dto;
+    }
+
+    public async Task<Guid> CreateAsync(SaveEquipmentCardDto dto)
+    {
+        var equipment = await _db.Equipments.Include(e => e.Company)
+                                            .FirstOrDefaultAsync(e => e.Id == dto.EquipmentId)
+                        ?? throw new InvalidOperationException("Equipment not found");
+
+        var hourPrice   = equipment.Company?.HourlyRate ?? 0m;
+        var totalHours  = dto.Days.Sum(d => d.WorkingHours);
+        var net         = Math.Round(totalHours * hourPrice, 2);
+        var tax         = Math.Round(net * 0.15m, 2);
+
+        var id   = Guid.NewGuid();
+        var card = new EquipmentCard
+        {
+            Id          = id,
+            CardNumber  = await NextCardNumberAsync(),
+            EquipmentId = dto.EquipmentId,
+            LocationId  = dto.LocationId,
+            Note        = dto.Note,
+            HourPrice   = hourPrice,
+            TotalHours  = totalHours,
+            NetAmount   = net,
+            TaxAmount   = tax,
+            TotalDue    = net + tax,
+            CreatedDate = DateTime.UtcNow,
+            Days        = dto.Days.Select(d => new EquipmentCardDay
+            {
+                Id             = Guid.NewGuid(),
+                EquipmentCardId = id,
+                Date           = d.Date,
+                DayName        = d.Date.ToString("dddd"),
+                WorkingHours   = d.WorkingHours,
+            }).ToList(),
+        };
+        _db.EquipmentCards.Add(card);
+        await _db.SaveChangesAsync();
+        return id;
+    }
+
+    public async Task UpdateAsync(SaveEquipmentCardDto dto)
+    {
+        var card = await _db.EquipmentCards
+            .Include(c => c.Days)
+            .Include(c => c.Equipment).ThenInclude(e => e.Company)
+            .FirstOrDefaultAsync(c => c.Id == dto.Id);
+        if (card == null) return;
+
+        // Update equipment if changed
+        if (card.EquipmentId != dto.EquipmentId)
+        {
+            var equipment = await _db.Equipments.Include(e => e.Company)
+                                                .FirstOrDefaultAsync(e => e.Id == dto.EquipmentId);
+            card.EquipmentId = dto.EquipmentId;
+            card.HourPrice   = equipment?.Company?.HourlyRate ?? 0m;
+        }
+
+        card.LocationId = dto.LocationId;
+        card.Note = dto.Note;
+
+        // Replace days
+        _db.EquipmentCardDays.RemoveRange(card.Days);
+        card.Days = dto.Days.Select(d => new EquipmentCardDay
+        {
+            Id              = Guid.NewGuid(),
+            EquipmentCardId = card.Id,
+            Date            = d.Date,
+            DayName         = d.Date.ToString("dddd"),
+            WorkingHours    = d.WorkingHours,
+        }).ToList();
+
+        var totalHours = dto.Days.Sum(d => d.WorkingHours);
+        var net        = Math.Round(totalHours * card.HourPrice, 2);
+        var tax        = Math.Round(net * 0.15m, 2);
+        card.TotalHours = totalHours;
+        card.NetAmount  = net;
+        card.TaxAmount  = tax;
+        card.TotalDue   = net + tax;
+
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task DeleteAsync(Guid id)
+    {
+        var card = await _db.EquipmentCards.Include(c => c.Days).FirstOrDefaultAsync(c => c.Id == id);
+        if (card == null) return;
+        _db.EquipmentCardDays.RemoveRange(card.Days);
+        _db.EquipmentCards.Remove(card);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task<string> NextCardNumberAsync()
+    {
+        var count = await _db.EquipmentCards.CountAsync();
+        return $"EC-{(count + 1):D5}";
+    }
+
+    private static EquipmentCardDto MapHeader(EquipmentCard c) => new()
+    {
+        Id            = c.Id,
+        CardNumber    = c.CardNumber,
+        EquipmentId   = c.EquipmentId,
+        EquipmentName = c.Equipment?.Name ?? string.Empty,
+        DriverName    = c.Equipment?.DriverName ?? string.Empty,
+        PlateNumber   = c.Equipment?.PlateNumber ?? string.Empty,
+        CompanyName   = c.Equipment?.Company?.Name ?? string.Empty,
+        LocationId    = c.LocationId,
+        LocationName  = c.Location?.Name ?? string.Empty,
+        Note          = c.Note,
+        HourPrice     = c.HourPrice,
+        TotalHours    = c.TotalHours,
+        NetAmount     = c.NetAmount,
+        TaxAmount     = c.TaxAmount,
+        TotalDue      = c.TotalDue,
+        CreatedDate   = c.CreatedDate,
+    };
+}

@@ -84,7 +84,39 @@ public static class Permissions
         public const string Delete = "BreakEven.Delete";
     }
 
-    public static readonly string[] Modules    = ["Customers", "Vendors", "Carriers", "Invoices", "Vehicles", "Vouchers", "Reports", "Matching", "LoadingOrders", "BreakEven"];
+    public static class EquipmentCompanies
+    {
+        public const string View   = "EquipmentCompanies.View";
+        public const string Add    = "EquipmentCompanies.Add";
+        public const string Edit   = "EquipmentCompanies.Edit";
+        public const string Delete = "EquipmentCompanies.Delete";
+    }
+
+    public static class Equipments
+    {
+        public const string View   = "Equipments.View";
+        public const string Add    = "Equipments.Add";
+        public const string Edit   = "Equipments.Edit";
+        public const string Delete = "Equipments.Delete";
+    }
+
+    public static class EquipmentCards
+    {
+        public const string View   = "EquipmentCards.View";
+        public const string Add    = "EquipmentCards.Add";
+        public const string Edit   = "EquipmentCards.Edit";
+        public const string Delete = "EquipmentCards.Delete";
+    }
+
+    public static class Locations
+    {
+        public const string View   = "Locations.View";
+        public const string Add    = "Locations.Add";
+        public const string Edit   = "Locations.Edit";
+        public const string Delete = "Locations.Delete";
+    }
+
+    public static readonly string[] Modules    = ["Customers", "Vendors", "Carriers", "Invoices", "Vehicles", "Vouchers", "Reports", "Matching", "LoadingOrders", "BreakEven", "EquipmentCompanies", "Equipments", "EquipmentCards", "Locations"];
     public static readonly string[] Operations = ["View", "Add", "Edit", "Delete"];
 
     public static string Build(string module, string operation) => $"{module}.{operation}";

@@ -1,0 +1,11 @@
+namespace InvoiceMS.Domain.Entities;
+
+public class EquipmentCardDay
+{
+    public Guid Id { get; set; }
+    public Guid EquipmentCardId { get; set; }
+    public EquipmentCard Card { get; set; } = null!;
+    public DateTime Date { get; set; }
+    public string DayName { get; set; } = string.Empty;
+    public decimal WorkingHours { get; set; }
+}

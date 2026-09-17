@@ -27,7 +27,12 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<LoadingOrderItem>    LoadingOrderItems    { get; set; }
     public DbSet<BreakEvenConfig>   BreakEvenConfigs  { get; set; }
     public DbSet<BreakEvenSettings> BreakEvenSettings { get; set; }
-    public DbSet<SandDestination>  SandDestinations  { get; set; }
+    public DbSet<SandDestination>     SandDestinations     { get; set; }
+    public DbSet<EquipmentCompany>    EquipmentCompanies   { get; set; }
+    public DbSet<Equipment>           Equipments           { get; set; }
+    public DbSet<EquipmentCard>       EquipmentCards       { get; set; }
+    public DbSet<EquipmentCardDay>    EquipmentCardDays    { get; set; }
+    public DbSet<Location>            Locations            { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -255,6 +260,72 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
         {
             e.HasKey(s => s.Id);
             e.Property(s => s.TruckCapacity).HasColumnType("decimal(18,2)");
+        });
+
+        modelBuilder.Entity<EquipmentCompany>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Name).IsRequired().HasMaxLength(200);
+            e.Property(c => c.TradeName).HasMaxLength(200);
+            e.Property(c => c.TaxId).HasMaxLength(50);
+            e.Property(c => c.MonthlyContractValue).HasColumnType("decimal(18,2)");
+            e.Property(c => c.HourlyRate).HasColumnType("decimal(18,2)");
+            e.Property(c => c.PreviousBalance).HasColumnType("decimal(18,2)");
+            e.Property(c => c.Notes).HasMaxLength(1000);
+            e.HasIndex(c => c.Name);
+        });
+
+        modelBuilder.Entity<Equipment>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).IsRequired().HasMaxLength(200);
+            e.Property(x => x.DriverName).HasMaxLength(200);
+            e.Property(x => x.PlateNumber).HasMaxLength(100);
+            e.HasIndex(x => x.EquipmentCompanyId);
+            e.HasOne(x => x.Company)
+             .WithMany()
+             .HasForeignKey(x => x.EquipmentCompanyId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Location>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.Name).IsRequired().HasMaxLength(200);
+            e.HasIndex(l => l.Name);
+        });
+
+        modelBuilder.Entity<EquipmentCard>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.CardNumber).IsRequired().HasMaxLength(50);
+            e.Property(c => c.Note).HasMaxLength(1000);
+            e.Property(c => c.HourPrice).HasColumnType("decimal(18,2)");
+            e.Property(c => c.TotalHours).HasColumnType("decimal(18,2)");
+            e.Property(c => c.NetAmount).HasColumnType("decimal(18,2)");
+            e.Property(c => c.TaxAmount).HasColumnType("decimal(18,2)");
+            e.Property(c => c.TotalDue).HasColumnType("decimal(18,2)");
+            e.HasIndex(c => c.EquipmentId);
+            e.HasOne(c => c.Equipment)
+             .WithMany()
+             .HasForeignKey(c => c.EquipmentId)
+             .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(c => c.Location)
+             .WithMany()
+             .HasForeignKey(c => c.LocationId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<EquipmentCardDay>(d =>
+        {
+            d.HasKey(x => x.Id);
+            d.Property(x => x.DayName).HasMaxLength(20);
+            d.Property(x => x.WorkingHours).HasColumnType("decimal(18,2)");
+            d.HasIndex(x => x.EquipmentCardId);
+            d.HasOne(x => x.Card)
+             .WithMany(c => c.Days)
+             .HasForeignKey(x => x.EquipmentCardId)
+             .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

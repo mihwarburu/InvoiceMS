@@ -1,0 +1,13 @@
+using InvoiceMS.Application.DTOs.EquipmentCard;
+
+namespace InvoiceMS.Application.Interfaces;
+
+public interface IEquipmentCardService
+{
+    Task<List<EquipmentCardDto>> GetAllAsync(Guid? equipmentId = null);
+    Task<EquipmentCardDto?> GetByIdAsync(Guid id);
+    Task<Guid> CreateAsync(SaveEquipmentCardDto dto);
+    Task UpdateAsync(SaveEquipmentCardDto dto);
+    Task DeleteAsync(Guid id);
+    Task<string> NextCardNumberAsync();
+}

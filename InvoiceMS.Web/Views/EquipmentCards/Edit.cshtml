@@ -1,0 +1,231 @@
+@model InvoiceMS.Application.DTOs.EquipmentCard.SaveEquipmentCardDto
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "تعديل بطاقة المعدة" : "Edit Equipment Card";
+    string L(string en, string ar) => isAr ? ar : en;
+
+    var equipmentData = (ViewBag.EquipmentData as List<InvoiceMS.Application.DTOs.Equipment.EquipmentDto>)
+                        ?? new List<InvoiceMS.Application.DTOs.Equipment.EquipmentDto>();
+}
+
+<div class="d-flex align-items-center mb-4 gap-3">
+    <h2 class="mb-0"><i class="bi bi-pencil-square text-warning me-2"></i>@L("Edit Equipment Card", "تعديل بطاقة المعدة")</h2>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm ms-auto">
+        <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@L("Cancel", "إلغاء")
+    </a>
+</div>
+
+<form asp-action="Edit" method="post" id="cardForm">
+    @Html.AntiForgeryToken()
+    <input asp-for="Id" type="hidden" />
+    <div asp-validation-summary="All" class="alert alert-danger mb-3"></div>
+
+    @* Equipment selection + pulled info *@
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">
+            <i class="bi bi-gear-wide-connected me-1"></i>@L("Equipment", "المعدة")
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">@L("Equipment", "المعدة") <span class="text-danger">*</span></label>
+                    <select asp-for="EquipmentId" asp-items="ViewBag.Equipments" class="form-select" id="equipmentSel">
+                        <option value="">— @L("Select equipment", "اختر المعدة") —</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@L("Driver Name", "اسم السائق")</label>
+                    <input type="text" id="driverDisp" class="form-control bg-light" readonly />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@L("Plate Number", "رقم اللوحة")</label>
+                    <input type="text" id="plateDisp" class="form-control bg-light" readonly />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@L("Price per Hour", "سعر الساعة")</label>
+                    <input type="text" id="hourPriceDisp" class="form-control bg-light fw-semibold" readonly />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@L("Location", "الموقع") <span class="text-danger">*</span></label>
+                    <select asp-for="LocationId" asp-items="ViewBag.Locations" class="form-select">
+                        <option value="">— @L("Select location", "اختر الموقع") —</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Daily entries *@
+    <div class="card mb-4">
+        <div class="card-header fw-semibold d-flex align-items-center gap-2">
+            <i class="bi bi-calendar-week me-1"></i>@L("Working Days", "أيام العمل")
+            <button type="button" class="btn btn-sm btn-outline-primary ms-auto" id="addDayBtn">
+                <i class="bi bi-plus-lg me-1"></i>@L("Add Day", "إضافة يوم")
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <table class="table align-middle mb-0" id="daysTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>@L("Date", "التاريخ")</th>
+                        <th>@L("Day", "اليوم")</th>
+                        <th style="width:160px">@L("Working Hours", "ساعات العمل")</th>
+                        <th style="width:50px"></th>
+                    </tr>
+                </thead>
+                <tbody id="daysBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    @* Note *@
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">
+            <i class="bi bi-chat-left-text me-1"></i>@L("Note", "ملاحظة")
+        </div>
+        <div class="card-body">
+            <textarea asp-for="Note" class="form-control" rows="2"></textarea>
+        </div>
+    </div>
+
+    @* Summary *@
+    <div class="card mb-4 border-primary">
+        <div class="card-header fw-semibold bg-primary text-white">
+            <i class="bi bi-calculator me-1"></i>@L("Summary", "الملخص")
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small mb-1">@L("Hour Price", "سعر الساعة")</div>
+                    <div class="fw-bold fs-5" id="summHourPrice">0.00</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small mb-1">@L("Total Hours", "إجمالي الساعات")</div>
+                    <div class="fw-bold fs-5" id="summTotalHours">0.00</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small mb-1">@L("Net Amount", "المبلغ الصافي")</div>
+                    <div class="fw-bold fs-5" id="summNet">0.00</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="text-muted small mb-1">@L("Tax (15%)", "الضريبة (15%)")</div>
+                    <div class="fw-bold fs-5 text-muted" id="summTax">0.00</div>
+                </div>
+                <div class="col-12">
+                    <hr class="my-1" />
+                    <div class="text-muted small mb-1">@L("Total Due", "الإجمالي المستحق")</div>
+                    <div class="fw-bold fs-3 text-primary" id="summTotal">0.00</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-warning">
+            <i class="bi bi-floppy me-1"></i>@L("Save Changes", "حفظ التعديلات")
+        </button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">@L("Cancel", "إلغاء")</a>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+(function () {
+    var isAr      = @(isAr ? "true" : "false");
+    var equipData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+        equipmentData.Select(e => new { id = e.Id.ToString(), name = e.Name, driverName = e.DriverName, plateNumber = e.PlateNumber, pricePerHour = e.PricePerHour })
+    ));
+
+    // Pre-existing days from the model
+    var existingDays = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+        Model.Days.Select(d => new { date = d.Date.ToString("yyyy-MM-dd"), workingHours = d.WorkingHours })
+    ));
+
+    var equipSel       = document.getElementById('equipmentSel');
+    var driverDisp     = document.getElementById('driverDisp');
+    var plateDisp      = document.getElementById('plateDisp');
+    var hourPriceDisp  = document.getElementById('hourPriceDisp');
+    var daysBody       = document.getElementById('daysBody');
+    var addDayBtn      = document.getElementById('addDayBtn');
+    var rowIndex       = 0;
+    var currentHrPrice = 0;
+
+    var equipMap = {};
+    equipData.forEach(function (e) { equipMap[e.id] = e; });
+
+    equipSel.addEventListener('change', function () {
+        var eq = equipMap[this.value];
+        if (!eq) {
+            driverDisp.value    = '';
+            plateDisp.value     = '';
+            hourPriceDisp.value = '';
+            currentHrPrice      = 0;
+            recalc();
+            return;
+        }
+        driverDisp.value    = eq.driverName || '—';
+        plateDisp.value     = eq.plateNumber || '—';
+        hourPriceDisp.value = parseFloat(eq.pricePerHour).toFixed(2);
+        currentHrPrice      = parseFloat(eq.pricePerHour) || 0;
+        recalc();
+    });
+
+    function getDayName(dateStr) {
+        if (!dateStr) return '';
+        var d = new Date(dateStr);
+        if (isNaN(d)) return '';
+        return d.toLocaleDateString(isAr ? 'ar-SA' : 'en-US', { weekday: 'long' });
+    }
+
+    function addRow(dateVal, hoursVal) {
+        var i  = rowIndex++;
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td><input type="date" name="Days[' + i + '].Date" class="form-control form-control-sm day-date" value="' + (dateVal || '') + '" required /></td>' +
+            '<td><span class="day-name text-muted small">' + (dateVal ? getDayName(dateVal) : '') + '</span></td>' +
+            '<td><input type="number" name="Days[' + i + '].WorkingHours" step="0.5" min="0.5" max="24" class="form-control form-control-sm day-hours" value="' + (hoursVal || '') + '" required /></td>' +
+            '<td><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-trash"></i></button></td>';
+
+        tr.querySelector('.day-date').addEventListener('change', function () {
+            tr.querySelector('.day-name').textContent = getDayName(this.value);
+            recalc();
+        });
+        tr.querySelector('.day-hours').addEventListener('input', recalc);
+        tr.querySelector('.remove-row').addEventListener('click', function () {
+            tr.remove();
+            recalc();
+        });
+
+        daysBody.appendChild(tr);
+        recalc();
+    }
+
+    addDayBtn.addEventListener('click', function () { addRow('', ''); });
+
+    function recalc() {
+        var totalHrs = 0;
+        daysBody.querySelectorAll('.day-hours').forEach(function (inp) {
+            totalHrs += parseFloat(inp.value) || 0;
+        });
+        var net   = Math.round(totalHrs * currentHrPrice * 100) / 100;
+        var tax   = Math.round(net * 0.15 * 100) / 100;
+        var total = Math.round((net + tax) * 100) / 100;
+
+        document.getElementById('summHourPrice').textContent  = currentHrPrice.toFixed(2);
+        document.getElementById('summTotalHours').textContent = totalHrs.toFixed(2);
+        document.getElementById('summNet').textContent        = net.toFixed(2);
+        document.getElementById('summTax').textContent        = tax.toFixed(2);
+        document.getElementById('summTotal').textContent      = total.toFixed(2);
+    }
+
+    // Load existing days
+    existingDays.forEach(function (d) { addRow(d.date, d.workingHours); });
+    if (existingDays.length === 0) addRow('', '');
+
+    // Trigger equipment info for the currently-selected equipment
+    if (equipSel.value) equipSel.dispatchEvent(new Event('change'));
+})();
+</script>
+}

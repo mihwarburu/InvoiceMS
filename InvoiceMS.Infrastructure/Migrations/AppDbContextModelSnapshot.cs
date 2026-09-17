@@ -395,6 +395,167 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.ToTable("CustomerMaterialPrices");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.Equipment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("DriverName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<Guid>("EquipmentCompanyId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("PlateNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EquipmentCompanyId");
+
+                    b.ToTable("Equipments");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.EquipmentCard", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("CardNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("HourPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid?>("LocationId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("NetAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalDue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalHours")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EquipmentId");
+
+                    b.HasIndex("LocationId");
+
+                    b.ToTable("EquipmentCards");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.EquipmentCardDay", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DayName")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<Guid>("EquipmentCardId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("WorkingHours")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EquipmentCardId");
+
+                    b.ToTable("EquipmentCardDays");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.EquipmentCompany", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("ContractStartDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<decimal>("HourlyRate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<decimal>("MonthlyContractValue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("MonthlyHours")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<decimal>("PreviousBalance")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("TaxId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("TradeName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("EquipmentCompanies");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Invoice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -611,6 +772,24 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.HasIndex("LoadingOrderId");
 
                     b.ToTable("LoadingOrderItems");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.Location", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("Locations");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.MatchingLog", b =>
@@ -1073,6 +1252,46 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Navigation("Customer");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.Equipment", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.EquipmentCompany", "Company")
+                        .WithMany()
+                        .HasForeignKey("EquipmentCompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.EquipmentCard", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.Equipment", "Equipment")
+                        .WithMany()
+                        .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceMS.Domain.Entities.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Equipment");
+
+                    b.Navigation("Location");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.EquipmentCardDay", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.EquipmentCard", "Card")
+                        .WithMany("Days")
+                        .HasForeignKey("EquipmentCardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Card");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Invoice", b =>
                 {
                     b.HasOne("InvoiceMS.Domain.Entities.Carrier", "Carrier")
@@ -1223,6 +1442,11 @@ namespace InvoiceMS.Infrastructure.Migrations
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Customer", b =>
                 {
                     b.Navigation("Invoices");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.EquipmentCard", b =>
+                {
+                    b.Navigation("Days");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Invoice", b =>

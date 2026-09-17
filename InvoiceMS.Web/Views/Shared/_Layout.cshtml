@@ -700,6 +700,7 @@
                 background: #fff !important;
             }
         }
+        .validation-summary-valid { display: none !important; }
     </style>
 </head>
 @{
@@ -1030,6 +1031,16 @@
             </a>
             }
             } @* end Master Data *@
+            @if (User.HasPermission(Permissions.EquipmentCompanies.View))
+            {
+                var _eqHubCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+                var _eqHubActive = _eqHubCtrl == "EquipmentCompanies" || _eqHubCtrl == "Equipments" || _eqHubCtrl == "EquipmentCards" || _eqHubCtrl == "Locations" || _eqHubCtrl == "EquipmentHub";
+            <div class="sidebar-section-label">@(_isAr ? "بطاقات المعدات" : "Equipment Cards")</div>
+            <a class="sidebar-link @(_eqHubActive ? "active" : "")"
+               asp-controller="EquipmentHub" asp-action="Index">
+                <i class="bi bi-grid-1x2"></i> @(_isAr ? "بطاقات المعدات" : "Equipment Cards")
+            </a>
+            }
             @if (User.HasPermission(Permissions.Vouchers.View))
             {
                 var _vCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Vouchers";

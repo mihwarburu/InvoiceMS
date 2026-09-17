@@ -1,0 +1,86 @@
+@model InvoiceMS.Application.DTOs.Equipment.EditEquipmentDto
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "تعديل المعدة" : "Edit Equipment";
+    string L(string en, string ar) => isAr ? ar : en;
+}
+
+<div class="d-flex align-items-center mb-4 gap-3">
+    <h2 class="mb-0"><i class="bi bi-pencil-square text-warning me-2"></i>@L("Edit Equipment", "تعديل المعدة")</h2>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm ms-auto">
+        <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@L("Cancel", "إلغاء")
+    </a>
+</div>
+
+<form asp-action="Edit" method="post">
+    @Html.AntiForgeryToken()
+    <input asp-for="Id" type="hidden" />
+    <div asp-validation-summary="All" class="alert alert-danger mb-3"></div>
+
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">
+            <i class="bi bi-info-circle me-1"></i>@L("Equipment Details", "تفاصيل المعدة")
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">@L("Company", "الشركة") <span class="text-danger">*</span></label>
+                    <select asp-for="EquipmentCompanyId" asp-items="ViewBag.Companies" class="form-select" id="companySelect">
+                        <option value="">— @L("Select a company", "اختر شركة") —</option>
+                    </select>
+                    <span asp-validation-for="EquipmentCompanyId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">@L("Price per Hour", "سعر الساعة")</label>
+                    <div class="input-group">
+                        <input type="text" id="pricePerHourDisp" class="form-control bg-light" readonly />
+                        <span class="input-group-text text-muted small">@L("from company", "من الشركة")</span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">@L("Equipment Name", "اسم المعدة") <span class="text-danger">*</span></label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">@L("Driver Name", "اسم السائق")</label>
+                    <input asp-for="DriverName" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">@L("Plate Number", "رقم اللوحة")</label>
+                    <input asp-for="PlateNumber" class="form-control" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-floppy me-1"></i>@L("Save Changes", "حفظ التغييرات")
+        </button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">@L("Cancel", "إلغاء")</a>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+(function () {
+    var sel  = document.getElementById('companySelect');
+    var disp = document.getElementById('pricePerHourDisp');
+
+    sel.addEventListener('change', async function () {
+        var id = this.value;
+        if (!id) { disp.value = '—'; return; }
+        try {
+            var res  = await fetch('/EquipmentCompanies/GetRate?id=' + encodeURIComponent(id));
+            var data = await res.json();
+            disp.value = data.hourlyRate != null ? parseFloat(data.hourlyRate).toFixed(2) : '—';
+        } catch { disp.value = '—'; }
+    });
+
+    if (sel.value) sel.dispatchEvent(new Event('change'));
+})();
+</script>
+}

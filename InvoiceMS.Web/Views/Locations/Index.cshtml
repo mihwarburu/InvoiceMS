@@ -1,0 +1,73 @@
+@model List<InvoiceMS.Application.DTOs.Location.LocationDto>
+@using InvoiceMS.Application.Constants
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "المواقع" : "Locations";
+    string L(string en, string ar) => isAr ? ar : en;
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show mb-3">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-geo-alt me-2"></i>@L("Locations", "المواقع")</h2>
+    @if (User.HasPermission(Permissions.Locations.Add))
+    {
+        <a asp-action="Create"
+           class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1">
+            <i class="bi bi-plus-circle-fill fs-6"></i>@L("New Location", "موقع جديد")
+        </a>
+    }
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>@L("Name", "الاسم")</th>
+                    <th class="text-center">@L("Actions", "الإجراءات")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int n = 0; }
+                @foreach (var loc in Model)
+                {
+                    n++;
+                    <tr>
+                        <td class="text-muted small">@n</td>
+                        <td class="fw-semibold">@loc.Name</td>
+                        <td class="text-center">
+                            <div class="d-flex gap-1 justify-content-center">
+                                @if (User.HasPermission(Permissions.Locations.Edit))
+                                {
+                                    <a asp-action="Edit" asp-route-id="@loc.Id" class="btn btn-sm btn-warning">@L("Edit", "تعديل")</a>
+                                }
+                                @if (User.HasPermission(Permissions.Locations.Delete))
+                                {
+                                    <form asp-action="Delete" asp-route-id="@loc.Id" method="post" class="d-inline"
+                                          data-confirm="@L($"Delete location '{loc.Name}'?", $"حذف الموقع '{loc.Name}'؟")">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="3" class="text-center text-muted py-4">@L("No locations added yet.", "لا توجد مواقع بعد.")</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
