@@ -241,14 +241,23 @@
 <script>
 (function () {
     // ── Plate autocomplete ──────────────────────────────────────────────────
-    const carrierLabel      = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Get("Carrier", lang)));
-    const plateInput        = document.getElementById('plateInput');
-    const vehicleIdInp      = document.getElementById('vehicleId');
-    const carrierIdInp      = document.getElementById('carrierId');
-    const carrierDisp       = document.getElementById('carrierDisplay');
-    const suggestions       = document.getElementById('plateSuggestions');
-    const plateNumHidden    = document.getElementById('plateNumberHidden');
+    const carrierLabel       = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Get("Carrier", lang)));
+    const plateInput         = document.getElementById('plateInput');
+    const vehicleIdInp       = document.getElementById('vehicleId');
+    const carrierIdInp       = document.getElementById('carrierId');
+    const carrierDisp        = document.getElementById('carrierDisplay');
+    const suggestions        = document.getElementById('plateSuggestions');
+    const plateNumHidden     = document.getElementById('plateNumberHidden');
     const vehiclePlateHidden = document.getElementById('vehiclePlateHidden');
+
+    // Snapshot original values so we can restore if user abandons search
+    const origPlate     = plateInput.value;
+    const origPlateNum  = plateNumHidden  ? plateNumHidden.value  : '';
+    const origVehiclePl = vehiclePlateHidden ? vehiclePlateHidden.value : '';
+    const origVehicleId = vehicleIdInp ? vehicleIdInp.value : '';
+    const origCarrierId = carrierIdInp ? carrierIdInp.value : '';
+    const origCarrierTx = carrierDisp ? carrierDisp.textContent : '';
+    let   pickedFromDropdown = false;
 
     function syncPlateHiddens(val) {
         if (plateNumHidden)     plateNumHidden.value     = val;
@@ -256,6 +265,7 @@
     }
 
     plateInput.addEventListener('input', async function () {
+        pickedFromDropdown = false;
         const val = this.value.trim();
         syncPlateHiddens(this.value);
         suggestions.innerHTML = '';
@@ -264,15 +274,17 @@
         try {
             const res = await fetch(`/Vehicles/SearchPlate?term=${encodeURIComponent(val)}`);
             suggestions.innerHTML = '';
-            if (!res.ok) return;
+            if (!res.ok) { console.error('SearchPlate returned', res.status); return; }
             const data = await res.json();
             data.forEach(v => {
                 const item = document.createElement('a');
                 item.className = 'list-group-item list-group-item-action';
                 item.textContent = `${v.plateNumber} — ${v.carrierName}`;
                 item.href = '#';
-                item.addEventListener('click', e => {
+                item.addEventListener('mousedown', e => {
+                    // mousedown fires before blur, so we can set the flag first
                     e.preventDefault();
+                    pickedFromDropdown = true;
                     plateInput.value = v.plateNumber;
                     syncPlateHiddens(v.plateNumber);
                     if (vehicleIdInp) vehicleIdInp.value = v.id;
@@ -286,6 +298,24 @@
             suggestions.innerHTML = '';
             console.error('Plate search failed:', err);
         }
+    });
+
+    // If user leaves the field without picking → restore original values
+    plateInput.addEventListener('blur', function () {
+        setTimeout(function () {
+            suggestions.innerHTML = '';
+            if (!pickedFromDropdown) {
+                plateInput.value = origPlate;
+                syncPlateHiddens(origPlateNum);
+                if (vehicleIdInp) vehicleIdInp.value = origVehicleId;
+                if (carrierIdInp) carrierIdInp.value = origCarrierId;
+                if (carrierDisp)  carrierDisp.textContent = origCarrierTx;
+                // reset hidden plate to the real plate number, not vehiclePlate
+                if (plateNumHidden)     plateNumHidden.value     = origPlateNum;
+                if (vehiclePlateHidden) vehiclePlateHidden.value = origVehiclePl;
+            }
+            pickedFromDropdown = false;
+        }, 150);
     });
 
     document.addEventListener('click', e => {
