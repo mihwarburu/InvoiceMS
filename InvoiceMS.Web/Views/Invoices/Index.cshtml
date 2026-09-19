@@ -62,12 +62,8 @@
 <div class="card mb-4">
     <div class="card-body">
         <form method="get">
-            @if (filter.InvoiceType.HasValue)
-            {
-                <input type="hidden" name="InvoiceType" value="@filter.InvoiceType" />
-            }
             <div class="row g-2 align-items-end">
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="form-label small text-muted">@T.Get("Invoice Number", lang)</label>
                     <input type="text" name="InvoiceNumber" value="@filter.InvoiceNumber"
                            class="form-control" placeholder="@T.Get("Invoice Number", lang)"
@@ -82,15 +78,23 @@
                     </select>
                 </div>
                 <div class="col-md-2">
+                    <label class="form-label small text-muted">@T.Get("Type", lang)</label>
+                    <select name="InvoiceType" class="form-select">
+                        <option value="">@(isAr ? "— الكل —" : "— All —")</option>
+                        <option value="Customer" selected="@(filter.InvoiceType?.ToString() == "Customer")">@T.Get("Customer", lang)</option>
+                        <option value="Vendor"   selected="@(filter.InvoiceType?.ToString() == "Vendor")">@T.Get("Vendor", lang)</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
                     <label class="form-label small text-muted">@T.Get("Material Type", lang)</label>
                     <select name="MaterialType" class="form-select">
-                        <option value="">@(lang.StartsWith("ar")  ? "— الكل —" : "— All —")</option>
+                        <option value="">@(isAr ? "— الكل —" : "— All —")</option>
                         <option value="ThreeFourths"    selected="@(filter.MaterialType?.ToString() == "ThreeFourths")">3/4</option>
                         <option value="ThreeEighths"    selected="@(filter.MaterialType?.ToString() == "ThreeEighths")">3/8</option>
                         <option value="ThreeSixteenths" selected="@(filter.MaterialType?.ToString() == "ThreeSixteenths")">3/16</option>
                     </select>
                 </div>
-                <div class="col-md-2">
+                <div class="col-md-1">
                     <label class="form-label small text-muted">@T.Get("Date From", lang)</label>
                     <input type="date" name="DateFrom" class="form-control"
                            value="@filter.DateFrom?.ToString("yyyy-MM-dd")" />
@@ -104,14 +108,7 @@
                     <button type="submit" class="btn btn-outline-primary w-100">@T.Get("Search", lang)</button>
                 </div>
                 <div class="col-md-1">
-                    @if (filter.InvoiceType.HasValue)
-                    {
-                        <a asp-action="Index" asp-route-InvoiceType="@filter.InvoiceType" class="btn btn-outline-danger w-100">@T.Get("Clear", lang)</a>
-                    }
-                    else
-                    {
-                        <a asp-action="Index" class="btn btn-outline-danger w-100">@T.Get("Clear", lang)</a>
-                    }
+                    <a asp-action="Index" class="btn btn-outline-danger w-100">@T.Get("Clear", lang)</a>
                 </div>
             </div>
         </form>
