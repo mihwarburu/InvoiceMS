@@ -12,12 +12,14 @@ namespace InvoiceMS.Web.Controllers;
 public class EquipmentCompaniesController : Controller
 {
     private readonly IEquipmentCompanyService _service;
+    private readonly IEquipmentService _equipments;
     private readonly IAuditService _audit;
 
-    public EquipmentCompaniesController(IEquipmentCompanyService service, IAuditService audit)
+    public EquipmentCompaniesController(IEquipmentCompanyService service, IEquipmentService equipments, IAuditService audit)
     {
-        _service = service;
-        _audit   = audit;
+        _service    = service;
+        _equipments = equipments;
+        _audit      = audit;
     }
 
     public async Task<IActionResult> Index(string? search)
@@ -54,6 +56,7 @@ public class EquipmentCompaniesController : Controller
         if (!User.HasPermission(Permissions.EquipmentCompanies.View)) return Forbid();
         var company = await _service.GetByIdAsync(id);
         if (company == null) return NotFound();
+        ViewBag.Equipments = await _equipments.GetAllAsync(companyId: id);
         return View(company);
     }
 

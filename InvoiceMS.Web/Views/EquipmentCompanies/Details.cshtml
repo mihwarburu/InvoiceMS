@@ -1,11 +1,14 @@
 @model InvoiceMS.Application.DTOs.EquipmentCompany.EquipmentCompanyDto
 @using InvoiceMS.Application.Constants
+@using InvoiceMS.Application.DTOs.Equipment
 @using InvoiceMS.Web.Helpers
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr = lang.StartsWith("ar");
     ViewData["Title"] = Model.Name;
     string L(string en, string ar) => isAr ? ar : en;
+
+    var equipments = (ViewBag.Equipments as List<EquipmentDto>) ?? new();
 }
 
 <div class="d-flex align-items-center mb-4 gap-2 flex-wrap">
@@ -137,16 +140,72 @@
     </div>
 </div>
 
-@* Action: Add Equipment *@
-<div class="card border-dashed">
-    <div class="card-body d-flex align-items-center gap-3 py-3">
-        <i class="bi bi-gear-wide-connected fs-2 text-primary opacity-50"></i>
-        <div>
-            <div class="fw-semibold">@L("Equipment", "المعدات")</div>
-            <small class="text-muted">@L("Add and manage equipment belonging to this company.", "أضف وأدر المعدات التابعة لهذه الشركة.")</small>
-        </div>
-       <a asp-controller="Equipments" asp-action="Create" asp-route-companyId="@Model.Id" class="btn btn-primary ms-auto">
-            <i class="bi bi-plus-lg me-1"></i>@L("Add Equipment", "إضافة معدة")
-        </a> 
+@* Equipment belonging to this company *@
+<div class="card">
+    <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-gear-wide-connected text-primary"></i>
+        <span class="fw-semibold">@L("Equipment", "المعدات")</span>
+        <span class="badge bg-primary-subtle text-primary ms-1">@equipments.Count</span>
+        @if (User.HasPermission(Permissions.Equipments.Add))
+        {
+            <a asp-controller="Equipments" asp-action="Create" asp-route-companyId="@Model.Id"
+               class="btn btn-primary btn-sm ms-auto">
+                <i class="bi bi-plus-lg me-1"></i>@L("Add Equipment", "إضافة معدة")
+            </a>
+        }
+    </div>
+    <div class="card-body p-0">
+        @if (!equipments.Any())
+        {
+            <p class="text-muted small px-4 py-3 mb-0">@L("No equipment linked to this company yet.", "لا توجد معدات مرتبطة بهذه الشركة بعد.")</p>
+        }
+        else
+        {
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-muted" style="width:40px">#</th>
+                        <th>@L("Name", "الاسم")</th>
+                        <th>@L("Driver", "السائق")</th>
+                        <th>@L("Plate", "اللوحة")</th>
+                        <th>@L("Status", "الحالة")</th>
+                        @if (User.HasPermission(Permissions.Equipments.View))
+                        {
+                            <th class="text-center">@L("Actions", "الإجراءات")</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ int ei = 1; }
+                    @foreach (var eq in equipments)
+                    {
+                        <tr>
+                            <td class="text-muted small">@(ei++)</td>
+                            <td class="fw-semibold">@eq.Name</td>
+                            <td>@eq.DriverName</td>
+                            <td><span class="badge bg-light text-dark border">@eq.PlateNumber</span></td>
+                            <td>
+                                @if (eq.IsActive)
+                                { <span class="badge bg-success-subtle text-success">@L("Active", "نشط")</span> }
+                                else
+                                { <span class="badge bg-secondary-subtle text-secondary">@L("Inactive", "غير نشط")</span> }
+                            </td>
+                            @if (User.HasPermission(Permissions.Equipments.View))
+                            {
+                                <td class="text-center">
+                                    <a asp-controller="Equipments" asp-action="Details" asp-route-id="@eq.Id"
+                                       class="btn btn-sm btn-outline-primary">@L("Details", "تفاصيل")</a>
+                                    @if (User.HasPermission(Permissions.Equipments.Edit))
+                                    {
+                                        <a asp-controller="Equipments" asp-action="Edit" asp-route-id="@eq.Id"
+                                           class="btn btn-sm btn-outline-warning ms-1">@L("Edit", "تعديل")</a>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
     </div>
 </div>
