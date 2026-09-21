@@ -49,7 +49,7 @@ public class MatchingService : IMatchingService
             .ExecuteUpdateAsync(s => s
                 .SetProperty(i => i.InvoiceNumber, dto.InvoiceNumber)
                 .SetProperty(i => i.InvoiceDate, dto.InvoiceDate)
-                .SetProperty(i => i.Description, dto.Description)
+                .SetProperty(i => i.Description, dto.Description ?? string.Empty)
                 .SetProperty(i => i.Status, InvoiceStatus.Matched)
             );
 
@@ -81,9 +81,10 @@ public class MatchingService : IMatchingService
             await _db.SaveChangesAsync();
         }
 
-        // Auto-match the linked carrier invoice (if this is a customer invoice)
+        // Auto-match the linked carrier invoice (regular or sand)
         var carrierInvoice = await _db.Invoices
-            .FirstOrDefaultAsync(i => i.ParentInvoiceId == dto.InvoiceId && i.InvoiceType == InvoiceType.Carrier);
+            .FirstOrDefaultAsync(i => i.ParentInvoiceId == dto.InvoiceId &&
+                (i.InvoiceType == InvoiceType.Carrier || i.InvoiceType == InvoiceType.SandCarrier));
 
         if (carrierInvoice != null)
         {
@@ -92,7 +93,7 @@ public class MatchingService : IMatchingService
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(i => i.InvoiceNumber, dto.InvoiceNumber + "-T")
                     .SetProperty(i => i.InvoiceDate, dto.InvoiceDate)
-                    .SetProperty(i => i.Description, dto.Description)
+                    .SetProperty(i => i.Description, dto.Description ?? string.Empty)
                     .SetProperty(i => i.Status, InvoiceStatus.Matched)
                 );
 
