@@ -133,7 +133,7 @@ else
                             <td class="text-end">@inv.Weight.ToString("N3")</td>
                             <td class="text-end">@inv.Total.ToString("N2")</td>
                             <td class="text-end text-muted">@inv.Tax.ToString("N2")</td>
-                            <td class="text-end fw-semibold">@inv.Total.ToString("N2")AfterTax</td>
+                            <td class="text-end fw-semibold">@inv.TotalAfterTax.ToString("N2")</td>
                             <td>
                                 <a asp-controller="Vouchers" asp-action="VendorReceipt"
                                    asp-route-id="@inv.Id"
