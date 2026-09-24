@@ -102,6 +102,10 @@
                     {
                         <tr><th>@T.Get("Customer", lang)</th><td>@Model.CustomerName</td></tr>
                     }
+                    @if (Model.InvoiceType == InvoiceType.SandCustomer || Model.InvoiceType == InvoiceType.SandCarrier)
+                    {
+                        <tr><th>@(lang.StartsWith("ar") ? "الوجهة" : "Destination")</th><td>@(Model.DestinationName ?? "—")</td></tr>
+                    }
                     <tr><th>@T.Get("Description", lang)</th><td>@Model.Description</td></tr>
                     <tr>
                         <th>@T.Get("Status", lang)</th>
@@ -164,7 +168,14 @@
                         <tr><th>@T.Get("Material Type", lang)</th><td>@carrierInvoice.MaterialTypeDisplay</td></tr>
                         <tr><th>@T.Get("Carrier", lang)</th><td>@carrierInvoice.CarrierName</td></tr>
                         <tr><th>@T.Get("Plate Number", lang)</th><td>@carrierInvoice.CarrierVehicleNumber</td></tr>
-                        <tr><th>@T.Get("Customer", lang)</th><td>@carrierInvoice.CustomerName</td></tr>
+                        @if (carrierInvoice.InvoiceType == InvoiceType.SandCarrier)
+                        {
+                            <tr><th>@(lang.StartsWith("ar") ? "الوجهة" : "Destination")</th><td>@(carrierInvoice.DestinationName ?? "—")</td></tr>
+                        }
+                        else
+                        {
+                            <tr><th>@T.Get("Customer", lang)</th><td>@carrierInvoice.CustomerName</td></tr>
+                        }
                         <tr>
                             <th>@T.Get("Status", lang)</th>
                             <td>
