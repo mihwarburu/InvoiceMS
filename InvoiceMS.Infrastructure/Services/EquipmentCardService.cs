@@ -104,14 +104,14 @@ public class EquipmentCardService : IEquipmentCardService
 
         // Replace days
         _db.EquipmentCardDays.RemoveRange(card.Days);
-        card.Days = dto.Days.Select(d => new EquipmentCardDay
+        _db.EquipmentCardDays.AddRange(dto.Days.Select(d => new EquipmentCardDay
         {
             Id              = Guid.NewGuid(),
             EquipmentCardId = card.Id,
             Date            = d.Date,
             DayName         = d.Date.ToString("dddd"),
             WorkingHours    = d.WorkingHours,
-        }).ToList();
+        }));
 
         var totalHours = dto.Days.Sum(d => d.WorkingHours);
         var net        = Math.Round(totalHours * card.HourPrice, 2);
