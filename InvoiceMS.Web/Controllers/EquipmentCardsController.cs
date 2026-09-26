@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.EquipmentCard;
-using InvoiceMS.Application.DTOs.Location;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
@@ -20,7 +19,7 @@ public class EquipmentCardsController : Controller
 
     public EquipmentCardsController(IEquipmentCardService service, IEquipmentService equipments, ILocationService locations, IAuditService audit)
     {
-        _service    = service;
+        _service   = service;
         _equipments = equipments;
         _locations  = locations;
         _audit      = audit;
@@ -38,6 +37,15 @@ public class EquipmentCardsController : Controller
     public async Task<IActionResult> Create(Guid? equipmentId)
     {
         if (!User.HasPermission(Permissions.EquipmentCards.Add)) return Forbid();
+
+        // One card per equipment — redirect to existing card
+        if (equipmentId.HasValue)
+        {
+            var existing = await _service.GetCardIdForEquipmentAsync(equipmentId.Value);
+            if (existing.HasValue)
+                return RedirectToAction(nameof(Details), new { id = existing.Value });
+        }
+
         await PopulateEquipmentsAsync(equipmentId);
         await PopulateLocationsAsync();
         return View(new SaveEquipmentCardDto { EquipmentId = equipmentId ?? Guid.Empty });
@@ -48,12 +56,18 @@ public class EquipmentCardsController : Controller
     public async Task<IActionResult> Create(SaveEquipmentCardDto dto)
     {
         if (!User.HasPermission(Permissions.EquipmentCards.Add)) return Forbid();
+
+        // Enforce one card per equipment
+        var existing = await _service.GetCardIdForEquipmentAsync(dto.EquipmentId);
+        if (existing.HasValue)
+            return RedirectToAction(nameof(Details), new { id = existing.Value });
+
         if (dto.Days.Count == 0)
             ModelState.AddModelError("", "At least one day entry is required.");
         if (!ModelState.IsValid)
         {
             await PopulateEquipmentsAsync(dto.EquipmentId);
-            await PopulateLocationsAsync(dto.LocationId);
+            await PopulateLocationsAsync();
             return View(dto);
         }
         var id = await _service.CreateAsync(dto);
@@ -80,17 +94,17 @@ public class EquipmentCardsController : Controller
         var card = await _service.GetByIdAsync(id);
         if (card == null) return NotFound();
         await PopulateEquipmentsAsync(card.EquipmentId);
-        await PopulateLocationsAsync(card.LocationId);
+        await PopulateLocationsAsync();
         return View(new SaveEquipmentCardDto
         {
             Id          = card.Id,
             EquipmentId = card.EquipmentId,
-            LocationId  = card.LocationId,
             Note        = card.Note,
             Days        = card.Days.Select(d => new SaveEquipmentCardDayDto
             {
                 Date         = d.Date,
                 WorkingHours = d.WorkingHours,
+                LocationId   = d.LocationId,
             }).ToList(),
         });
     }
@@ -105,7 +119,7 @@ public class EquipmentCardsController : Controller
         if (!ModelState.IsValid)
         {
             await PopulateEquipmentsAsync(dto.EquipmentId);
-            await PopulateLocationsAsync(dto.LocationId);
+            await PopulateLocationsAsync();
             return View(dto);
         }
         await _service.UpdateAsync(dto);
@@ -140,9 +154,10 @@ public class EquipmentCardsController : Controller
         ViewBag.EquipmentData = list;
     }
 
-    private async Task PopulateLocationsAsync(Guid? selected = null)
+    private async Task PopulateLocationsAsync()
     {
         var list = await _locations.GetAllAsync();
-        ViewBag.Locations = new SelectList(list, "Id", "Name", selected);
+        ViewBag.Locations = new SelectList(list, "Id", "Name");
+        ViewBag.LocationData = list;
     }
 }

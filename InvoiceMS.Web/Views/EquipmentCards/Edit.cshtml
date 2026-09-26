@@ -8,6 +8,8 @@
 
     var equipmentData = (ViewBag.EquipmentData as List<InvoiceMS.Application.DTOs.Equipment.EquipmentDto>)
                         ?? new List<InvoiceMS.Application.DTOs.Equipment.EquipmentDto>();
+    var locationData  = (ViewBag.LocationData as List<InvoiceMS.Application.DTOs.Location.LocationDto>)
+                        ?? new List<InvoiceMS.Application.DTOs.Location.LocationDto>();
 }
 
 <div class="d-flex align-items-center mb-4 gap-3">
@@ -47,12 +49,6 @@
                     <label class="form-label">@L("Price per Hour", "سعر الساعة")</label>
                     <input type="text" id="hourPriceDisp" class="form-control bg-light fw-semibold" readonly />
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label">@L("Location", "الموقع") <span class="text-danger">*</span></label>
-                    <select asp-for="LocationId" asp-items="ViewBag.Locations" class="form-select">
-                        <option value="">— @L("Select location", "اختر الموقع") —</option>
-                    </select>
-                </div>
             </div>
         </div>
     </div>
@@ -71,6 +67,7 @@
                     <tr>
                         <th>@L("Date", "التاريخ")</th>
                         <th>@L("Day", "اليوم")</th>
+                        <th>@L("Location", "الموقع")</th>
                         <th style="width:160px">@L("Working Hours", "ساعات العمل")</th>
                         <th style="width:50px"></th>
                     </tr>
@@ -137,10 +134,11 @@
     var equipData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
         equipmentData.Select(e => new { id = e.Id.ToString(), name = e.Name, driverName = e.DriverName, plateNumber = e.PlateNumber, pricePerHour = e.PricePerHour })
     ));
-
-    // Pre-existing days from the model
+    var locations = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+        locationData.Select(l => new { id = l.Id.ToString(), name = l.Name })
+    ));
     var existingDays = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-        Model.Days.Select(d => new { date = d.Date.ToString("yyyy-MM-dd"), workingHours = d.WorkingHours })
+        Model.Days.Select(d => new { date = d.Date.ToString("yyyy-MM-dd"), workingHours = d.WorkingHours, locationId = d.LocationId?.ToString() ?? "" })
     ));
 
     var equipSel       = document.getElementById('equipmentSel');
@@ -154,6 +152,14 @@
 
     var equipMap = {};
     equipData.forEach(function (e) { equipMap[e.id] = e; });
+
+    function buildLocationOptions(selectedId) {
+        var opts = '<option value="">— @L("Select", "اختر") —</option>';
+        locations.forEach(function (l) {
+            opts += '<option value="' + l.id + '"' + (l.id === selectedId ? ' selected' : '') + '>' + l.name + '</option>';
+        });
+        return opts;
+    }
 
     equipSel.addEventListener('change', function () {
         var eq = equipMap[this.value];
@@ -179,12 +185,13 @@
         return d.toLocaleDateString(isAr ? 'ar-SA' : 'en-US', { weekday: 'long' });
     }
 
-    function addRow(dateVal, hoursVal) {
+    function addRow(dateVal, hoursVal, locationId) {
         var i  = rowIndex++;
         var tr = document.createElement('tr');
         tr.innerHTML =
             '<td><input type="date" name="Days[' + i + '].Date" class="form-control form-control-sm day-date" value="' + (dateVal || '') + '" required /></td>' +
             '<td><span class="day-name text-muted small">' + (dateVal ? getDayName(dateVal) : '') + '</span></td>' +
+            '<td><select name="Days[' + i + '].LocationId" class="form-select form-select-sm">' + buildLocationOptions(locationId || '') + '</select></td>' +
             '<td><input type="number" name="Days[' + i + '].WorkingHours" step="0.5" min="0.5" max="24" class="form-control form-control-sm day-hours" value="' + (hoursVal || '') + '" required /></td>' +
             '<td><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-trash"></i></button></td>';
 
@@ -202,7 +209,7 @@
         recalc();
     }
 
-    addDayBtn.addEventListener('click', function () { addRow('', ''); });
+    addDayBtn.addEventListener('click', function () { addRow('', '', ''); });
 
     function recalc() {
         var totalHrs = 0;
@@ -220,11 +227,8 @@
         document.getElementById('summTotal').textContent      = total.toFixed(2);
     }
 
-    // Load existing days
-    existingDays.forEach(function (d) { addRow(d.date, d.workingHours); });
-    if (existingDays.length === 0) addRow('', '');
-
-    // Trigger equipment info for the currently-selected equipment
+    existingDays.forEach(function (d) { addRow(d.date, d.workingHours, d.locationId); });
+    if (existingDays.length === 0) addRow('', '', '');
     if (equipSel.value) equipSel.dispatchEvent(new Event('change'));
 })();
 </script>

@@ -449,9 +449,6 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<decimal>("HourPrice")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid?>("LocationId")
-                        .HasColumnType("char(36)");
-
                     b.Property<decimal>("NetAmount")
                         .HasColumnType("decimal(18,2)");
 
@@ -473,8 +470,6 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.HasIndex("EquipmentId");
 
-                    b.HasIndex("LocationId");
-
                     b.ToTable("EquipmentCards");
                 });
 
@@ -495,12 +490,17 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<Guid>("EquipmentCardId")
                         .HasColumnType("char(36)");
 
+                    b.Property<Guid?>("LocationId")
+                        .HasColumnType("char(36)");
+
                     b.Property<decimal>("WorkingHours")
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("EquipmentCardId");
+
+                    b.HasIndex("LocationId");
 
                     b.ToTable("EquipmentCardDays");
                 });
@@ -1271,14 +1271,7 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("InvoiceMS.Domain.Entities.Location", "Location")
-                        .WithMany()
-                        .HasForeignKey("LocationId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.Navigation("Equipment");
-
-                    b.Navigation("Location");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.EquipmentCardDay", b =>
@@ -1289,7 +1282,14 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("InvoiceMS.Domain.Entities.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Card");
+
+                    b.Navigation("Location");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Invoice", b =>

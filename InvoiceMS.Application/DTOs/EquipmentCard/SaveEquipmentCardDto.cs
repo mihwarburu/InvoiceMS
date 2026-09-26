@@ -9,8 +9,6 @@ public class SaveEquipmentCardDto
     [Required]
     public Guid EquipmentId { get; set; }
 
-    public Guid? LocationId { get; set; }
-
     [MaxLength(1000)]
     public string? Note { get; set; }
 

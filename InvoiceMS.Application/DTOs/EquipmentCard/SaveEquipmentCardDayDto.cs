@@ -9,4 +9,6 @@ public class SaveEquipmentCardDayDto
 
     [Range(0.01, 24, ErrorMessage = "Working hours must be between 0.01 and 24")]
     public decimal WorkingHours { get; set; }
+
+    public Guid? LocationId { get; set; }
 }

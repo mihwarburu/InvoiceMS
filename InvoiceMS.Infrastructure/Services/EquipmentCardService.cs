@@ -15,7 +15,6 @@ public class EquipmentCardService : IEquipmentCardService
     {
         var query = _db.EquipmentCards
             .Include(c => c.Equipment).ThenInclude(e => e.Company)
-            .Include(c => c.Location)
             .AsQueryable();
         if (equipmentId.HasValue)
             query = query.Where(c => c.EquipmentId == equipmentId.Value);
@@ -28,14 +27,15 @@ public class EquipmentCardService : IEquipmentCardService
     {
         var card = await _db.EquipmentCards
             .Include(c => c.Equipment).ThenInclude(e => e.Company)
-            .Include(c => c.Location)
-            .Include(c => c.Days)
+            .Include(c => c.Days).ThenInclude(d => d.Location)
             .FirstOrDefaultAsync(c => c.Id == id);
         if (card == null) return null;
         var dto = MapHeader(card);
         dto.Days = card.Days.OrderBy(d => d.Date).Select(d => new EquipmentCardDayDto
         {
             Id           = d.Id,
+            LocationId   = d.LocationId,
+            LocationName = d.Location?.Name ?? string.Empty,
             Date         = d.Date,
             DayName      = d.DayName,
             WorkingHours = d.WorkingHours,
@@ -49,10 +49,10 @@ public class EquipmentCardService : IEquipmentCardService
                                             .FirstOrDefaultAsync(e => e.Id == dto.EquipmentId)
                         ?? throw new InvalidOperationException("Equipment not found");
 
-        var hourPrice   = equipment.Company?.HourlyRate ?? 0m;
-        var totalHours  = dto.Days.Sum(d => d.WorkingHours);
-        var net         = Math.Round(totalHours * hourPrice, 2);
-        var tax         = Math.Round(net * 0.15m, 2);
+        var hourPrice  = equipment.Company?.HourlyRate ?? 0m;
+        var totalHours = dto.Days.Sum(d => d.WorkingHours);
+        var net        = Math.Round(totalHours * hourPrice, 2);
+        var tax        = Math.Round(net * 0.15m, 2);
 
         var id   = Guid.NewGuid();
         var card = new EquipmentCard
@@ -60,7 +60,6 @@ public class EquipmentCardService : IEquipmentCardService
             Id          = id,
             CardNumber  = await NextCardNumberAsync(),
             EquipmentId = dto.EquipmentId,
-            LocationId  = dto.LocationId,
             Note        = dto.Note ?? string.Empty,
             HourPrice   = hourPrice,
             TotalHours  = totalHours,
@@ -70,11 +69,12 @@ public class EquipmentCardService : IEquipmentCardService
             CreatedDate = DateTime.UtcNow,
             Days        = dto.Days.Select(d => new EquipmentCardDay
             {
-                Id             = Guid.NewGuid(),
+                Id              = Guid.NewGuid(),
                 EquipmentCardId = id,
-                Date           = d.Date,
-                DayName        = d.Date.ToString("dddd"),
-                WorkingHours   = d.WorkingHours,
+                LocationId      = d.LocationId,
+                Date            = d.Date,
+                DayName         = d.Date.ToString("dddd"),
+                WorkingHours    = d.WorkingHours,
             }).ToList(),
         };
         _db.EquipmentCards.Add(card);
@@ -90,7 +90,6 @@ public class EquipmentCardService : IEquipmentCardService
             .FirstOrDefaultAsync(c => c.Id == dto.Id);
         if (card == null) return;
 
-        // Update equipment if changed
         if (card.EquipmentId != dto.EquipmentId)
         {
             var equipment = await _db.Equipments.Include(e => e.Company)
@@ -99,15 +98,14 @@ public class EquipmentCardService : IEquipmentCardService
             card.HourPrice   = equipment?.Company?.HourlyRate ?? 0m;
         }
 
-        card.LocationId = dto.LocationId;
         card.Note = dto.Note ?? string.Empty;
 
-        // Replace days
         _db.EquipmentCardDays.RemoveRange(card.Days);
         _db.EquipmentCardDays.AddRange(dto.Days.Select(d => new EquipmentCardDay
         {
             Id              = Guid.NewGuid(),
             EquipmentCardId = card.Id,
+            LocationId      = d.LocationId,
             Date            = d.Date,
             DayName         = d.Date.ToString("dddd"),
             WorkingHours    = d.WorkingHours,
@@ -149,6 +147,14 @@ public class EquipmentCardService : IEquipmentCardService
         return $"EC-{(count + 1):D5}";
     }
 
+    public async Task<Guid?> GetCardIdForEquipmentAsync(Guid equipmentId)
+    {
+        return await _db.EquipmentCards
+            .Where(c => c.EquipmentId == equipmentId)
+            .Select(c => (Guid?)c.Id)
+            .FirstOrDefaultAsync();
+    }
+
     private static EquipmentCardDto MapHeader(EquipmentCard c) => new()
     {
         Id            = c.Id,
@@ -158,8 +164,6 @@ public class EquipmentCardService : IEquipmentCardService
         DriverName    = c.Equipment?.DriverName ?? string.Empty,
         PlateNumber   = c.Equipment?.PlateNumber ?? string.Empty,
         CompanyName   = c.Equipment?.Company?.Name ?? string.Empty,
-        LocationId    = c.LocationId,
-        LocationName  = c.Location?.Name ?? string.Empty,
         Note          = c.Note,
         HourPrice     = c.HourPrice,
         TotalHours    = c.TotalHours,

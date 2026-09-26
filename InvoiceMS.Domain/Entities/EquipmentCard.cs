@@ -6,8 +6,6 @@ public class EquipmentCard
     public string CardNumber { get; set; } = string.Empty;
     public Guid EquipmentId { get; set; }
     public Equipment Equipment { get; set; } = null!;
-    public Guid? LocationId { get; set; }
-    public Location? Location { get; set; }
     public string Note { get; set; } = string.Empty;
     public decimal HourPrice { get; set; }
     public decimal TotalHours { get; set; }

@@ -42,7 +42,6 @@
                         <th>@L("Equipment", "المعدة")</th>
                         <th>@L("Driver", "السائق")</th>
                         <th>@L("Plate", "اللوحة")</th>
-                        <th>@L("Location", "الموقع")</th>
                         <th class="text-end">@L("Total Hours", "إجمالي الساعات")</th>
                         <th class="text-end">@L("Net Amount", "المبلغ الصافي")</th>
                         <th class="text-end">@L("Total Due", "الإجمالي المستحق")</th>
@@ -57,7 +56,6 @@
                             <td class="fw-semibold">@c.EquipmentName</td>
                             <td>@(string.IsNullOrEmpty(c.DriverName) ? "—" : c.DriverName)</td>
                             <td><span class="badge bg-light text-dark border">@(string.IsNullOrEmpty(c.PlateNumber) ? "—" : c.PlateNumber)</span></td>
-                            <td>@(string.IsNullOrEmpty(c.LocationName) ? "—" : c.LocationName)</td>
                             <td class="text-end">@c.TotalHours.ToString("N2")</td>
                             <td class="text-end">@c.NetAmount.ToString("N2")</td>
                             <td class="text-end fw-semibold text-success">@c.TotalDue.ToString("N2")</td>

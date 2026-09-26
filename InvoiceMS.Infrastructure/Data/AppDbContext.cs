@@ -310,10 +310,6 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .WithMany()
              .HasForeignKey(c => c.EquipmentId)
              .OnDelete(DeleteBehavior.Restrict);
-            e.HasOne(c => c.Location)
-             .WithMany()
-             .HasForeignKey(c => c.LocationId)
-             .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<EquipmentCardDay>(d =>
@@ -326,6 +322,11 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .WithMany(c => c.Days)
              .HasForeignKey(x => x.EquipmentCardId)
              .OnDelete(DeleteBehavior.Cascade);
+            d.HasOne(x => x.Location)
+             .WithMany()
+             .HasForeignKey(x => x.LocationId)
+             .IsRequired(false)
+             .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

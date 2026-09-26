@@ -11,4 +11,5 @@ public interface IEquipmentCardService
     Task DeleteAsync(Guid id);
     Task<string> NextCardNumberAsync();
     Task<(decimal NetAmount, decimal TotalDue)> GetTotalsByCompanyAsync(Guid companyId);
+    Task<Guid?> GetCardIdForEquipmentAsync(Guid equipmentId);
 }

@@ -9,8 +9,6 @@ public class EquipmentCardDto
     public string DriverName { get; set; } = string.Empty;
     public string PlateNumber { get; set; } = string.Empty;
     public string CompanyName { get; set; } = string.Empty;
-    public Guid? LocationId { get; set; }
-    public string LocationName { get; set; } = string.Empty;
     public string Note { get; set; } = string.Empty;
     public decimal HourPrice { get; set; }
     public decimal TotalHours { get; set; }

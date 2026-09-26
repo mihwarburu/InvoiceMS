@@ -92,16 +92,9 @@
             <div class="fw-semibold">@L("Equipment Cards", "كروت المعدة")</div>
             <small class="text-muted">@L("View and manage monthly equipment cards for this equipment.", "عرض وإدارة كروت المعدة الشهرية لهذه المعدة.")</small>
         </div>
-       @if (User.HasPermission(Permissions.EquipmentCards.Add))
-        {
-             <a asp-controller="EquipmentCards" asp-action="Create" asp-route-equipmentId="@Model.Id"
-               class="btn btn-primary ms-auto">
-                <i class="bi bi-plus-lg me-1"></i>@L("Add Card", "إضافة كرت معدة")
-            </a> 
-        }
    <a asp-controller="EquipmentCards" asp-action="Index" asp-route-equipmentId="@Model.Id"
-           class="btn btn-outline-primary @(User.HasPermission(Permissions.EquipmentCards.Add) ? "" : "ms-auto")">
+           class="btn btn-outline-primary ms-auto">
             <i class="bi bi-journal-text me-1"></i>@L("View Cards", "عرض الكروت")
-        </a>  
+        </a>
     </div>
 </div>
