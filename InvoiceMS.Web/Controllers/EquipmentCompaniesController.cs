@@ -13,12 +13,14 @@ public class EquipmentCompaniesController : Controller
 {
     private readonly IEquipmentCompanyService _service;
     private readonly IEquipmentService _equipments;
+    private readonly IEquipmentCardService _cards;
     private readonly IAuditService _audit;
 
-    public EquipmentCompaniesController(IEquipmentCompanyService service, IEquipmentService equipments, IAuditService audit)
+    public EquipmentCompaniesController(IEquipmentCompanyService service, IEquipmentService equipments, IEquipmentCardService cards, IAuditService audit)
     {
         _service    = service;
         _equipments = equipments;
+        _cards      = cards;
         _audit      = audit;
     }
 
@@ -57,6 +59,9 @@ public class EquipmentCompaniesController : Controller
         var company = await _service.GetByIdAsync(id);
         if (company == null) return NotFound();
         ViewBag.Equipments = await _equipments.GetAllAsync(companyId: id);
+        var (netAmount, totalDue) = await _cards.GetTotalsByCompanyAsync(id);
+        ViewBag.BalanceBeforeTax = netAmount;
+        ViewBag.BalanceAfterTax  = totalDue;
         return View(company);
     }
 

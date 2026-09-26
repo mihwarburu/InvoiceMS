@@ -61,7 +61,7 @@ public class EquipmentCardService : IEquipmentCardService
             CardNumber  = await NextCardNumberAsync(),
             EquipmentId = dto.EquipmentId,
             LocationId  = dto.LocationId,
-            Note        = dto.Note,
+            Note        = dto.Note ?? string.Empty,
             HourPrice   = hourPrice,
             TotalHours  = totalHours,
             NetAmount   = net,
@@ -100,7 +100,7 @@ public class EquipmentCardService : IEquipmentCardService
         }
 
         card.LocationId = dto.LocationId;
-        card.Note = dto.Note;
+        card.Note = dto.Note ?? string.Empty;
 
         // Replace days
         _db.EquipmentCardDays.RemoveRange(card.Days);
@@ -131,6 +131,16 @@ public class EquipmentCardService : IEquipmentCardService
         _db.EquipmentCardDays.RemoveRange(card.Days);
         _db.EquipmentCards.Remove(card);
         await _db.SaveChangesAsync();
+    }
+
+    public async Task<(decimal NetAmount, decimal TotalDue)> GetTotalsByCompanyAsync(Guid companyId)
+    {
+        var totals = await _db.EquipmentCards
+            .Where(c => c.Equipment.EquipmentCompanyId == companyId)
+            .GroupBy(_ => 1)
+            .Select(g => new { Net = g.Sum(c => c.NetAmount), Due = g.Sum(c => c.TotalDue) })
+            .FirstOrDefaultAsync();
+        return (totals?.Net ?? 0m, totals?.Due ?? 0m);
     }
 
     public async Task<string> NextCardNumberAsync()

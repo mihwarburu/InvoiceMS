@@ -12,7 +12,7 @@ public class SaveEquipmentCardDto
     public Guid? LocationId { get; set; }
 
     [MaxLength(1000)]
-    public string Note { get; set; } = string.Empty;
+    public string? Note { get; set; }
 
     public List<SaveEquipmentCardDayDto> Days { get; set; } = new();
 }

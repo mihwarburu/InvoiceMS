@@ -116,7 +116,7 @@ public class EquipmentsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(Guid id)
+    public async Task<IActionResult> Delete(Guid id, Guid? companyId)
     {
         if (!User.HasPermission(Permissions.Equipments.Delete)) return Forbid();
         try
@@ -135,6 +135,8 @@ public class EquipmentsController : Controller
         {
             TempData["Error"] = "Cannot delete this equipment because it has linked records.";
         }
+        if (companyId.HasValue)
+            return RedirectToAction("Details", "EquipmentCompanies", new { id = companyId.Value });
         return RedirectToAction(nameof(Index));
     }
 
