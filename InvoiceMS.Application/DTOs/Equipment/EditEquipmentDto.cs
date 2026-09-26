@@ -17,7 +17,7 @@ public class EditEquipmentDto
     public string DriverName { get; set; } = string.Empty;
 
     [MaxLength(100)]
-    public string PlateNumber { get; set; } = string.Empty;
+    public string? PlateNumber { get; set; }
 
     public bool IsActive { get; set; } = true;
 }

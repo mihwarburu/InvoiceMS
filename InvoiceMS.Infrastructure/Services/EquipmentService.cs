@@ -36,7 +36,7 @@ public class EquipmentService : IEquipmentService
             EquipmentCompanyId  = dto.EquipmentCompanyId,
             Name                = dto.Name,
             DriverName          = dto.DriverName,
-            PlateNumber         = dto.PlateNumber,
+            PlateNumber         = dto.PlateNumber ?? string.Empty,
             IsActive            = true,
         });
         await _db.SaveChangesAsync();
@@ -50,7 +50,7 @@ public class EquipmentService : IEquipmentService
         e.EquipmentCompanyId = dto.EquipmentCompanyId;
         e.Name               = dto.Name;
         e.DriverName         = dto.DriverName;
-        e.PlateNumber        = dto.PlateNumber;
+        e.PlateNumber        = dto.PlateNumber ?? string.Empty;
         e.IsActive           = dto.IsActive;
         await _db.SaveChangesAsync();
     }
