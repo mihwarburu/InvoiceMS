@@ -1,0 +1,83 @@
+@using InvoiceMS.Web.Controllers
+@model List<EquipmentCompanyBalanceVm>
+@{
+    var lang  = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr  = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "أرصدة شركات المعدات" : "Equipment Company Balances";
+    var totalClosing = Model.Any() ? Model.Sum(v => v.Balance) : 0m;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">
+        <i class="bi bi-buildings me-2" style="color:#7c3aed"></i>
+        @(isAr ? "أرصدة شركات المعدات" : "Equipment Company Balances")
+    </h2>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-inbox display-4 d-block mb-2"></i>
+            @(isAr ? "لا توجد شركات معدات" : "No equipment companies found")
+        </div>
+    </div>
+}
+else
+{
+    <div style="overflow-y:auto; max-height:calc(100vh - 260px);">
+        <table class="table table-borderless align-middle">
+            <thead class="sticky-top bg-white">
+                <tr>
+                    <th style="color:#7c3aed">@(isAr ? "الشركة" : "Company")</th>
+                    <th>@(isAr ? "الرصيد الافتتاحي" : "Opening Balance")</th>
+                    <th>@(isAr ? "إجمالي الكروت" : "Total Cards")</th>
+                    <th>@(isAr ? "إجمالي المدفوعات" : "Total Paid")</th>
+                    <th>@(isAr ? "الرصيد الختامي" : "Closing Balance")</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    var balance = c.Balance;
+                    <tr>
+                        <td class="fw-bold" style="color:#7c3aed">@c.CompanyName</td>
+                        <td class="text-muted small">
+                            @if (c.OpeningBalance != 0) { @c.OpeningBalance.ToString("N2") }
+                            else { <span class="text-muted">—</span> }
+                        </td>
+                        <td class="fw-semibold">@c.TotalCards.ToString("N2")</td>
+                        <td class="text-success fw-semibold">@c.TotalPaid.ToString("N2")</td>
+                        <td>
+                            <div class="card border-0 d-inline-block mb-0" style="background:@(balance > 0 ? "#fef9c3" : "#f0fdf4"); min-width:160px">
+                                <div class="card-body py-2 px-3 text-center">
+                                    <div class="fw-bold fs-5" style="color:@(balance > 0 ? "#ca8a04" : "#16a34a")">
+                                        @balance.ToString("N2")
+                                        <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;">
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-end">
+                            <a asp-action="EquipmentCompanyAccount" asp-route-companyId="@c.CompanyId"
+                               class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-card-list me-1"></i>@(isAr ? "كشف الحساب" : "Statement")
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div style="position:sticky; bottom:0; background:#f8f9fa; border-top:2px solid #7c3aed; padding:12px 16px; z-index:100;">
+        <div class="d-flex justify-content-end align-items-center gap-3">
+            <span class="text-muted">@(isAr ? "إجمالي الأرصدة الختامية" : "Total Closing Balances")</span>
+            <span class="fw-bold fs-4" style="color:@(totalClosing > 0 ? "#ca8a04" : "#16a34a")">
+                @totalClosing.ToString("N2")
+                <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;">
+            </span>
+        </div>
+    </div>
+}

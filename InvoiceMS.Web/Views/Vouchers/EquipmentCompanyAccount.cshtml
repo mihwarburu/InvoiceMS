@@ -1,0 +1,405 @@
+@using InvoiceMS.Web.Controllers
+@using InvoiceMS.Application.DTOs.EquipmentCompany
+@using InvoiceMS.Application.DTOs.Vendor
+@model List<AccountEntryVm>
+@{
+    var lang          = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr          = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "كشف الحساب" : "Account Statement";
+    var companies      = ViewBag.Companies as List<EquipmentCompanyDto> ?? new();
+    var vendors        = ViewBag.Vendors   as List<VendorDto>           ?? new();
+    var selCompanyId   = ViewBag.SelectedCompanyId as Guid?;
+    var selCompany     = ViewBag.SelectedCompany as EquipmentCompanyDto;
+    var totalCredit    = ViewBag.TotalCredit as decimal? ?? 0m;
+    var totalDebit     = ViewBag.TotalDebit  as decimal? ?? 0m;
+    var netBalance     = ViewBag.NetBalance  as decimal? ?? 0m;
+    var dateFrom       = ViewBag.DateFrom   as DateTime?;
+    var dateTo         = ViewBag.DateTo     as DateTime?;
+    var companyNameAr  = ViewBag.CompanyNameAr as string ?? "";
+    var companyNameEn  = ViewBag.CompanyNameEn as string ?? "";
+    var companyTax     = ViewBag.CompanyTax    as string ?? "";
+    var companyName    = isAr ? companyNameAr : companyNameEn;
+    var storedOb       = ViewBag.StoredOpeningBalance    as decimal? ?? 0m;
+    var effectiveOb    = ViewBag.EffectiveOpeningBalance as decimal? ?? 0m;
+}
+
+<div class="d-flex align-items-center mb-4 gap-3 flex-wrap no-print">
+    <h2 class="mb-0">
+        <i class="bi bi-journal-text text-warning me-2"></i>
+        @(isAr ? "كشف حساب شركة المعدات" : "Equipment Company Account Statement")
+    </h2>
+    @if (selCompany != null && Model.Count > 0)
+    {
+        <div class="d-flex gap-2 ms-auto">
+            <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-printer me-1"></i>@(isAr ? "طباعة" : "Print")
+            </button>
+        </div>
+    }
+</div>
+
+<!-- Filter -->
+<div class="card mb-4 no-print">
+    <div class="card-body">
+        <form method="get" id="ecAcctForm" class="row g-3 align-items-end">
+            <input type="hidden" name="companyId" id="hidEcAcctCompanyId" value="@(selCompanyId?.ToString() ?? "")" />
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">@(isAr ? "الجهة" : "Party")</label>
+                <select id="ecAcctPartySelect" class="form-select" onchange="onEcAcctPartyChange(this)">
+                    <option value="">— @(isAr ? "اختر الجهة" : "Select a party") —</option>
+                    <optgroup label="@(isAr ? "شركات المعدات" : "Equipment Companies")">
+                        @foreach (var c in companies)
+                        {
+                            if (c.Id == selCompanyId)
+                            { <option value="ec_@c.Id" data-type="ec" selected="selected">@c.Name</option> }
+                            else
+                            { <option value="ec_@c.Id" data-type="ec">@c.Name</option> }
+                        }
+                    </optgroup>
+                    <optgroup label="@(isAr ? "الموردون" : "Vendors")">
+                        @foreach (var v in vendors)
+                        {
+                            <option value="v_@v.Id" data-type="v">@v.Name</option>
+                        }
+                    </optgroup>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">@(isAr ? "من" : "Date From")</label>
+                <input type="date" name="dateFrom" class="form-control"
+                       value="@(dateFrom?.ToString("yyyy-MM-dd") ?? "")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">@(isAr ? "إلى" : "Date To")</label>
+                <input type="date" name="dateTo" class="form-control"
+                       value="@(dateTo?.ToString("yyyy-MM-dd") ?? "")" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search me-1"></i>@(isAr ? "بحث" : "Search")
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (selCompany != null)
+{
+    <!-- Opening balance card -->
+    <div class="card mb-4 no-print border-0 shadow-sm">
+        <div class="card-body py-3">
+            <form asp-action="SetEquipmentCompanyOpeningBalance" method="post"
+                  class="row g-3 align-items-end">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="companyId" value="@selCompanyId" />
+                <input type="hidden" name="dateFrom" value="@(dateFrom?.ToString("yyyy-MM-dd") ?? "")" />
+                <input type="hidden" name="dateTo"   value="@(dateTo?.ToString("yyyy-MM-dd") ?? "")" />
+                <div class="col-auto d-flex align-items-center gap-2">
+                    <i class="bi bi-wallet2 text-warning fs-5"></i>
+                    <span class="fw-semibold">@(isAr ? "الرصيد الافتتاحي:" : "Opening Balance:")</span>
+                </div>
+                <div class="col-auto">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <input type="radio" class="btn-check" name="balanceType"
+                               id="ecObDebit" value="Debit"
+                               @(storedOb < 0 ? "checked" : "") />
+                        <label class="btn btn-outline-danger" for="ecObDebit">
+                            @(isAr ? "مدين" : "Debit")
+                        </label>
+                        <input type="radio" class="btn-check" name="balanceType"
+                               id="ecObCredit" value="Credit"
+                               @(storedOb >= 0 ? "checked" : "") />
+                        <label class="btn btn-outline-success" for="ecObCredit">
+                            @(isAr ? "دائن" : "Credit")
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <input type="number" name="openingBalance" class="form-control"
+                           step="0.01" min="0"
+                           value="@Math.Round(Math.Abs(storedOb), 2)"
+                           placeholder="0.00" />
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-warning btn-sm">
+                        <i class="bi bi-save me-1"></i>@(isAr ? "حفظ" : "Save")
+                    </button>
+                </div>
+                @if (dateFrom.HasValue && effectiveOb != storedOb)
+                {
+                    <div class="col-auto ms-auto d-flex align-items-center gap-2">
+                        <span class="text-muted small">
+                            @(isAr ? "رصيد ما قبل الفترة (آلي):" : "Pre-period balance (auto):")
+                        </span>
+                        <span class="fw-bold" style="color:@(effectiveOb >= 0 ? "#92400e" : "#dc2626")">
+                            @effectiveOb.ToString("N2")
+                        </span>
+                    </div>
+                }
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="row g-3 mb-4 no-print">
+        <div class="col-md-4">
+            <div class="card border-0" style="background:#fef9c3">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">@(isAr ? "إجمالي كروت المعدات (دائن)" : "Total Equipment Cards (Credit)")</div>
+                    <div class="fw-bold fs-4" style="color:#ca8a04"><span class="countup">@totalCredit.ToString("N2")</span></div>
+                    <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0" style="background:#fee2e2">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">@(isAr ? "إجمالي المدفوعات (مدين)" : "Total Payments (Debit)")</div>
+                    <div class="fw-bold fs-4" style="color:#dc2626"><span class="countup">@totalDebit.ToString("N2")</span></div>
+                    <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0" style="background:@(netBalance > 0 ? "#fef9c3" : "#f0fdf4")">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">@(isAr ? "الرصيد الختامي" : "Closing Balance")</div>
+                    <div class="fw-bold fs-4" style="color:@(netBalance > 0 ? "#ca8a04" : "#16a34a")">
+                        <span class="countup">@netBalance.ToString("N2")</span>
+                    </div>
+                    <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
+                    @if (effectiveOb != 0)
+                    {
+                        <div class="small mt-1" style="color:#6b7280">
+                            @(isAr ? "يشمل رصيد افتتاحي:" : "incl. opening:") @effectiveOb.ToString("N2")
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="card no-print">
+            <div class="card-body text-center text-muted py-5">
+                <i class="bi bi-inbox display-4 d-block mb-2"></i>
+                @(isAr ? "لا توجد حركات لهذه الشركة" : "No transactions found for this company")
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- PRINT HEADER -->
+        <div class="print-only ledger-header">
+            <div class="ledger-title">@(isAr ? "كشف حساب شركة المعدات" : "Equipment Company Account Statement")</div>
+            <div class="ledger-meta @(isAr ? "rtl" : "ltr")">
+                <div class="ledger-meta-company">
+                    <div class="ledger-meta-row"><span>@companyName</span></div>
+                    @if (!string.IsNullOrEmpty(companyTax))
+                    {
+                        <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "الرقم الضريبي" : "Tax #"):</span> <span>@companyTax</span></div>
+                    }
+                </div>
+                <div class="ledger-meta-entity">
+                    <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "الشركة" : "Company"):</span> <span>@selCompany.Name</span></div>
+                    @if (!string.IsNullOrEmpty(selCompany.TaxId))
+                    {
+                        <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "الرقم الضريبي" : "Tax ID"):</span> <span>@selCompany.TaxId</span></div>
+                    }
+                </div>
+                <div class="ledger-meta-dates">
+                    <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "من تاريخ" : "From"):</span> <span>@(dateFrom?.ToString("yyyy-MM-dd") ?? "—")</span></div>
+                    <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "إلى تاريخ" : "To"):</span> <span>@(dateTo?.ToString("yyyy-MM-dd") ?? "—")</span></div>
+                    <div class="ledger-meta-row"><span class="ledger-meta-label">@(isAr ? "تاريخ الطباعة" : "Printed"):</span> <span>@DateTime.Now.ToString("yyyy-MM-dd")</span></div>
+                </div>
+            </div>
+            <div class="ledger-divider"></div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="card screen-card">
+            <div class="card-header d-flex justify-content-between align-items-center no-print">
+                <strong>@selCompany.Name</strong>
+                <span class="text-muted small">@Model.Count @(isAr ? "حركة" : "transactions")</span>
+            </div>
+            <div class="table-responsive ledger-table-wrap" dir="@(isAr ? "rtl" : "ltr")">
+                <table class="table table-hover align-middle mb-0 ledger-table" dir="@(isAr ? "rtl" : "ltr")">
+                    <thead>
+                        <tr>
+                            <th class="col-date">@(isAr ? "التاريخ" : "Date")</th>
+                            <th class="col-type">@(isAr ? "النوع" : "Type")</th>
+                            <th class="col-reference">@(isAr ? "المرجع" : "Reference")</th>
+                            <th>@(isAr ? "المعدة" : "Equipment")</th>
+                            <th>@(isAr ? "اللوحة" : "Plate")</th>
+                            <th class="col-number">@(isAr ? "الساعات" : "Hours")</th>
+                            <th class="col-number">@(isAr ? "سعر الساعة" : "Hour Rate")</th>
+                            <th class="col-number col-before-tax">@(isAr ? "قبل الضريبة" : "Before Tax")</th>
+                            <th class="col-number col-vat">@(isAr ? "الضريبة" : "VAT")</th>
+                            <th class="col-number col-debit">@(isAr ? "مدين" : "Debit")</th>
+                            <th class="col-number col-credit">@(isAr ? "دائن" : "Credit")</th>
+                            <th class="col-number col-balance">@(isAr ? "الرصيد" : "Balance")</th>
+                            <th class="col-index">#</th>
+                            <th class="col-actions no-print"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ int rowNum = 0; }
+                        @if (effectiveOb != 0 || dateFrom.HasValue)
+                        {
+                            <tr style="background:#fffbeb" data-ob="true">
+                                <td class="col-date ltr-value text-muted">@(dateFrom.HasValue ? dateFrom.Value.AddDays(-1).ToString("yyyy-MM-dd") : "—")</td>
+                                <td class="col-type"><span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:12px">@(isAr ? "رصيد افتتاحي" : "Opening Bal.")</span></td>
+                                <td class="col-reference">—</td>
+                                <td>—</td><td>—</td>
+                                <td class="col-number">—</td><td class="col-number">—</td>
+                                <td class="col-number col-before-tax">—</td>
+                                <td class="col-number col-vat">—</td>
+                                <td class="col-number col-debit">—</td>
+                                <td class="col-number col-credit">—</td>
+                                <td class="col-number col-balance @(effectiveOb >= 0 ? "balance-positive" : "balance-negative")">@effectiveOb.ToString("N2")</td>
+                                <td class="col-index"></td>
+                                <td class="col-actions no-print"></td>
+                            </tr>
+                        }
+                        @foreach (var entry in Model)
+                        {
+                            rowNum++;
+                            <tr>
+                                <td class="col-date ltr-value">@entry.Date.ToString("yyyy-MM-dd")</td>
+                                <td class="col-type">
+                                    @if (entry.SourceType == "EquipmentCard")
+                                    {
+                                        <span class="badge ledger-badge ledger-badge-receipt">@(isAr ? "كرت معدة" : "EQ Card")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge ledger-badge ledger-badge-payment">@(isAr ? "سند صرف" : "PMT")</span>
+                                    }
+                                </td>
+                                <td class="col-reference ltr-value">@(string.IsNullOrWhiteSpace(entry.Reference) ? "—" : entry.Reference)</td>
+                                <td>@(entry.CarrierName ?? "—")</td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(entry.VehiclePlate))
+                                    { <span class="badge ledger-badge ledger-badge-plate ltr-value">@entry.VehiclePlate</span> }
+                                    else
+                                    { <span class="text-muted">—</span> }
+                                </td>
+                                <td class="col-number">@(entry.Weight?.ToString("N2") ?? "—")</td>
+                                <td class="col-number">@(entry.UnitPrice?.ToString("N2") ?? "—")</td>
+                                <td class="col-number col-before-tax">@(entry.BeforeTax?.ToString("N2") ?? "—")</td>
+                                <td class="col-number col-vat text-muted">@(entry.Vat?.ToString("N2") ?? "—")</td>
+                                <td class="col-number col-debit">@(entry.Debit > 0 ? entry.Debit.ToString("N2") : "—")</td>
+                                <td class="col-number col-credit">@(entry.Credit > 0 ? entry.Credit.ToString("N2") : "—")</td>
+                                <td class="col-number col-balance @(entry.Balance >= 0 ? "balance-positive" : "balance-negative")">@entry.Balance.ToString("N2")</td>
+                                <td class="col-index">@rowNum</td>
+                                <td class="col-actions no-print">
+                                    @if (entry.SourceType == "EquipmentCard")
+                                    {
+                                        <a asp-controller="EquipmentCards" asp-action="Details" asp-route-id="@entry.SourceId"
+                                           class="btn btn-sm btn-outline-warning ledger-action-btn" target="_blank">
+                                            <i class="bi bi-file-earmark-text"></i>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="PrintEquipmentCompanyPayment" asp-route-id="@entry.SourceId" target="_blank"
+                                           class="btn btn-sm btn-outline-danger ledger-action-btn">
+                                            <i class="bi bi-receipt"></i>
+                                        </a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="ledger-total-row">
+                            <td colspan="9" class="ledger-total-label">@(isAr ? "الإجمالي" : "Total")</td>
+                            <td class="col-number col-debit">@totalDebit.ToString("N2")</td>
+                            <td class="col-number col-credit">@totalCredit.ToString("N2")</td>
+                            <td class="col-number col-balance @(netBalance >= 0 ? "balance-positive" : "balance-negative")">@netBalance.ToString("N2")</td>
+                            <td class="col-index"></td>
+                            <td class="no-print"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    }
+}
+else
+{
+    <div class="card no-print">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-journal-text display-4 d-block mb-2"></i>
+            @(isAr ? "اختر شركة لعرض كشف حسابها" : "Select a company to view their account statement")
+        </div>
+    </div>
+}
+
+<style>
+    .print-only { display: none; }
+    .ledger-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .ledger-table { width: 100%; border-collapse: collapse; table-layout: auto; font-size: 13px; }
+    .ledger-table[dir="rtl"] tr { direction: rtl; }
+    .ledger-table[dir="ltr"] tr { direction: ltr; }
+    .ledger-table th, .ledger-table td { vertical-align: middle !important; text-align: center !important; white-space: nowrap; padding: 10px 8px; }
+    .ledger-table th { font-weight: 700; }
+    .ledger-table .col-number { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+    .ledger-table .col-debit, .ledger-table .col-credit, .ledger-table .col-balance { font-weight: 700; }
+    .ledger-table .col-actions { width: 50px; }
+    .ledger-action-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 30px; padding: 3px 8px; }
+    .ledger-total-row td { background: #fef9c3 !important; font-weight: 700; border-top: 2px solid #ca8a04 !important; }
+    .ledger-total-label { text-align: center !important; }
+    .ltr-value { direction: ltr; unicode-bidi: isolate; }
+    .ledger-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; line-height: 1.4; }
+    .ledger-badge-receipt { background: #fef9c3; color: #92400e; border: 1px solid #fde68a; }
+    .ledger-badge-payment { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    .ledger-badge-plate   { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
+    .col-credit, .balance-positive { color: #ca8a04 !important; }
+    .col-debit,  .balance-negative { color: #dc2626 !important; }
+
+    @@media print {
+        .no-print   { display: none !important; }
+        .print-only { display: block !important; }
+        .screen-card { box-shadow: none !important; border: none !important; }
+        @@page { size: A4 landscape; margin: 14mm 12mm; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 11px; color: #1a1a2e; }
+        .ledger-header { margin-bottom: 16px; }
+        .ledger-title { font-size: 18px; font-weight: 700; color: #92400e; text-align: center; margin-bottom: 12px; }
+        .ledger-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 20px; margin-bottom: 8px; }
+        .ledger-meta-row { font-size: 11px; color: #374151; margin-bottom: 3px; }
+        .ledger-meta-label { font-weight: 600; color: #92400e; margin-left: 4px; }
+        .ledger-divider { border-top: 2px solid #d97706; margin: 10px 0 14px; }
+        .ledger-table { width: 100%; border-collapse: collapse; font-size: 9px; }
+        .ledger-table thead { display: table-header-group; }
+        .ledger-table tfoot { display: table-footer-group; }
+        .ledger-table tr { break-inside: avoid; }
+        .ledger-table th { background: #92400e !important; color: #fff !important; padding: 5px 3px; border: 1px solid #92400e; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .ledger-table td { padding: 4px 3px; border: 1px solid #d1d5db; white-space: nowrap; }
+        .ledger-table tbody tr:nth-child(even) td { background: #fffbf5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .ledger-total-row td { background: #fef9c3 !important; font-weight: 700; border-top: 2px solid #ca8a04 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+</style>
+
+@section Scripts {
+<script>
+function onEcAcctPartyChange(sel) {
+    var opt  = sel.options[sel.selectedIndex];
+    var val  = opt ? opt.value : '';
+    var type = opt ? opt.getAttribute('data-type') : '';
+    if (type === 'v') {
+        var vendorId = val.substring(2);
+        var dateFrom = document.querySelector('[name="dateFrom"]').value;
+        var dateTo   = document.querySelector('[name="dateTo"]').value;
+        var url = '@Url.Action("VendorAccount", "Vouchers")?vendorId=' + vendorId;
+        if (dateFrom) url += '&dateFrom=' + dateFrom;
+        if (dateTo)   url += '&dateTo='   + dateTo;
+        window.location.href = url;
+    } else {
+        document.getElementById('hidEcAcctCompanyId').value = type === 'ec' ? val.substring(3) : '';
+        document.getElementById('ecAcctForm').submit();
+    }
+}
+</script>
+}

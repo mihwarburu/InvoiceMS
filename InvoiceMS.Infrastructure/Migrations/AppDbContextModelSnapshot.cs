@@ -556,6 +556,47 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.ToTable("EquipmentCompanies");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.EquipmentCompanyPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("BankName")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("EquipmentCompanyId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ReferenceNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("EquipmentCompanyId");
+
+                    b.ToTable("EquipmentCompanyPayments");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Invoice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1290,6 +1331,17 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Navigation("Card");
 
                     b.Navigation("Location");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.EquipmentCompanyPayment", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.EquipmentCompany", "EquipmentCompany")
+                        .WithMany()
+                        .HasForeignKey("EquipmentCompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("EquipmentCompany");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Invoice", b =>

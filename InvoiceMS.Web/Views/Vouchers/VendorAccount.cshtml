@@ -1,11 +1,13 @@
 @using InvoiceMS.Web.Controllers
 @using InvoiceMS.Application.DTOs.Vendor
+@using InvoiceMS.Application.DTOs.EquipmentCompany
 @model List<AccountEntryVm>
 @{
     var lang          = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr          = lang.StartsWith("ar");
-    ViewData["Title"] = isAr ? "كشف حساب المورد" : "Vendor Account Statement";
-    var vendors       = ViewBag.Vendors as List<VendorDto> ?? new();
+    ViewData["Title"] = isAr ? "كشف الحساب" : "Account Statement";
+    var vendors       = ViewBag.Vendors   as List<VendorDto>          ?? new();
+    var companies     = ViewBag.Companies as List<EquipmentCompanyDto> ?? new();
     var selVendorId   = ViewBag.SelectedVendorId as Guid?;
     var selVendor     = ViewBag.SelectedVendor as VendorDto;
     var totalCredit   = ViewBag.TotalCredit as decimal? ?? 0m;
@@ -54,18 +56,29 @@
 <!-- Filter -->
 <div class="card mb-4 no-print">
     <div class="card-body">
-        <form method="get" class="row g-3 align-items-end">
+        <form method="get" id="acctForm" class="row g-3 align-items-end">
+            <input type="hidden" name="vendorId" id="hidAcctVendorId" value="@(selVendorId?.ToString() ?? "")" />
             <div class="col-md-4">
-                <label class="form-label fw-semibold">@(isAr  ? "المورد" : "Vendor")</label>
-                <select name="vendorId" class="form-select">
-                    <option value="">— @(isAr  ? "اختر المورد" : "Select a vendor") —</option>
-                    @foreach (var v in vendors)
-                    {
-                        if (v.Id == selVendorId)
-                        { <option value="@v.Id" selected="selected">@v.Name</option> }
-                        else
-                        { <option value="@v.Id">@v.Name</option> }
-                    }
+                <label class="form-label fw-semibold">@(isAr ? "الجهة" : "Party")</label>
+                <select id="acctPartySelect" class="form-select" onchange="onAcctPartyChange(this)">
+                    <option value="">— @(isAr ? "اختر الجهة" : "Select a party") —</option>
+                    <optgroup label="@(isAr ? "الموردون" : "Vendors")">
+                        @foreach (var v in vendors)
+                        {
+                            var optVal = $"v_{v.Id}";
+                            var selVal = selVendorId.HasValue ? $"v_{selVendorId}" : "";
+                            if (selVal == optVal)
+                            { <option value="@optVal" data-type="v" selected="selected">@v.Name</option> }
+                            else
+                            { <option value="@optVal" data-type="v">@v.Name</option> }
+                        }
+                    </optgroup>
+                    <optgroup label="@(isAr ? "شركات المعدات" : "Equipment Companies")">
+                        @foreach (var c in companies)
+                        {
+                            <option value="ec_@c.Id" data-type="ec">@c.Name</option>
+                        }
+                    </optgroup>
                 </select>
             </div>
             <div class="col-md-3">
@@ -608,3 +621,25 @@ function toggleLedgerSort(btn) {
         .ledger-table .col-balance { width: 7.5%; }
     }
 </style>
+
+@section Scripts {
+<script>
+function onAcctPartyChange(sel) {
+    var opt  = sel.options[sel.selectedIndex];
+    var val  = opt ? opt.value : '';
+    var type = opt ? opt.getAttribute('data-type') : '';
+    if (type === 'ec') {
+        var companyId = val.substring(3);
+        var dateFrom  = document.querySelector('[name="dateFrom"]').value;
+        var dateTo    = document.querySelector('[name="dateTo"]').value;
+        var url = '@Url.Action("EquipmentCompanyAccount", "Vouchers")?companyId=' + companyId;
+        if (dateFrom) url += '&dateFrom=' + dateFrom;
+        if (dateTo)   url += '&dateTo='   + dateTo;
+        window.location.href = url;
+    } else {
+        document.getElementById('hidAcctVendorId').value = type === 'v' ? val.substring(2) : '';
+        document.getElementById('acctForm').submit();
+    }
+}
+</script>
+}

@@ -117,6 +117,7 @@ builder.Services.AddScoped<IEquipmentCompanyService, EquipmentCompanyService>();
 builder.Services.AddScoped<IEquipmentService, EquipmentService>();
 builder.Services.AddScoped<IEquipmentCardService, EquipmentCardService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
+builder.Services.AddScoped<IEquipmentCompanyPaymentService, EquipmentCompanyPaymentService>();
 
 var app = builder.Build();
 

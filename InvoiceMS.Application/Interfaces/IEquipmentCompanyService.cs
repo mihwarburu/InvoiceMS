@@ -10,4 +10,5 @@ public interface IEquipmentCompanyService
     Task UpdateAsync(EditEquipmentCompanyDto dto);
     Task ToggleActiveAsync(Guid id);
     Task DeleteAsync(Guid id);
+    Task SetOpeningBalanceAsync(Guid id, decimal balance);
 }

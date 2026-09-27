@@ -79,6 +79,14 @@ public class EquipmentCompanyService : IEquipmentCompanyService
         await _db.SaveChangesAsync();
     }
 
+    public async Task SetOpeningBalanceAsync(Guid id, decimal balance)
+    {
+        var c = await _db.EquipmentCompanies.FindAsync(id);
+        if (c == null) return;
+        c.PreviousBalance = balance;
+        await _db.SaveChangesAsync();
+    }
+
     private static EquipmentCompanyDto Map(EquipmentCompany c) => new()
     {
         Id                   = c.Id,

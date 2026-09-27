@@ -32,7 +32,8 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<Equipment>           Equipments           { get; set; }
     public DbSet<EquipmentCard>       EquipmentCards       { get; set; }
     public DbSet<EquipmentCardDay>    EquipmentCardDays    { get; set; }
-    public DbSet<Location>            Locations            { get; set; }
+    public DbSet<Location>                  Locations                  { get; set; }
+    public DbSet<EquipmentCompanyPayment>   EquipmentCompanyPayments   { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -327,6 +328,21 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .HasForeignKey(x => x.LocationId)
              .IsRequired(false)
              .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<EquipmentCompanyPayment>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.Property(p => p.ReferenceNumber).IsRequired().HasMaxLength(100);
+            e.Property(p => p.Amount).HasColumnType("decimal(18,2)");
+            e.Property(p => p.Notes).HasMaxLength(500);
+            e.Property(p => p.PaymentMethod).HasConversion<string>();
+            e.HasIndex(p => p.EquipmentCompanyId);
+            e.HasIndex(p => p.Date);
+            e.HasOne(p => p.EquipmentCompany)
+             .WithMany()
+             .HasForeignKey(p => p.EquipmentCompanyId)
+             .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

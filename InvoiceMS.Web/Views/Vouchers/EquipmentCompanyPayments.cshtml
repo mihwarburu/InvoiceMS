@@ -1,0 +1,247 @@
+@using InvoiceMS.Application.DTOs.EquipmentCompanyPayment
+@using InvoiceMS.Application.DTOs.EquipmentCompany
+@using InvoiceMS.Domain.Enums
+@model List<EquipmentCompanyPaymentDto>
+@{
+    var lang          = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr          = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "سندات الصرف لشركات المعدات" : "Equipment Company Payment Vouchers";
+    var companies      = ViewBag.Companies as List<EquipmentCompanyDto> ?? new();
+    var selCompanyId   = ViewBag.SelectedCompanyId as Guid?;
+    var selCompany     = ViewBag.SelectedCompany as EquipmentCompanyDto;
+    var totalPaid      = ViewBag.TotalPaid as decimal? ?? 0m;
+    var newDto         = ViewBag.NewPayment as CreateEquipmentCompanyPaymentDto ?? new CreateEquipmentCompanyPaymentDto { Date = DateTime.Today };
+    int page           = ViewBag.Page       ?? 1;
+    int totalPages     = ViewBag.TotalPages ?? 1;
+    int totalCount     = ViewBag.TotalCount ?? 0;
+}
+
+@section Scripts {
+<script>
+function toggleBankField(rowId, method) {
+    var row = document.getElementById(rowId);
+    if (!row) return;
+    row.style.display = method === 'BankTransfer' ? '' : 'none';
+    var sel = row.querySelector('select');
+    if (sel) sel.required = method === 'BankTransfer';
+}
+</script>
+}
+
+<div class="d-flex align-items-center mb-4 gap-3">
+    <h2 class="mb-0">
+        <i class="bi bi-cash-stack text-danger me-2"></i>
+        @(isAr ? "سندات الصرف لشركات المعدات" : "Equipment Company Payment Vouchers")
+    </h2>
+</div>
+
+<!-- Company selector -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">@(isAr ? "الشركة" : "Company")</label>
+                <select name="companyId" class="form-select">
+                    <option value="">— @(isAr ? "اختر الشركة" : "Select a company") —</option>
+                    @foreach (var c in companies)
+                    {
+                        if (c.Id == selCompanyId)
+                        { <option value="@c.Id" selected="selected">@c.Name</option> }
+                        else
+                        { <option value="@c.Id">@c.Name</option> }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search me-1"></i>@(isAr ? "عرض" : "View")
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (selCompany != null)
+{
+    <!-- Create new payment form -->
+    <div class="card mb-4 border-danger">
+        <div class="card-header bg-danger text-white">
+            <strong><i class="bi bi-plus-circle me-1"></i>@(isAr ? "إضافة سند صرف" : "New Payment Voucher")</strong>
+        </div>
+        <div class="card-body">
+            <form asp-action="CreateEquipmentCompanyPayment" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="EquipmentCompanyId" value="@selCompany.Id" />
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@(isAr ? "التاريخ" : "Date")</label>
+                        <input type="date" name="Date" class="form-control"
+                               value="@newDto.Date.ToString("yyyy-MM-dd")"
+                               max="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@(isAr ? "طريقة الدفع" : "Payment Method")</label>
+                        <select name="PaymentMethod" id="ecpmPaymentMethod" class="form-select" required
+                                onchange="toggleBankField('ecpmBankRow', this.value)">
+                            <option value="Cash">@(isAr ? "نقدي" : "Cash")</option>
+                            <option value="BankTransfer">@(isAr ? "تحويل بنكي" : "Bank Transfer")</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3" id="ecpmBankRow" style="display:none">
+                        <label class="form-label fw-semibold">@(isAr ? "البنك" : "Bank")</label>
+                        <select name="BankName" class="form-select">
+                            <option value="AlRajhi">@(isAr ? "بنك الراجحي" : "Al-Rajhi Bank")</option>
+                            <option value="Inma">@(isAr ? "بنك الإنماء" : "Inma Bank")</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@(isAr ? "المبلغ" : "Amount")</label>
+                        <input type="number" name="Amount" class="form-control"
+                               step="0.01" min="0.01" placeholder="0.00" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@(isAr ? "ملاحظات" : "Notes")</label>
+                        <input type="text" name="Notes" class="form-control"
+                               placeholder="@(isAr ? "اختياري" : "Optional")" />
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-save me-1"></i>@(isAr ? "حفظ سند الصرف" : "Save Payment")
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-inbox display-4 d-block mb-2"></i>
+            @(isAr ? "لا توجد سندات صرف" : "No payment vouchers found")
+        </div>
+    </div>
+}
+else
+{
+    <!-- Summary bar -->
+    <div class="card mb-3 border-0" style="background:var(--bg-surface-alt)">
+        <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
+            <span class="text-muted">@(isAr ? "إجمالي المدفوعات:" : "Total Paid:")</span>
+            <span class="fw-bold fs-5 text-danger"><span class="countup">@totalPaid.ToString("N2")</span> <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <strong>@(isAr ? "سجل المدفوعات" : "Payment Records")@(selCompany != null ? $" — {selCompany.Name}" : "")</strong>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@(isAr ? "رقم السند" : "Ref #")</th>
+                        <th>@(isAr ? "التاريخ" : "Date")</th>
+                        @if (selCompany == null)
+                        {
+                            <th>@(isAr ? "الشركة" : "Company")</th>
+                        }
+                        <th>@(isAr ? "طريقة الدفع" : "Method")</th>
+                        <th class="text-end">@(isAr ? "المبلغ" : "Amount")</th>
+                        <th>@(isAr ? "ملاحظات" : "Notes")</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr>
+                            <td><span class="fw-semibold text-danger">@p.ReferenceNumber</span></td>
+                            <td>@p.Date.ToString("yyyy-MM-dd")</td>
+                            @if (selCompany == null)
+                            {
+                                <td>@p.EquipmentCompanyName</td>
+                            }
+                            <td>
+                                @if (p.PaymentMethod == PaymentMethod.Cash)
+                                { <span class="badge bg-success">@(isAr ? "نقدي" : "Cash")</span> }
+                                else
+                                {
+                                    <span class="badge bg-primary">@(isAr ? "تحويل بنكي" : "Bank Transfer")</span>
+                                    @if (!string.IsNullOrEmpty(p.BankNameDisplay))
+                                    { <span class="badge bg-info text-dark ms-1">@p.BankNameDisplay</span> }
+                                }
+                            </td>
+                            <td class="text-end fw-semibold">@p.Amount.ToString("N2")</td>
+                            <td class="text-muted small">@p.Notes</td>
+                            <td class="text-end">
+                                <div class="d-flex gap-1 justify-content-end">
+                                    <a asp-action="PrintEquipmentCompanyPayment" asp-route-id="@p.Id"
+                                       class="btn btn-sm btn-outline-danger" target="_blank">
+                                        <i class="bi bi-printer"></i>
+                                    </a>
+                                    <form asp-action="DeleteEquipmentCompanyPayment" method="post" class="d-inline"
+                                          data-confirm="@(isAr ? "هل أنت متأكد من حذف هذا السند؟" : "Delete this payment?")">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@p.Id" />
+                                        <input type="hidden" name="companyId" value="@p.EquipmentCompanyId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td colspan="@(selCompany == null ? 4 : 3)">@(isAr ? "الإجمالي" : "Total")</td>
+                        <td class="text-end text-danger">@totalPaid.ToString("N2")</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="d-flex flex-column align-items-center gap-2 mt-4">
+            <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
+                @if (isAr)
+                { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
+                else
+                { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} of {totalCount}") }
+            </span>
+            <nav>
+                <ul class="pagination mb-0" style="gap:4px;">
+                    <li class="page-item @(page == 1 ? "disabled" : "")">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="background:#f8f9fa;color:#495057;"
+                           asp-action="EquipmentCompanyPayments" asp-route-page="@(page - 1)" asp-route-companyId="@selCompanyId">
+                            <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+                        </a>
+                    </li>
+                    @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
+                    {
+                        <li class="page-item">
+                            <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                               style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                               asp-action="EquipmentCompanyPayments" asp-route-page="@p" asp-route-companyId="@selCompanyId">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(page == totalPages ? "disabled" : "")">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="background:#f8f9fa;color:#495057;"
+                           asp-action="EquipmentCompanyPayments" asp-route-page="@(page + 1)" asp-route-companyId="@selCompanyId">
+                            <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+}

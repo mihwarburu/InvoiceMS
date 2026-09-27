@@ -184,6 +184,22 @@
         return d.toLocaleDateString(isAr ? 'ar-SA' : 'en-US', { weekday: 'long' });
     }
 
+    function sortAndRenumber() {
+        var rows = Array.from(daysBody.querySelectorAll('tr'));
+        rows.sort(function (a, b) {
+            var da = a.querySelector('.day-date').value || '9999-99-99';
+            var db = b.querySelector('.day-date').value || '9999-99-99';
+            return da < db ? -1 : da > db ? 1 : 0;
+        });
+        rows.forEach(function (r) { daysBody.appendChild(r); });
+        rows.forEach(function (r, idx) {
+            r.querySelector('.day-date').name  = 'Days[' + idx + '].Date';
+            r.querySelector('select').name     = 'Days[' + idx + '].LocationId';
+            r.querySelector('.day-hours').name = 'Days[' + idx + '].WorkingHours';
+        });
+        recalc();
+    }
+
     function addRow(dateVal, hoursVal, locationId) {
         var i   = rowIndex++;
         var tr  = document.createElement('tr');
@@ -205,7 +221,7 @@
                 return;
             }
             tr.querySelector('.day-name').textContent = getDayName(val);
-            recalc();
+            sortAndRenumber();
         });
         tr.querySelector('.day-hours').addEventListener('input', recalc);
         tr.querySelector('.day-hours').addEventListener('keydown', function (e) {
@@ -213,7 +229,7 @@
         });
         tr.querySelector('.remove-row').addEventListener('click', function () {
             tr.remove();
-            recalc();
+            sortAndRenumber();
         });
 
         daysBody.appendChild(tr);

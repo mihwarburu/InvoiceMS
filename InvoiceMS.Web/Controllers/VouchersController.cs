@@ -3,6 +3,7 @@ using ClosedXML.Excel;
 using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.CarrierPayment;
 using InvoiceMS.Application.DTOs.CashReceipt;
+using InvoiceMS.Application.DTOs.EquipmentCompanyPayment;
 using InvoiceMS.Application.DTOs.Invoice;
 using InvoiceMS.Application.DTOs.VendorPayment;
 using InvoiceMS.Application.Interfaces;
@@ -20,39 +21,48 @@ namespace InvoiceMS.Web.Controllers;
 [Authorize]
 public class VouchersController : Controller
 {
-    private readonly IInvoiceService         _invoiceService;
-    private readonly ICustomerService        _customerService;
-    private readonly ICashReceiptService     _receiptService;
-    private readonly IVendorService          _vendorService;
-    private readonly IVendorPaymentService   _vendorPaymentService;
-    private readonly ICarrierService         _carrierService;
-    private readonly ICarrierPaymentService  _carrierPaymentService;
-    private readonly IConfiguration          _config;
-    private readonly IWebHostEnvironment     _env;
-    private readonly IAuditService           _audit;
+    private readonly IInvoiceService                  _invoiceService;
+    private readonly ICustomerService                 _customerService;
+    private readonly ICashReceiptService              _receiptService;
+    private readonly IVendorService                   _vendorService;
+    private readonly IVendorPaymentService            _vendorPaymentService;
+    private readonly ICarrierService                  _carrierService;
+    private readonly ICarrierPaymentService           _carrierPaymentService;
+    private readonly IEquipmentCompanyService         _eqCompanyService;
+    private readonly IEquipmentCompanyPaymentService  _eqCompanyPaymentService;
+    private readonly IEquipmentCardService            _eqCardService;
+    private readonly IConfiguration                   _config;
+    private readonly IWebHostEnvironment              _env;
+    private readonly IAuditService                    _audit;
 
     public VouchersController(
-        IInvoiceService        invoiceService,
-        ICustomerService       customerService,
-        ICashReceiptService    receiptService,
-        IVendorService         vendorService,
-        IVendorPaymentService  vendorPaymentService,
-        ICarrierService        carrierService,
-        ICarrierPaymentService carrierPaymentService,
-        IConfiguration         config,
-        IWebHostEnvironment    env,
-        IAuditService          audit)
+        IInvoiceService                 invoiceService,
+        ICustomerService                customerService,
+        ICashReceiptService             receiptService,
+        IVendorService                  vendorService,
+        IVendorPaymentService           vendorPaymentService,
+        ICarrierService                 carrierService,
+        ICarrierPaymentService          carrierPaymentService,
+        IEquipmentCompanyService        eqCompanyService,
+        IEquipmentCompanyPaymentService eqCompanyPaymentService,
+        IEquipmentCardService           eqCardService,
+        IConfiguration                  config,
+        IWebHostEnvironment             env,
+        IAuditService                   audit)
     {
-        _invoiceService        = invoiceService;
-        _customerService       = customerService;
-        _receiptService        = receiptService;
-        _vendorService         = vendorService;
-        _vendorPaymentService  = vendorPaymentService;
-        _carrierService        = carrierService;
-        _carrierPaymentService = carrierPaymentService;
-        _config                = config;
-        _env                   = env;
-        _audit                 = audit;
+        _invoiceService          = invoiceService;
+        _customerService         = customerService;
+        _receiptService          = receiptService;
+        _vendorService           = vendorService;
+        _vendorPaymentService    = vendorPaymentService;
+        _carrierService          = carrierService;
+        _carrierPaymentService   = carrierPaymentService;
+        _eqCompanyService        = eqCompanyService;
+        _eqCompanyPaymentService = eqCompanyPaymentService;
+        _eqCardService           = eqCardService;
+        _config                  = config;
+        _env                     = env;
+        _audit                   = audit;
     }
 
     private void SetCompanyViewBag()
@@ -425,34 +435,87 @@ public class VouchersController : Controller
 
     private const int VendorPaymentPageSize = 20;
 
-    public async Task<IActionResult> VendorPayments(Guid? vendorId, int page = 1)
+    public async Task<IActionResult> VendorPayments(Guid? vendorId, Guid? ecCompanyId, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
-        var vendors = await _vendorService.GetAllAsync();
-        ViewBag.Vendors          = vendors;
-        ViewBag.SelectedVendorId = vendorId;
-        ViewBag.SelectedVendor   = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId) : null;
 
-        var totalCount = await _vendorPaymentService.CountAsync(vendorId);
-        var totalPages = (int)Math.Ceiling(totalCount / (double)VendorPaymentPageSize);
-        page = Math.Max(1, Math.Min(page, Math.Max(1, totalPages)));
+        var vendors   = await _vendorService.GetAllAsync();
+        var companies = await _eqCompanyService.GetAllAsync();
 
-        var payments = vendorId.HasValue
-            ? await _vendorPaymentService.GetByVendorAsync(vendorId.Value, page)
-            : await _vendorPaymentService.GetAllAsync(page);
+        var selVendor  = vendorId.HasValue    ? vendors.FirstOrDefault(v => v.Id == vendorId)    : null;
+        var selCompany = ecCompanyId.HasValue ? companies.FirstOrDefault(c => c.Id == ecCompanyId) : null;
 
-        ViewBag.TotalPaid  = await _vendorPaymentService.SumAmountAsync(vendorId);
+        ViewBag.Vendors             = vendors;
+        ViewBag.Companies           = companies;
+        ViewBag.SelectedVendorId    = vendorId;
+        ViewBag.SelectedEcCompanyId = ecCompanyId;
+        ViewBag.SelectedVendor      = selVendor;
+        ViewBag.SelectedCompany     = selCompany;
+
+        List<PaymentRowVm> rows;
+        decimal totalPaid;
+        int totalCount, totalPages;
+
+        if (vendorId.HasValue)
+        {
+            totalCount = await _vendorPaymentService.CountAsync(vendorId);
+            totalPages = (int)Math.Ceiling(totalCount / (double)VendorPaymentPageSize);
+            page = Math.Max(1, Math.Min(page, Math.Max(1, totalPages)));
+            var vp = await _vendorPaymentService.GetByVendorAsync(vendorId.Value, page);
+            rows      = vp.Select(p => new PaymentRowVm
+            {
+                Id = p.Id, ReferenceNumber = p.ReferenceNumber, Date = p.Date,
+                EntityName = p.VendorName, EntityId = p.VendorId, RowType = "Vendor",
+                PaymentMethod = p.PaymentMethod, BankName = p.BankName, Amount = p.Amount, Notes = p.Notes
+            }).ToList();
+            totalPaid = await _vendorPaymentService.SumAmountAsync(vendorId);
+            ViewBag.NewPayment = new CreateVendorPaymentDto { VendorId = vendorId.Value, Date = DateTime.Today };
+        }
+        else if (ecCompanyId.HasValue)
+        {
+            totalCount = await _eqCompanyPaymentService.CountAsync(ecCompanyId);
+            totalPages = (int)Math.Ceiling(totalCount / (double)VendorPaymentPageSize);
+            page = Math.Max(1, Math.Min(page, Math.Max(1, totalPages)));
+            var ep = await _eqCompanyPaymentService.GetByCompanyAsync(ecCompanyId.Value, page);
+            rows      = ep.Select(p => new PaymentRowVm
+            {
+                Id = p.Id, ReferenceNumber = p.ReferenceNumber, Date = p.Date,
+                EntityName = p.EquipmentCompanyName, EntityId = p.EquipmentCompanyId, RowType = "Equipment",
+                PaymentMethod = p.PaymentMethod, BankName = p.BankName, Amount = p.Amount, Notes = p.Notes
+            }).ToList();
+            totalPaid = await _eqCompanyPaymentService.SumAmountAsync(ecCompanyId);
+            ViewBag.NewPayment = new CreateEquipmentCompanyPaymentDto { EquipmentCompanyId = ecCompanyId.Value, Date = DateTime.Today };
+            totalCount = rows.Count; totalPages = 1;
+        }
+        else
+        {
+            // Combined: all vendor + all equipment company payments sorted by date
+            var allVp = await _vendorPaymentService.GetAllAsync(0);
+            var allEp = await _eqCompanyPaymentService.GetAllAsync(0);
+            var vendorRows = allVp.Select(p => new PaymentRowVm
+            {
+                Id = p.Id, ReferenceNumber = p.ReferenceNumber, Date = p.Date,
+                EntityName = p.VendorName, EntityId = p.VendorId, RowType = "Vendor",
+                PaymentMethod = p.PaymentMethod, BankName = p.BankName, Amount = p.Amount, Notes = p.Notes
+            });
+            var ecRows = allEp.Select(p => new PaymentRowVm
+            {
+                Id = p.Id, ReferenceNumber = p.ReferenceNumber, Date = p.Date,
+                EntityName = p.EquipmentCompanyName, EntityId = p.EquipmentCompanyId, RowType = "Equipment",
+                PaymentMethod = p.PaymentMethod, BankName = p.BankName, Amount = p.Amount, Notes = p.Notes
+            });
+            rows       = vendorRows.Concat(ecRows).OrderByDescending(r => r.Date).ToList();
+            totalPaid  = rows.Sum(r => r.Amount);
+            totalCount = rows.Count;
+            totalPages = 1;
+        }
+
+        ViewBag.TotalPaid  = totalPaid;
         ViewBag.Page       = page;
         ViewBag.TotalPages = totalPages;
         ViewBag.TotalCount = totalCount;
 
-        ViewBag.NewPayment = new CreateVendorPaymentDto
-        {
-            VendorId = vendorId ?? Guid.Empty,
-            Date     = DateTime.Today
-        };
-
-        return View(payments);
+        return View(rows);
     }
 
     [HttpPost]
@@ -515,6 +578,7 @@ public class VouchersController : Controller
         SetCompanyViewBag();
         var vendors = await _vendorService.GetAllAsync();
         ViewBag.Vendors          = vendors;
+        ViewBag.Companies        = await _eqCompanyService.GetAllAsync();
         ViewBag.SelectedVendorId = vendorId;
         ViewBag.DateFrom         = dateFrom;
         ViewBag.DateTo           = dateTo;
@@ -2061,6 +2125,215 @@ public class VouchersController : Controller
         foreach (var e in entries) { running += e.Credit - e.Debit; e.Balance = running; }
         return entries.OrderByDescending(e => int.TryParse(e.Reference, out var n) ? n : -1).ThenByDescending(e => e.Reference).ToList();
     }
+
+    // ── Equipment Company Payment Vouchers ────────────────────────────────────
+
+    private const int EqCompanyPaymentPageSize = 20;
+
+    // Redirect to unified VendorPayments page
+    public IActionResult EquipmentCompanyPayments(Guid? companyId) =>
+        RedirectToAction(nameof(VendorPayments), new { ecCompanyId = companyId });
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateEquipmentCompanyPayment(CreateEquipmentCompanyPaymentDto dto)
+    {
+        if (!User.HasPermission(Permissions.Vouchers.Add)) return Forbid();
+        if (dto.Date.Date > DateTime.Today)
+            ModelState.AddModelError("Date", "Date cannot be in the future.");
+        if (dto.Amount <= 0)
+            ModelState.AddModelError("Amount", "Amount must be greater than zero.");
+
+        if (!ModelState.IsValid)
+        {
+            var errors = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            TempData["Error"] = errors;
+            return RedirectToAction(nameof(VendorPayments), new { ecCompanyId = dto.EquipmentCompanyId });
+        }
+
+        var pmt = await _eqCompanyPaymentService.CreateAsync(dto);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Created", "EquipmentCompanyPayment", pmt.Id.ToString(),
+            $"{pmt.ReferenceNumber} — {pmt.EquipmentCompanyName} — {pmt.Amount:N2} SAR");
+        TempData["Success"] = "Payment voucher saved.";
+        return RedirectToAction(nameof(VendorPayments), new { ecCompanyId = dto.EquipmentCompanyId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteEquipmentCompanyPayment(Guid id, Guid companyId)
+    {
+        if (!User.HasPermission(Permissions.Vouchers.Delete)) return Forbid();
+        await _eqCompanyPaymentService.DeleteAsync(id);
+        await _audit.LogAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
+            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            "Deleted", "EquipmentCompanyPayment", id.ToString(), id.ToString());
+        TempData["Success"] = "Payment deleted.";
+        return RedirectToAction(nameof(VendorPayments), new { ecCompanyId = companyId });
+    }
+
+    public async Task<IActionResult> PrintEquipmentCompanyPayment(Guid id)
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+        var payment = await _eqCompanyPaymentService.GetByIdAsync(id);
+        if (payment == null) return NotFound();
+        return View(payment);
+    }
+
+    // ── Equipment Company Account Statement ────────────────────────────────────
+
+    public async Task<IActionResult> EquipmentCompanyAccount(Guid? companyId, DateTime? dateFrom, DateTime? dateTo)
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+        SetCompanyViewBag();
+        var companies = await _eqCompanyService.GetAllAsync();
+        ViewBag.Companies          = companies;
+        ViewBag.Vendors            = await _vendorService.GetAllAsync();
+        ViewBag.SelectedCompanyId  = companyId;
+        ViewBag.DateFrom           = dateFrom;
+        ViewBag.DateTo             = dateTo;
+
+        if (!companyId.HasValue)
+            return View(new List<AccountEntryVm>());
+
+        var selCompany = companies.FirstOrDefault(c => c.Id == companyId);
+        ViewBag.SelectedCompany = selCompany;
+
+        // PreviousBalance = amount we owe the company (positive = our liability, same sign as Credits)
+        decimal storedOb = selCompany?.PreviousBalance ?? 0m;
+
+        var allCompanyCards = await _eqCardService.GetAllWithDaysForCompanyAsync(companyId.Value);
+
+        decimal autoOb = 0m;
+        if (dateFrom.HasValue)
+        {
+            var preCards    = allCompanyCards.Where(c => c.CreatedDate.Date < dateFrom.Value.Date);
+            var allPayments = await _eqCompanyPaymentService.GetByCompanyAsync(companyId.Value);
+            var prePayments = allPayments.Where(p => p.Date < dateFrom.Value);
+            // positive = we owe more than we paid from pre-period transactions
+            autoOb = preCards.Sum(c => c.TotalDue) - prePayments.Sum(p => p.Amount);
+        }
+
+        // effectiveOb: positive = we owe them; both storedOb and autoOb are positive-as-liability
+        decimal effectiveOb = storedOb + autoOb;
+        ViewBag.StoredOpeningBalance    = storedOb;
+        ViewBag.EffectiveOpeningBalance = effectiveOb;
+
+        // Period cards
+        var cards = allCompanyCards.AsEnumerable();
+        if (dateFrom.HasValue) cards = cards.Where(c => c.CreatedDate.Date >= dateFrom.Value.Date);
+        if (dateTo.HasValue)   cards = cards.Where(c => c.CreatedDate.Date <= dateTo.Value.Date);
+        var cardsList = cards.ToList();
+
+        // Period payments
+        var payments = await _eqCompanyPaymentService.GetByCompanyAsync(companyId.Value);
+        if (dateFrom.HasValue) payments = payments.Where(p => p.Date >= dateFrom).ToList();
+        if (dateTo.HasValue)   payments = payments.Where(p => p.Date <= dateTo).ToList();
+
+        var entries = cardsList.Select(c => new AccountEntryVm
+        {
+            Date        = c.CreatedDate,
+            Description = $"كرت معدة — {c.CardNumber}",
+            Reference   = c.CardNumber,
+            Debit       = 0,
+            Credit      = c.TotalDue,
+            SourceType  = "EquipmentCard",
+            SourceId    = c.Id,
+            CarrierName = c.EquipmentName,
+            VehiclePlate = c.PlateNumber,
+            Weight      = c.TotalHours,
+            UnitPrice   = c.HourPrice,
+            BeforeTax   = c.NetAmount,
+            Vat         = c.TaxAmount
+        })
+        .Concat(payments.Select(p => new AccountEntryVm
+        {
+            Date        = p.Date,
+            Description = $"سند صرف — {p.ReferenceNumber} ({p.PaymentMethodDisplay})",
+            Reference   = p.ReferenceNumber,
+            Debit       = p.Amount,
+            Credit      = 0,
+            SourceType  = "EquipmentCompanyPayment",
+            SourceId    = p.Id
+        }))
+        .OrderBy(e => e.Date)
+        .ThenBy(e => e.SourceType)
+        .ToList();
+
+        decimal running = effectiveOb;
+        foreach (var e in entries)
+        {
+            running += e.Credit - e.Debit;
+            e.Balance = running;
+        }
+
+        entries = entries
+            .OrderByDescending(e => e.Date)
+            .ThenByDescending(e => e.SourceType)
+            .ToList();
+
+        ViewBag.TotalCredit = entries.Sum(e => e.Credit);
+        ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
+        ViewBag.NetBalance  = effectiveOb + (decimal)ViewBag.TotalCredit - (decimal)ViewBag.TotalDebit;
+
+        return View(entries);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetEquipmentCompanyOpeningBalance(Guid companyId, decimal openingBalance,
+        string? balanceType, string? dateFrom, string? dateTo)
+    {
+        if (!User.HasPermission(Permissions.Vouchers.Edit)) return Forbid();
+        // Credit = we owe them (stored positive); Debit = they owe us (stored negative)
+        var signed = balanceType == "Credit" ? Math.Abs(openingBalance) : -Math.Abs(openingBalance);
+        await _eqCompanyService.SetOpeningBalanceAsync(companyId, signed);
+        return RedirectToAction("EquipmentCompanyAccount", new { companyId, dateFrom, dateTo });
+    }
+
+    // ── Equipment Company Balances ─────────────────────────────────────────────
+
+    public async Task<IActionResult> EquipmentCompanyBalances()
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+
+        var companies     = await _eqCompanyService.GetAllAsync();
+        var allPayments   = await _eqCompanyPaymentService.GetAllAsync();
+
+        var paymentsByCompany = allPayments.GroupBy(p => p.EquipmentCompanyId)
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+
+        var companyCardTotals = new Dictionary<Guid, decimal>();
+        foreach (var company in companies)
+        {
+            var (_, totalDue) = await _eqCardService.GetTotalsByCompanyAsync(company.Id);
+            companyCardTotals[company.Id] = totalDue;
+        }
+
+        var rows = companies.Select(c =>
+        {
+            var ob         = c.PreviousBalance;
+            var totalCards = companyCardTotals.GetValueOrDefault(c.Id, 0m);
+            var totalPaid  = paymentsByCompany.GetValueOrDefault(c.Id, 0m);
+            return new EquipmentCompanyBalanceVm
+            {
+                CompanyId      = c.Id,
+                CompanyName    = c.Name,
+                OpeningBalance = ob,
+                TotalCards     = totalCards,
+                TotalPaid      = totalPaid,
+                Balance        = -ob + totalCards - totalPaid
+            };
+        })
+        .OrderByDescending(r => r.Balance)
+        .ToList();
+
+        return View(rows);
+    }
 }
 
 public class BankLedgerEntryVm
@@ -2134,4 +2407,28 @@ public class CarrierBalanceVm
     public decimal TotalInvoices   { get; set; }
     public decimal TotalPaid       { get; set; }
     public decimal Balance         { get; set; }
+}
+
+public class EquipmentCompanyBalanceVm
+{
+    public Guid    CompanyId       { get; set; }
+    public string  CompanyName     { get; set; } = string.Empty;
+    public decimal OpeningBalance  { get; set; }
+    public decimal TotalCards      { get; set; }
+    public decimal TotalPaid       { get; set; }
+    public decimal Balance         { get; set; }
+}
+
+public class PaymentRowVm
+{
+    public Guid          Id              { get; set; }
+    public string        ReferenceNumber { get; set; } = string.Empty;
+    public DateTime      Date            { get; set; }
+    public string        EntityName      { get; set; } = string.Empty;
+    public Guid          EntityId        { get; set; }
+    public string        RowType         { get; set; } = string.Empty; // "Vendor" | "Equipment"
+    public PaymentMethod PaymentMethod   { get; set; }
+    public BankName?     BankName        { get; set; }
+    public decimal       Amount          { get; set; }
+    public string        Notes           { get; set; } = string.Empty;
 }

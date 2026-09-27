@@ -147,6 +147,31 @@ public class EquipmentCardService : IEquipmentCardService
         return $"EC-{(count + 1):D5}";
     }
 
+    public async Task<List<EquipmentCardDto>> GetAllWithDaysForCompanyAsync(Guid companyId)
+    {
+        var cards = await _db.EquipmentCards
+            .Include(c => c.Equipment).ThenInclude(e => e.Company)
+            .Include(c => c.Days).ThenInclude(d => d.Location)
+            .Where(c => c.Equipment.EquipmentCompanyId == companyId)
+            .OrderBy(c => c.Equipment.Name)
+            .ToListAsync();
+
+        return cards.Select(c =>
+        {
+            var dto = MapHeader(c);
+            dto.Days = c.Days.OrderBy(d => d.Date).Select(d => new EquipmentCardDayDto
+            {
+                Id           = d.Id,
+                LocationId   = d.LocationId,
+                LocationName = d.Location?.Name ?? string.Empty,
+                Date         = d.Date,
+                DayName      = d.DayName,
+                WorkingHours = d.WorkingHours,
+            }).ToList();
+            return dto;
+        }).ToList();
+    }
+
     public async Task<Dictionary<Guid, decimal>> GetTotalHoursByCompanyAsync(Guid companyId)
     {
         return await _db.EquipmentCards
