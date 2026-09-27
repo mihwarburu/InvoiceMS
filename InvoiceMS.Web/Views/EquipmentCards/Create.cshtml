@@ -195,7 +195,16 @@
             '<td><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-trash"></i></button></td>';
 
         tr.querySelector('.day-date').addEventListener('change', function () {
-            tr.querySelector('.day-name').textContent = getDayName(this.value);
+            var val = this.value;
+            var duplicate = Array.from(daysBody.querySelectorAll('.day-date'))
+                .some(function (inp) { return inp !== tr.querySelector('.day-date') && inp.value === val; });
+            if (duplicate) {
+                this.value = '';
+                tr.querySelector('.day-name').textContent = '';
+                alert(isAr ? 'هذا التاريخ موجود بالفعل' : 'This date is already added');
+                return;
+            }
+            tr.querySelector('.day-name').textContent = getDayName(val);
             recalc();
         });
         tr.querySelector('.day-hours').addEventListener('input', recalc);
