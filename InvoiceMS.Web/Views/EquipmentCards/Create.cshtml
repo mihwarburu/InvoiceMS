@@ -199,6 +199,9 @@
             recalc();
         });
         tr.querySelector('.day-hours').addEventListener('input', recalc);
+        tr.querySelector('.day-hours').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); addRow('', '', ''); }
+        });
         tr.querySelector('.remove-row').addEventListener('click', function () {
             tr.remove();
             recalc();

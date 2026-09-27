@@ -147,6 +147,15 @@ public class EquipmentCardService : IEquipmentCardService
         return $"EC-{(count + 1):D5}";
     }
 
+    public async Task<Dictionary<Guid, decimal>> GetTotalHoursByCompanyAsync(Guid companyId)
+    {
+        return await _db.EquipmentCards
+            .Where(c => c.Equipment.EquipmentCompanyId == companyId)
+            .GroupBy(c => c.EquipmentId)
+            .Select(g => new { EquipmentId = g.Key, Hours = g.Sum(c => c.TotalHours) })
+            .ToDictionaryAsync(x => x.EquipmentId, x => x.Hours);
+    }
+
     public async Task<Guid?> GetCardIdForEquipmentAsync(Guid equipmentId)
     {
         return await _db.EquipmentCards

@@ -9,6 +9,7 @@
     string L(string en, string ar) => isAr ? ar : en;
 
     var equipments       = (ViewBag.Equipments as List<EquipmentDto>) ?? new();
+    var hoursByEquipment = (ViewBag.HoursByEquipment as Dictionary<Guid, decimal>) ?? new();
     var balanceBeforeTax = (decimal)(ViewBag.BalanceBeforeTax ?? 0m);
     var balanceAfterTax  = (decimal)(ViewBag.BalanceAfterTax  ?? 0m);
 }
@@ -51,8 +52,9 @@
 }
 
 @* Summary cards *@
+@{ var totalWorkedHours = hoursByEquipment.Values.Sum(); }
 <div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
+    <div class="col-6 col-md">
         <div class="card border-primary border-2 h-100">
             <div class="card-body text-center">
                 <div class="text-primary mb-1"><i class="bi bi-currency-dollar fs-4"></i></div>
@@ -61,7 +63,7 @@
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-3">
+    <div class="col-6 col-md">
         <div class="card border-info border-2 h-100">
             <div class="card-body text-center">
                 <div class="text-info mb-1"><i class="bi bi-clock fs-4"></i></div>
@@ -70,7 +72,7 @@
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-3">
+    <div class="col-6 col-md">
         <div class="card border-success border-2 h-100">
             <div class="card-body text-center">
                 <div class="text-success mb-1"><i class="bi bi-hourglass-split fs-4"></i></div>
@@ -79,12 +81,21 @@
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-3">
+    <div class="col-6 col-md">
         <div class="card border-warning border-2 h-100">
             <div class="card-body text-center">
                 <div class="text-warning mb-1"><i class="bi bi-wallet2 fs-4"></i></div>
                 <div class="small text-muted mb-1">@L("Previous Balance", "الرصيد السابق")</div>
                 <h4 class="fw-bold mb-0 countup">@Model.PreviousBalance.ToString("N2")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card border-purple border-2 h-100" style="border-color:#7c3aed!important">
+            <div class="card-body text-center">
+                <div class="mb-1" style="color:#7c3aed"><i class="bi bi-hourglass-top fs-4"></i></div>
+                <div class="small text-muted mb-1">@L("Total Worked Hours", "إجمالي ساعات العمل")</div>
+                <h4 class="fw-bold mb-0 countup">@totalWorkedHours.ToString("N2")</h4>
             </div>
         </div>
     </div>
@@ -202,6 +213,7 @@
                         <th>@L("Name", "الاسم")</th>
                         <th>@L("Driver", "السائق")</th>
                         <th>@L("Plate", "اللوحة")</th>
+                        <th class="text-center">@L("Total Hours", "إجمالي الساعات")</th>
                         <th>@L("Status", "الحالة")</th>
                         @if (User.HasPermission(Permissions.Equipments.View) || User.HasPermission(Permissions.Equipments.Delete))
                         {
@@ -218,6 +230,7 @@
                             <td class="fw-semibold">@eq.Name</td>
                             <td>@eq.DriverName</td>
                             <td><span class="badge bg-light text-dark border">@eq.PlateNumber</span></td>
+                            <td class="text-center fw-semibold">@(hoursByEquipment.TryGetValue(eq.Id, out var hrs) ? hrs.ToString("N2") : "—")</td>
                             <td>
                                 @if (eq.IsActive)
                                 { <span class="badge bg-success-subtle text-success">@L("Active", "نشط")</span> }

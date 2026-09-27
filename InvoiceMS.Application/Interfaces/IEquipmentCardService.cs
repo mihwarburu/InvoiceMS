@@ -12,4 +12,5 @@ public interface IEquipmentCardService
     Task<string> NextCardNumberAsync();
     Task<(decimal NetAmount, decimal TotalDue)> GetTotalsByCompanyAsync(Guid companyId);
     Task<Guid?> GetCardIdForEquipmentAsync(Guid equipmentId);
+    Task<Dictionary<Guid, decimal>> GetTotalHoursByCompanyAsync(Guid companyId);
 }

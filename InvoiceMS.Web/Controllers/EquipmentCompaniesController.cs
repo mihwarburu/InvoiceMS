@@ -60,8 +60,9 @@ public class EquipmentCompaniesController : Controller
         if (company == null) return NotFound();
         ViewBag.Equipments = await _equipments.GetAllAsync(companyId: id);
         var (netAmount, totalDue) = await _cards.GetTotalsByCompanyAsync(id);
-        ViewBag.BalanceBeforeTax = netAmount;
-        ViewBag.BalanceAfterTax  = totalDue;
+        ViewBag.BalanceBeforeTax  = netAmount;
+        ViewBag.BalanceAfterTax   = totalDue;
+        ViewBag.HoursByEquipment  = await _cards.GetTotalHoursByCompanyAsync(id);
         return View(company);
     }
 
