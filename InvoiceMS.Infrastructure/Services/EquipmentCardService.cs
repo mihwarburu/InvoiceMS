@@ -131,6 +131,29 @@ public class EquipmentCardService : IEquipmentCardService
         await _db.SaveChangesAsync();
     }
 
+    public async Task DeleteDayAsync(Guid dayId)
+    {
+        var day = await _db.EquipmentCardDays.FindAsync(dayId);
+        if (day == null) return;
+
+        var card = await _db.EquipmentCards.Include(c => c.Days)
+                                           .FirstOrDefaultAsync(c => c.Id == day.EquipmentCardId);
+        if (card == null) return;
+
+        _db.EquipmentCardDays.Remove(day);
+
+        var remaining  = card.Days.Where(d => d.Id != dayId).ToList();
+        var totalHours = remaining.Sum(d => d.WorkingHours);
+        var net        = Math.Round(totalHours * card.HourPrice, 2);
+        var tax        = Math.Round(net * 0.15m, 2);
+        card.TotalHours = totalHours;
+        card.NetAmount  = net;
+        card.TaxAmount  = tax;
+        card.TotalDue   = net + tax;
+
+        await _db.SaveChangesAsync();
+    }
+
     public async Task<(decimal NetAmount, decimal TotalDue)> GetTotalsByCompanyAsync(Guid companyId)
     {
         var totals = await _db.EquipmentCards

@@ -21,19 +21,25 @@
         <i class="bi bi-journal-text text-primary me-2"></i>
         <span class="badge bg-primary fs-5 me-2">@Model.CardNumber</span>
     </h2>
-    <div class="ms-auto d-flex gap-2">
+    <div class="ms-auto d-flex gap-2 flex-wrap">
         @if (User.HasPermission(Permissions.EquipmentCards.Edit))
         {
             <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">
-                <i class="bi bi-plus-lg me-1"></i>@L("Add Day", "إضافة يوم")
+                <i class="bi bi-pencil me-1"></i>@L("Edit", "تعديل")
             </a>
         }
+        <a asp-action="ExportExcel" asp-route-id="@Model.Id" class="btn btn-success btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>@L("Excel", "إكسل")
+        </a>
+        <a asp-action="ExportPdf" asp-route-id="@Model.Id" target="_blank" class="btn btn-danger btn-sm">
+            <i class="bi bi-file-earmark-pdf me-1"></i>@L("PDF", "PDF")
+        </a>
         @if (User.HasPermission(Permissions.EquipmentCards.Delete))
         {
             <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline"
                   data-confirm="@L($"Delete card {Model.CardNumber}?", $"حذف البطاقة {Model.CardNumber}؟")">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-danger btn-sm">
+                <button type="submit" class="btn btn-outline-danger btn-sm">
                     <i class="bi bi-trash me-1"></i>@L("Delete", "حذف")
                 </button>
             </form>
@@ -94,6 +100,10 @@
                     <th>@L("Day", "اليوم")</th>
                     <th>@L("Location", "الموقع")</th>
                     <th class="text-end">@L("Working Hours", "ساعات العمل")</th>
+                    @if (User.HasPermission(Permissions.EquipmentCards.Delete))
+                    {
+                        <th></th>
+                    }
                 </tr>
             </thead>
             <tbody>
@@ -107,11 +117,25 @@
                         <td><span class="badge bg-light text-dark border">@day.DayName</span></td>
                         <td>@(string.IsNullOrEmpty(day.LocationName) ? "—" : day.LocationName)</td>
                         <td class="text-end fw-semibold">@day.WorkingHours.ToString("N2")</td>
+                        @if (User.HasPermission(Permissions.EquipmentCards.Delete))
+                        {
+                            <td class="text-end">
+                                <form asp-action="DeleteDay" method="post" class="d-inline"
+                                      onsubmit="return confirm('@L("Delete this day?", "حذف هذا اليوم؟")')">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="dayId" value="@day.Id" />
+                                    <input type="hidden" name="cardId" value="@Model.Id" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        }
                     </tr>
                 }
                 @if (!Model.Days.Any())
                 {
-                    <tr><td colspan="5" class="text-center text-muted py-3">@L("No day entries.", "لا توجد أيام عمل.")</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-3">@L("No day entries.", "لا توجد أيام عمل.")</td></tr>
                 }
             </tbody>
         </table>

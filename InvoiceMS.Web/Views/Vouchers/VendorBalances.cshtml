@@ -137,6 +137,7 @@
                             <th>@(isAr ? "الرصيد الافتتاحي" : "Opening Balance")</th>
                             <th>@(isAr ? "إجمالي الكروت" : "Total Cards")</th>
                             <th>@(isAr ? "إجمالي المدفوعات" : "Total Paid")</th>
+                            <th>@(isAr ? "وضع الضريبة" : "Tax Mode")</th>
                             <th>@(isAr ? "الرصيد الختامي" : "Closing Balance")</th>
                             <th></th>
                         </tr>
@@ -147,12 +148,27 @@
                             var balance = c.Balance;
                             <tr>
                                 <td class="fw-bold" style="color:#7c3aed">@c.CompanyName</td>
+
                                 <td class="text-muted small">
                                     @if (c.OpeningBalance != 0) { @c.OpeningBalance.ToString("N2") }
                                     else { <span class="text-muted">—</span> }
                                 </td>
                                 <td class="fw-semibold">@c.TotalCards.ToString("N2")</td>
                                 <td class="text-success fw-semibold">@c.TotalPaid.ToString("N2")</td>
+                                <td>
+                                    @if (c.UseAfterTax)
+                                    {
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                            <i class="bi bi-lock-fill me-1"></i>@(isAr ? "بعد الضريبة" : "After Tax")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                            <i class="bi bi-lock-fill me-1"></i>@(isAr ? "قبل الضريبة" : "Before Tax")
+                                        </span>
+                                    }
+                                </td>
                                 <td>
                                     <div class="card border-0 d-inline-block mb-0" style="background:@(balance > 0 ? "#fef9c3" : "#f0fdf4"); min-width:160px">
                                         <div class="card-body py-2 px-3 text-center">

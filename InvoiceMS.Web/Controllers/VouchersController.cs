@@ -393,18 +393,19 @@ public class VouchersController : Controller
         var eqPaymentsByCompany = allEqPayments.GroupBy(p => p.EquipmentCompanyId)
             .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
 
-        var companyCardTotals = new Dictionary<Guid, decimal>();
+        var companyCardTotals = new Dictionary<Guid, (decimal BeforeTax, decimal AfterTax)>();
         foreach (var company in companies)
         {
-            var (_, totalDue) = await _eqCardService.GetTotalsByCompanyAsync(company.Id);
-            companyCardTotals[company.Id] = totalDue;
+            var (netAmount, totalDue) = await _eqCardService.GetTotalsByCompanyAsync(company.Id);
+            companyCardTotals[company.Id] = (netAmount, totalDue);
         }
 
         var eqRows = companies.Select(c =>
         {
-            var ob         = c.PreviousBalance;
-            var totalCards = companyCardTotals.GetValueOrDefault(c.Id, 0m);
-            var totalPaid  = eqPaymentsByCompany.GetValueOrDefault(c.Id, 0m);
+            var ob                  = c.PreviousBalance;
+            var (beforeTax, afterTax) = companyCardTotals.GetValueOrDefault(c.Id, (0m, 0m));
+            var totalCards          = c.UseAfterTax ? afterTax : beforeTax;
+            var totalPaid           = eqPaymentsByCompany.GetValueOrDefault(c.Id, 0m);
             return new EquipmentCompanyBalanceVm
             {
                 CompanyId      = c.Id,
@@ -412,7 +413,8 @@ public class VouchersController : Controller
                 OpeningBalance = ob,
                 TotalCards     = totalCards,
                 TotalPaid      = totalPaid,
-                Balance        = ob + totalCards - totalPaid
+                Balance        = ob + totalCards - totalPaid,
+                UseAfterTax    = c.UseAfterTax
             };
         })
         .OrderByDescending(r => r.Balance)
@@ -2450,6 +2452,7 @@ public class EquipmentCompanyBalanceVm
     public decimal TotalCards      { get; set; }
     public decimal TotalPaid       { get; set; }
     public decimal Balance         { get; set; }
+    public bool    UseAfterTax     { get; set; }
 }
 
 public class PaymentRowVm

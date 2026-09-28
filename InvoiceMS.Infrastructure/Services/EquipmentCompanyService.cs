@@ -87,6 +87,14 @@ public class EquipmentCompanyService : IEquipmentCompanyService
         await _db.SaveChangesAsync();
     }
 
+    public async Task SetTaxModeAsync(Guid id, bool useAfterTax)
+    {
+        var c = await _db.EquipmentCompanies.FindAsync(id);
+        if (c == null) return;
+        c.UseAfterTax = useAfterTax;
+        await _db.SaveChangesAsync();
+    }
+
     private static EquipmentCompanyDto Map(EquipmentCompany c) => new()
     {
         Id                   = c.Id,
@@ -99,6 +107,7 @@ public class EquipmentCompanyService : IEquipmentCompanyService
         ContractStartDate    = c.ContractStartDate,
         PreviousBalance      = c.PreviousBalance,
         IsActive             = c.IsActive,
+        UseAfterTax          = c.UseAfterTax,
         Notes                = c.Notes,
     };
 }

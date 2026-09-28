@@ -12,5 +12,6 @@ public class EquipmentCompany
     public DateTime ContractStartDate { get; set; }
     public decimal PreviousBalance { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool UseAfterTax { get; set; } = true;
     public string Notes { get; set; } = string.Empty;
 }

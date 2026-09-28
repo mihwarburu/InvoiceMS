@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
 // Register bundled Arabic fonts with QuestPDF so they work on Linux/Docker
 var fontsDir = System.IO.Path.Combine(AppContext.BaseDirectory, "Fonts");
 if (System.IO.Directory.Exists(fontsDir))

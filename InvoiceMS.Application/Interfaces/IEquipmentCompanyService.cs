@@ -11,4 +11,5 @@ public interface IEquipmentCompanyService
     Task ToggleActiveAsync(Guid id);
     Task DeleteAsync(Guid id);
     Task SetOpeningBalanceAsync(Guid id, decimal balance);
+    Task SetTaxModeAsync(Guid id, bool useAfterTax);
 }

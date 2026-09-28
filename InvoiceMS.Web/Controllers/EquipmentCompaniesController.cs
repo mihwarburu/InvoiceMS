@@ -127,6 +127,15 @@ public class EquipmentCompaniesController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetTaxMode(Guid id, bool useAfterTax)
+    {
+        if (!User.HasPermission(Permissions.EquipmentCompanies.Edit)) return Forbid();
+        await _service.SetTaxModeAsync(id, useAfterTax);
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)
     {
         if (!User.HasPermission(Permissions.EquipmentCompanies.Delete)) return Forbid();
