@@ -210,18 +210,34 @@
             '<td><input type="number" name="Days[' + i + '].WorkingHours" step="0.5" min="0.5" max="24" class="form-control form-control-sm day-hours" value="' + (hoursVal || '') + '" required /></td>' +
             '<td><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-trash"></i></button></td>';
 
+        function isDuplicateDayLocation(excludeDateInp) {
+            var myDate     = tr.querySelector('.day-date').value;
+            var myLocation = tr.querySelector('select').value;
+            if (!myDate) return false;
+            return Array.from(daysBody.querySelectorAll('.day-date'))
+                .some(function (inp) {
+                    if (inp === excludeDateInp) return false;
+                    if (inp.value !== myDate) return false;
+                    return inp.closest('tr').querySelector('select').value === myLocation;
+                });
+        }
+
         tr.querySelector('.day-date').addEventListener('change', function () {
             var val = this.value;
-            var duplicate = Array.from(daysBody.querySelectorAll('.day-date'))
-                .some(function (inp) { return inp !== tr.querySelector('.day-date') && inp.value === val; });
-            if (duplicate) {
+            if (isDuplicateDayLocation(this)) {
                 this.value = '';
                 tr.querySelector('.day-name').textContent = '';
-                alert(isAr ? 'هذا التاريخ موجود بالفعل' : 'This date is already added');
+                alert(isAr ? 'هذا التاريخ والموقع موجودان بالفعل' : 'This date and location are already added');
                 return;
             }
             tr.querySelector('.day-name').textContent = getDayName(val);
             sortAndRenumber();
+        });
+        tr.querySelector('select').addEventListener('change', function () {
+            if (isDuplicateDayLocation(tr.querySelector('.day-date'))) {
+                this.value = '';
+                alert(isAr ? 'هذا التاريخ والموقع موجودان بالفعل' : 'This date and location are already added');
+            }
         });
         tr.querySelector('.day-hours').addEventListener('input', recalc);
         tr.querySelector('.day-hours').addEventListener('keydown', function (e) {

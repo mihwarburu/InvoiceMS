@@ -51,15 +51,15 @@
                         @foreach (var c in companies)
                         {
                             if (c.Id == selCompanyId)
-                            { <option value="ec_@c.Id" data-type="ec" selected="selected">@c.Name</option> }
+                            { <option value="ec_@c.Id" selected="selected">@c.Name</option> }
                             else
-                            { <option value="ec_@c.Id" data-type="ec">@c.Name</option> }
+                            { <option value="ec_@c.Id">@c.Name</option> }
                         }
                     </optgroup>
                     <optgroup label="@(isAr ? "الموردون" : "Vendors")">
                         @foreach (var v in vendors)
                         {
-                            <option value="v_@v.Id" data-type="v">@v.Name</option>
+                            <option value="v_@v.Id">@v.Name</option>
                         }
                     </optgroup>
                 </select>
@@ -384,22 +384,29 @@ else
 
 @section Scripts {
 <script>
-function onEcAcctPartyChange(sel) {
-    var opt  = sel.options[sel.selectedIndex];
-    var val  = opt ? opt.value : '';
-    var type = opt ? opt.getAttribute('data-type') : '';
-    if (type === 'v') {
+function resolveEcAcctParty(e) {
+    var sel = document.getElementById('ecAcctPartySelect');
+    var val = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].value : '';
+    if (val.substring(0, 2) === 'v_') {
+        if (e) e.preventDefault();
         var vendorId = val.substring(2);
-        var dateFrom = document.querySelector('[name="dateFrom"]').value;
-        var dateTo   = document.querySelector('[name="dateTo"]').value;
-        var url = '@Url.Action("VendorAccount", "Vouchers")?vendorId=' + vendorId;
+        var dateFrom = document.querySelector('#ecAcctForm [name="dateFrom"]').value;
+        var dateTo   = document.querySelector('#ecAcctForm [name="dateTo"]').value;
+        var url = '/Vouchers/VendorAccount?vendorId=' + vendorId;
         if (dateFrom) url += '&dateFrom=' + dateFrom;
         if (dateTo)   url += '&dateTo='   + dateTo;
         window.location.href = url;
-    } else {
-        document.getElementById('hidEcAcctCompanyId').value = type === 'ec' ? val.substring(3) : '';
-        document.getElementById('ecAcctForm').submit();
+        return false;
     }
+    document.getElementById('hidEcAcctCompanyId').value = val.substring(0, 3) === 'ec_' ? val.substring(3) : '';
+    return true;
+}
+document.addEventListener('DOMContentLoaded', function () {
+    document.getElementById('ecAcctForm').addEventListener('submit', resolveEcAcctParty);
+});
+function onEcAcctPartyChange(sel) {
+    var shouldSubmit = resolveEcAcctParty(null);
+    if (shouldSubmit && sel.value) document.getElementById('ecAcctForm').submit();
 }
 </script>
 }

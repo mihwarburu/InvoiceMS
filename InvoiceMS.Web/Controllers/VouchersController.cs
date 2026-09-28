@@ -360,7 +360,7 @@ public class VouchersController : Controller
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
 
-        var vendors  = await _vendorService.GetAllAsync();
+        var vendors      = await _vendorService.GetAllAsync();
         var allInvoices  = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Vendor });
         var allPayments  = await _vendorPaymentService.GetAllAsync();
 
@@ -386,6 +386,39 @@ public class VouchersController : Controller
         })
         .OrderByDescending(r => r.Balance)
         .ToList();
+
+        var companies       = await _eqCompanyService.GetAllAsync();
+        var allEqPayments   = await _eqCompanyPaymentService.GetAllAsync();
+
+        var eqPaymentsByCompany = allEqPayments.GroupBy(p => p.EquipmentCompanyId)
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+
+        var companyCardTotals = new Dictionary<Guid, decimal>();
+        foreach (var company in companies)
+        {
+            var (_, totalDue) = await _eqCardService.GetTotalsByCompanyAsync(company.Id);
+            companyCardTotals[company.Id] = totalDue;
+        }
+
+        var eqRows = companies.Select(c =>
+        {
+            var ob         = c.PreviousBalance;
+            var totalCards = companyCardTotals.GetValueOrDefault(c.Id, 0m);
+            var totalPaid  = eqPaymentsByCompany.GetValueOrDefault(c.Id, 0m);
+            return new EquipmentCompanyBalanceVm
+            {
+                CompanyId      = c.Id,
+                CompanyName    = c.Name,
+                OpeningBalance = ob,
+                TotalCards     = totalCards,
+                TotalPaid      = totalPaid,
+                Balance        = ob + totalCards - totalPaid
+            };
+        })
+        .OrderByDescending(r => r.Balance)
+        .ToList();
+
+        ViewBag.EquipmentCompanies = eqRows;
 
         return View(rows);
     }

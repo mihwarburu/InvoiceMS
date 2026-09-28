@@ -68,15 +68,15 @@
                             var optVal = $"v_{v.Id}";
                             var selVal = selVendorId.HasValue ? $"v_{selVendorId}" : "";
                             if (selVal == optVal)
-                            { <option value="@optVal" data-type="v" selected="selected">@v.Name</option> }
+                            { <option value="@optVal" selected="selected">@v.Name</option> }
                             else
-                            { <option value="@optVal" data-type="v">@v.Name</option> }
+                            { <option value="@optVal">@v.Name</option> }
                         }
                     </optgroup>
                     <optgroup label="@(isAr ? "شركات المعدات" : "Equipment Companies")">
                         @foreach (var c in companies)
                         {
-                            <option value="ec_@c.Id" data-type="ec">@c.Name</option>
+                            <option value="ec_@c.Id">@c.Name</option>
                         }
                     </optgroup>
                 </select>
@@ -624,22 +624,30 @@ function toggleLedgerSort(btn) {
 
 @section Scripts {
 <script>
-function onAcctPartyChange(sel) {
-    var opt  = sel.options[sel.selectedIndex];
-    var val  = opt ? opt.value : '';
-    var type = opt ? opt.getAttribute('data-type') : '';
-    if (type === 'ec') {
+// Returns true if caller should continue (vendor case), false if already navigating (ec case)
+function resolveAcctParty(e) {
+    var sel = document.getElementById('acctPartySelect');
+    var val = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].value : '';
+    if (val.substring(0, 3) === 'ec_') {
+        if (e) e.preventDefault();
         var companyId = val.substring(3);
-        var dateFrom  = document.querySelector('[name="dateFrom"]').value;
-        var dateTo    = document.querySelector('[name="dateTo"]').value;
-        var url = '@Url.Action("EquipmentCompanyAccount", "Vouchers")?companyId=' + companyId;
+        var dateFrom  = document.querySelector('#acctForm [name="dateFrom"]').value;
+        var dateTo    = document.querySelector('#acctForm [name="dateTo"]').value;
+        var url = '/Vouchers/EquipmentCompanyAccount?companyId=' + companyId;
         if (dateFrom) url += '&dateFrom=' + dateFrom;
         if (dateTo)   url += '&dateTo='   + dateTo;
         window.location.href = url;
-    } else {
-        document.getElementById('hidAcctVendorId').value = type === 'v' ? val.substring(2) : '';
-        document.getElementById('acctForm').submit();
+        return false;
     }
+    document.getElementById('hidAcctVendorId').value = val.substring(0, 2) === 'v_' ? val.substring(2) : '';
+    return true;
+}
+document.addEventListener('DOMContentLoaded', function () {
+    document.getElementById('acctForm').addEventListener('submit', resolveAcctParty);
+});
+function onAcctPartyChange(sel) {
+    var shouldSubmit = resolveAcctParty(null);
+    if (shouldSubmit && sel.value) document.getElementById('acctForm').submit();
 }
 </script>
 }
