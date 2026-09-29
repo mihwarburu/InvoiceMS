@@ -87,12 +87,30 @@
 </div>
 
 @* Day entries table *@
+@{
+    var locations = Model.Days
+        .Select(d => string.IsNullOrEmpty(d.LocationName) ? "—" : d.LocationName)
+        .Distinct().OrderBy(x => x).ToList();
+    var hasLocFilter = locations.Count > 1;
+}
 <div class="card mb-4">
-    <div class="card-header fw-semibold">
-        <i class="bi bi-calendar-week me-1"></i>@L("Working Days", "أيام العمل")
+    <div class="card-header d-flex align-items-center gap-2 flex-wrap">
+        <i class="bi bi-calendar-week me-1"></i>
+        <span class="fw-semibold">@L("Working Days", "أيام العمل")</span>
+        <span class="badge bg-secondary ms-1" id="visibleCount">@Model.Days.Count</span>
+        @if (hasLocFilter)
+        {
+            <select id="locationFilter" class="form-select form-select-sm ms-auto" style="max-width:200px">
+                <option value="">@L("All Locations", "كل المواقع")</option>
+                @foreach (var loc in locations)
+                {
+                    <option value="@loc">@loc</option>
+                }
+            </select>
+        }
     </div>
     <div class="card-body p-0">
-        <table class="table align-middle mb-0">
+        <table class="table align-middle mb-0" id="daysTable">
             <thead class="table-light">
                 <tr>
                     <th>#</th>
@@ -111,11 +129,12 @@
                 @foreach (var day in Model.Days.OrderBy(d => d.Date))
                 {
                     rowNum++;
-                    <tr>
-                        <td class="text-muted small">@rowNum</td>
+                    var locName = string.IsNullOrEmpty(day.LocationName) ? "—" : day.LocationName;
+                    <tr data-location="@locName" data-hours="@day.WorkingHours.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                        <td class="text-muted small row-num">@rowNum</td>
                         <td>@day.Date.ToString("yyyy-MM-dd")</td>
                         <td><span class="badge bg-light text-dark border">@day.DayName</span></td>
-                        <td>@(string.IsNullOrEmpty(day.LocationName) ? "—" : day.LocationName)</td>
+                        <td>@locName</td>
                         <td class="text-end fw-semibold">@day.WorkingHours.ToString("N2")</td>
                         @if (User.HasPermission(Permissions.EquipmentCards.Delete))
                         {
@@ -135,12 +154,139 @@
                 }
                 @if (!Model.Days.Any())
                 {
-                    <tr><td colspan="6" class="text-center text-muted py-3">@L("No day entries.", "لا توجد أيام عمل.")</td></tr>
+                    <tr id="emptyRow"><td colspan="6" class="text-center text-muted py-3">@L("No day entries.", "لا توجد أيام عمل.")</td></tr>
                 }
             </tbody>
         </table>
     </div>
+    @if (Model.Days.Any())
+    {
+        <div id="paginationBar" class="card-footer d-flex align-items-center justify-content-between flex-wrap gap-2" style="background:#f8f9fa;">
+            <nav><ul class="pagination pagination-sm mb-0" id="paginationNav"></ul></nav>
+            <div class="d-flex gap-4 flex-wrap">
+                <div>
+                    <span class="text-muted small">@L("Hours", "الساعات")</span>
+                    <span class="fw-bold ms-1" id="totHours">@Model.TotalHours.ToString("N2")</span>
+                </div>
+                <div>
+                    <span class="text-muted small">@L("Net Amount", "الصافي")</span>
+                    <span class="fw-bold ms-1" id="totNet">@Model.NetAmount.ToString("N2")</span>
+                </div>
+                <div>
+                    <span class="text-muted small">@L("Tax (15%)", "الضريبة")</span>
+                    <span class="fw-bold ms-1 text-muted" id="totTax">@Model.TaxAmount.ToString("N2")</span>
+                </div>
+                <div>
+                    <span class="text-muted small">@L("Total Due", "الإجمالي")</span>
+                    <span class="fw-bold ms-1 text-primary" id="totDue">@Model.TotalDue.ToString("N2")</span>
+                </div>
+            </div>
+        </div>
+    }
 </div>
+
+<script>
+(function () {
+    var PAGE_SIZE   = 10;
+    var hourPrice   = @Model.HourPrice.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    var filterEl    = document.getElementById('locationFilter');
+    var countEl     = document.getElementById('visibleCount');
+    var totHoursEl  = document.getElementById('totHours');
+    var totNetEl    = document.getElementById('totNet');
+    var totTaxEl    = document.getElementById('totTax');
+    var totDueEl    = document.getElementById('totDue');
+    var navEl       = document.getElementById('paginationNav');
+
+    var currentPage = 1;
+
+    function fmt(n) { return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+    function allRows() {
+        return Array.from(document.querySelectorAll('#daysTable tbody tr[data-location]'));
+    }
+
+    function filteredRows() {
+        var selected = filterEl ? filterEl.value : '';
+        return allRows().filter(function (tr) {
+            return !selected || tr.dataset.location === selected;
+        });
+    }
+
+    function render() {
+        var rows      = filteredRows();
+        var totalRows = rows.length;
+        var totalPages = Math.max(1, Math.ceil(totalRows / PAGE_SIZE));
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        var start = (currentPage - 1) * PAGE_SIZE;
+
+        // update totals over ALL filtered rows (not just current page)
+        var totalHours = rows.reduce(function (s, tr) { return s + parseFloat(tr.dataset.hours || '0'); }, 0);
+        var net = Math.round(totalHours * hourPrice * 100) / 100;
+        var tax = Math.round(net * 0.15 * 100) / 100;
+        if (totHoursEl) {
+            totHoursEl.textContent = fmt(totalHours);
+            totNetEl.textContent   = fmt(net);
+            totTaxEl.textContent   = fmt(tax);
+            totDueEl.textContent   = fmt(net + tax);
+        }
+        if (countEl) countEl.textContent = totalRows;
+
+        // show/hide rows and renumber
+        var visNum = 0;
+        allRows().forEach(function (tr) {
+            var inFilter = rows.indexOf(tr) !== -1;
+            var idx      = rows.indexOf(tr);
+            var inPage   = inFilter && idx >= start && idx < start + PAGE_SIZE;
+            tr.style.display = inPage ? '' : 'none';
+            if (inPage) {
+                visNum++;
+                tr.querySelector('.row-num').textContent = start + visNum;
+            }
+        });
+
+        // build pagination
+        if (!navEl) return;
+        navEl.innerHTML = '';
+
+        function addBtn(label, page, disabled, active) {
+            var li  = document.createElement('li');
+            li.className = 'page-item' + (disabled ? ' disabled' : '') + (active ? ' active' : '');
+            var a   = document.createElement('a');
+            a.className = 'page-link';
+            a.href = '#';
+            a.innerHTML = label;
+            if (!disabled && !active) {
+                a.addEventListener('click', function (e) { e.preventDefault(); currentPage = page; render(); });
+            }
+            li.appendChild(a);
+            navEl.appendChild(li);
+        }
+
+        addBtn('&laquo;', currentPage - 1, currentPage === 1);
+
+        var range = [], delta = 2;
+        for (var i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= currentPage - delta && i <= currentPage + delta))
+                range.push(i);
+            else if (range[range.length - 1] !== '...')
+                range.push('...');
+        }
+        range.forEach(function (p) {
+            if (p === '...') addBtn('…', null, true);
+            else addBtn(p, p, false, p === currentPage);
+        });
+
+        addBtn('&raquo;', currentPage + 1, currentPage === totalPages);
+    }
+
+    if (filterEl) {
+        filterEl.addEventListener('change', function () { currentPage = 1; render(); });
+    }
+
+    render();
+})();
+</script>
 
 @* Note *@
 @if (!string.IsNullOrWhiteSpace(Model.Note))
