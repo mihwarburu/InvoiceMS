@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using ClosedXML.Excel;
 using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.CashReceipt;
 using InvoiceMS.Application.DTOs.CarrierPayment;
@@ -252,6 +253,157 @@ public class SandInvoicesController : Controller
         else
             await _carrierService.SetOpeningBalanceAsync(entityId, signed);
         return RedirectToAction("AccountStatement", new { entityType, entityId, dateFrom, dateTo });
+    }
+
+    public async Task<IActionResult> ExportSandAccountExcel(
+        string entityType = "Customer",
+        Guid? entityId = null,
+        DateTime? dateFrom = null,
+        DateTime? dateTo = null)
+    {
+        if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
+        if (!entityId.HasValue) return BadRequest();
+
+        bool isCustomer = entityType == "Customer";
+        var invoiceType = isCustomer ? InvoiceType.SandCustomer : InvoiceType.SandCarrier;
+        bool isAr       = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        string L(string en, string ar) => isAr ? ar : en;
+
+        string entityName = "";
+        decimal baseOb    = 0m;
+        if (isCustomer)
+        {
+            var c = await _customerService.GetByIdAsync(entityId.Value);
+            entityName = c?.Name ?? "";
+            var regularOb       = c?.OpeningBalance ?? 0m;
+            var regularInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { CustomerId = entityId, InvoiceType = InvoiceType.Customer });
+            var allReceipts     = await _receiptService.GetByCustomerAsync(entityId.Value);
+            baseOb = regularOb + regularInvoices.Sum(i => i.TotalAfterTax) - allReceipts.Sum(r => r.Amount);
+        }
+        else
+        {
+            var c = await _carrierService.GetByIdAsync(entityId.Value);
+            entityName = c?.Name ?? "";
+            var regularOb       = c?.OpeningBalance ?? 0m;
+            var regularInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { CarrierId = entityId, InvoiceType = InvoiceType.Carrier });
+            var allPayments     = await _carrierPaymentService.GetByCarrierAsync(entityId.Value);
+            baseOb = -regularOb + regularInvoices.Sum(i => i.TotalAfterTax) - allPayments.Sum(p => p.Amount);
+        }
+
+        decimal autoOb = 0m;
+        if (dateFrom.HasValue)
+        {
+            var preInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+            {
+                InvoiceType = invoiceType,
+                CustomerId  = isCustomer ? entityId : null,
+                CarrierId   = !isCustomer ? entityId : null,
+                DateTo      = dateFrom.Value.AddDays(-1)
+            });
+            autoOb = preInvoices.Sum(i => i.TotalAfterTax);
+        }
+        decimal effectiveOb = baseOb + autoOb;
+
+        var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+        {
+            InvoiceType = invoiceType,
+            CustomerId  = isCustomer ? entityId : null,
+            CarrierId   = !isCustomer ? entityId : null,
+            DateFrom    = dateFrom,
+            DateTo      = dateTo
+        });
+
+        decimal running = effectiveOb;
+        var rows = invoices
+            .OrderBy(i => i.InvoiceDate).ThenBy(i => i.InvoiceNumber)
+            .Select(i =>
+            {
+                running += i.TotalAfterTax;
+                return new SandStatementRow
+                {
+                    Date            = i.InvoiceDate,
+                    InvoiceNumber   = i.InvoiceNumber,
+                    PlateNumber     = i.PlateNumber,
+                    DestinationName = i.DestinationName ?? "",
+                    Weight          = i.Weight,
+                    UnitPrice       = i.UnitPrice,
+                    BeforeTax       = i.Total,
+                    Tax             = i.Tax,
+                    Amount          = i.TotalAfterTax,
+                    Balance         = running
+                };
+            }).ToList();
+
+        using var wb = new XLWorkbook();
+        var ws = wb.Worksheets.Add(L("Sand Statement", "كشف رمل"));
+        if (isAr) ws.RightToLeft = true;
+
+        // Header info
+        ws.Cell(1, 1).Value = entityName;
+        ws.Cell(1, 1).Style.Font.Bold = true;
+        ws.Cell(1, 1).Style.Font.FontSize = 14;
+        if (dateFrom.HasValue || dateTo.HasValue)
+        {
+            ws.Cell(2, 1).Value = $"{L("From", "من")}: {dateFrom:yyyy-MM-dd}  {L("To", "إلى")}: {dateTo:yyyy-MM-dd}";
+            ws.Cell(2, 1).Style.Font.Italic = true;
+        }
+        ws.Cell(3, 1).Value = $"{L("Opening Balance", "رصيد الافتتاح")}: {effectiveOb:N2}";
+        ws.Cell(3, 1).Style.Font.Bold = true;
+        ws.Range(1, 1, 3, 10).Style.Fill.BackgroundColor = XLColor.FromHtml("#eff6ff");
+
+        // Table header
+        int r = 5;
+        string[] headers = isAr
+            ? new[] { "#", "التاريخ", "رقم الفاتورة", "اللوحة", "الوجهة", "الوزن", "السعر", "قبل الضريبة", "الضريبة", "الإجمالي", "الرصيد" }
+            : new[] { "#", "Date", "Invoice #", "Plate", "Destination", "Weight", "Unit Price", "Before Tax", "Tax", "Total", "Balance" };
+        for (int c = 0; c < headers.Length; c++) ws.Cell(r, c + 1).Value = headers[c];
+        ws.Row(r).Style.Font.Bold = true;
+        ws.Row(r).Style.Fill.BackgroundColor = XLColor.FromHtml("#0a2947");
+        ws.Row(r).Style.Font.FontColor = XLColor.White;
+        r++;
+
+        int n = 1;
+        foreach (var row in rows)
+        {
+            ws.Cell(r, 1).Value  = n++;
+            ws.Cell(r, 2).Value  = row.Date.ToString("yyyy-MM-dd");
+            ws.Cell(r, 3).Value  = row.InvoiceNumber;
+            ws.Cell(r, 4).Value  = row.PlateNumber;
+            ws.Cell(r, 5).Value  = row.DestinationName;
+            ws.Cell(r, 6).Value  = row.Weight;
+            ws.Cell(r, 7).Value  = row.UnitPrice;
+            ws.Cell(r, 8).Value  = row.BeforeTax;
+            ws.Cell(r, 9).Value  = row.Tax;
+            ws.Cell(r, 10).Value = row.Amount;
+            ws.Cell(r, 11).Value = row.Balance;
+            if (r % 2 == 0)
+                ws.Row(r).Style.Fill.BackgroundColor = XLColor.FromHtml("#f4f6f9");
+            r++;
+        }
+
+        // Totals row
+        ws.Cell(r, 1).Value  = L("Total", "الإجمالي");
+        ws.Cell(r, 10).Value = rows.Sum(x => x.Amount);
+        ws.Cell(r, 11).Value = running;
+        ws.Row(r).Style.Font.Bold = true;
+        ws.Row(r).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
+
+        // Closing balance
+        r += 2;
+        ws.Cell(r, 1).Value = L("Closing Balance", "الرصيد الختامي");
+        ws.Cell(r, 2).Value = running;
+        ws.Cell(r, 1).Style.Font.Bold = true;
+        ws.Cell(r, 2).Style.Font.Bold = true;
+        ws.Cell(r, 2).Style.Fill.BackgroundColor = running >= 0 ? XLColor.FromHtml("#dcfce7") : XLColor.FromHtml("#fee2e2");
+
+        ws.Columns().AdjustToContents();
+
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        var safeName = string.Concat(entityName.Split(System.IO.Path.GetInvalidFileNameChars()));
+        return File(ms.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"SandStatement_{safeName}_{DateTime.Today:yyyy-MM-dd}.xlsx");
     }
 
     public async Task<IActionResult> ExportSandAccountPdf(

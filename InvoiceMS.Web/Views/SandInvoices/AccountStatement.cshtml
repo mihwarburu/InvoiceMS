@@ -38,6 +38,14 @@
     @if (entityId.HasValue && Model.Count > 0)
     {
         <div class="d-flex gap-2 ms-auto">
+            <a asp-action="ExportSandAccountExcel"
+               asp-route-entityType="@entityType"
+               asp-route-entityId="@entityId"
+               asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))"
+               asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+               class="btn btn-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>@(isAr ? "إكسل" : "Excel")
+            </a>
             <a asp-action="ExportSandAccountPdf"
                asp-route-entityType="@entityType"
                asp-route-entityId="@entityId"
