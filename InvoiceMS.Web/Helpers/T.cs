@@ -324,6 +324,11 @@ public static class T
 
     private static readonly System.Globalization.CultureInfo _inv = System.Globalization.CultureInfo.InvariantCulture;
 
+    private const string _sarImg = "<img src=\"/assets/systemaerp/images/saudi/symbol.svg\" alt=\"SAR\" style=\"height:1em;vertical-align:middle;margin-inline-end:3px\">";
+
+    public static Microsoft.AspNetCore.Html.HtmlString Sar(decimal value, string format = "N2")
+        => new($"{_sarImg}{value.ToString(format, _inv)}");
+
     public static string Num(decimal value, string format = "N2") => value.ToString(format, _inv);
 
     public static string ShortName(string? name)

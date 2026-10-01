@@ -12,7 +12,75 @@
     .dash-card { cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
     .dash-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.18) !important; }
     .dash-stat { background-color: #e2e8f0 !important; color: #212529 !important; }
+
+    .teal-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 38px 16px 30px;
+        color: #fff;
+        min-height: 165px;
+        border-radius: 12px;
+    }
+    .teal-tile i { font-size: 2.8rem; margin-bottom: 12px; opacity: .95; }
+    .teal-tile .tile-value { font-size: 1.35rem; font-weight: 700; line-height: 1.1; }
+    .teal-tile .tile-label { font-size: .78rem; opacity: .88; margin-top: 4px; text-align: center; }
+    .teal-a  { background: #1a4a7a; }
+    .teal-b  { background: #1e5494; }
+    .teal-c  { background: #174a82; }
+    .teal-tile-link { text-decoration: none; display: block; }
+    .teal-tile-link:hover .teal-tile { filter: brightness(1.12); transform: scale(1.04); z-index: 2; position: relative; }
+    .teal-tile { transition: filter .18s ease, transform .18s ease; }
+    .teal-tile-disabled { cursor: default; display: block; pointer-events: none; }
 </style>
+
+@{
+    var navTiles = new (string Icon, string En, string Ar, string Url, string Shade)[]
+    {
+        ("bi-people-fill",         "Customer Invoices",  "فواتير العملاء",   Url.Action("Index",        "Invoices",       new { InvoiceType = "Customer" })!,  "a"),
+        ("bi-building",            "Vendor Invoices",    "فواتير الموردين",  Url.Action("Index",        "Invoices",       new { InvoiceType = "Vendor"   })!,  "b"),
+        ("bi-truck",               "Carrier Invoices",   "فواتير الناقلين",  Url.Action("Index",        "Invoices",       new { InvoiceType = "Carrier"  })!,  "c"),
+        ("bi-layers",              "Sand Invoices",      "فواتير الرمل",     Url.Action("Index",        "SandInvoices"                                    )!,  "b"),
+        ("bi-gear-wide-connected", "Equipment Cards",    "كروت المعدات",     Url.Action("Index",        "EquipmentHub"                                    )!,  "a"),
+        ("bi-cash-coin",           "Cash Receipts",      "سندات القبض",      Url.Action("Receipts",     "Vouchers"                                        )!,  "c"),
+        ("bi-cash-stack",          "Payment Vouchers",   "سندات الصرف",      Url.Action("VendorPayments","Vouchers"                                       )!,  "c"),
+        ("bi-bar-chart-steps",     "Account Statement",  "كشف الحساب",       Url.Action("Account",      "Vouchers"                                        )!,  "a"),
+        ("bi-bar-chart-line",      "Reports",            "التقارير",         Url.Action("MaterialReport","Reports"                                         )!,  "b"),
+        ("bi-building-fill",       "Vendor Balances",    "أرصدة الموردين",   Url.Action("VendorBalances","Vouchers"                                       )!,  "a"),
+        ("bi-people",              "Customers",          "العملاء",          Url.Action("Index",        "Customers"                                       )!,  "c"),
+        ("bi-truck-flatbed",       "Loading Orders",     "أوامر التحميل",    Url.Action("Index",        "LoadingOrders"                                   )!,  "b"),
+    };
+}
+
+<div class="row gy-3 gx-4 mb-4">
+    @{ int tileIdx = 0; }
+    @foreach (var tile in navTiles)
+    {
+        var active = tileIdx < 2;
+        tileIdx++;
+        <div class="col-6 col-sm-4 col-md-2 teal-tile-wrap">
+            @if (active)
+            {
+                <a href="@tile.Url" class="teal-tile-link">
+                    <div class="teal-tile teal-@tile.Shade">
+                        <i class="bi @tile.Icon"></i>
+                        <div class="tile-label" style="font-size:.88rem; font-weight:600; opacity:1; margin-top:6px">@(isAr ? tile.Ar : tile.En)</div>
+                    </div>
+                </a>
+            }
+            else
+            {
+                <span class="teal-tile-disabled">
+                    <div class="teal-tile teal-@tile.Shade">
+                        <i class="bi @tile.Icon"></i>
+                        <div class="tile-label" style="font-size:.88rem; font-weight:600; opacity:1; margin-top:6px">@(isAr ? tile.Ar : tile.En)</div>
+                    </div>
+                </span>
+            }
+        </div>
+    }
+</div>
 
 <div class="row g-3 mb-4">
     <div class="col-md-2">

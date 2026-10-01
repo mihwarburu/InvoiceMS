@@ -170,15 +170,15 @@
                 </div>
                 <div>
                     <span class="text-muted small">@L("Net Amount", "الصافي")</span>
-                    <span class="fw-bold ms-1" id="totNet">@Model.NetAmount.ToString("N2")</span>
+                    <span class="fw-bold ms-1" id="totNet">@T.Sar(Model.NetAmount)</span>
                 </div>
                 <div>
                     <span class="text-muted small">@L("Tax (15%)", "الضريبة")</span>
-                    <span class="fw-bold ms-1 text-muted" id="totTax">@Model.TaxAmount.ToString("N2")</span>
+                    <span class="fw-bold ms-1 text-muted" id="totTax">@T.Sar(Model.TaxAmount)</span>
                 </div>
                 <div>
                     <span class="text-muted small">@L("Total Due", "الإجمالي")</span>
-                    <span class="fw-bold ms-1 text-primary" id="totDue">@Model.TotalDue.ToString("N2")</span>
+                    <span class="fw-bold ms-1 text-primary" id="totDue">@T.Sar(Model.TotalDue)</span>
                 </div>
             </div>
         </div>
@@ -310,7 +310,7 @@
         <div class="row g-3">
             <div class="col-6 col-md-3">
                 <div class="text-muted small mb-1">@L("Hour Price", "سعر الساعة")</div>
-                <div class="fw-bold fs-5">@Model.HourPrice.ToString("N2")</div>
+                <div class="fw-bold fs-5">@T.Sar(Model.HourPrice)</div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="text-muted small mb-1">@L("Total Hours", "إجمالي الساعات")</div>
@@ -318,16 +318,16 @@
             </div>
             <div class="col-6 col-md-3">
                 <div class="text-muted small mb-1">@L("Net Amount", "المبلغ الصافي")</div>
-                <div class="fw-bold fs-5">@Model.NetAmount.ToString("N2")</div>
+                <div class="fw-bold fs-5">@T.Sar(Model.NetAmount)</div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="text-muted small mb-1">@L("Tax (15%)", "الضريبة (15%)")</div>
-                <div class="fw-bold fs-5 text-muted">@Model.TaxAmount.ToString("N2")</div>
+                <div class="fw-bold fs-5 text-muted">@T.Sar(Model.TaxAmount)</div>
             </div>
             <div class="col-12">
                 <hr class="my-1" />
                 <div class="text-muted small mb-1">@L("Total Due", "الإجمالي المستحق")</div>
-                <div class="fw-bold fs-3 text-primary">@Model.TotalDue.ToString("N2")</div>
+                <div class="fw-bold fs-3 text-primary">@T.Sar(Model.TotalDue)</div>
             </div>
         </div>
     </div>

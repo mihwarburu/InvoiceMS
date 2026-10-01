@@ -71,7 +71,7 @@
                                 <a asp-controller="EquipmentCompanies" asp-action="Details" asp-route-id="@e.EquipmentCompanyId"
                                    class="text-decoration-none">@e.CompanyName</a>
                             </td>
-                            <td class="text-end">@e.PricePerHour.ToString("N2")</td>
+                            <td class="text-end">@T.Sar(e.PricePerHour)</td>
                             <td class="text-center">
                                 @if (e.IsActive)
                                 { <span class="badge bg-success">@L("Active", "نشط")</span> }

@@ -53,8 +53,8 @@
                             <td class="fw-semibold">@c.Name</td>
                             <td>@(string.IsNullOrEmpty(c.TradeName) ? "—" : c.TradeName)</td>
                             <td>@(string.IsNullOrEmpty(c.TaxId) ? "—" : c.TaxId)</td>
-                            <td class="text-end">@c.MonthlyContractValue.ToString("N2")</td>
-                            <td class="text-end">@c.HourlyRate.ToString("N2")</td>
+                            <td class="text-end">@T.Sar(c.MonthlyContractValue)</td>
+                            <td class="text-end">@T.Sar(c.HourlyRate)</td>
                             <td class="text-center">
                                 @if (c.IsActive)
                                 { <span class="badge bg-success">@L("Active", "نشط")</span> }

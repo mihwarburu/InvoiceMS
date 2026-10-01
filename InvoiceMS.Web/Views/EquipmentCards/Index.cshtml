@@ -57,8 +57,8 @@
                             <td>@(string.IsNullOrEmpty(c.DriverName) ? "—" : c.DriverName)</td>
                             <td><span class="badge bg-light text-dark border">@(string.IsNullOrEmpty(c.PlateNumber) ? "—" : c.PlateNumber)</span></td>
                             <td class="text-end">@c.TotalHours.ToString("N2")</td>
-                            <td class="text-end">@c.NetAmount.ToString("N2")</td>
-                            <td class="text-end fw-semibold text-success">@c.TotalDue.ToString("N2")</td>
+                            <td class="text-end">@T.Sar(c.NetAmount)</td>
+                            <td class="text-end fw-semibold text-success">@T.Sar(c.TotalDue)</td>
                             <td class="text-center">
                                 <div class="d-flex gap-1 justify-content-center">
                                     <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-info text-white">@L("View", "عرض")</a>

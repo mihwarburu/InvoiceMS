@@ -72,9 +72,9 @@
     <div class="col-6 col-md">
         <div class="card border-primary border-2 h-100">
             <div class="card-body text-center">
-                <div class="text-primary mb-1"><i class="bi bi-currency-dollar fs-4"></i></div>
+                <div class="mb-1"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                 <div class="small text-muted mb-1">@L("Monthly Value", "القيمة الشهرية")</div>
-                <h4 class="fw-bold mb-0 countup">@Model.MonthlyContractValue.ToString("N2")</h4>
+                <h4 class="fw-bold mb-0">@T.Sar(Model.MonthlyContractValue)</h4>
             </div>
         </div>
     </div>
@@ -92,7 +92,7 @@
             <div class="card-body text-center">
                 <div class="text-success mb-1"><i class="bi bi-hourglass-split fs-4"></i></div>
                 <div class="small text-muted mb-1">@L("Value per Hour", "قيمة الساعة")</div>
-                <h4 class="fw-bold mb-0 countup">@Model.HourlyRate.ToString("N2")</h4>
+                <h4 class="fw-bold mb-0">@T.Sar(Model.HourlyRate)</h4>
             </div>
         </div>
     </div>
@@ -101,7 +101,7 @@
             <div class="card-body text-center">
                 <div class="text-warning mb-1"><i class="bi bi-wallet2 fs-4"></i></div>
                 <div class="small text-muted mb-1">@L("Previous Balance", "الرصيد السابق")</div>
-                <h4 class="fw-bold mb-0 countup">@Model.PreviousBalance.ToString("N2")</h4>
+                <h4 class="fw-bold mb-0">@T.Sar(Model.PreviousBalance)</h4>
             </div>
         </div>
     </div>
@@ -197,11 +197,11 @@
 </div>
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
-        <div class="card border-secondary border-2 h-100">
+        <div class="card border-secondary border-2 h-100"> 
             <div class="card-body text-center">
                 <div class="text-secondary mb-1"><i class="bi bi-receipt fs-4"></i></div>
                 <div class="small text-muted mb-1">@L("Total Before Tax", "الإجمالي قبل الضريبة")</div>
-                <h4 class="fw-bold mb-0">@balanceBeforeTax.ToString("N2")</h4>
+                <h4 class="fw-bold mb-0">@T.Sar(balanceBeforeTax)</h4>
             </div>
         </div>
     </div>
@@ -212,7 +212,7 @@
                 <div class="card-body text-center">
                     <div class="text-danger mb-1"><i class="bi bi-cash-stack fs-4"></i></div>
                     <div class="small text-muted mb-1">@L("Total After Tax", "الإجمالي بعد الضريبة")</div>
-                    <h4 class="fw-bold mb-0">@balanceAfterTax.ToString("N2")</h4>
+                    <h4 class="fw-bold mb-0">@T.Sar(balanceAfterTax)</h4>
                 </div>
             </div>
         </div>
@@ -222,7 +222,7 @@
             <div class="card-body text-center">
                 <div class="text-success mb-1"><i class="bi bi-check-circle fs-4"></i></div>
                 <div class="small text-muted mb-1">@L("Total Paid", "إجمالي المدفوعات")</div>
-                <h4 class="fw-bold mb-0">@totalPaid.ToString("N2")</h4>
+                <h4 class="fw-bold mb-0">@T.Sar(totalPaid)</h4>
             </div>
         </div>
     </div>
@@ -231,7 +231,7 @@
             <div class="card-body text-center">
                 <div class="text-dark mb-1"><i class="bi bi-bank fs-4"></i></div>
                 <div class="small text-muted mb-1">@L("Current Balance", "الرصيد الحالي")</div>
-                <h4 class="fw-bold mb-0">@currentBalance.ToString("N2")</h4>
+                <h4 class="fw-bold mb-0">@T.Sar(currentBalance)</h4>
             </div>
         </div>
     </div>
