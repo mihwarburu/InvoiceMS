@@ -421,10 +421,10 @@
                                 <td colspan="9" class="ledger-total-label">
                                     @(isAr  ? "الإجمالي" : "Total")
                                 </td>
-                                <td class="col-number col-debit">@totalDebit.ToString("N2")</td>
-                                <td class="col-number col-credit">@totalCredit.ToString("N2")</td>
+                                <td class="col-number col-debit">@T.Sar(totalDebit)</td>
+                                <td class="col-number col-credit">@T.Sar(totalCredit)</td>
                                 <td class="col-number col-balance @(netBalance >= 0  ? "balance-positive" : "balance-negative")">
-                                    @netBalance.ToString("N2")
+                                    @T.Sar(netBalance)
                                 </td>
                                 <td class="col-index"></td>
                                 <td class="no-print"></td>
