@@ -145,7 +145,7 @@
                             @(isAr  ? "رصيد ما قبل الفترة (آلي):" : "Pre-period balance (auto):")
                         </span>
                         <span class="fw-bold" style="color:@(effectiveOb >= 0  ? "#0e7490" : "#dc2626")">
-                            @effectiveOb.ToString("N2")
+                            @T.Sar(effectiveOb)
                         </span>
                     </div>
                 }
@@ -191,7 +191,7 @@
                     @if (effectiveOb != 0)
                     {
                         <div class="small mt-1" style="color:#6b7280">
-                            @(isAr  ? "يشمل رصيد افتتاحي:" : "incl. opening:") @effectiveOb.ToString("N2")
+                            @(isAr  ? "يشمل رصيد افتتاحي:" : "incl. opening:") @T.Sar(effectiveOb)
                         </div>
                     }
                 </div>
@@ -334,7 +334,7 @@
                                 <td class="col-number col-debit">—</td>
                                 <td class="col-number col-credit">—</td>
                                 <td class="col-number col-balance @(effectiveOb >= 0  ? "balance-positive" : "balance-negative")">
-                                    @effectiveOb.ToString("N2")
+                                    @T.Sar(effectiveOb)
                                 </td>
                                 <td class="col-index"></td>
                                 <td class="col-actions no-print"></td>
@@ -389,7 +389,7 @@
                                     </td>
 
                                     <td class="col-number col-balance @(entry.Balance >= 0  ? "balance-positive" : "balance-negative")">
-                                        @entry.Balance.ToString("N2")
+                                        @T.Sar(entry.Balance)
                                     </td>
 
                                     <td class="col-index">@rowNum</td>

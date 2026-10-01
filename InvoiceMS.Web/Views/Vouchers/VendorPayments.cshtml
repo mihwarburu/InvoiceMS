@@ -286,7 +286,7 @@ else
                                     }
                                 }
                             </td>
-                            <td class="text-end fw-semibold">@p.Amount.ToString("N2")</td>
+                            <td class="text-end fw-semibold">@T.Sar(p.Amount)</td>
                             <td class="text-muted small">@p.Notes</td>
                             <td class="text-end">
                                 <div class="d-flex gap-1 justify-content-end">
@@ -330,7 +330,7 @@ else
                 <tfoot class="table-light fw-bold">
                     <tr>
                         <td colspan="@(showParty ? 4 : 3)">@(isAr ? "الإجمالي" : "Total")</td>
-                        <td class="text-end text-danger">@totalPaid.ToString("N2")</td>
+                        <td class="text-end text-danger">@T.Sar(totalPaid)</td>
                         <td colspan="2"></td>
                     </tr>
                 </tfoot>

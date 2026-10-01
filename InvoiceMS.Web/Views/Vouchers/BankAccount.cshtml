@@ -254,7 +254,7 @@ else
                                 @if (e.Credit > 0) { @e.Credit.ToString("N2") } else { <span class="text-muted">—</span> }
                             </td>
                             <td class="text-end fw-bold" style="color:@(e.Balance >= 0  ? "#16a34a" : "#dc2626")">
-                                @e.Balance.ToString("N2")
+                                @T.Sar(e.Balance)
                             </td>
                             <td class="text-muted small">@e.Notes</td>
                         </tr>
@@ -263,9 +263,9 @@ else
                 <tfoot class="table-light fw-bold">
                     <tr>
                         <td colspan="@(bankFilter.HasValue  ? 4 : 5)">@(isAr  ? "الإجمالي" : "Total")</td>
-                        <td class="text-end text-success">@totalDebit.ToString("N2")</td>
-                        <td class="text-end text-danger">@totalCredit.ToString("N2")</td>
-                        <td class="text-end" style="color:@(netBalance >= 0  ? "#16a34a" : "#dc2626")">@netBalance.ToString("N2")</td>
+                        <td class="text-end text-success">@T.Sar(totalDebit)</td>
+                        <td class="text-end text-danger">@T.Sar(totalCredit)</td>
+                        <td class="text-end" style="color:@(netBalance >= 0  ? "#16a34a" : "#dc2626")">@T.Sar(netBalance)</td>
                         <td></td>
                     </tr>
                 </tfoot>

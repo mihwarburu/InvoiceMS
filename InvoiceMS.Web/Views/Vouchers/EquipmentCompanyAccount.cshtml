@@ -132,7 +132,7 @@
                             @(isAr ? "رصيد ما قبل الفترة (آلي):" : "Pre-period balance (auto):")
                         </span>
                         <span class="fw-bold" style="color:@(effectiveOb >= 0 ? "#92400e" : "#dc2626")">
-                            @effectiveOb.ToString("N2")
+                            @T.Sar(effectiveOb)
                         </span>
                     </div>
                 }
@@ -257,7 +257,7 @@
                                 <td class="col-number col-vat">—</td>
                                 <td class="col-number col-debit">—</td>
                                 <td class="col-number col-credit">—</td>
-                                <td class="col-number col-balance @(effectiveOb >= 0 ? "balance-positive" : "balance-negative")">@effectiveOb.ToString("N2")</td>
+                                <td class="col-number col-balance @(effectiveOb >= 0 ? "balance-positive" : "balance-negative")">@T.Sar(effectiveOb)</td>
                                 <td class="col-index"></td>
                                 <td class="col-actions no-print"></td>
                             </tr>
@@ -291,7 +291,7 @@
                                 <td class="col-number col-vat text-muted">@(entry.Vat?.ToString("N2") ?? "—")</td>
                                 <td class="col-number col-debit">@(entry.Debit > 0 ? entry.Debit.ToString("N2") : "—")</td>
                                 <td class="col-number col-credit">@(entry.Credit > 0 ? entry.Credit.ToString("N2") : "—")</td>
-                                <td class="col-number col-balance @(entry.Balance >= 0 ? "balance-positive" : "balance-negative")">@entry.Balance.ToString("N2")</td>
+                                <td class="col-number col-balance @(entry.Balance >= 0 ? "balance-positive" : "balance-negative")">@T.Sar(entry.Balance)</td>
                                 <td class="col-index">@rowNum</td>
                                 <td class="col-actions no-print">
                                     @if (entry.SourceType == "EquipmentCard")
@@ -315,9 +315,9 @@
                     <tfoot>
                         <tr class="ledger-total-row">
                             <td colspan="9" class="ledger-total-label">@(isAr ? "الإجمالي" : "Total")</td>
-                            <td class="col-number col-debit">@totalDebit.ToString("N2")</td>
-                            <td class="col-number col-credit">@totalCredit.ToString("N2")</td>
-                            <td class="col-number col-balance @(netBalance >= 0 ? "balance-positive" : "balance-negative")">@netBalance.ToString("N2")</td>
+                            <td class="col-number col-debit">@T.Sar(totalDebit)</td>
+                            <td class="col-number col-credit">@T.Sar(totalCredit)</td>
+                            <td class="col-number col-balance @(netBalance >= 0 ? "balance-positive" : "balance-negative")">@T.Sar(netBalance)</td>
                             <td class="col-index"></td>
                             <td class="no-print"></td>
                         </tr>
