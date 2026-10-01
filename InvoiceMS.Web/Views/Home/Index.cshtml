@@ -347,7 +347,7 @@
             <div class="card-body">
                 <table class="table table-sm mb-0">
                     <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.VendorInvoiceCount</td></tr>
-                    <tr><th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th><td>@(((decimal)ViewBag.VendorInvoiceTotal).ToString("N2"))</td></tr>
+                    <tr><th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th><td>@T.Sar((decimal)ViewBag.VendorInvoiceTotal)</td></tr>
                 </table>
                 <div class="d-flex gap-2 mt-2">
                     <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Vendor"
@@ -366,7 +366,7 @@
             <div class="card-body">
                 <table class="table table-sm mb-0">
                     <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.CustomerInvoiceCount</td></tr>
-                    <tr><th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th><td>@(((decimal)ViewBag.CustomerInvoiceTotal).ToString("N2"))</td></tr>
+                    <tr><th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th><td>@T.Sar((decimal)ViewBag.CustomerInvoiceTotal)</td></tr>
                 </table>
                 <div class="d-flex gap-2 mt-2">
                     <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Customer"
@@ -385,7 +385,7 @@
             <div class="card-body">
                 <table class="table table-sm mb-0">
                     <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.CarrierInvoiceCount</td></tr>
-                    <tr><th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th><td>@(((decimal)ViewBag.CarrierInvoiceTotal).ToString("N2"))</td></tr>
+                    <tr><th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th><td>@T.Sar((decimal)ViewBag.CarrierInvoiceTotal)</td></tr>
                 </table>
                 <div class="d-flex gap-2 mt-2">
                     <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Carrier"
@@ -444,7 +444,7 @@
                         <td><span title="@inv.VendorName">@T.ShortName(inv.VendorName)</span></td>
                         <td><span title="@inv.CustomerName">@T.ShortName(inv.CustomerName)</span></td>
                         <td>@inv.Weight.ToString("N3")</td>
-                        <td>@inv.TotalAfterTax.ToString("N2")</td>
+                        <td>@T.Sar(inv.TotalAfterTax)</td>
                         <td>
                             <a asp-controller="Matching" asp-action="Match"
                                asp-route-id="@inv.Id" class="btn btn-sm btn-success">

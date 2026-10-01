@@ -140,9 +140,8 @@ else
         <div class="col-6 col-md-3">
             <div class="card border-warning border-2 h-100">
                 <div class="card-body text-center">
-                    <div class="mb-1"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
                     <div class="small text-muted mb-1">@(isAr ? "الإجمالي قبل الضريبة" : "Total Before Tax")</div>
-                    <h3 class="fw-bold mb-0">@totalBeforeTax.ToString("N2")</h3>
+                    <h3 class="fw-bold mb-0">@T.Sar(totalBeforeTax)</h3>
                 </div>
             </div>
         </div>
@@ -151,10 +150,7 @@ else
                 <div class="card-body text-center">
                     <div class="text-success mb-1"><i class="bi bi-check-circle-fill fs-4"></i></div>
                     <div class="small text-muted mb-1">@(isAr ? "الإجمالي بعد الضريبة" : "Total After Tax")</div>
-                    <h3 class="fw-bold mb-0">
-                        @totalAfterTax.ToString("N2")
-                        <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;"></small>
-                    </h3>
+                    <h3 class="fw-bold mb-0">@T.Sar(totalAfterTax)</h3>
                 </div>
             </div>
         </div>
@@ -192,9 +188,9 @@ else
                                     </td>
                                     <td class="text-end">@g.Count()</td>
                                     <td class="text-end">@g.Sum(i => i.Weight).ToString("N2")</td>
-                                    <td class="text-end">@g.Sum(i => i.Total).ToString("N2")</td>
-                                    <td class="text-end text-muted small">@g.Sum(i => i.Tax).ToString("N2")</td>
-                                    <td class="text-end fw-semibold">@g.Sum(i => i.TotalAfterTax).ToString("N2")</td>
+                                    <td class="text-end">@T.Sar(g.Sum(i => i.Total))</td>
+                                    <td class="text-end text-muted small">@T.Sar(g.Sum(i => i.Tax))</td>
+                                    <td class="text-end fw-semibold">@T.Sar(g.Sum(i => i.TotalAfterTax))</td>
                                 </tr>
                             }
                         </tbody>
@@ -203,9 +199,9 @@ else
                                 <td>@(isAr ? "الإجمالي" : "Total")</td>
                                 <td class="text-end">@Model.Count</td>
                                 <td class="text-end">@totalWeight.ToString("N2")</td>
-                                <td class="text-end">@totalBeforeTax.ToString("N2")</td>
-                                <td class="text-end">@totalTax.ToString("N2")</td>
-                                <td class="text-end">@totalAfterTax.ToString("N2")</td>
+                                <td class="text-end">@T.Sar(totalBeforeTax)</td>
+                                <td class="text-end">@T.Sar(totalTax)</td>
+                                <td class="text-end">@T.Sar(totalAfterTax)</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -252,10 +248,10 @@ else
                                         else { <span class="text-muted small">—</span> }
                                     </td>
                                     <td class="text-end">@inv.Weight.ToString("N3")</td>
-                                    <td class="text-end">@inv.UnitPrice.ToString("N2")</td>
-                                    <td class="text-end">@inv.Total.ToString("N2")</td>
-                                    <td class="text-end text-muted small">@inv.Tax.ToString("N2")</td>
-                                    <td class="text-end fw-semibold">@inv.TotalAfterTax.ToString("N2")</td>
+                                    <td class="text-end">@T.Sar(inv.UnitPrice)</td>
+                                    <td class="text-end">@T.Sar(inv.Total)</td>
+                                    <td class="text-end text-muted small">@T.Sar(inv.Tax)</td>
+                                    <td class="text-end fw-semibold">@T.Sar(inv.TotalAfterTax)</td>
                                 </tr>
                             }
                         </tbody>
@@ -264,9 +260,9 @@ else
                                 <td colspan="4">@(isAr ? "الإجمالي" : "Total")</td>
                                 <td class="text-end">@totalWeight.ToString("N3")</td>
                                 <td></td>
-                                <td class="text-end">@totalBeforeTax.ToString("N2")</td>
-                                <td class="text-end">@totalTax.ToString("N2")</td>
-                                <td class="text-end">@totalAfterTax.ToString("N2")</td>
+                                <td class="text-end">@T.Sar(totalBeforeTax)</td>
+                                <td class="text-end">@T.Sar(totalTax)</td>
+                                <td class="text-end">@T.Sar(totalAfterTax)</td>
                             </tr>
                         </tfoot>
                     </table>

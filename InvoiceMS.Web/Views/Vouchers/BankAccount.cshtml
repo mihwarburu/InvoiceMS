@@ -248,10 +248,10 @@ else
                                 </td>
                             }
                             <td class="text-end fw-semibold text-success">
-                                @if (e.Debit > 0) { @e.Debit.ToString("N2") } else { <span class="text-muted">—</span> }
+                                @if (e.Debit > 0) { @T.Sar(e.Debit) } else { <span class="text-muted">—</span> }
                             </td>
                             <td class="text-end fw-semibold text-danger">
-                                @if (e.Credit > 0) { @e.Credit.ToString("N2") } else { <span class="text-muted">—</span> }
+                                @if (e.Credit > 0) { @T.Sar(e.Credit) } else { <span class="text-muted">—</span> }
                             </td>
                             <td class="text-end fw-bold" style="color:@(e.Balance >= 0  ? "#16a34a" : "#dc2626")">
                                 @T.Sar(e.Balance)

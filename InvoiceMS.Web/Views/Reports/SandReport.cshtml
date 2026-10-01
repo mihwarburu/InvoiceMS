@@ -126,7 +126,7 @@
                                 <td>@g.Key</td>
                                 <td class="text-end">@g.Count()</td>
                                 <td class="text-end">@g.Sum(i => i.Weight)</td>
-                                <td class="text-end">@g.Sum(i => i.TotalAfterTax)</td>
+                                <td class="text-end">@T.Sar(g.Sum(i => i.TotalAfterTax))</td>
                             </tr>
                         }
                         @if (!byDest.Any())
@@ -141,7 +141,7 @@
                                 <td>@(isAr  ? "الإجمالي" : "Total")</td>
                                 <td class="text-end">@Model.Count</td>
                                 <td class="text-end">@Model.Sum(i => i.Weight).ToString("N2")</td>
-                                <td class="text-end">@Model.Sum(i => i.TotalAfterTax).ToString("N2")</td>
+                                <td class="text-end">@T.Sar(Model.Sum(i => i.TotalAfterTax))</td>
                             </tr>
                         </tfoot>
                     }
@@ -172,7 +172,7 @@
                                 <td>@g.Key</td>
                                 <td class="text-end">@g.Count()</td>
                                 <td class="text-end">@g.Sum(i => i.Weight)</td>
-                                <td class="text-end">@g.Sum(i => i.TotalAfterTax)</td>
+                                <td class="text-end">@T.Sar(g.Sum(i => i.TotalAfterTax))</td>
                             </tr>
                         }
                         @if (!byCustomer.Any())
@@ -237,7 +237,7 @@
                                 }
                             </td>
                             <td class="text-end">@inv.Weight.ToString("N3")</td>
-                            <td class="text-end">@inv.TotalAfterTax.ToString("N2")</td>
+                            <td class="text-end">@T.Sar(inv.TotalAfterTax)</td>
                             <td>
                                 <a asp-controller="Invoices" asp-action="Details"
                                    asp-route-id="@inv.Id"

@@ -171,7 +171,7 @@
                     @if (effectiveOb != 0)
                     {
                         <div class="small mt-1" style="color:#6b7280">
-                            @(isAr ? "يشمل رصيد افتتاحي:" : "incl. opening:") @effectiveOb.ToString("N2")
+                            @(isAr ? "يشمل رصيد افتتاحي:" : "incl. opening:") @T.Sar(effectiveOb)
                         </div>
                     }
                 </div>
