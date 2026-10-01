@@ -71,7 +71,7 @@
             </div>
             <div class="text-end">
                 <div class="text-muted small mb-1">@(isAr  ? "إجمالي الفواتير" : "Total Invoices")</div>
-                <div class="fw-bold fs-5 text-info">@carrierTotal.ToString("N2") <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
+                <div class="fw-bold fs-5 text-info">@T.Sar(carrierTotal)</div>
                 <div class="text-muted small">@Model.Count @(isAr  ? "فاتورة" : "invoice(s)")</div>
             </div>
         </div>
@@ -131,9 +131,9 @@ else
                             }
                             <td>@inv.MaterialTypeDisplay</td>
                             <td class="text-end">@inv.Weight.ToString("N3")</td>
-                            <td class="text-end">@inv.Total.ToString("N2")</td>
-                            <td class="text-end text-muted">@inv.Tax.ToString("N2")</td>
-                            <td class="text-end fw-semibold">@inv.Total.ToString("N2")AfterTax</td>
+                            <td class="text-end">@T.Sar(inv.Total)</td>
+                            <td class="text-end text-muted">@T.Sar(inv.Tax)</td>
+                            <td class="text-end fw-semibold">@T.Sar(inv.TotalAfterTax)</td>
                             <td>
                                 <a asp-controller="Vouchers" asp-action="CarrierReceipt"
                                    asp-route-id="@inv.Id"
@@ -149,9 +149,9 @@ else
                     <tr>
                         <td colspan="@(selCarrier == null  ? 4 : 3)">@(isAr  ? "الإجمالي" : "Total")</td>
                         <td class="text-end">@Model.Sum(i => i.Weight).ToString("N2")</td>
-                        <td class="text-end">@Model.Sum(i => i.Total).ToString("N2")</td>
-                        <td class="text-end">@Model.Sum(i => i.Tax).ToString("N2")</td>
-                        <td class="text-end text-info">@carrierTotal.ToString("N2")</td>
+                        <td class="text-end">@T.Sar(Model.Sum(i => i.Total))</td>
+                        <td class="text-end">@T.Sar(Model.Sum(i => i.Tax))</td>
+                        <td class="text-end text-info">@T.Sar(carrierTotal)</td>
                         <td></td>
                     </tr>
                 </tfoot>

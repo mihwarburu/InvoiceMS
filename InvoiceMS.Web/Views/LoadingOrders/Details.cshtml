@@ -89,15 +89,15 @@
                             <td>@(item.MaterialType switch { MaterialType.ThreeFourths => "3/4", MaterialType.ThreeEighths => "3/8", MaterialType.ThreeSixteenths => "3/16", _ => item.MaterialType.ToString() })</td>
                             <td>@item.Unit</td>
                             <td class="text-center">@item.Quantity</td>
-                            <td class="text-center">@item.Price.ToString("N2")</td>
-                            <td class="text-center fw-semibold">@item.Total.ToString("N2")</td>
+                            <td class="text-center">@T.Sar(item.Price)</td>
+                            <td class="text-center fw-semibold">@T.Sar(item.Total)</td>
                         </tr>
                     }
                 </tbody>
                 <tfoot class="table-light fw-bold">
                     <tr>
                         <td colspan="5" class="text-@(isAr  ? "start" : "end")">@(isAr  ? "الإجمالي الكلي" : "Grand Total")</td>
-                        <td class="text-center fs-5">@T.Num(grandTotal)</td>
+                        <td class="text-center fs-5">@T.Sar(grandTotal)</td>
                     </tr>
                 </tfoot>
             </table>

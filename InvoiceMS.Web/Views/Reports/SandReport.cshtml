@@ -96,7 +96,7 @@
         <div class="card border-warning border-2">
             <div class="card-body">
                 <span class="badge bg-warning text-dark mb-2">@(isAr  ? "الإجمالي بعد الضريبة" : "Total After Tax")</span>
-                <h3 class="fw-bold mb-0">@Model.Sum(i => i.TotalAfterTax).ToString("N2") <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;"></small></h3>
+                <h3 class="fw-bold mb-0">@T.Sar(Model.Sum(i => i.TotalAfterTax))</h3>
             </div>
         </div>
     </div>

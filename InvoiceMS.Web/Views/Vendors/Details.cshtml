@@ -50,7 +50,7 @@
                     <dd class="col-sm-7">@(string.IsNullOrEmpty(Model.Address)  ? "—" : Model.Address)</dd>
 
                     <dt class="col-sm-5 text-muted">@T.Get("Opening Balance", lang)</dt>
-                    <dd class="col-sm-7">@Model.OpeningBalance.ToString("N2")</dd>
+                    <dd class="col-sm-7">@T.Sar(Model.OpeningBalance)</dd>
                 </dl>
             </div>
         </div>

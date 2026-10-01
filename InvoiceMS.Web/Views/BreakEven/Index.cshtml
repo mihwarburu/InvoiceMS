@@ -242,7 +242,7 @@
         <i class="bi bi-cash-coin fs-5"></i>
         <span>
             @(isAr  ? "إجمالي التكاليف الثابتة الشهرية المُدخلة" : "Total Monthly Fixed Costs Entered")
-            <strong class="ms-2 me-1">@settings.TotalFixedCost.ToString("N2") @(isAr  ? "ريال" : "SAR")</strong>
+            <strong class="ms-2 me-1">@T.Sar(settings.TotalFixedCost)</strong>
         </span>
     </div>
     }
@@ -299,15 +299,15 @@
                             }
                             else
                             {
-                                @row.FixedCost.ToString("N2")
+                                @T.Sar(row.FixedCost)
                             }
                         </td>
                         @if (row.HasPriceData)
                         {
-                        <td class="text-end text-warning">@row.AcquisitionCost.ToString("N2")</td>
-                        <td class="text-end text-info fw-semibold">@row.AvgSalePrice.ToString("N2")</td>
+                        <td class="text-end text-warning">@T.Sar(row.AcquisitionCost)</td>
+                        <td class="text-end text-info fw-semibold">@T.Sar(row.AvgSalePrice)</td>
                         <td class="text-end fw-bold @(row.Margin > 0  ? "text-success" : "text-danger")">
-                            @row.Margin.ToString("N2")
+                            @T.Sar(row.Margin)
                         </td>
                         <td class="text-end fw-bold text-primary">
                             @(row.Margin > 0  ? row.MonthlyBEP.ToString("N2") : "—")
