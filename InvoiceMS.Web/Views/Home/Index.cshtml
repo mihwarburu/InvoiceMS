@@ -57,7 +57,7 @@
     @{ int tileIdx = 0; }
     @foreach (var tile in navTiles)
     {
-        var active = tileIdx < 8;
+        var active = true;
         tileIdx++;
         <div class="col-6 col-sm-4 col-md-2 teal-tile-wrap">
             @if (active)
