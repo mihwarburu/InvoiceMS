@@ -251,6 +251,323 @@ public class ReportService : IReportService
         };
     }
 
+    public async Task<KpiDashboardDto> GetKpiDashboardAsync(int year, int month)
+    {
+        var periodStart  = new DateTime(year, month, 1);
+        var periodEnd    = periodStart.AddMonths(1).AddDays(-1);
+        var prevStart    = periodStart.AddMonths(-1);
+        var prevEnd      = periodStart.AddDays(-1);
+        var sameMonthLastYearStart = periodStart.AddYears(-1);
+        var sameMonthLastYearEnd   = periodEnd.AddYears(-1);
+        var ltmStart     = periodEnd.AddYears(-1);
+
+        // Single invoice fetch — all fields needed for KPI computations
+        var inv = await _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted)
+            .Select(i => new
+            {
+                i.InvoiceType, i.Total, i.TotalAfterTax, i.Weight,
+                i.InvoiceDate, i.Status, i.CustomerId, i.VehicleId
+            })
+            .ToListAsync();
+
+        var allReceipts = await _db.CashReceipts.AsNoTracking()
+            .Select(r => new { r.Amount, r.Date, r.CustomerId })
+            .ToListAsync();
+
+        var allCustomers = await _db.Customers.AsNoTracking()
+            .Select(c => new { c.Id, c.OpeningBalance })
+            .ToListAsync();
+
+        var vehicleCount = await _db.Vehicles.CountAsync();
+
+        // ── Period slices ────────────────────────────────────────────────────────
+        var curCust    = inv.Where(i => i.InvoiceType == InvoiceType.Customer && i.InvoiceDate >= periodStart && i.InvoiceDate <= periodEnd).ToList();
+        var curVendor  = inv.Where(i => i.InvoiceType == InvoiceType.Vendor   && i.InvoiceDate >= periodStart && i.InvoiceDate <= periodEnd).ToList();
+        var curCarrier = inv.Where(i => i.InvoiceType == InvoiceType.Carrier  && i.InvoiceDate >= periodStart && i.InvoiceDate <= periodEnd).ToList();
+        var prevCust   = inv.Where(i => i.InvoiceType == InvoiceType.Customer && i.InvoiceDate >= prevStart    && i.InvoiceDate <= prevEnd).ToList();
+        var lyMonthCust = inv.Where(i => i.InvoiceType == InvoiceType.Customer && i.InvoiceDate >= sameMonthLastYearStart && i.InvoiceDate <= sameMonthLastYearEnd).ToList();
+
+        var curSales         = curCust.Sum(i => i.Total);
+        var curWeight        = curCust.Sum(i => i.Weight);
+        var curVendorTotal   = curVendor.Sum(i => i.Total);
+        var curCarrierTotal  = curCarrier.Sum(i => i.Total);
+        var curNetProfit     = curSales - curVendorTotal - curCarrierTotal;
+        var prevSales        = prevCust.Sum(i => i.Total);
+        var lyMonthSales     = lyMonthCust.Sum(i => i.Total);
+
+        // Sales growth: current month vs same month last year
+        decimal? salesGrowth = lyMonthSales > 0 ? Math.Round((curSales - lyMonthSales) / lyMonthSales * 100, 1) : null;
+
+        // New customers: unique customers whose first-ever invoice falls in this period
+        var firstInvoiceByCustomer = inv
+            .Where(i => i.InvoiceType == InvoiceType.Customer && i.CustomerId.HasValue)
+            .GroupBy(i => i.CustomerId!.Value)
+            .ToDictionary(g => g.Key, g => g.Min(x => x.InvoiceDate));
+        var newCustomers = firstInvoiceByCustomer.Values.Count(d => d >= periodStart && d <= periodEnd);
+
+        // Profit margin & profit per ton (current period)
+        decimal? netProfitMargin = curSales > 0 ? Math.Round(curNetProfit / curSales * 100, 1) : null;
+        decimal? profitPerTon    = curWeight > 0 ? Math.Round(curNetProfit / curWeight, 2)      : null;
+
+        // ── Collections ─────────────────────────────────────────────────────────
+        var allCustInvTotal = inv.Where(i => i.InvoiceType == InvoiceType.Customer).Sum(i => i.TotalAfterTax);
+        var totalReceipts   = allReceipts.Sum(r => r.Amount);
+        // Outstanding AR = cumulative invoiced (after tax) − cumulative receipts
+        var arBalance       = allCustInvTotal - totalReceipts;
+
+        decimal? collectionRate = allCustInvTotal > 0
+            ? Math.Round(totalReceipts / allCustInvTotal * 100, 1)
+            : null;
+
+        // AR days (DSO): AR balance / (LTM revenue / 365)
+        var ltmSales = inv.Where(i => i.InvoiceType == InvoiceType.Customer && i.InvoiceDate >= ltmStart && i.InvoiceDate <= periodEnd).Sum(i => i.Total);
+        decimal? arDays = ltmSales > 0 && arBalance > 0
+            ? Math.Round(arBalance / (ltmSales / 365m), 1)
+            : (arBalance <= 0 ? 0m : null);
+
+        // ── Operational ─────────────────────────────────────────────────────────
+        var totalPeriodCustCount = curCust.Count;
+        var matchedCount         = curCust.Count(i => i.Status == InvoiceStatus.Matched);
+        decimal? deliveryRate    = totalPeriodCustCount > 0
+            ? Math.Round((decimal)matchedCount / totalPeriodCustCount * 100, 1)
+            : null;
+
+        decimal? transportCostPerTon = curWeight > 0
+            ? Math.Round(curCarrierTotal / curWeight, 2)
+            : null;
+
+        // Fleet utilization: distinct vehicles in carrier invoices this period / total vehicles
+        var vehiclesUsed = inv
+            .Where(i => i.InvoiceType == InvoiceType.Carrier && i.InvoiceDate >= periodStart && i.InvoiceDate <= periodEnd && i.VehicleId != null)
+            .Select(i => i.VehicleId)
+            .Distinct()
+            .Count();
+        decimal? fleetUtilization = vehicleCount > 0
+            ? Math.Round((decimal)vehiclesUsed / vehicleCount * 100, 1)
+            : null;
+
+        // ── URL helpers ─────────────────────────────────────────────────────────
+        var df   = periodStart.ToString("yyyy-MM-dd");
+        var dt   = periodEnd.ToString("yyyy-MM-dd");
+        var profitUrl    = $"/Reports/ProfitSummary?year={year}&month={month}";
+        var custInvUrl   = $"/Invoices?InvoiceType=Customer&DateFrom={df}&DateTo={dt}";
+        var matchedUrl   = $"/Invoices?InvoiceType=Customer&Status=Matched&DateFrom={df}&DateTo={dt}";
+        var carrierInvUrl = $"/Invoices?InvoiceType=Carrier&DateFrom={df}&DateTo={dt}";
+        var custBalUrl   = "/Vouchers/CustomerBalances";
+        var custReceiptUrl = "/Vouchers/Receipts";
+        var customersUrl = "/Customers";
+        var vehiclesUrl  = "/Vehicles";
+        var materialUrl  = "/Reports/MaterialReport";
+        var activityUrl  = "/Admin/ActivityLog";
+
+        // ── Build groups ────────────────────────────────────────────────────────
+        return new KpiDashboardDto
+        {
+            Year  = year,
+            Month = month,
+            Groups = new List<KpiGroupDto>
+            {
+                new()
+                {
+                    GoalAr = "النمو وزيادة الإيرادات",
+                    GoalEn = "Growth & Revenue",
+                    Items  =
+                    [
+                        new() { NameAr="نمو المبيعات",       NameEn="Sales Growth",
+                                FormulaAr="مقارنة بنفس الشهر من العام الماضي",
+                                FormulaEn="vs. same month last year",
+                                Actual=salesGrowth, Target=20m, Unit="%", UnitAr="%",
+                                HigherIsBetter=true, PeriodAr="سنوي", PeriodEn="Annual",
+                                LinkUrl=profitUrl },
+                        new() { NameAr="حجم التوريد",         NameEn="Supply Volume",
+                                FormulaAr="إجمالي أوزان فواتير العملاء",
+                                FormulaEn="Total weight — client invoices",
+                                Actual=curWeight > 0 ? curWeight : null, Target=null,
+                                Unit="Ton", UnitAr="طن", HigherIsBetter=true,
+                                LinkUrl=custInvUrl },
+                        new() { NameAr="عملاء جدد",           NameEn="New Customers",
+                                FormulaAr="عملاء لهم فاتورة أولى هذا الشهر",
+                                FormulaEn="Customers with first invoice this month",
+                                Actual=newCustomers, Target=5m,
+                                Unit="", UnitAr="عدد", HigherIsBetter=true,
+                                LinkUrl=customersUrl },
+                    ]
+                },
+                new()
+                {
+                    GoalAr = "الربحية والاستدامة المالية",
+                    GoalEn = "Profitability & Financial Sustainability",
+                    Items  =
+                    [
+                        new() { NameAr="هامش صافي الربح",    NameEn="Net Profit Margin",
+                                FormulaAr="صافي الربح ÷ المبيعات",
+                                FormulaEn="Net profit ÷ Sales",
+                                Actual=netProfitMargin, Target=8m, Unit="%", UnitAr="%",
+                                HigherIsBetter=true, LinkUrl=profitUrl },
+                        new() { NameAr="ربحية الطن",          NameEn="Profit per Ton",
+                                FormulaAr="صافي الربح ÷ الكميات",
+                                FormulaEn="Net profit ÷ weight",
+                                Actual=profitPerTon, Target=null,
+                                Unit="SAR/Ton", UnitAr="ريال/طن", HigherIsBetter=true,
+                                LinkUrl=materialUrl },
+                        new() { NameAr="ضبط المصروفات",       NameEn="Expense Control",
+                                FormulaAr="الفعلي مقابل الميزانية",
+                                FormulaEn="Actual vs. budget",
+                                Actual=null, Target=100m, Unit="%", UnitAr="%",
+                                HigherIsBetter=false },
+                    ]
+                },
+                // ── Groups 3–10 hidden until re-enabled ─────────────────────────
+                /*
+                new()
+                {
+                    GoalAr = "التحصيل والسيولة",
+                    GoalEn = "Collections & Liquidity",
+                    Items  =
+                    [
+                        new() { NameAr="نسبة التحصيل",        NameEn="Collection Rate",
+                                FormulaAr="إجمالي المقبوضات ÷ إجمالي الفواتير",
+                                FormulaEn="Total receipts ÷ Total invoiced",
+                                Actual=collectionRate, Target=95m, Unit="%", UnitAr="%",
+                                HigherIsBetter=true, LinkUrl=custReceiptUrl },
+                        new() { NameAr="أعمار الذمم (DSO)",   NameEn="AR Days (DSO)",
+                                FormulaAr="رصيد الذمم ÷ (مبيعات 12 شهر ÷ 365)",
+                                FormulaEn="AR balance ÷ (LTM sales ÷ 365)",
+                                Actual=arDays, Target=60m,
+                                Unit="Days", UnitAr="يوم", HigherIsBetter=false,
+                                LinkUrl=custBalUrl },
+                        new() { NameAr="رصيد الذمم المدينة",  NameEn="Outstanding AR",
+                                FormulaAr="إجمالي الفواتير − إجمالي المقبوضات",
+                                FormulaEn="Total invoiced − Total receipts",
+                                Actual=arBalance >= 0 ? arBalance : 0m, Target=null,
+                                Unit="SAR", UnitAr="ريال", HigherIsBetter=false,
+                                LinkUrl=custBalUrl },
+                    ]
+                },
+                new()
+                {
+                    GoalAr = "التميز التشغيلي",
+                    GoalEn = "Operational Excellence",
+                    Items  =
+                    [
+                        new() { NameAr="الالتزام بالتوريد",   NameEn="Delivery Commitment",
+                                FormulaAr="الفواتير المطابقة ÷ إجمالي فواتير العملاء",
+                                FormulaEn="Matched invoices ÷ Total client invoices",
+                                Actual=deliveryRate, Target=95m, Unit="%", UnitAr="%",
+                                HigherIsBetter=true, LinkUrl=matchedUrl },
+                        new() { NameAr="تكلفة النقل / طن",    NameEn="Transport Cost / Ton",
+                                FormulaAr="إجمالي فواتير الناقل ÷ الأطنان",
+                                FormulaEn="Carrier invoices ÷ Weight",
+                                Actual=transportCostPerTon, Target=null,
+                                Unit="SAR/Ton", UnitAr="ريال/طن", HigherIsBetter=false,
+                                LinkUrl=carrierInvUrl },
+                        new() { NameAr="استغلال الأسطول",     NameEn="Fleet Utilization",
+                                FormulaAr="المركبات المستخدمة ÷ إجمالي المركبات",
+                                FormulaEn="Vehicles used ÷ Total vehicles",
+                                Actual=fleetUtilization, Target=null,
+                                Unit="%", UnitAr="%", HigherIsBetter=true,
+                                LinkUrl=vehiclesUrl },
+                    ]
+                },
+                new()
+                {
+                    GoalAr = "المشاريع",
+                    GoalEn = "Projects",
+                    Items  =
+                    [
+                        new() { NameAr="نسبة إنجاز المشاريع", NameEn="Project Completion",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=95m, Unit="%", UnitAr="%" },
+                        new() { NameAr="الالتزام بالتكلفة",   NameEn="Cost Adherence",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=100m, Unit="%", UnitAr="%", HigherIsBetter=false },
+                    ]
+                },
+                new()
+                {
+                    GoalAr = "تطوير الأعمال",
+                    GoalEn = "Business Development",
+                    Items  =
+                    [
+                        new() { NameAr="الفرص الجديدة",        NameEn="New Opportunities",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=null, Unit="", UnitAr="عدد" },
+                        new() { NameAr="قيمة العقود الجديدة",  NameEn="New Contract Value",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=null, Unit="SAR", UnitAr="ريال" },
+                        new() { NameAr="معدل تحويل الفرص",     NameEn="Opportunity Conversion",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=25m, Unit="%", UnitAr="%" },
+                    ]
+                },
+                new()
+                {
+                    GoalAr = "رضا العملاء والجودة",
+                    GoalEn = "Customer Satisfaction & Quality",
+                    Items  =
+                    [
+                        new() { NameAr="رضا العملاء",          NameEn="Customer Satisfaction",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=90m, Unit="%", UnitAr="%" },
+                        new() { NameAr="الشكاوى",               NameEn="Complaints",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=null, Unit="", UnitAr="عدد", HigherIsBetter=false },
+                        new() { NameAr="معالجة الشكاوى",        NameEn="Complaint Resolution",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=95m, Unit="%", UnitAr="%" },
+                    ]
+                },
+                new()
+                {
+                    GoalAr = "الحوكمة والرقابة",
+                    GoalEn = "Governance & Control",
+                    Items  =
+                    [
+                        new() { NameAr="الالتزام بالإجراءات",  NameEn="Procedure Compliance",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=95m, Unit="%", UnitAr="%" },
+                        new() { NameAr="إغلاق الملاحظات",      NameEn="Finding Closure",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=90m, Unit="%", UnitAr="%" },
+                    ]
+                },
+                new()
+                {
+                    GoalAr = "التحول الرقمي",
+                    GoalEn = "Digital Transformation",
+                    Items  =
+                    [
+                        new() { NameAr="العمليات على النظام",   NameEn="System Operations",
+                                FormulaAr="جميع العمليات مسجلة في النظام",
+                                FormulaEn="All operations are in the system",
+                                Actual=100m, Target=95m, Unit="%", UnitAr="%",
+                                LinkUrl=activityUrl },
+                        new() { NameAr="التقارير الإلكترونية",  NameEn="Electronic Reports",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=90m, Unit="%", UnitAr="%",
+                                LinkUrl=materialUrl },
+                    ]
+                },
+                new()
+                {
+                    GoalAr = "الموارد البشرية",
+                    GoalEn = "Human Resources",
+                    Items  =
+                    [
+                        new() { NameAr="الالتزام بالدوام",      NameEn="Attendance",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=95m, Unit="%", UnitAr="%" },
+                        new() { NameAr="تقييم الأداء",          NameEn="Performance Review",
+                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
+                                Actual=null, Target=100m, Unit="%", UnitAr="%" },
+                    ]
+                },
+                */
+            }
+        };
+    }
+
     private static List<MaterialReportRowDto> BuildRows(
         IEnumerable<Invoice> invoices,
         Func<Invoice, string> nameSelector)

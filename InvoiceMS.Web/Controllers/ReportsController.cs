@@ -1475,4 +1475,18 @@ public class ReportsController : Controller
 
         return View();
     }
+
+    public async Task<IActionResult> KpiDashboard(int? year, int? month)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        var now = DateTime.Today;
+        var y   = year  ?? now.Year;
+        var m   = month ?? now.Month;
+        // clamp month/year to valid range
+        if (m < 1 || m > 12) m = now.Month;
+        if (y < 2000 || y > now.Year + 1) y = now.Year;
+        var dto = await _reportService.GetKpiDashboardAsync(y, m);
+        ViewBag.Years = Enumerable.Range(now.Year - 3, 5).Reverse().ToList();
+        return View(dto);
+    }
 }

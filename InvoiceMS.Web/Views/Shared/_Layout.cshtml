@@ -904,7 +904,7 @@
                 var _rCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
                 var _rAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
                 var _rOpen   = _rCtrl == "Reports" ||
-                               (_rCtrl == "Vouchers" && (_rAction == "CustomerBalances" || _rAction == "VendorBalances" || _rAction == "CarrierBalances"));
+                               (_rCtrl == "Vouchers" && (_rAction == "CustomerBalances" || _rAction == "VendorBalances" || _rAction == "CarrierBalances" || _rAction == "KpiDashboard"));
             <div class="sidebar-dropdown @(_rOpen  ? "open" : "")">
                 <a class="sidebar-link has-submenu @(_rOpen  ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
@@ -913,6 +913,10 @@
                     <i class="bi bi-chevron-down sidebar-chevron"></i>
                 </a>
                 <div class="sidebar-submenu">
+                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "KpiDashboard" ? "active" : "")"
+                       asp-controller="Reports" asp-action="KpiDashboard">
+                        <i class="bi bi-speedometer2"></i> @(_isAr  ? "مؤشرات الأداء" : "KPI Dashboard")
+                    </a>
                     <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "MaterialReport"  ? "active" : "")"
                        asp-controller="Reports" asp-action="MaterialReport">
                         <i class="bi bi-grid-3x3"></i> @(_isAr  ? "تقرير المواد" : "Material Report")
