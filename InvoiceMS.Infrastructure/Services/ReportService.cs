@@ -418,8 +418,6 @@ public class ReportService : IReportService
                                 HigherIsBetter=false },
                     ]
                 },
-                // ── Groups 3–10 hidden until re-enabled ─────────────────────────
-                /*
                 new()
                 {
                     GoalAr = "التحصيل والسيولة",
@@ -445,6 +443,8 @@ public class ReportService : IReportService
                                 LinkUrl=custBalUrl },
                     ]
                 },
+                // ── Groups 4–10 hidden until re-enabled ─────────────────────────
+                /*
                 new()
                 {
                     GoalAr = "التميز التشغيلي",
