@@ -9,4 +9,6 @@ public interface IReportService
     Task<MaterialReportResultDto> GetMaterialReportAsync(MaterialReportFilterDto filter);
     Task<EntityReportResultDto> GetEntityReportAsync(EntityReportFilterDto filter);
     Task<KpiDashboardDto> GetKpiDashboardAsync(int year, int month);
+    Task<List<KpiItemDto>>  GetKpiTargetDefinitionsAsync();
+    Task SaveKpiTargetsAsync(Dictionary<string, decimal?> targets);
 }

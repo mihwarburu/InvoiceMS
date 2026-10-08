@@ -16,6 +16,7 @@ public class KpiGroupDto
 
 public class KpiItemDto
 {
+    public string Key       { get; set; } = "";  // stable identifier used to store/load targets
     public string NameAr    { get; set; } = "";
     public string NameEn    { get; set; } = "";
     public string FormulaAr { get; set; } = "";

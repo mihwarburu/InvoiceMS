@@ -19,6 +19,23 @@ namespace InvoiceMS.Infrastructure.Migrations
                 .HasAnnotation("ProductVersion", "8.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.KpiTarget", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("Value")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("KpiTargets");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")

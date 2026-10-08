@@ -34,9 +34,17 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<EquipmentCardDay>    EquipmentCardDays    { get; set; }
     public DbSet<Location>                  Locations                  { get; set; }
     public DbSet<EquipmentCompanyPayment>   EquipmentCompanyPayments   { get; set; }
+    public DbSet<KpiTarget>                 KpiTargets                 { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<KpiTarget>(e =>
+        {
+            e.HasKey(k => k.Key);
+            e.Property(k => k.Key).HasMaxLength(60);
+        });
 
         modelBuilder.Entity<Vendor>(e =>
         {

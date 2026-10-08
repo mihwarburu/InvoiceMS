@@ -83,7 +83,12 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h2 class="mb-0">@(isAr ? "مؤشرات الأداء" : "KPI Dashboard")</h2>
-    <small class="text-muted">@(isAr ? "البيانات مسحوبة من النظام" : "Data pulled live from system")</small>
+    <div class="d-flex align-items-center gap-3">
+        <small class="text-muted">@(isAr ? "البيانات مسحوبة من النظام" : "Data pulled live from system")</small>
+        <a href="@Url.Action("KpiTargets", "Reports")" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-sliders me-1"></i>@(isAr ? "الأهداف" : "Targets")
+        </a>
+    </div>
 </div>
 
 <form method="get" class="card mb-4">

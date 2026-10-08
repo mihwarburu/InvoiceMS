@@ -1482,11 +1482,34 @@ public class ReportsController : Controller
         var now = DateTime.Today;
         var y   = year  ?? now.Year;
         var m   = month ?? now.Month;
-        // clamp month/year to valid range
         if (m < 1 || m > 12) m = now.Month;
         if (y < 2000 || y > now.Year + 1) y = now.Year;
         var dto = await _reportService.GetKpiDashboardAsync(y, m);
         ViewBag.Years = Enumerable.Range(now.Year - 3, 5).Reverse().ToList();
         return View(dto);
+    }
+
+    public async Task<IActionResult> KpiTargets()
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        var items = await _reportService.GetKpiTargetDefinitionsAsync();
+        return View(items);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> KpiTargets(IFormCollection form)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        var targets = new Dictionary<string, decimal?>();
+        foreach (var key in form.Keys.Where(k => k.StartsWith("t_")))
+        {
+            var kpiKey = key[2..];
+            var raw    = form[key].ToString().Trim();
+            targets[kpiKey] = string.IsNullOrEmpty(raw) ? null : decimal.TryParse(raw, out var v) ? v : null;
+        }
+        await _reportService.SaveKpiTargetsAsync(targets);
+        TempData["Success"] = true;
+        return RedirectToAction(nameof(KpiTargets));
     }
 }

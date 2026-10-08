@@ -251,6 +251,47 @@ public class ReportService : IReportService
         };
     }
 
+    public async Task<List<KpiItemDto>> GetKpiTargetDefinitionsAsync()
+    {
+        // Returns skeleton items (no actuals) so the settings page can list all KPIs with their saved targets
+        var saved = await _db.KpiTargets.AsNoTracking().ToDictionaryAsync(t => t.Key, t => t.Value);
+        decimal? T(string key, decimal? fallback) => saved.TryGetValue(key, out var v) ? v : fallback;
+
+        return new List<KpiItemDto>
+        {
+            new() { Key="sales_growth",         NameAr="نمو المبيعات",                NameEn="Sales Growth",            Target=T("sales_growth",         20m),   Unit="%",       UnitAr="%" },
+            new() { Key="supply_volume",         NameAr="حجم التوريد",                 NameEn="Supply Volume",           Target=T("supply_volume",         null),  Unit="Ton",     UnitAr="طن" },
+            new() { Key="new_customers",         NameAr="عملاء جدد",                   NameEn="New Customers",           Target=T("new_customers",         5m),    Unit="",        UnitAr="عدد" },
+            new() { Key="net_profit_margin",     NameAr="هامش صافي الربح",             NameEn="Net Profit Margin",       Target=T("net_profit_margin",     8m),    Unit="%",       UnitAr="%" },
+            new() { Key="profit_per_ton",        NameAr="ربحية الطن",                  NameEn="Profit per Ton",          Target=T("profit_per_ton",        null),  Unit="SAR/Ton", UnitAr="ريال/طن" },
+            new() { Key="expense_control",       NameAr="ضبط المصروفات",               NameEn="Expense Control",         Target=T("expense_control",       100m),  Unit="%",       UnitAr="%" },
+            new() { Key="collection_rate",       NameAr="نسبة التحصيل",                NameEn="Collection Rate",         Target=T("collection_rate",       95m),   Unit="%",       UnitAr="%" },
+            new() { Key="ar_days",               NameAr="أعمار الذمم (DSO)",           NameEn="AR Days (DSO)",           Target=T("ar_days",               60m),   Unit="Days",    UnitAr="يوم" },
+            new() { Key="ar_total",              NameAr="رصيد الذمم المدينة (إجمالي)", NameEn="Total Outstanding AR",    Target=T("ar_total",              null),  Unit="SAR",     UnitAr="ريال" },
+            new() { Key="ar_month",              NameAr="ذمم الشهر",                   NameEn="Month AR",                Target=T("ar_month",              null),  Unit="SAR",     UnitAr="ريال" },
+            new() { Key="delivery_commitment",   NameAr="الالتزام بالتوريد",           NameEn="Delivery Commitment",     Target=T("delivery_commitment",   95m),   Unit="%",       UnitAr="%" },
+            new() { Key="transport_cost_per_ton",NameAr="تكلفة النقل / طن",            NameEn="Transport Cost / Ton",    Target=T("transport_cost_per_ton",null),  Unit="SAR/Ton", UnitAr="ريال/طن" },
+            new() { Key="fleet_utilization",     NameAr="استغلال الأسطول",             NameEn="Fleet Utilization",       Target=T("fleet_utilization",     null),  Unit="%",       UnitAr="%" },
+        };
+    }
+
+    public async Task SaveKpiTargetsAsync(Dictionary<string, decimal?> targets)
+    {
+        var now = DateTime.UtcNow;
+        foreach (var (key, value) in targets)
+        {
+            var existing = await _db.KpiTargets.FindAsync(key);
+            if (existing is null)
+                _db.KpiTargets.Add(new InvoiceMS.Domain.Entities.KpiTarget { Key = key, Value = value, UpdatedAt = now });
+            else
+            {
+                existing.Value = value;
+                existing.UpdatedAt = now;
+            }
+        }
+        await _db.SaveChangesAsync();
+    }
+
     public async Task<KpiDashboardDto> GetKpiDashboardAsync(int year, int month)
     {
         var periodStart  = new DateTime(year, month, 1);
@@ -260,6 +301,10 @@ public class ReportService : IReportService
         var sameMonthLastYearStart = periodStart.AddYears(-1);
         var sameMonthLastYearEnd   = periodEnd.AddYears(-1);
         var ltmStart     = periodEnd.AddYears(-1);
+
+        // Load user-defined targets (fall back to hardcoded defaults if not set)
+        var savedTargets = await _db.KpiTargets.AsNoTracking().ToDictionaryAsync(t => t.Key, t => t.Value);
+        decimal? T(string key, decimal? fallback) => savedTargets.TryGetValue(key, out var v) ? v : fallback;
 
         // Single invoice fetch — all fields needed for KPI computations
         var inv = await _db.Invoices.AsNoTracking()
@@ -311,10 +356,16 @@ public class ReportService : IReportService
         decimal? profitPerTon    = curWeight > 0 ? Math.Round(curNetProfit / curWeight, 2)      : null;
 
         // ── Collections ─────────────────────────────────────────────────────────
-        var allCustInvTotal = inv.Where(i => i.InvoiceType == InvoiceType.Customer).Sum(i => i.TotalAfterTax);
-        var totalReceipts   = allReceipts.Sum(r => r.Amount);
-        // Outstanding AR = cumulative invoiced (after tax) − cumulative receipts
-        var arBalance       = allCustInvTotal - totalReceipts;
+        var allCustInvTotal   = inv.Where(i => i.InvoiceType == InvoiceType.Customer).Sum(i => i.TotalAfterTax);
+        var totalReceipts     = allReceipts.Sum(r => r.Amount);
+        var totalOpeningBal   = allCustomers.Sum(c => c.OpeningBalance);
+        // Outstanding AR = opening balances + cumulative invoiced (after tax) − cumulative receipts
+        var arBalance         = totalOpeningBal + allCustInvTotal - totalReceipts;
+
+        // Period (month) AR: invoices issued this month − receipts collected this month
+        var periodCustInvTotal = curCust.Sum(i => i.TotalAfterTax);
+        var periodReceipts     = allReceipts.Where(r => r.Date >= periodStart && r.Date <= periodEnd).Sum(r => r.Amount);
+        var periodArBalance    = periodCustInvTotal - periodReceipts;
 
         decimal? collectionRate = allCustInvTotal > 0
             ? Math.Round(totalReceipts / allCustInvTotal * 100, 1)
@@ -374,22 +425,22 @@ public class ReportService : IReportService
                     GoalEn = "Growth & Revenue",
                     Items  =
                     [
-                        new() { NameAr="نمو المبيعات",       NameEn="Sales Growth",
+                        new() { Key="sales_growth",       NameAr="نمو المبيعات",       NameEn="Sales Growth",
                                 FormulaAr="مقارنة بنفس الشهر من العام الماضي",
                                 FormulaEn="vs. same month last year",
-                                Actual=salesGrowth, Target=20m, Unit="%", UnitAr="%",
+                                Actual=salesGrowth, Target=T("sales_growth",20m), Unit="%", UnitAr="%",
                                 HigherIsBetter=true, PeriodAr="سنوي", PeriodEn="Annual",
                                 LinkUrl=profitUrl },
-                        new() { NameAr="حجم التوريد",         NameEn="Supply Volume",
+                        new() { Key="supply_volume",      NameAr="حجم التوريد",         NameEn="Supply Volume",
                                 FormulaAr="إجمالي أوزان فواتير العملاء",
                                 FormulaEn="Total weight — client invoices",
-                                Actual=curWeight > 0 ? curWeight : null, Target=null,
+                                Actual=curWeight > 0 ? curWeight : null, Target=T("supply_volume",null),
                                 Unit="Ton", UnitAr="طن", HigherIsBetter=true,
                                 LinkUrl=custInvUrl },
-                        new() { NameAr="عملاء جدد",           NameEn="New Customers",
+                        new() { Key="new_customers",      NameAr="عملاء جدد",           NameEn="New Customers",
                                 FormulaAr="عملاء لهم فاتورة أولى هذا الشهر",
                                 FormulaEn="Customers with first invoice this month",
-                                Actual=newCustomers, Target=5m,
+                                Actual=newCustomers, Target=T("new_customers",5m),
                                 Unit="", UnitAr="عدد", HigherIsBetter=true,
                                 LinkUrl=customersUrl },
                     ]
@@ -400,21 +451,21 @@ public class ReportService : IReportService
                     GoalEn = "Profitability & Financial Sustainability",
                     Items  =
                     [
-                        new() { NameAr="هامش صافي الربح",    NameEn="Net Profit Margin",
+                        new() { Key="net_profit_margin",  NameAr="هامش صافي الربح",    NameEn="Net Profit Margin",
                                 FormulaAr="صافي الربح ÷ المبيعات",
                                 FormulaEn="Net profit ÷ Sales",
-                                Actual=netProfitMargin, Target=8m, Unit="%", UnitAr="%",
+                                Actual=netProfitMargin, Target=T("net_profit_margin",8m), Unit="%", UnitAr="%",
                                 HigherIsBetter=true, LinkUrl=profitUrl },
-                        new() { NameAr="ربحية الطن",          NameEn="Profit per Ton",
+                        new() { Key="profit_per_ton",     NameAr="ربحية الطن",          NameEn="Profit per Ton",
                                 FormulaAr="صافي الربح ÷ الكميات",
                                 FormulaEn="Net profit ÷ weight",
-                                Actual=profitPerTon, Target=null,
+                                Actual=profitPerTon, Target=T("profit_per_ton",null),
                                 Unit="SAR/Ton", UnitAr="ريال/طن", HigherIsBetter=true,
                                 LinkUrl=materialUrl },
-                        new() { NameAr="ضبط المصروفات",       NameEn="Expense Control",
+                        new() { Key="expense_control",    NameAr="ضبط المصروفات",       NameEn="Expense Control",
                                 FormulaAr="الفعلي مقابل الميزانية",
                                 FormulaEn="Actual vs. budget",
-                                Actual=null, Target=100m, Unit="%", UnitAr="%",
+                                Actual=null, Target=T("expense_control",100m), Unit="%", UnitAr="%",
                                 HigherIsBetter=false },
                     ]
                 },
@@ -424,52 +475,59 @@ public class ReportService : IReportService
                     GoalEn = "Collections & Liquidity",
                     Items  =
                     [
-                        new() { NameAr="نسبة التحصيل",        NameEn="Collection Rate",
+                        new() { Key="collection_rate",    NameAr="نسبة التحصيل",        NameEn="Collection Rate",
                                 FormulaAr="إجمالي المقبوضات ÷ إجمالي الفواتير",
                                 FormulaEn="Total receipts ÷ Total invoiced",
-                                Actual=collectionRate, Target=95m, Unit="%", UnitAr="%",
+                                Actual=collectionRate, Target=T("collection_rate",95m), Unit="%", UnitAr="%",
                                 HigherIsBetter=true, LinkUrl=custReceiptUrl },
-                        new() { NameAr="أعمار الذمم (DSO)",   NameEn="AR Days (DSO)",
+                        new() { Key="ar_days",            NameAr="أعمار الذمم (DSO)",   NameEn="AR Days (DSO)",
                                 FormulaAr="رصيد الذمم ÷ (مبيعات 12 شهر ÷ 365)",
                                 FormulaEn="AR balance ÷ (LTM sales ÷ 365)",
-                                Actual=arDays, Target=60m,
+                                Actual=arDays, Target=T("ar_days",60m),
                                 Unit="Days", UnitAr="يوم", HigherIsBetter=false,
                                 LinkUrl=custBalUrl },
-                        new() { NameAr="رصيد الذمم المدينة",  NameEn="Outstanding AR",
-                                FormulaAr="إجمالي الفواتير − إجمالي المقبوضات",
-                                FormulaEn="Total invoiced − Total receipts",
-                                Actual=arBalance >= 0 ? arBalance : 0m, Target=null,
+                        new() { Key="ar_total",           NameAr="رصيد الذمم المدينة (إجمالي)",  NameEn="Total Outstanding AR",
+                                FormulaAr="الأرصدة الافتتاحية + الفواتير − المقبوضات",
+                                FormulaEn="Opening balances + Invoiced − Receipts",
+                                Actual=arBalance >= 0 ? arBalance : 0m, Target=T("ar_total",null),
                                 Unit="SAR", UnitAr="ريال", HigherIsBetter=false,
+                                PeriodAr="تراكمي", PeriodEn="Cumulative",
                                 LinkUrl=custBalUrl },
+                        new() { Key="ar_month",           NameAr="ذمم الشهر",             NameEn="Month AR",
+                                FormulaAr="فواتير الشهر − تحصيلات الشهر",
+                                FormulaEn="Month invoiced − Month receipts",
+                                Actual=periodArBalance, Target=T("ar_month",null),
+                                Unit="SAR", UnitAr="ريال", HigherIsBetter=false,
+                                LinkUrl=custInvUrl },
                     ]
                 },
-                // ── Groups 4–10 hidden until re-enabled ─────────────────────────
-                /*
                 new()
                 {
                     GoalAr = "التميز التشغيلي",
                     GoalEn = "Operational Excellence",
                     Items  =
                     [
-                        new() { NameAr="الالتزام بالتوريد",   NameEn="Delivery Commitment",
+                        new() { Key="delivery_commitment",    NameAr="الالتزام بالتوريد",   NameEn="Delivery Commitment",
                                 FormulaAr="الفواتير المطابقة ÷ إجمالي فواتير العملاء",
                                 FormulaEn="Matched invoices ÷ Total client invoices",
-                                Actual=deliveryRate, Target=95m, Unit="%", UnitAr="%",
+                                Actual=deliveryRate, Target=T("delivery_commitment",95m), Unit="%", UnitAr="%",
                                 HigherIsBetter=true, LinkUrl=matchedUrl },
-                        new() { NameAr="تكلفة النقل / طن",    NameEn="Transport Cost / Ton",
+                        new() { Key="transport_cost_per_ton", NameAr="تكلفة النقل / طن",    NameEn="Transport Cost / Ton",
                                 FormulaAr="إجمالي فواتير الناقل ÷ الأطنان",
                                 FormulaEn="Carrier invoices ÷ Weight",
-                                Actual=transportCostPerTon, Target=null,
+                                Actual=transportCostPerTon, Target=T("transport_cost_per_ton",null),
                                 Unit="SAR/Ton", UnitAr="ريال/طن", HigherIsBetter=false,
                                 LinkUrl=carrierInvUrl },
-                        new() { NameAr="استغلال الأسطول",     NameEn="Fleet Utilization",
+                        new() { Key="fleet_utilization",      NameAr="استغلال الأسطول",     NameEn="Fleet Utilization",
                                 FormulaAr="المركبات المستخدمة ÷ إجمالي المركبات",
                                 FormulaEn="Vehicles used ÷ Total vehicles",
-                                Actual=fleetUtilization, Target=null,
+                                Actual=fleetUtilization, Target=T("fleet_utilization",null),
                                 Unit="%", UnitAr="%", HigherIsBetter=true,
                                 LinkUrl=vehiclesUrl },
                     ]
                 },
+                // ── Groups 5–10 hidden until re-enabled ─────────────────────────
+                /*
                 new()
                 {
                     GoalAr = "المشاريع",
