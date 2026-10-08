@@ -70,33 +70,6 @@
 @{ var totalWorkedHours = hoursByEquipment.Values.Sum(); }
 <div class="row g-3 mb-4">
     <div class="col-6 col-md">
-        <div class="card border-primary border-2 h-100">
-            <div class="card-body text-center">
-                <div class="mb-1"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
-                <div class="small text-muted mb-1">@L("Monthly Value", "القيمة الشهرية")</div>
-                <h4 class="fw-bold mb-0">@T.Sar(Model.MonthlyContractValue)</h4>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md">
-        <div class="card border-info border-2 h-100">
-            <div class="card-body text-center">
-                <div class="text-info mb-1"><i class="bi bi-clock fs-4"></i></div>
-                <div class="small text-muted mb-1">@L("Monthly Hours", "الساعات الشهرية")</div>
-                <h4 class="fw-bold mb-0">@Model.MonthlyHours</h4>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md">
-        <div class="card border-success border-2 h-100">
-            <div class="card-body text-center">
-                <div class="text-success mb-1"><i class="bi bi-hourglass-split fs-4"></i></div>
-                <div class="small text-muted mb-1">@L("Value per Hour", "قيمة الساعة")</div>
-                <h4 class="fw-bold mb-0">@T.Sar(Model.HourlyRate)</h4>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-md">
         <div class="card border-warning border-2 h-100">
             <div class="card-body text-center">
                 <div class="text-warning mb-1"><i class="bi bi-wallet2 fs-4"></i></div>

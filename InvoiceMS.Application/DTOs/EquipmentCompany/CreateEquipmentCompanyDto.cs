@@ -14,10 +14,7 @@ public class CreateEquipmentCompanyDto
     [MaxLength(50)]
     public string TaxId { get; set; } = string.Empty;
 
-    [Range(0.01, double.MaxValue, ErrorMessage = "Monthly contract value must be greater than 0")]
     public decimal MonthlyContractValue { get; set; }
-
-    [Range(1, int.MaxValue, ErrorMessage = "Monthly hours must be at least 1")]
     public int MonthlyHours { get; set; }
 
     public DateTime ContractStartDate { get; set; } = DateTime.Today;
