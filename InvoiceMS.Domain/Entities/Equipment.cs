@@ -8,6 +8,10 @@ public class Equipment
     public string PlateNumber { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
 
+    public decimal MonthlyContractValue { get; set; }
+    public int     MonthlyHours         { get; set; }
+    public decimal HourlyRate           { get; set; }
+
     public Guid EquipmentCompanyId { get; set; }
     public EquipmentCompany Company { get; set; } = null!;
 }

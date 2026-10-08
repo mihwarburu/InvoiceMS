@@ -290,6 +290,8 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.Property(x => x.Name).IsRequired().HasMaxLength(200);
             e.Property(x => x.DriverName).HasMaxLength(200);
             e.Property(x => x.PlateNumber).HasMaxLength(100);
+            e.Property(x => x.MonthlyContractValue).HasColumnType("decimal(18,2)");
+            e.Property(x => x.HourlyRate).HasColumnType("decimal(18,2)");
             e.HasIndex(x => x.EquipmentCompanyId);
             e.HasOne(x => x.Company)
              .WithMany()

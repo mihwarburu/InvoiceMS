@@ -20,4 +20,10 @@ public class EditEquipmentDto
     public string? PlateNumber { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    [Range(0, double.MaxValue)]
+    public decimal MonthlyContractValue { get; set; }
+
+    [Range(0, int.MaxValue)]
+    public int MonthlyHours { get; set; }
 }

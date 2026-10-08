@@ -98,16 +98,22 @@
         <i class="bi bi-calendar-week me-1"></i>
         <span class="fw-semibold">@L("Working Days", "أيام العمل")</span>
         <span class="badge bg-secondary ms-1" id="visibleCount">@Model.Days.Count</span>
-        @if (hasLocFilter)
-        {
-            <select id="locationFilter" class="form-select form-select-sm ms-auto" style="max-width:200px">
-                <option value="">@L("All Locations", "كل المواقع")</option>
-                @foreach (var loc in locations)
-                {
-                    <option value="@loc">@loc</option>
-                }
-            </select>
-        }
+        <div class="d-flex gap-2 ms-auto flex-wrap align-items-center">
+            <input type="date" id="dateFrom" class="form-control form-control-sm" style="max-width:150px"
+                   title="@L("From date", "من تاريخ")">
+            <input type="date" id="dateTo" class="form-control form-control-sm" style="max-width:150px"
+                   title="@L("To date", "إلى تاريخ")">
+            @if (hasLocFilter)
+            {
+                <select id="locationFilter" class="form-select form-select-sm" style="max-width:200px">
+                    <option value="">@L("All Locations", "كل المواقع")</option>
+                    @foreach (var loc in locations)
+                    {
+                        <option value="@loc">@loc</option>
+                    }
+                </select>
+            }
+        </div>
     </div>
     <div class="card-body p-0">
         <table class="table align-middle mb-0" id="daysTable">
@@ -130,7 +136,7 @@
                 {
                     rowNum++;
                     var locName = string.IsNullOrEmpty(day.LocationName) ? "—" : day.LocationName;
-                    <tr data-location="@locName" data-hours="@day.WorkingHours.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                    <tr data-location="@locName" data-hours="@day.WorkingHours.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-date="@day.Date.ToString("yyyy-MM-dd")">
                         <td class="text-muted small row-num">@rowNum</td>
                         <td>@day.Date.ToString("yyyy-MM-dd")</td>
                         <td><span class="badge bg-light text-dark border">@day.DayName</span></td>
@@ -197,6 +203,8 @@
     var totDueEl    = document.getElementById('totDue');
     var navEl       = document.getElementById('paginationNav');
 
+    var dateFromEl  = document.getElementById('dateFrom');
+    var dateToEl    = document.getElementById('dateTo');
     var currentPage = 1;
 
     function fmt(n) { return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -206,9 +214,15 @@
     }
 
     function filteredRows() {
-        var selected = filterEl ? filterEl.value : '';
+        var selected  = filterEl ? filterEl.value : '';
+        var fromVal   = dateFromEl ? dateFromEl.value : '';
+        var toVal     = dateToEl   ? dateToEl.value   : '';
         return allRows().filter(function (tr) {
-            return !selected || tr.dataset.location === selected;
+            if (selected && tr.dataset.location !== selected) return false;
+            var d = tr.dataset.date || '';
+            if (fromVal && d < fromVal) return false;
+            if (toVal   && d > toVal)   return false;
+            return true;
         });
     }
 
@@ -280,9 +294,9 @@
         addBtn('&raquo;', currentPage + 1, currentPage === totalPages);
     }
 
-    if (filterEl) {
-        filterEl.addEventListener('change', function () { currentPage = 1; render(); });
-    }
+    if (filterEl)    filterEl.addEventListener('change',  function () { currentPage = 1; render(); });
+    if (dateFromEl)  dateFromEl.addEventListener('change', function () { currentPage = 1; render(); });
+    if (dateToEl)    dateToEl.addEventListener('change',   function () { currentPage = 1; render(); });
 
     render();
 })();

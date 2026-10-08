@@ -76,12 +76,14 @@ public class EquipmentsController : Controller
         await PopulateCompaniesAsync(eq.EquipmentCompanyId);
         return View(new EditEquipmentDto
         {
-            Id                 = eq.Id,
-            EquipmentCompanyId = eq.EquipmentCompanyId,
-            Name               = eq.Name,
-            DriverName         = eq.DriverName,
-            PlateNumber        = eq.PlateNumber,
-            IsActive           = eq.IsActive,
+            Id                   = eq.Id,
+            EquipmentCompanyId   = eq.EquipmentCompanyId,
+            Name                 = eq.Name,
+            DriverName           = eq.DriverName,
+            PlateNumber          = eq.PlateNumber,
+            IsActive             = eq.IsActive,
+            MonthlyContractValue = eq.MonthlyContractValue,
+            MonthlyHours         = eq.MonthlyHours,
         });
     }
 

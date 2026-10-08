@@ -49,7 +49,7 @@ public class EquipmentCardService : IEquipmentCardService
                                             .FirstOrDefaultAsync(e => e.Id == dto.EquipmentId)
                         ?? throw new InvalidOperationException("Equipment not found");
 
-        var hourPrice  = equipment.Company?.HourlyRate ?? 0m;
+        var hourPrice  = equipment.HourlyRate;
         var totalHours = dto.Days.Sum(d => d.WorkingHours);
         var net        = Math.Round(totalHours * hourPrice, 2);
         var tax        = Math.Round(net * 0.15m, 2);
@@ -95,7 +95,7 @@ public class EquipmentCardService : IEquipmentCardService
             var equipment = await _db.Equipments.Include(e => e.Company)
                                                 .FirstOrDefaultAsync(e => e.Id == dto.EquipmentId);
             card.EquipmentId = dto.EquipmentId;
-            card.HourPrice   = equipment?.Company?.HourlyRate ?? 0m;
+            card.HourPrice   = equipment?.HourlyRate ?? 0m;
         }
 
         card.Note = dto.Note ?? string.Empty;

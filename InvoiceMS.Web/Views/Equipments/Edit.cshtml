@@ -33,13 +33,6 @@
                     <span asp-validation-for="EquipmentCompanyId" class="text-danger small"></span>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label">@L("Price per Hour", "سعر الساعة")</label>
-                    <div class="input-group">
-                        <input type="text" id="pricePerHourDisp" class="form-control bg-light" readonly />
-                        <span class="input-group-text text-muted small">@L("from company", "من الشركة")</span>
-                    </div>
-                </div>
-                <div class="col-md-6">
                     <label class="form-label">@L("Equipment Name", "اسم المعدة") <span class="text-danger">*</span></label>
                     <input asp-for="Name" class="form-control" />
                     <span asp-validation-for="Name" class="text-danger small"></span>
@@ -51,6 +44,26 @@
                 <div class="col-md-6">
                     <label class="form-label">@L("Plate Number", "رقم اللوحة")</label>
                     <input asp-for="PlateNumber" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">@L("Monthly Contract Value", "قيمة العقد الشهري")</label>
+                    <div class="input-group">
+                        <input asp-for="MonthlyContractValue" type="number" step="0.01" min="0" class="form-control" id="contractValue" />
+                        <span class="input-group-text">@L("SAR", "ريال")</span>
+                    </div>
+                    <span asp-validation-for="MonthlyContractValue" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@L("Monthly Hours", "الساعات الشهرية")</label>
+                    <input asp-for="MonthlyHours" type="number" min="0" class="form-control" id="monthlyHours" />
+                    <span asp-validation-for="MonthlyHours" class="text-danger small"></span>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">@L("Hourly Rate", "سعر الساعة")</label>
+                    <div class="input-group">
+                        <input type="text" id="hourlyRateDisp" class="form-control bg-light" readonly />
+                        <span class="input-group-text text-muted small">@L("SAR", "ريال")</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -67,20 +80,17 @@
 @section Scripts {
 <script>
 (function () {
-    var sel  = document.getElementById('companySelect');
-    var disp = document.getElementById('pricePerHourDisp');
-
-    sel.addEventListener('change', async function () {
-        var id = this.value;
-        if (!id) { disp.value = '—'; return; }
-        try {
-            var res  = await fetch('/EquipmentCompanies/GetRate?id=' + encodeURIComponent(id));
-            var data = await res.json();
-            disp.value = data.hourlyRate != null ? parseFloat(data.hourlyRate).toFixed(2) : '—';
-        } catch { disp.value = '—'; }
-    });
-
-    if (sel.value) sel.dispatchEvent(new Event('change'));
+    var cv   = document.getElementById('contractValue');
+    var mh   = document.getElementById('monthlyHours');
+    var disp = document.getElementById('hourlyRateDisp');
+    function recalc() {
+        var v = parseFloat(cv.value) || 0;
+        var h = parseInt(mh.value)   || 0;
+        disp.value = h > 0 ? (v / h).toFixed(2) : '—';
+    }
+    cv.addEventListener('input', recalc);
+    mh.addEventListener('input', recalc);
+    recalc();
 })();
 </script>
 }

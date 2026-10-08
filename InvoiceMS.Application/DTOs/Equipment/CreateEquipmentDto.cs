@@ -16,4 +16,10 @@ public class CreateEquipmentDto
 
     [MaxLength(100)]
     public string? PlateNumber { get; set; }
+
+    [Range(0, double.MaxValue)]
+    public decimal MonthlyContractValue { get; set; }
+
+    [Range(0, int.MaxValue)]
+    public int MonthlyHours { get; set; }
 }

@@ -9,5 +9,7 @@ public class EquipmentDto
     public bool IsActive { get; set; }
     public Guid EquipmentCompanyId { get; set; }
     public string CompanyName { get; set; } = string.Empty;
-    public decimal PricePerHour { get; set; }
+    public decimal MonthlyContractValue { get; set; }
+    public int     MonthlyHours         { get; set; }
+    public decimal PricePerHour         { get; set; }
 }

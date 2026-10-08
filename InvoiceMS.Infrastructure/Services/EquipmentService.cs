@@ -32,12 +32,15 @@ public class EquipmentService : IEquipmentService
         var id = Guid.NewGuid();
         _db.Equipments.Add(new Equipment
         {
-            Id                  = id,
-            EquipmentCompanyId  = dto.EquipmentCompanyId,
-            Name                = dto.Name,
-            DriverName          = dto.DriverName,
-            PlateNumber         = dto.PlateNumber ?? string.Empty,
-            IsActive            = true,
+            Id                   = id,
+            EquipmentCompanyId   = dto.EquipmentCompanyId,
+            Name                 = dto.Name,
+            DriverName           = dto.DriverName,
+            PlateNumber          = dto.PlateNumber ?? string.Empty,
+            IsActive             = true,
+            MonthlyContractValue = dto.MonthlyContractValue,
+            MonthlyHours         = dto.MonthlyHours,
+            HourlyRate           = dto.MonthlyHours > 0 ? dto.MonthlyContractValue / dto.MonthlyHours : 0,
         });
         await _db.SaveChangesAsync();
         return id;
@@ -47,11 +50,14 @@ public class EquipmentService : IEquipmentService
     {
         var e = await _db.Equipments.FindAsync(dto.Id);
         if (e == null) return;
-        e.EquipmentCompanyId = dto.EquipmentCompanyId;
-        e.Name               = dto.Name;
-        e.DriverName         = dto.DriverName;
-        e.PlateNumber        = dto.PlateNumber ?? string.Empty;
-        e.IsActive           = dto.IsActive;
+        e.EquipmentCompanyId   = dto.EquipmentCompanyId;
+        e.Name                 = dto.Name;
+        e.DriverName           = dto.DriverName;
+        e.PlateNumber          = dto.PlateNumber ?? string.Empty;
+        e.IsActive             = dto.IsActive;
+        e.MonthlyContractValue = dto.MonthlyContractValue;
+        e.MonthlyHours         = dto.MonthlyHours;
+        e.HourlyRate           = dto.MonthlyHours > 0 ? dto.MonthlyContractValue / dto.MonthlyHours : 0;
         await _db.SaveChangesAsync();
     }
 
@@ -73,13 +79,15 @@ public class EquipmentService : IEquipmentService
 
     private static EquipmentDto Map(Equipment e) => new()
     {
-        Id                  = e.Id,
-        Name                = e.Name,
-        DriverName          = e.DriverName,
-        PlateNumber         = e.PlateNumber,
-        IsActive            = e.IsActive,
-        EquipmentCompanyId  = e.EquipmentCompanyId,
-        CompanyName         = e.Company?.Name ?? string.Empty,
-        PricePerHour        = e.Company?.HourlyRate ?? 0m,
+        Id                   = e.Id,
+        Name                 = e.Name,
+        DriverName           = e.DriverName,
+        PlateNumber          = e.PlateNumber,
+        IsActive             = e.IsActive,
+        EquipmentCompanyId   = e.EquipmentCompanyId,
+        CompanyName          = e.Company?.Name ?? string.Empty,
+        MonthlyContractValue = e.MonthlyContractValue,
+        MonthlyHours         = e.MonthlyHours,
+        PricePerHour         = e.HourlyRate,
     };
 }
