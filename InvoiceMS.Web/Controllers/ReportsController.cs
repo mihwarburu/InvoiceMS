@@ -1489,6 +1489,18 @@ public class ReportsController : Controller
         return View(dto);
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveKpiTarget(string key, string value)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        decimal? v = string.IsNullOrWhiteSpace(value) ? null
+                   : decimal.TryParse(value, System.Globalization.NumberStyles.Any,
+                                      System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : null;
+        await _reportService.SaveKpiTargetsAsync(new Dictionary<string, decimal?> { [key] = v });
+        return Ok();
+    }
+
     public async Task<IActionResult> KpiTargets()
     {
         if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
