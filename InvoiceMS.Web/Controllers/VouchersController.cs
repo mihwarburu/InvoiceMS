@@ -2249,7 +2249,10 @@ public class VouchersController : Controller
         decimal autoOb = 0m;
         if (dateFrom.HasValue)
         {
-            var preCards    = allCompanyCards.Where(c => c.CreatedDate.Date < dateFrom.Value.Date);
+            // Filter by first working-day date, not CreatedDate (system timestamp).
+            // Cards entered late (e.g. August work entered in September) must still
+            // appear in the August filter.
+            var preCards    = allCompanyCards.Where(c => (c.Days.Any() ? c.Days.Min(d => d.Date) : c.CreatedDate).Date < dateFrom.Value.Date);
             var allPayments = await _eqCompanyPaymentService.GetByCompanyAsync(companyId.Value);
             var prePayments = allPayments.Where(p => p.Date.Date < dateFrom.Value.Date);
             // positive = we owe more than we paid from pre-period transactions
@@ -2261,10 +2264,10 @@ public class VouchersController : Controller
         ViewBag.StoredOpeningBalance    = storedOb;
         ViewBag.EffectiveOpeningBalance = effectiveOb;
 
-        // Period cards
+        // Period cards — filter by first working-day date
         var cards = allCompanyCards.AsEnumerable();
-        if (dateFrom.HasValue) cards = cards.Where(c => c.CreatedDate.Date >= dateFrom.Value.Date);
-        if (dateTo.HasValue)   cards = cards.Where(c => c.CreatedDate.Date <= dateTo.Value.Date);
+        if (dateFrom.HasValue) cards = cards.Where(c => (c.Days.Any() ? c.Days.Min(d => d.Date) : c.CreatedDate).Date >= dateFrom.Value.Date);
+        if (dateTo.HasValue)   cards = cards.Where(c => (c.Days.Any() ? c.Days.Min(d => d.Date) : c.CreatedDate).Date <= dateTo.Value.Date);
         var cardsList = cards.ToList();
 
         // Period payments
@@ -2274,7 +2277,7 @@ public class VouchersController : Controller
 
         var entries = cardsList.Select(c => new AccountEntryVm
         {
-            Date        = c.CreatedDate,
+            Date        = c.Days.Any() ? c.Days.Min(d => d.Date) : c.CreatedDate,
             Description = $"كرت معدة — {c.CardNumber}",
             Reference   = c.CardNumber,
             Debit       = 0,

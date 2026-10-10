@@ -203,7 +203,18 @@
         <div class="card no-print">
             <div class="card-body text-center text-muted py-5">
                 <i class="bi bi-inbox display-4 d-block mb-2"></i>
-                @(isAr  ? "لا توجد حركات لهذا المورد" : "No transactions found for this vendor")
+                @if (dateFrom.HasValue || dateTo.HasValue)
+                {
+                    <div>@(isAr ? "لا توجد حركات في الفترة المحددة" : "No transactions in the selected period")</div>
+                    <a href="@Url.Action("VendorAccount", new { vendorId = selVendorId })"
+                       class="btn btn-sm btn-outline-secondary mt-3">
+                        <i class="bi bi-x-circle me-1"></i>@(isAr ? "إزالة الفلتر" : "Clear filter")
+                    </a>
+                }
+                else
+                {
+                    @(isAr ? "لا توجد حركات لهذا المورد" : "No transactions found for this vendor")
+                }
             </div>
         </div>
     }
@@ -279,12 +290,10 @@
                     </thead>
                     <tbody>
                         @{ int rowNum = 0; }
-                        @if (effectiveOb != 0 || dateFrom.HasValue)
+                        @if (effectiveOb != 0)
                         {
                             <tr style="background:#fffbeb" data-ob="true">
-                                <td class="col-date ltr-value text-muted">
-                                    @(dateFrom.HasValue  ? dateFrom.Value.AddDays(-1).ToString("yyyy-MM-dd") : "—")
-                                </td>
+                                <td class="col-date ltr-value text-muted">—</td>
                                 <td class="col-type">
                                     <span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:12px">
                                         @(isAr  ? "رصيد افتتاحي" : "Opening Bal.")
