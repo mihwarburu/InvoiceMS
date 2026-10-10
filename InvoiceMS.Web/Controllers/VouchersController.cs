@@ -637,7 +637,7 @@ public class VouchersController : Controller
                 DateTo      = dateFrom.Value.AddDays(-1)
             });
             var allPayments = await _vendorPaymentService.GetByVendorAsync(vendorId.Value);
-            var prePayments = allPayments.Where(p => p.Date < dateFrom.Value);
+            var prePayments = allPayments.Where(p => p.Date.Date < dateFrom.Value.Date);
             autoOb = preInvoices.Sum(i => i.TotalAfterTax) - prePayments.Sum(p => p.Amount);
         }
 
@@ -657,8 +657,8 @@ public class VouchersController : Controller
         });
 
         var payments = await _vendorPaymentService.GetByVendorAsync(vendorId.Value);
-        if (dateFrom.HasValue) payments = payments.Where(p => p.Date >= dateFrom).ToList();
-        if (dateTo.HasValue)   payments = payments.Where(p => p.Date <= dateTo).ToList();
+        if (dateFrom.HasValue) payments = payments.Where(p => p.Date.Date >= dateFrom.Value.Date).ToList();
+        if (dateTo.HasValue)   payments = payments.Where(p => p.Date.Date <= dateTo.Value.Date).ToList();
 
         var entries = invoices.Select(i => new AccountEntryVm
         {
@@ -1154,7 +1154,7 @@ public class VouchersController : Controller
                 DateTo      = dateFrom.Value.AddDays(-1)
             });
             var allPayments = await _carrierPaymentService.GetByCarrierAsync(carrierId.Value);
-            var prePayments = allPayments.Where(p => p.Date < dateFrom.Value);
+            var prePayments = allPayments.Where(p => p.Date.Date < dateFrom.Value.Date);
             autoOb = preInvoices.Sum(i => i.TotalAfterTax) - prePayments.Sum(p => p.Amount);
         }
 
@@ -1174,8 +1174,8 @@ public class VouchersController : Controller
         });
 
         var payments = await _carrierPaymentService.GetByCarrierAsync(carrierId.Value);
-        if (dateFrom.HasValue) payments = payments.Where(p => p.Date >= dateFrom).ToList();
-        if (dateTo.HasValue)   payments = payments.Where(p => p.Date <= dateTo).ToList();
+        if (dateFrom.HasValue) payments = payments.Where(p => p.Date.Date >= dateFrom.Value.Date).ToList();
+        if (dateTo.HasValue)   payments = payments.Where(p => p.Date.Date <= dateTo.Value.Date).ToList();
 
         var entries = invoices.Select(i => new AccountEntryVm
         {
@@ -2007,15 +2007,15 @@ public class VouchersController : Controller
         }
         if (dateFrom.HasValue)
         {
-            receipts        = receipts.Where(r => r.Date >= dateFrom);
-            vendorPayments  = vendorPayments.Where(p => p.Date >= dateFrom);
-            carrierPayments = carrierPayments.Where(p => p.Date >= dateFrom);
+            receipts        = receipts.Where(r => r.Date.Date >= dateFrom.Value.Date);
+            vendorPayments  = vendorPayments.Where(p => p.Date.Date >= dateFrom.Value.Date);
+            carrierPayments = carrierPayments.Where(p => p.Date.Date >= dateFrom.Value.Date);
         }
         if (dateTo.HasValue)
         {
-            receipts        = receipts.Where(r => r.Date <= dateTo);
-            vendorPayments  = vendorPayments.Where(p => p.Date <= dateTo);
-            carrierPayments = carrierPayments.Where(p => p.Date <= dateTo);
+            receipts        = receipts.Where(r => r.Date.Date <= dateTo.Value.Date);
+            vendorPayments  = vendorPayments.Where(p => p.Date.Date <= dateTo.Value.Date);
+            carrierPayments = carrierPayments.Where(p => p.Date.Date <= dateTo.Value.Date);
         }
 
         var entries = receipts.Select(r => new BankLedgerEntryVm
@@ -2107,8 +2107,8 @@ public class VouchersController : Controller
             DateFrom = dateFrom, DateTo = dateTo
         });
         var payments = await _vendorPaymentService.GetByVendorAsync(vendorId);
-        if (dateFrom.HasValue) payments = payments.Where(p => p.Date >= dateFrom).ToList();
-        if (dateTo.HasValue)   payments = payments.Where(p => p.Date <= dateTo).ToList();
+        if (dateFrom.HasValue) payments = payments.Where(p => p.Date.Date >= dateFrom.Value.Date).ToList();
+        if (dateTo.HasValue)   payments = payments.Where(p => p.Date.Date <= dateTo.Value.Date).ToList();
 
         var entries = invoices.Select(i => new AccountEntryVm
         {
@@ -2138,8 +2138,8 @@ public class VouchersController : Controller
             DateFrom = dateFrom, DateTo = dateTo
         });
         var payments = await _carrierPaymentService.GetByCarrierAsync(carrierId);
-        if (dateFrom.HasValue) payments = payments.Where(p => p.Date >= dateFrom).ToList();
-        if (dateTo.HasValue)   payments = payments.Where(p => p.Date <= dateTo).ToList();
+        if (dateFrom.HasValue) payments = payments.Where(p => p.Date.Date >= dateFrom.Value.Date).ToList();
+        if (dateTo.HasValue)   payments = payments.Where(p => p.Date.Date <= dateTo.Value.Date).ToList();
 
         var entries = invoices.Select(i => new AccountEntryVm
         {
@@ -2249,7 +2249,7 @@ public class VouchersController : Controller
         {
             var preCards    = allCompanyCards.Where(c => c.CreatedDate.Date < dateFrom.Value.Date);
             var allPayments = await _eqCompanyPaymentService.GetByCompanyAsync(companyId.Value);
-            var prePayments = allPayments.Where(p => p.Date < dateFrom.Value);
+            var prePayments = allPayments.Where(p => p.Date.Date < dateFrom.Value.Date);
             // positive = we owe more than we paid from pre-period transactions
             autoOb = preCards.Sum(c => c.TotalDue) - prePayments.Sum(p => p.Amount);
         }
@@ -2267,8 +2267,8 @@ public class VouchersController : Controller
 
         // Period payments
         var payments = await _eqCompanyPaymentService.GetByCompanyAsync(companyId.Value);
-        if (dateFrom.HasValue) payments = payments.Where(p => p.Date >= dateFrom).ToList();
-        if (dateTo.HasValue)   payments = payments.Where(p => p.Date <= dateTo).ToList();
+        if (dateFrom.HasValue) payments = payments.Where(p => p.Date.Date >= dateFrom.Value.Date).ToList();
+        if (dateTo.HasValue)   payments = payments.Where(p => p.Date.Date <= dateTo.Value.Date).ToList();
 
         var entries = cardsList.Select(c => new AccountEntryVm
         {
