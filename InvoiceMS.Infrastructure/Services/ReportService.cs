@@ -421,127 +421,82 @@ public class ReportService : IReportService
             {
                 new()
                 {
-                    GoalAr = "النمو وزيادة الإيرادات",
-                    GoalEn = "Growth & Revenue",
+                    GoalAr = "الإيرادات",
+                    GoalEn = "Revenue",
                     Items  =
                     [
-                        new() { Key="sales_growth",       NameAr="نمو المبيعات",       NameEn="Sales Growth",
-                                FormulaAr="مقارنة بنفس الشهر من العام الماضي",
-                                FormulaEn="vs. same month last year",
-                                Actual=salesGrowth, Target=T("sales_growth",20m), Unit="%", UnitAr="%",
-                                HigherIsBetter=true, PeriodAr="سنوي", PeriodEn="Annual",
-                                LinkUrl=profitUrl },
-                        new() { Key="supply_volume",      NameAr="حجم التوريد",         NameEn="Supply Volume",
-                                FormulaAr="إجمالي أوزان فواتير العملاء",
-                                FormulaEn="Total weight — client invoices",
+                        new() { Key="supply_volume",  NameAr="حجم التوريد",  NameEn="Supply Volume",
+                                FormulaAr="إجمالي أوزان فواتير العملاء", FormulaEn="Total weight — client invoices",
                                 Actual=curWeight > 0 ? curWeight : null, Target=T("supply_volume",null),
-                                Unit="Ton", UnitAr="طن", HigherIsBetter=true,
-                                LinkUrl=custInvUrl },
-                        new() { Key="new_customers",      NameAr="عملاء جدد",           NameEn="New Customers",
-                                FormulaAr="عملاء لهم فاتورة أولى هذا الشهر",
-                                FormulaEn="Customers with first invoice this month",
+                                Unit="Ton", UnitAr="طن", HigherIsBetter=true, LinkUrl=custInvUrl },
+                        new() { Key="new_customers",  NameAr="عملاء جدد",   NameEn="New Customers",
+                                FormulaAr="عملاء لهم فاتورة أولى هذا الشهر", FormulaEn="First-time customers this month",
                                 Actual=newCustomers, Target=T("new_customers",5m),
-                                Unit="", UnitAr="عدد", HigherIsBetter=true,
-                                LinkUrl=customersUrl },
+                                Unit="", UnitAr="عدد", HigherIsBetter=true, LinkUrl=customersUrl },
                     ]
                 },
                 new()
                 {
-                    GoalAr = "الربحية والاستدامة المالية",
-                    GoalEn = "Profitability & Financial Sustainability",
+                    GoalAr = "الربحية",
+                    GoalEn = "Profitability",
                     Items  =
                     [
-                        new() { Key="net_profit_margin",  NameAr="هامش صافي الربح",    NameEn="Net Profit Margin",
-                                FormulaAr="صافي الربح ÷ المبيعات",
-                                FormulaEn="Net profit ÷ Sales",
-                                Actual=netProfitMargin, Target=T("net_profit_margin",8m), Unit="%", UnitAr="%",
-                                HigherIsBetter=true, LinkUrl=profitUrl },
-                        new() { Key="profit_per_ton",     NameAr="ربحية الطن",          NameEn="Profit per Ton",
-                                FormulaAr="صافي الربح ÷ الكميات",
-                                FormulaEn="Net profit ÷ weight",
+                        new() { Key="net_profit_margin", NameAr="هامش الربح",  NameEn="Profit Margin",
+                                FormulaAr="صافي الربح ÷ المبيعات", FormulaEn="Net profit ÷ Sales",
+                                Actual=netProfitMargin, Target=T("net_profit_margin",8m),
+                                Unit="%", UnitAr="%", HigherIsBetter=true, LinkUrl=profitUrl },
+                        new() { Key="profit_per_ton",    NameAr="ربح الطن",    NameEn="Profit / Ton",
+                                FormulaAr="صافي الربح ÷ الكميات", FormulaEn="Net profit ÷ weight",
                                 Actual=profitPerTon, Target=T("profit_per_ton",null),
-                                Unit="SAR/Ton", UnitAr="ريال/طن", HigherIsBetter=true,
-                                LinkUrl=materialUrl },
-                        new() { Key="expense_control",    NameAr="ضبط المصروفات",       NameEn="Expense Control",
-                                FormulaAr="الفعلي مقابل الميزانية",
-                                FormulaEn="Actual vs. budget",
-                                Actual=null, Target=T("expense_control",100m), Unit="%", UnitAr="%",
-                                HigherIsBetter=false },
+                                Unit="SAR/Ton", UnitAr="ريال/طن", HigherIsBetter=true, LinkUrl=materialUrl },
                     ]
                 },
                 new()
                 {
-                    GoalAr = "التحصيل والسيولة",
-                    GoalEn = "Collections & Liquidity",
+                    GoalAr = "التحصيل",
+                    GoalEn = "Collections",
                     Items  =
                     [
-                        new() { Key="collection_rate",    NameAr="نسبة التحصيل",        NameEn="Collection Rate",
-                                FormulaAr="إجمالي المقبوضات ÷ إجمالي الفواتير",
-                                FormulaEn="Total receipts ÷ Total invoiced",
-                                Actual=collectionRate, Target=T("collection_rate",95m), Unit="%", UnitAr="%",
-                                HigherIsBetter=true, LinkUrl=custReceiptUrl },
-                        new() { Key="ar_days",            NameAr="أعمار الذمم (DSO)",   NameEn="AR Days (DSO)",
-                                FormulaAr="رصيد الذمم ÷ (مبيعات 12 شهر ÷ 365)",
-                                FormulaEn="AR balance ÷ (LTM sales ÷ 365)",
-                                Actual=arDays, Target=T("ar_days",60m),
-                                Unit="Days", UnitAr="يوم", HigherIsBetter=false,
-                                LinkUrl=custBalUrl },
-                        new() { Key="ar_total",           NameAr="رصيد الذمم المدينة (إجمالي)",  NameEn="Total Outstanding AR",
-                                FormulaAr="الأرصدة الافتتاحية + الفواتير − المقبوضات",
-                                FormulaEn="Opening balances + Invoiced − Receipts",
+                        new() { Key="collection_rate", NameAr="نسبة التحصيل",  NameEn="Collection Rate",
+                                FormulaAr="إجمالي المقبوضات ÷ إجمالي الفواتير", FormulaEn="Receipts ÷ Invoiced",
+                                Actual=collectionRate, Target=T("collection_rate",95m),
+                                Unit="%", UnitAr="%", HigherIsBetter=true, LinkUrl=custReceiptUrl },
+                        new() { Key="ar_total",        NameAr="الذمم المدينة", NameEn="Outstanding AR",
+                                FormulaAr="الأرصدة الافتتاحية + الفواتير − المقبوضات", FormulaEn="Opening + Invoiced − Receipts",
                                 Actual=arBalance >= 0 ? arBalance : 0m, Target=T("ar_total",null),
                                 Unit="SAR", UnitAr="ريال", HigherIsBetter=false,
-                                PeriodAr="تراكمي", PeriodEn="Cumulative",
-                                LinkUrl=custBalUrl },
-                        new() { Key="ar_month",           NameAr="ذمم الشهر",             NameEn="Month AR",
-                                FormulaAr="فواتير الشهر − تحصيلات الشهر",
-                                FormulaEn="Month invoiced − Month receipts",
-                                Actual=periodArBalance, Target=T("ar_month",null),
-                                Unit="SAR", UnitAr="ريال", HigherIsBetter=false,
-                                LinkUrl=custInvUrl },
+                                PeriodAr="تراكمي", PeriodEn="Cumulative", LinkUrl=custBalUrl },
                     ]
                 },
                 new()
                 {
-                    GoalAr = "التميز التشغيلي",
-                    GoalEn = "Operational Excellence",
+                    GoalAr = "التشغيل",
+                    GoalEn = "Operations",
                     Items  =
                     [
-                        new() { Key="delivery_commitment",    NameAr="الالتزام بالتوريد",   NameEn="Delivery Commitment",
-                                FormulaAr="الفواتير المطابقة ÷ إجمالي فواتير العملاء",
-                                FormulaEn="Matched invoices ÷ Total client invoices",
-                                Actual=deliveryRate, Target=T("delivery_commitment",95m), Unit="%", UnitAr="%",
-                                HigherIsBetter=true, LinkUrl=matchedUrl },
-                        new() { Key="transport_cost_per_ton", NameAr="تكلفة النقل / طن",    NameEn="Transport Cost / Ton",
-                                FormulaAr="إجمالي فواتير الناقل ÷ الأطنان",
-                                FormulaEn="Carrier invoices ÷ Weight",
+                        new() { Key="delivery_commitment",    NameAr="الالتزام بالتوريد", NameEn="Delivery Rate",
+                                FormulaAr="الفواتير المطابقة ÷ فواتير العملاء", FormulaEn="Matched ÷ Client invoices",
+                                Actual=deliveryRate, Target=T("delivery_commitment",95m),
+                                Unit="%", UnitAr="%", HigherIsBetter=true, LinkUrl=matchedUrl },
+                        new() { Key="transport_cost_per_ton", NameAr="تكلفة النقل / طن",  NameEn="Transport Cost / Ton",
+                                FormulaAr="فواتير الناقل ÷ الأطنان", FormulaEn="Carrier invoices ÷ Weight",
                                 Actual=transportCostPerTon, Target=T("transport_cost_per_ton",null),
-                                Unit="SAR/Ton", UnitAr="ريال/طن", HigherIsBetter=false,
-                                LinkUrl=carrierInvUrl },
-                        new() { Key="fleet_utilization",      NameAr="استغلال الأسطول",     NameEn="Fleet Utilization",
-                                FormulaAr="المركبات المستخدمة ÷ إجمالي المركبات",
-                                FormulaEn="Vehicles used ÷ Total vehicles",
-                                Actual=fleetUtilization, Target=T("fleet_utilization",null),
-                                Unit="%", UnitAr="%", HigherIsBetter=true,
-                                LinkUrl=vehiclesUrl },
+                                Unit="SAR/Ton", UnitAr="ريال/طن", HigherIsBetter=false, LinkUrl=carrierInvUrl },
                     ]
                 },
-                // ── Groups 5–10 hidden until re-enabled ─────────────────────────
-                /*
                 new()
                 {
                     GoalAr = "المشاريع",
                     GoalEn = "Projects",
                     Items  =
                     [
-                        new() { NameAr="نسبة إنجاز المشاريع", NameEn="Project Completion",
+                        new() { Key="project_completion", NameAr="إنجاز المشاريع", NameEn="Project Completion",
                                 FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
-                                Actual=null, Target=95m, Unit="%", UnitAr="%" },
-                        new() { NameAr="الالتزام بالتكلفة",   NameEn="Cost Adherence",
-                                FormulaAr="لا توجد بيانات في النظام", FormulaEn="Not tracked in system",
-                                Actual=null, Target=100m, Unit="%", UnitAr="%", HigherIsBetter=false },
+                                Actual=null, Target=T("project_completion",95m), Unit="%", UnitAr="%" },
                     ]
                 },
+                // ── Groups 6–10 hidden until re-enabled ─────────────────────────
+                /*
                 new()
                 {
                     GoalAr = "تطوير الأعمال",

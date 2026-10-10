@@ -2244,6 +2244,8 @@ public class VouchersController : Controller
 
         var allCompanyCards = await _eqCardService.GetAllWithDaysForCompanyAsync(companyId.Value);
 
+        bool useAfterTax = selCompany?.UseAfterTax ?? true;
+
         decimal autoOb = 0m;
         if (dateFrom.HasValue)
         {
@@ -2251,7 +2253,7 @@ public class VouchersController : Controller
             var allPayments = await _eqCompanyPaymentService.GetByCompanyAsync(companyId.Value);
             var prePayments = allPayments.Where(p => p.Date.Date < dateFrom.Value.Date);
             // positive = we owe more than we paid from pre-period transactions
-            autoOb = preCards.Sum(c => c.TotalDue) - prePayments.Sum(p => p.Amount);
+            autoOb = preCards.Sum(c => useAfterTax ? c.TotalDue : c.NetAmount) - prePayments.Sum(p => p.Amount);
         }
 
         // effectiveOb: positive = we owe them; both storedOb and autoOb are positive-as-liability
@@ -2276,7 +2278,7 @@ public class VouchersController : Controller
             Description = $"كرت معدة — {c.CardNumber}",
             Reference   = c.CardNumber,
             Debit       = 0,
-            Credit      = c.TotalDue,
+            Credit      = useAfterTax ? c.TotalDue : c.NetAmount,
             SourceType  = "EquipmentCard",
             SourceId    = c.Id,
             CarrierName = c.EquipmentName,
@@ -2342,17 +2344,18 @@ public class VouchersController : Controller
         var paymentsByCompany = allPayments.GroupBy(p => p.EquipmentCompanyId)
             .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
 
-        var companyCardTotals = new Dictionary<Guid, decimal>();
+        var companyCardTotals = new Dictionary<Guid, (decimal BeforeTax, decimal AfterTax)>();
         foreach (var company in companies)
         {
-            var (_, totalDue) = await _eqCardService.GetTotalsByCompanyAsync(company.Id);
-            companyCardTotals[company.Id] = totalDue;
+            var (netAmount, totalDue) = await _eqCardService.GetTotalsByCompanyAsync(company.Id);
+            companyCardTotals[company.Id] = (netAmount, totalDue);
         }
 
         var rows = companies.Select(c =>
         {
             var ob         = c.PreviousBalance;
-            var totalCards = companyCardTotals.GetValueOrDefault(c.Id, 0m);
+            var (beforeTax, afterTax) = companyCardTotals.GetValueOrDefault(c.Id, (0m, 0m));
+            var totalCards = c.UseAfterTax ? afterTax : beforeTax;
             var totalPaid  = paymentsByCompany.GetValueOrDefault(c.Id, 0m);
             return new EquipmentCompanyBalanceVm
             {
@@ -2361,7 +2364,8 @@ public class VouchersController : Controller
                 OpeningBalance = ob,
                 TotalCards     = totalCards,
                 TotalPaid      = totalPaid,
-                Balance        = -ob + totalCards - totalPaid
+                Balance        = -ob + totalCards - totalPaid,
+                UseAfterTax    = c.UseAfterTax
             };
         })
         .OrderByDescending(r => r.Balance)
