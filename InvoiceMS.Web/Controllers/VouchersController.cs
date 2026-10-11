@@ -2249,48 +2249,79 @@ public class VouchersController : Controller
         decimal autoOb = 0m;
         if (dateFrom.HasValue)
         {
-            // Filter by first working-day date, not CreatedDate (system timestamp).
-            // Cards entered late (e.g. August work entered in September) must still
-            // appear in the August filter.
-            var preCards    = allCompanyCards.Where(c => (c.Days.Any() ? c.Days.Min(d => d.Date) : c.CreatedDate).Date < dateFrom.Value.Date);
+            // Sum only the days that fall before dateFrom for each card.
+            // A card spanning multiple months must only contribute its pre-period days
+            // to the opening balance, not the whole card total.
+            foreach (var card in allCompanyCards)
+            {
+                var preDays = card.Days.Where(d => d.Date.Date < dateFrom.Value.Date).ToList();
+                if (!preDays.Any()) continue;
+                var preHours = preDays.Sum(d => d.WorkingHours);
+                var preNet   = Math.Round(preHours * card.HourPrice, 2);
+                var preTax   = Math.Round(preNet * 0.15m, 2);
+                autoOb += useAfterTax ? preNet + preTax : preNet;
+            }
             var allPayments = await _eqCompanyPaymentService.GetByCompanyAsync(companyId.Value);
             var prePayments = allPayments.Where(p => p.Date.Date < dateFrom.Value.Date);
-            // positive = we owe more than we paid from pre-period transactions
-            autoOb = preCards.Sum(c => useAfterTax ? c.TotalDue : c.NetAmount) - prePayments.Sum(p => p.Amount);
+            autoOb -= prePayments.Sum(p => p.Amount);
         }
 
-        // effectiveOb: positive = we owe them; both storedOb and autoOb are positive-as-liability
         decimal effectiveOb = storedOb + autoOb;
         ViewBag.StoredOpeningBalance    = storedOb;
         ViewBag.EffectiveOpeningBalance = effectiveOb;
 
-        // Period cards — filter by first working-day date
-        var cards = allCompanyCards.AsEnumerable();
-        if (dateFrom.HasValue) cards = cards.Where(c => (c.Days.Any() ? c.Days.Min(d => d.Date) : c.CreatedDate).Date >= dateFrom.Value.Date);
-        if (dateTo.HasValue)   cards = cards.Where(c => (c.Days.Any() ? c.Days.Min(d => d.Date) : c.CreatedDate).Date <= dateTo.Value.Date);
-        var cardsList = cards.ToList();
+        // Build one entry per card with the partial hours/amount for days within the period only.
+        // A card with days in Sep and Oct correctly appears in both monthly filters.
+        var cardEntries = new List<AccountEntryVm>();
+        foreach (var card in allCompanyCards)
+        {
+            var periodDays = card.Days.AsEnumerable();
+            if (dateFrom.HasValue) periodDays = periodDays.Where(d => d.Date.Date >= dateFrom.Value.Date);
+            if (dateTo.HasValue)   periodDays = periodDays.Where(d => d.Date.Date <= dateTo.Value.Date);
+            var daysList = periodDays.OrderBy(d => d.Date).ToList();
+
+            decimal periodHours, periodNet, periodTax, periodCredit;
+            if (!dateFrom.HasValue && !dateTo.HasValue)
+            {
+                // No date filter: use stored totals to avoid rounding drift across many days.
+                periodHours  = card.TotalHours;
+                periodNet    = card.NetAmount;
+                periodTax    = card.TaxAmount;
+                periodCredit = useAfterTax ? card.TotalDue : card.NetAmount;
+            }
+            else
+            {
+                if (!daysList.Any()) continue;
+                periodHours  = daysList.Sum(d => d.WorkingHours);
+                periodNet    = Math.Round(periodHours * card.HourPrice, 2);
+                periodTax    = Math.Round(periodNet * 0.15m, 2);
+                periodCredit = useAfterTax ? periodNet + periodTax : periodNet;
+            }
+
+            cardEntries.Add(new AccountEntryVm
+            {
+                Date         = daysList.Any() ? daysList.First().Date : card.CreatedDate,
+                Description  = $"كرت معدة — {card.CardNumber}",
+                Reference    = card.CardNumber,
+                Debit        = 0,
+                Credit       = periodCredit,
+                SourceType   = "EquipmentCard",
+                SourceId     = card.Id,
+                CarrierName  = card.EquipmentName,
+                VehiclePlate = card.PlateNumber,
+                Weight       = periodHours,
+                UnitPrice    = card.HourPrice,
+                BeforeTax    = periodNet,
+                Vat          = periodTax
+            });
+        }
 
         // Period payments
         var payments = await _eqCompanyPaymentService.GetByCompanyAsync(companyId.Value);
         if (dateFrom.HasValue) payments = payments.Where(p => p.Date.Date >= dateFrom.Value.Date).ToList();
         if (dateTo.HasValue)   payments = payments.Where(p => p.Date.Date <= dateTo.Value.Date).ToList();
 
-        var entries = cardsList.Select(c => new AccountEntryVm
-        {
-            Date        = c.Days.Any() ? c.Days.Min(d => d.Date) : c.CreatedDate,
-            Description = $"كرت معدة — {c.CardNumber}",
-            Reference   = c.CardNumber,
-            Debit       = 0,
-            Credit      = useAfterTax ? c.TotalDue : c.NetAmount,
-            SourceType  = "EquipmentCard",
-            SourceId    = c.Id,
-            CarrierName = c.EquipmentName,
-            VehiclePlate = c.PlateNumber,
-            Weight      = c.TotalHours,
-            UnitPrice   = c.HourPrice,
-            BeforeTax   = c.NetAmount,
-            Vat         = c.TaxAmount
-        })
+        var entries = cardEntries
         .Concat(payments.Select(p => new AccountEntryVm
         {
             Date        = p.Date,
