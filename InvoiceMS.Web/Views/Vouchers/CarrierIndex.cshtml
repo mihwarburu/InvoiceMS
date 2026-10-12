@@ -9,8 +9,22 @@
     var selCarrierId   = ViewBag.SelectedCarrierId as Guid?;
     var selCarrier     = ViewBag.SelectedCarrier as CarrierDto;
     var carrierTotal   = ViewBag.CarrierTotal as decimal? ?? 0m;
+    var totalWeight    = ViewBag.TotalWeight    as decimal? ?? 0m;
+    var totalBeforeTax = ViewBag.TotalBeforeTax as decimal? ?? 0m;
+    var totalVat       = ViewBag.TotalVat       as decimal? ?? 0m;
     var dateFrom       = ViewBag.DateFrom as DateTime?;
     var dateTo         = ViewBag.DateTo as DateTime?;
+    var page           = (int)(ViewBag.Page      ?? 1);
+    var pageCount      = (int)(ViewBag.PageCount ?? 1);
+    var totalCount     = (int)(ViewBag.TotalCount ?? 0);
+    ViewBag.PaginationController = "Vouchers";
+    ViewBag.PaginationAction     = "CarrierIndex";
+    ViewBag.PaginationRoute      = new Dictionary<string, string?>
+    {
+        ["carrierId"] = (ViewBag.SelectedCarrierId as Guid?)?.ToString(),
+        ["dateFrom"]  = (ViewBag.DateFrom as DateTime?)?.ToString("yyyy-MM-dd"),
+        ["dateTo"]    = (ViewBag.DateTo   as DateTime?)?.ToString("yyyy-MM-dd")
+    };
 }
 
 <div class="d-flex align-items-center mb-4 gap-3">
@@ -72,7 +86,7 @@
             <div class="text-end">
                 <div class="text-muted small mb-1">@(isAr  ? "إجمالي الفواتير" : "Total Invoices")</div>
                 <div class="fw-bold fs-5 text-info">@T.Sar(carrierTotal)</div>
-                <div class="text-muted small">@Model.Count @(isAr  ? "فاتورة" : "invoice(s)")</div>
+                <div class="text-muted small">@totalCount @(isAr  ? "فاتورة" : "invoice(s)")</div>
             </div>
         </div>
     </div>
@@ -91,7 +105,10 @@ else
 {
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <strong>@(isAr  ? "فواتير الناقل" : "Carrier Invoices")</strong>
+            <span>
+                <strong>@(isAr ? "فواتير الناقل" : "Carrier Invoices")</strong>
+                <span class="text-muted small ms-2">(@totalCount @(isAr ? "سجل" : "records"))</span>
+            </span>
             <button type="button" class="btn btn-outline-secondary btn-sm"
                     data-dir="desc"
                     data-label-asc="@(isAr  ? "ترتيب تصاعدي" : "Sort ascending")"
@@ -147,10 +164,10 @@ else
                 </tbody>
                 <tfoot class="table-light fw-bold">
                     <tr>
-                        <td colspan="@(selCarrier == null  ? 4 : 3)">@(isAr  ? "الإجمالي" : "Total")</td>
-                        <td class="text-end">@Model.Sum(i => i.Weight).ToString("N2")</td>
-                        <td class="text-end">@T.Sar(Model.Sum(i => i.Total))</td>
-                        <td class="text-end">@T.Sar(Model.Sum(i => i.Tax))</td>
+                        <td colspan="@(selCarrier == null  ? 4 : 3)">@(isAr  ? "الإجمالي الكلي" : "Grand Total")</td>
+                        <td class="text-end">@totalWeight.ToString("N2")</td>
+                        <td class="text-end">@T.Sar(totalBeforeTax)</td>
+                        <td class="text-end">@T.Sar(totalVat)</td>
                         <td class="text-end text-info">@T.Sar(carrierTotal)</td>
                         <td></td>
                     </tr>
@@ -158,6 +175,7 @@ else
             </table>
         </div>
     </div>
+@await Html.PartialAsync("_Pagination")
 }
 
 <script>

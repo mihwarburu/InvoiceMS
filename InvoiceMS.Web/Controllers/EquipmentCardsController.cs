@@ -29,13 +29,22 @@ public class EquipmentCardsController : Controller
         _audit      = audit;
     }
 
-    public async Task<IActionResult> Index(Guid? equipmentId)
+    public async Task<IActionResult> Index(Guid? equipmentId, int page = 1)
     {
         if (!User.HasPermission(Permissions.EquipmentCards.View)) return Forbid();
-        var cards = await _service.GetAllAsync(equipmentId);
+        var all = await _service.GetAllAsync(equipmentId);
         await PopulateEquipmentsAsync(equipmentId);
         ViewBag.EquipmentId = equipmentId;
-        return View(cards);
+
+        const int PageSize = 25;
+        int totalCount = all.Count;
+        int pageCount  = (int)Math.Ceiling(totalCount / (double)PageSize);
+        page = Math.Clamp(page, 1, Math.Max(1, pageCount));
+        ViewBag.Page       = page;
+        ViewBag.PageCount  = pageCount;
+        ViewBag.TotalCount = totalCount;
+
+        return View(all.Skip((page - 1) * PageSize).Take(PageSize).ToList());
     }
 
     public async Task<IActionResult> Create(Guid? equipmentId)

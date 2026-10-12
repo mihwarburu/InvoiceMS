@@ -2,10 +2,13 @@
 @using InvoiceMS.Application.Constants
 @using InvoiceMS.Web.Helpers
 @{
-    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
-    var isAr = lang.StartsWith("ar");
+    var lang       = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr       = lang.StartsWith("ar");
     ViewData["Title"] = isAr ? "شركات المعدات" : "Equipment Companies";
     string L(string en, string ar) => isAr ? ar : en;
+    var page       = (int)(ViewBag.Page      ?? 1);
+    var pageCount  = (int)(ViewBag.PageCount ?? 1);
+    var totalCount = (int)(ViewBag.TotalCount ?? 0);
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -89,3 +92,9 @@
         </div>
     </div>
 </div>
+@{
+    ViewBag.PaginationController = "EquipmentCompanies";
+    ViewBag.PaginationAction     = "Index";
+    ViewBag.PaginationRoute      = new Dictionary<string, string?> { ["search"] = ViewBag.Search as string };
+}
+@await Html.PartialAsync("_Pagination")

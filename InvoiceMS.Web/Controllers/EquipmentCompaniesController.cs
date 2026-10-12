@@ -30,12 +30,21 @@ public class EquipmentCompaniesController : Controller
         _audit      = audit;
     }
 
-    public async Task<IActionResult> Index(string? search)
+    public async Task<IActionResult> Index(string? search, int page = 1)
     {
         if (!User.HasPermission(Permissions.EquipmentCompanies.View)) return Forbid();
-        var list = await _service.GetAllAsync(search);
+        var all = await _service.GetAllAsync(search);
         ViewBag.Search = search;
-        return View(list);
+
+        const int PageSize = 25;
+        int totalCount = all.Count;
+        int pageCount  = (int)Math.Ceiling(totalCount / (double)PageSize);
+        page = Math.Clamp(page, 1, Math.Max(1, pageCount));
+        ViewBag.Page       = page;
+        ViewBag.PageCount  = pageCount;
+        ViewBag.TotalCount = totalCount;
+
+        return View(all.Skip((page - 1) * PageSize).Take(PageSize).ToList());
     }
 
     public IActionResult Create()

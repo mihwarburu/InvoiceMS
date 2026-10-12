@@ -1,8 +1,11 @@
 @model List<InvoiceMS.Application.DTOs.Carrier.CarrierDto>
 @using InvoiceMS.Web.Helpers
 @{
-    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var lang       = System.Globalization.CultureInfo.CurrentCulture.Name;
     ViewData["Title"] = T.Get("Carriers", lang);
+    var page       = (int)(ViewBag.Page      ?? 1);
+    var pageCount  = (int)(ViewBag.PageCount ?? 1);
+    var totalCount = (int)(ViewBag.TotalCount ?? 0);
 }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>@T.Get("Carriers", lang)</h2>
@@ -67,3 +70,9 @@
         </div>
     </div>
 </div>
+@{
+    ViewBag.PaginationController = "Carriers";
+    ViewBag.PaginationAction     = "Index";
+    ViewBag.PaginationRoute      = new Dictionary<string, string?> { ["search"] = ViewBag.Search as string };
+}
+@await Html.PartialAsync("_Pagination")

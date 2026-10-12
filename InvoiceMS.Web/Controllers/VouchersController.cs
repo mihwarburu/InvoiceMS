@@ -76,7 +76,9 @@ public class VouchersController : Controller
 
     // ── Delivery Notes ─────────────────────────────────────────────────────────
 
-    public async Task<IActionResult> Index(Guid? customerId, DateTime? dateFrom, DateTime? dateTo)
+    private const int CustomerIndexPageSize = 20;
+
+    public async Task<IActionResult> Index(Guid? customerId, DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var customers = await _customerService.GetAllAsync();
@@ -84,19 +86,29 @@ public class VouchersController : Controller
         ViewBag.SelectedCustomerId = customerId;
         ViewBag.DateFrom           = dateFrom;
         ViewBag.DateTo             = dateTo;
+        ViewBag.SelectedCustomer   = customerId.HasValue ? customers.FirstOrDefault(c => c.Id == customerId) : null;
 
-        ViewBag.SelectedCustomer = customerId.HasValue ? customers.FirstOrDefault(c => c.Id == customerId) : null;
-
-        var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+        var all = await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
             CustomerId  = customerId,
             InvoiceType = InvoiceType.Customer,
             DateFrom    = dateFrom,
             DateTo      = dateTo
         });
-        ViewBag.CustomerTotal = invoices.Sum(i => i.TotalAfterTax);
 
-        return View(invoices);
+        ViewBag.TotalWeight    = all.Sum(i => i.Weight);
+        ViewBag.TotalBeforeTax = all.Sum(i => i.Total);
+        ViewBag.TotalVat       = all.Sum(i => i.Tax);
+        ViewBag.CustomerTotal  = all.Sum(i => i.TotalAfterTax);
+
+        int totalCount = all.Count;
+        int pageCount  = (int)Math.Ceiling(totalCount / (double)CustomerIndexPageSize);
+        page = Math.Clamp(page, 1, Math.Max(1, pageCount));
+        ViewBag.Page       = page;
+        ViewBag.PageCount  = pageCount;
+        ViewBag.TotalCount = totalCount;
+
+        return View(all.Skip((page - 1) * CustomerIndexPageSize).Take(CustomerIndexPageSize).ToList());
     }
 
     // Printable Delivery Note
@@ -305,6 +317,18 @@ public class VouchersController : Controller
         ViewBag.TotalCredit = entries.Sum(e => e.Credit);
         ViewBag.NetBalance  = effectiveOb + (decimal)ViewBag.TotalDebit - (decimal)ViewBag.TotalCredit;
 
+        // Sand invoices for same customer + same date range → added to closing balance
+        var sandInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+        {
+            CustomerId  = customerId,
+            InvoiceType = InvoiceType.SandCustomer,
+            DateFrom    = dateFrom,
+            DateTo      = dateTo
+        });
+        decimal sandTotal = sandInvoices.Sum(i => i.TotalAfterTax);
+        ViewBag.SandInvoicesTotal = sandTotal;
+        ViewBag.CombinedBalance   = (decimal)ViewBag.NetBalance + sandTotal;
+
         return View(entries);
     }
 
@@ -425,27 +449,40 @@ public class VouchersController : Controller
         return View(rows);
     }
 
-    public async Task<IActionResult> VendorIndex(Guid? vendorId, DateTime? dateFrom, DateTime? dateTo)
+    private const int VendorIndexPageSize = 20;
+
+    public async Task<IActionResult> VendorIndex(Guid? vendorId, DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var vendors = await _vendorService.GetAllAsync();
-        ViewBag.Vendors           = vendors;
-        ViewBag.SelectedVendorId  = vendorId;
-        ViewBag.DateFrom          = dateFrom;
-        ViewBag.DateTo            = dateTo;
+        ViewBag.Vendors          = vendors;
+        ViewBag.SelectedVendorId = vendorId;
+        ViewBag.DateFrom         = dateFrom;
+        ViewBag.DateTo           = dateTo;
+        ViewBag.SelectedVendor   = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId) : null;
 
-        ViewBag.SelectedVendor = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId) : null;
-
-        var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+        var all = await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
             VendorId    = vendorId,
             InvoiceType = InvoiceType.Vendor,
             DateFrom    = dateFrom,
             DateTo      = dateTo
         });
-        ViewBag.VendorTotal = invoices.Sum(i => i.TotalAfterTax);
 
-        return View(invoices);
+        ViewBag.TotalWeight    = all.Sum(i => i.Weight);
+        ViewBag.TotalBeforeTax = all.Sum(i => i.Total);
+        ViewBag.TotalVat       = all.Sum(i => i.Tax);
+        ViewBag.VendorTotal    = all.Sum(i => i.TotalAfterTax);
+
+        int totalCount = all.Count;
+        int pageCount  = (int)Math.Ceiling(totalCount / (double)VendorIndexPageSize);
+        page = Math.Clamp(page, 1, Math.Max(1, pageCount));
+
+        ViewBag.Page       = page;
+        ViewBag.PageCount  = pageCount;
+        ViewBag.TotalCount = totalCount;
+
+        return View(all.Skip((page - 1) * VendorIndexPageSize).Take(VendorIndexPageSize).ToList());
     }
 
     // Printable Receipt Voucher from vendor invoice
@@ -996,27 +1033,39 @@ public class VouchersController : Controller
 
     // ── Carrier Receipt Vouchers (from carrier invoices) ──────────────────────
 
-    public async Task<IActionResult> CarrierIndex(Guid? carrierId, DateTime? dateFrom, DateTime? dateTo)
+    private const int CarrierIndexPageSize = 20;
+
+    public async Task<IActionResult> CarrierIndex(Guid? carrierId, DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var carriers = await _carrierService.GetAllAsync();
-        ViewBag.Carriers           = carriers;
-        ViewBag.SelectedCarrierId  = carrierId;
-        ViewBag.DateFrom           = dateFrom;
-        ViewBag.DateTo             = dateTo;
+        ViewBag.Carriers          = carriers;
+        ViewBag.SelectedCarrierId = carrierId;
+        ViewBag.DateFrom          = dateFrom;
+        ViewBag.DateTo            = dateTo;
+        ViewBag.SelectedCarrier   = carrierId.HasValue ? carriers.FirstOrDefault(c => c.Id == carrierId) : null;
 
-        ViewBag.SelectedCarrier = carrierId.HasValue ? carriers.FirstOrDefault(c => c.Id == carrierId) : null;
-
-        var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+        var all = await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
             CarrierId   = carrierId,
             InvoiceType = InvoiceType.Carrier,
             DateFrom    = dateFrom,
             DateTo      = dateTo
         });
-        ViewBag.CarrierTotal = invoices.Sum(i => i.TotalAfterTax);
 
-        return View(invoices);
+        ViewBag.TotalWeight    = all.Sum(i => i.Weight);
+        ViewBag.TotalBeforeTax = all.Sum(i => i.Total);
+        ViewBag.TotalVat       = all.Sum(i => i.Tax);
+        ViewBag.CarrierTotal   = all.Sum(i => i.TotalAfterTax);
+
+        int totalCount = all.Count;
+        int pageCount  = (int)Math.Ceiling(totalCount / (double)CarrierIndexPageSize);
+        page = Math.Clamp(page, 1, Math.Max(1, pageCount));
+        ViewBag.Page       = page;
+        ViewBag.PageCount  = pageCount;
+        ViewBag.TotalCount = totalCount;
+
+        return View(all.Skip((page - 1) * CarrierIndexPageSize).Take(CarrierIndexPageSize).ToList());
     }
 
     // Printable Receipt Voucher from carrier invoice
@@ -1223,6 +1272,18 @@ public class VouchersController : Controller
         ViewBag.TotalCredit = entries.Sum(e => e.Credit);
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
         ViewBag.NetBalance  = effectiveOb + (decimal)ViewBag.TotalCredit - (decimal)ViewBag.TotalDebit;
+
+        // Sand invoices for same carrier + same date range → added to closing balance
+        var sandCarrierInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+        {
+            CarrierId   = carrierId,
+            InvoiceType = InvoiceType.SandCarrier,
+            DateFrom    = dateFrom,
+            DateTo      = dateTo
+        });
+        decimal sandCarrierTotal = sandCarrierInvoices.Sum(i => i.TotalAfterTax);
+        ViewBag.SandInvoicesTotal = sandCarrierTotal;
+        ViewBag.CombinedBalance   = (decimal)ViewBag.NetBalance + sandCarrierTotal;
 
         return View(entries);
     }

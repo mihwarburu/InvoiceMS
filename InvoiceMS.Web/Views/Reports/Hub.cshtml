@@ -1,0 +1,240 @@
+@using InvoiceMS.Application.Constants
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "التقارير" : "Reports";
+    string L(string en, string ar) => isAr ? ar : en;
+}
+
+<div class="mb-4">
+    <h2><i class="bi bi-bar-chart-line me-2 text-primary"></i>@L("Reports", "التقارير")</h2>
+</div>
+
+<div class="row g-4">
+
+    @* Client Balances *@
+    <div class="col-12 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-people-fill text-info fs-1"></i>
+                    <div>
+                        <div class="text-muted small">@L("Client Balances", "أرصدة العملاء")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@L("Outstanding balances for all clients.", "الأرصدة المستحقة لجميع العملاء.")</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a asp-controller="Vouchers" asp-action="CustomerBalances" class="btn btn-info btn-sm flex-fill text-white">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@L("Open", "فتح")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Vendor Balances *@
+    <div class="col-12 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-building-fill text-success fs-1"></i>
+                    <div>
+                        <div class="text-muted small">@L("Vendor Balances", "أرصدة الموردين")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@L("Outstanding balances owed to all vendors.", "الأرصدة المستحقة لجميع الموردين.")</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a asp-controller="Vouchers" asp-action="VendorBalances" class="btn btn-success btn-sm flex-fill">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@L("Open", "فتح")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Carrier Balances *@
+    <div class="col-12 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-truck-flatbed text-danger fs-1"></i>
+                    <div>
+                        <div class="text-muted small">@L("Carrier Balances", "أرصدة الناقلين")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@L("Outstanding balances owed to all carriers.", "الأرصدة المستحقة لجميع الناقلين.")</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a asp-controller="Vouchers" asp-action="CarrierBalances" class="btn btn-danger btn-sm flex-fill">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@L("Open", "فتح")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Invoice Report *@
+    <div class="col-12 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-receipt text-primary fs-1"></i>
+                    <div>
+                        <div class="text-muted small">@L("Invoice Report", "تقرير الفواتير")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@L("View and export invoice summaries by vendor, carrier, and customer.", "عرض وتصدير ملخصات الفواتير حسب المورد والناقل والعميل.")</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a asp-controller="Reports" asp-action="Index" class="btn btn-primary btn-sm flex-fill">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@L("Open", "فتح")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Material Report *@
+    <div class="col-12 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-grid-3x3 text-warning fs-1"></i>
+                    <div>
+                        <div class="text-muted small">@L("Material Report", "تقرير المواد")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@L("Analyze invoice data grouped by material type.", "تحليل بيانات الفواتير مجمعة حسب نوع المادة.")</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a asp-controller="Reports" asp-action="MaterialReport" class="btn btn-warning btn-sm flex-fill">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@L("Open", "فتح")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Entity Report *@
+    <div class="col-12 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-person-lines-fill text-info fs-1"></i>
+                    <div>
+                        <div class="text-muted small">@L("Entity Report", "تقرير الجهة")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@L("Drill into a single vendor, carrier, or customer.", "تفاصيل الفواتير حسب المورد أو الناقل أو العميل.")</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a asp-controller="Reports" asp-action="EntityReport" class="btn btn-info btn-sm flex-fill text-white">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@L("Open", "فتح")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Profit Summary *@
+    <div class="col-12 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-graph-up-arrow text-success fs-1"></i>
+                    <div>
+                        <div class="text-muted small">@L("Profit Summary", "ملخص الأرباح")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@L("Monthly and yearly profit across all transactions.", "الأرباح الشهرية والسنوية لجميع العمليات.")</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a asp-controller="Reports" asp-action="ProfitSummary" class="btn btn-success btn-sm flex-fill">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@L("Open", "فتح")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* KPI Dashboard *@
+    <div class="col-12 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-speedometer2 text-danger fs-1"></i>
+                    <div>
+                        <div class="text-muted small">@L("KPI Dashboard", "مؤشرات الأداء")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@L("Key performance indicators and target tracking.", "مؤشرات الأداء الرئيسية ومتابعة الأهداف.")</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a asp-controller="Reports" asp-action="KpiDashboard" class="btn btn-danger btn-sm flex-fill">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@L("Open", "فتح")
+                    </a>
+                    <a asp-controller="Reports" asp-action="KpiTargets" class="btn btn-outline-danger btn-sm flex-fill">
+                        <i class="bi bi-bullseye me-1"></i>@L("Targets", "الأهداف")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Sand Report *@
+    <div class="col-12 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-layers text-secondary fs-1"></i>
+                    <div>
+                        <div class="text-muted small">@L("Sand Report", "تقرير الرمل")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@L("Sand transactions by destination.", "معاملات الرمل حسب الوجهة.")</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a asp-controller="Reports" asp-action="SandReport" class="btn btn-secondary btn-sm flex-fill">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@L("Open", "فتح")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Sand Client Report *@
+    <div class="col-12 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-person-badge text-primary fs-1"></i>
+                    <div>
+                        <div class="text-muted small">@L("Sand Client Report", "تقرير عملاء الرمل")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@L("Sand transactions grouped by client.", "معاملات الرمل مجمعة حسب العميل.")</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a asp-controller="Reports" asp-action="SandClientReport" class="btn btn-outline-primary btn-sm flex-fill">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@L("Open", "فتح")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Sand Carrier Report *@
+    <div class="col-12 col-md-3">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-truck text-warning fs-1"></i>
+                    <div>
+                        <div class="text-muted small">@L("Sand Carrier Report", "تقرير ناقلي الرمل")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@L("Sand transactions grouped by carrier.", "معاملات الرمل مجمعة حسب الناقل.")</p>
+                <div class="d-flex gap-2 mt-auto">
+                    <a asp-controller="Reports" asp-action="SandCarrierReport" class="btn btn-outline-warning btn-sm flex-fill">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@L("Open", "فتح")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+</div>

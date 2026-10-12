@@ -1,0 +1,40 @@
+@{
+    var _p    = (int)(ViewBag.Page      ?? 1);
+    var _pc   = (int)(ViewBag.PageCount ?? 1);
+    var _ctrl = (ViewBag.PaginationController as string) ?? "";
+    var _act  = (ViewBag.PaginationAction    as string) ?? "";
+    var _rv   = ViewBag.PaginationRoute as Dictionary<string, string?> ?? new();
+    var _isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    Func<int, string?> _url = pg => {
+        var r = new Dictionary<string, object?>();
+        foreach (var kv in _rv) r[kv.Key] = kv.Value;
+        r["page"] = pg;
+        return Url!.Action(_act, _ctrl, r);
+    };
+}
+@if (_pc > 1)
+{
+    <nav class="mt-3 d-flex justify-content-center" aria-label="pagination">
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(_p <= 1 ? "disabled" : "")">
+                <a class="page-link" href="@_url(_p - 1)"><i class="bi bi-chevron-@(_isAr ? "right" : "left")"></i></a>
+            </li>
+            @for (int pg = 1; pg <= _pc; pg++)
+            {
+                if (pg == 1 || pg == _pc || Math.Abs(pg - _p) <= 2)
+                {
+                    <li class="page-item @(pg == _p ? "active" : "")">
+                        <a class="page-link" href="@_url(pg)">@pg</a>
+                    </li>
+                }
+                else if (Math.Abs(pg - _p) == 3)
+                {
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                }
+            }
+            <li class="page-item @(_p >= _pc ? "disabled" : "")">
+                <a class="page-link" href="@_url(_p + 1)"><i class="bi bi-chevron-@(_isAr ? "left" : "right")"></i></a>
+            </li>
+        </ul>
+    </nav>
+}

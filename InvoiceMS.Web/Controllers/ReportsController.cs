@@ -66,6 +66,12 @@ public class ReportsController : Controller
         };
     }
 
+    public IActionResult Hub()
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        return View();
+    }
+
     public async Task<IActionResult> Index(ReportFilterDto filter)
     {
         if (!User.HasPermission(Permissions.Reports.View)) return Forbid();

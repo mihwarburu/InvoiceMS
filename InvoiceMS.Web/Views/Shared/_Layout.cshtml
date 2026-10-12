@@ -903,42 +903,13 @@
             {
                 var _rCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
                 var _rAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
-                var _rOpen   = _rCtrl == "Reports" ||
+                var _rActive = _rCtrl == "Reports" ||
                                (_rCtrl == "Vouchers" && (_rAction == "CustomerBalances" || _rAction == "VendorBalances" || _rAction == "CarrierBalances" || _rAction == "KpiDashboard"));
-            <div class="sidebar-dropdown @(_rOpen  ? "open" : "")">
-                <a class="sidebar-link has-submenu @(_rOpen  ? "active" : "")"
-                   href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
+                <a class="sidebar-link @(_rActive ? "active" : "")"
+                   asp-controller="Reports" asp-action="Hub">
                     <i class="bi bi-bar-chart-line"></i>
                     @(_isAr  ? "التقارير" : "Reports")
-                    <i class="bi bi-chevron-down sidebar-chevron"></i>
                 </a>
-                <div class="sidebar-submenu">
-                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "KpiDashboard" ? "active" : "")"
-                       asp-controller="Reports" asp-action="KpiDashboard">
-                        <i class="bi bi-speedometer2"></i> @(_isAr  ? "مؤشرات الأداء" : "KPI Dashboard")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "MaterialReport"  ? "active" : "")"
-                       asp-controller="Reports" asp-action="MaterialReport">
-                        <i class="bi bi-grid-3x3"></i> @(_isAr  ? "تقرير المواد" : "Material Report")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Reports" && _rAction == "EntityReport"  ? "active" : "")"
-                       asp-controller="Reports" asp-action="EntityReport">
-                        <i class="bi bi-person-lines-fill"></i> @(_isAr  ? "تقرير الجهة" : "Entity Report")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "CustomerBalances"  ? "active" : "")"
-                       asp-controller="Vouchers" asp-action="CustomerBalances">
-                        <i class="bi bi-people-fill"></i> @(_isAr  ? "أرصدة العملاء" : "Client Balances")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "VendorBalances"  ? "active" : "")"
-                       asp-controller="Vouchers" asp-action="VendorBalances">
-                        <i class="bi bi-building-fill"></i> @(_isAr  ? "أرصدة الموردين" : "Vendor Balances")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_rCtrl == "Vouchers" && _rAction == "CarrierBalances"  ? "active" : "")"
-                       asp-controller="Vouchers" asp-action="CarrierBalances">
-                        <i class="bi bi-truck-flatbed"></i> @(_isAr  ? "أرصدة الناقلين" : "Carrier Balances")
-                    </a>
-                </div>
-            </div>
             } @* end Reports *@
             @* <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Profile" ? "active" : "")"
                asp-controller="Profile" asp-acqqqqqqqqqqqtion="Index">

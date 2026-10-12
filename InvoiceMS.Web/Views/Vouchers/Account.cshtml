@@ -18,8 +18,10 @@
     var companyTax     = ViewBag.CompanyTax     as string ?? "";
     var companyName    = isAr ? companyNameAr : companyNameEn;
     var numFmt         = System.Globalization.CultureInfo.GetCultureInfo("en-US");
-    var storedOb       = ViewBag.StoredOpeningBalance    as decimal? ?? 0m;
-    var effectiveOb    = ViewBag.EffectiveOpeningBalance as decimal? ?? 0m;
+    var storedOb          = ViewBag.StoredOpeningBalance    as decimal? ?? 0m;
+    var effectiveOb       = ViewBag.EffectiveOpeningBalance as decimal? ?? 0m;
+    var sandInvoicesTotal = ViewBag.SandInvoicesTotal       as decimal? ?? 0m;
+    var combinedBalance   = ViewBag.CombinedBalance         as decimal? ?? netBalance;
 }
 
 <div class="d-flex align-items-center mb-4 gap-3 flex-wrap no-print">
@@ -153,35 +155,39 @@
     <!-- Summary cards (screen only) -->
     <div class="row g-3 mb-4 no-print">
         <div class="col-md-4">
-            <div class="card border-0" style="background:#fee2e2">
+            <div class="card border-0 summary-card summary-ob">
                 <div class="card-body text-center">
-                    <div class="small text-muted mb-1">@(isAr  ? "إجمالي المديونية (مدين)" : "Total Debit")</div>
-                    <div class="fw-bold fs-4" style="color:#dc2626"><span class="countup">@totalDebit.ToString("N2")</span></div>
-                    <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0" style="background:#dcfce7">
-                <div class="card-body text-center">
-                    <div class="small text-muted mb-1">@(isAr  ? "إجمالي المدفوعات (دائن)" : "Total Credit")</div>
-                    <div class="fw-bold fs-4" style="color:#16a34a"><span class="countup">@totalCredit.ToString("N2")</span></div>
-                    <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0" style="background:@(netBalance > 0  ? "#fef9c3" : "#f0fdf4")">
-                <div class="card-body text-center">
-                    <div class="small text-muted mb-1">@(isAr  ? "الرصيد الختامي" : "Closing Balance")</div>
-                    <div class="fw-bold fs-4" style="color:@(netBalance > 0  ? "#ca8a04" : "#16a34a")">
-                        <span class="countup">@netBalance.ToString("N2")</span>
+                    <div class="small text-muted mb-1">@(isAr  ? "رصيد الافتتاح" : "Opening Balance")</div>
+                    <div class="fw-bold fs-4" style="color:@(effectiveOb >= 0 ? "#0e7490" : "#dc2626")">
+                        <span class="countup">@effectiveOb.ToString("N2")</span>
                     </div>
                     <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
-                    @if (effectiveOb != 0)
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 summary-card summary-invoices">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">@(isAr  ? "إجمالي الفواتير" : "Total Invoices")</div>
+                    <div class="fw-bold fs-4 summary-invoices-value">
+                        <span class="countup">@totalDebit.ToString("N2")</span>
+                    </div>
+                    <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 summary-card @(combinedBalance >= 0  ? "summary-balance-positive" : "summary-balance-negative")">
+                <div class="card-body text-center">
+                    <div class="small text-muted mb-1">@(isAr  ? "الرصيد الختامي" : "Closing Balance")</div>
+                    <div class="fw-bold fs-4" style="color:@(combinedBalance >= 0 ? "#0e7490" : "#dc2626")">
+                        <span class="countup">@combinedBalance.ToString("N2")</span>
+                    </div>
+                    <div class="small text-muted"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></div>
+                    @if (sandInvoicesTotal != 0)
                     {
                         <div class="small mt-1" style="color:#6b7280">
-                            @(isAr  ? "يشمل رصيد افتتاحي:" : "incl. opening:") @T.Sar(effectiveOb)
+                            @(isAr  ? "يشمل رمل:" : "incl. sand:") @T.Sar(sandInvoicesTotal)
                         </div>
                     }
                 </div>
@@ -548,6 +554,13 @@ function toggleLedgerSort(btn) {
 
     .col-debit,  .balance-negative { color: #dc2626 !important; }
     .col-credit, .balance-positive { color: #16a34a !important; }
+
+    .summary-card             { min-height: 126px; }
+    .summary-ob               { background: #cffafe; }
+    .summary-invoices         { background: #ede9fe; }
+    .summary-balance-positive { background: #cffafe; }
+    .summary-balance-negative { background: #fef2f2; }
+    .summary-invoices-value   { color: #6d28d9 !important; }
 
     /* ============================================================
        Print styles
