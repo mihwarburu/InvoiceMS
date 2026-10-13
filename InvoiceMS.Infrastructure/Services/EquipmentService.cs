@@ -73,6 +73,16 @@ public class EquipmentService : IEquipmentService
     {
         var e = await _db.Equipments.FindAsync(id);
         if (e == null) return;
+
+        var cards = await _db.EquipmentCards
+            .Include(c => c.Days)
+            .Where(c => c.EquipmentId == id)
+            .ToListAsync();
+
+        foreach (var card in cards)
+            _db.EquipmentCardDays.RemoveRange(card.Days);
+        _db.EquipmentCards.RemoveRange(cards);
+
         _db.Equipments.Remove(e);
         await _db.SaveChangesAsync();
     }
