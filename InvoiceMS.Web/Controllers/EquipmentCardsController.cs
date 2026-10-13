@@ -157,6 +157,26 @@ public class EquipmentCardsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateDayHours(Guid dayId, Guid cardId, decimal workingHours)
+    {
+        if (!User.HasPermission(Permissions.EquipmentCards.Edit)) return Forbid();
+        if (workingHours <= 0 || workingHours > 24) return BadRequest();
+        await _service.UpdateDayHoursAsync(dayId, workingHours);
+        return RedirectToAction(nameof(Details), new { id = cardId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateDayHourPrice(Guid dayId, Guid cardId, decimal hourPrice)
+    {
+        if (!User.HasPermission(Permissions.EquipmentCards.Edit)) return Forbid();
+        if (hourPrice <= 0) return BadRequest();
+        await _service.UpdateDayHourPriceAsync(dayId, hourPrice);
+        return RedirectToAction(nameof(Details), new { id = cardId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(Guid id)
     {
         if (!User.HasPermission(Permissions.EquipmentCards.Delete)) return Forbid();

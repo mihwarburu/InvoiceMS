@@ -133,6 +133,7 @@
                     <th>@L("Day", "اليوم")</th>
                     <th>@L("Location", "الموقع")</th>
                     <th class="text-end">@L("Working Hours", "ساعات العمل")</th>
+                    <th class="text-end">@L("Hour Price", "سعر الساعة")</th>
                     @if (User.HasPermission(Permissions.EquipmentCards.Delete))
                     {
                         <th></th>
@@ -150,7 +151,50 @@
                         <td>@day.Date.ToString("yyyy-MM-dd")</td>
                         <td><span class="badge bg-light text-dark border">@day.DayName</span></td>
                         <td>@locName</td>
-                        <td class="text-end fw-semibold">@day.WorkingHours.ToString("N2")</td>
+                        <td class="text-end">
+                            @if (User.HasPermission(Permissions.EquipmentCards.Edit))
+                            {
+                                <form asp-action="UpdateDayHours" method="post" class="d-inline-flex align-items-center gap-1 justify-content-end hours-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="dayId"  value="@day.Id" />
+                                    <input type="hidden" name="cardId" value="@Model.Id" />
+                                    <input type="number" name="workingHours"
+                                           class="form-control form-control-sm text-end hours-input"
+                                           style="width:72px"
+                                           value="@day.WorkingHours.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                           step="0.5" min="0.5" max="24" required />
+                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="@L("Save hours","حفظ الساعات")">
+                                        <i class="bi bi-floppy"></i>
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="fw-semibold">@day.WorkingHours.ToString("N2")</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (User.HasPermission(Permissions.EquipmentCards.Edit))
+                            {
+                                <form asp-action="UpdateDayHourPrice" method="post" class="d-inline-flex align-items-center gap-1 justify-content-end">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="dayId"  value="@day.Id" />
+                                    <input type="hidden" name="cardId" value="@Model.Id" />
+                                    <input type="number" name="hourPrice"
+                                           class="form-control form-control-sm text-end"
+                                           style="width:84px"
+                                           value="@((day.HourPrice ?? Model.HourPrice).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                           step="0.01" min="0.01" required />
+                                    <button type="submit" class="btn btn-sm btn-outline-primary" title="@L("Save price","حفظ السعر")">
+                                        <i class="bi bi-floppy"></i>
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="fw-semibold">@((day.HourPrice ?? Model.HourPrice).ToString("N2"))</span>
+                            }
+                        </td>
                         @if (User.HasPermission(Permissions.EquipmentCards.Delete))
                         {
                             <td class="text-end">
@@ -306,6 +350,15 @@
     if (filterEl)    filterEl.addEventListener('change',  function () { currentPage = 1; render(); });
     if (dateFromEl)  dateFromEl.addEventListener('change', function () { currentPage = 1; render(); });
     if (dateToEl)    dateToEl.addEventListener('change',   function () { currentPage = 1; render(); });
+
+    // Live totals when editing hours inline
+    document.querySelectorAll('.hours-input').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+            var tr = inp.closest('tr');
+            if (tr) tr.dataset.hours = inp.value || '0';
+            render();
+        });
+    });
 
     render();
 })();

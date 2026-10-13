@@ -39,6 +39,7 @@ public class EquipmentCardService : IEquipmentCardService
             Date         = d.Date,
             DayName      = d.DayName,
             WorkingHours = d.WorkingHours,
+            HourPrice    = d.HourPrice,
         }).ToList();
         return dto;
     }
@@ -51,7 +52,7 @@ public class EquipmentCardService : IEquipmentCardService
 
         var hourPrice  = equipment.HourlyRate;
         var totalHours = dto.Days.Sum(d => d.WorkingHours);
-        var net        = Math.Round(totalHours * hourPrice, 2);
+        var net        = Math.Round(dto.Days.Sum(d => d.WorkingHours * (d.HourPrice ?? hourPrice)), 2);
         var tax        = Math.Round(net * 0.15m, 2);
 
         var id   = Guid.NewGuid();
@@ -75,6 +76,7 @@ public class EquipmentCardService : IEquipmentCardService
                 Date            = d.Date,
                 DayName         = d.Date.ToString("dddd"),
                 WorkingHours    = d.WorkingHours,
+                HourPrice       = d.HourPrice,
             }).ToList(),
         };
         _db.EquipmentCards.Add(card);
@@ -109,10 +111,11 @@ public class EquipmentCardService : IEquipmentCardService
             Date            = d.Date,
             DayName         = d.Date.ToString("dddd"),
             WorkingHours    = d.WorkingHours,
+            HourPrice       = d.HourPrice,
         }));
 
         var totalHours = dto.Days.Sum(d => d.WorkingHours);
-        var net        = Math.Round(totalHours * card.HourPrice, 2);
+        var net        = Math.Round(dto.Days.Sum(d => d.WorkingHours * (d.HourPrice ?? card.HourPrice)), 2);
         var tax        = Math.Round(net * 0.15m, 2);
         card.TotalHours = totalHours;
         card.NetAmount  = net;
@@ -144,7 +147,51 @@ public class EquipmentCardService : IEquipmentCardService
 
         var remaining  = card.Days.Where(d => d.Id != dayId).ToList();
         var totalHours = remaining.Sum(d => d.WorkingHours);
-        var net        = Math.Round(totalHours * card.HourPrice, 2);
+        var net        = Math.Round(remaining.Sum(d => d.WorkingHours * (d.HourPrice ?? card.HourPrice)), 2);
+        var tax        = Math.Round(net * 0.15m, 2);
+        card.TotalHours = totalHours;
+        card.NetAmount  = net;
+        card.TaxAmount  = tax;
+        card.TotalDue   = net + tax;
+
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task UpdateDayHoursAsync(Guid dayId, decimal workingHours)
+    {
+        var day = await _db.EquipmentCardDays.FindAsync(dayId);
+        if (day == null) return;
+
+        var card = await _db.EquipmentCards.Include(c => c.Days)
+                                           .FirstOrDefaultAsync(c => c.Id == day.EquipmentCardId);
+        if (card == null) return;
+
+        day.WorkingHours = workingHours;
+
+        var totalHours = card.Days.Sum(d => d.WorkingHours);
+        var net        = Math.Round(card.Days.Sum(d => d.WorkingHours * (d.HourPrice ?? card.HourPrice)), 2);
+        var tax        = Math.Round(net * 0.15m, 2);
+        card.TotalHours = totalHours;
+        card.NetAmount  = net;
+        card.TaxAmount  = tax;
+        card.TotalDue   = net + tax;
+
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task UpdateDayHourPriceAsync(Guid dayId, decimal hourPrice)
+    {
+        var day = await _db.EquipmentCardDays.FindAsync(dayId);
+        if (day == null) return;
+
+        var card = await _db.EquipmentCards.Include(c => c.Days)
+                                           .FirstOrDefaultAsync(c => c.Id == day.EquipmentCardId);
+        if (card == null) return;
+
+        day.HourPrice = hourPrice;
+
+        var totalHours = card.Days.Sum(d => d.WorkingHours);
+        var net        = Math.Round(card.Days.Sum(d => d.WorkingHours * (d.HourPrice ?? card.HourPrice)), 2);
         var tax        = Math.Round(net * 0.15m, 2);
         card.TotalHours = totalHours;
         card.NetAmount  = net;

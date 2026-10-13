@@ -68,7 +68,8 @@
                         <th>@L("Date", "التاريخ")</th>
                         <th>@L("Day", "اليوم")</th>
                         <th>@L("Location", "الموقع")</th>
-                        <th style="width:160px">@L("Working Hours", "ساعات العمل")</th>
+                        <th style="width:140px">@L("Working Hours", "ساعات العمل")</th>
+                        <th style="width:140px">@L("Hour Price", "سعر الساعة")</th>
                         <th style="width:50px"></th>
                     </tr>
                 </thead>
@@ -138,7 +139,7 @@
         locationData.Select(l => new { id = l.Id.ToString(), name = l.Name })
     ));
     var existingDays = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-        Model.Days.Select(d => new { date = d.Date.ToString("yyyy-MM-dd"), workingHours = d.WorkingHours, locationId = d.LocationId?.ToString() ?? "" })
+        Model.Days.Select(d => new { date = d.Date.ToString("yyyy-MM-dd"), workingHours = d.WorkingHours, locationId = d.LocationId?.ToString() ?? "", hourPrice = (double?)d.HourPrice })
     ));
 
     var equipSel       = document.getElementById('equipmentSel');
@@ -197,11 +198,12 @@
             r.querySelector('.day-date').name  = 'Days[' + idx + '].Date';
             r.querySelector('select').name     = 'Days[' + idx + '].LocationId';
             r.querySelector('.day-hours').name = 'Days[' + idx + '].WorkingHours';
+            r.querySelector('.day-price').name = 'Days[' + idx + '].HourPrice';
         });
         recalc();
     }
 
-    function addRow(dateVal, hoursVal, locationId) {
+    function addRow(dateVal, hoursVal, locationId, priceVal) {
         var i  = rowIndex++;
         var tr = document.createElement('tr');
         tr.innerHTML =
@@ -209,6 +211,7 @@
             '<td><span class="day-name text-muted small">' + (dateVal ? getDayName(dateVal) : '') + '</span></td>' +
             '<td><select name="Days[' + i + '].LocationId" class="form-select form-select-sm">' + buildLocationOptions(locationId || '') + '</select></td>' +
             '<td><input type="number" name="Days[' + i + '].WorkingHours" step="0.5" min="0.5" max="24" class="form-control form-control-sm day-hours" value="' + (hoursVal || '') + '" required /></td>' +
+            '<td><input type="number" name="Days[' + i + '].HourPrice" step="0.01" min="0.01" placeholder="' + currentHrPrice.toFixed(2) + '" class="form-control form-control-sm day-price" value="' + (priceVal != null ? priceVal : '') + '" /></td>' +
             '<td><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-trash"></i></button></td>';
 
         function isDuplicateDayLocation(excludeDateInp) {
@@ -241,6 +244,7 @@
             }
         });
         tr.querySelector('.day-hours').addEventListener('input', recalc);
+        tr.querySelector('.day-price').addEventListener('input', recalc);
         tr.querySelector('.day-hours').addEventListener('keydown', function (e) {
             if (e.key === 'Enter') { e.preventDefault(); addRow('', '', ''); }
         });
@@ -257,10 +261,15 @@
 
     function recalc() {
         var totalHrs = 0;
-        daysBody.querySelectorAll('.day-hours').forEach(function (inp) {
-            totalHrs += parseFloat(inp.value) || 0;
+        var net      = 0;
+        var rows = daysBody.querySelectorAll('tr');
+        rows.forEach(function (tr) {
+            var hrs   = parseFloat(tr.querySelector('.day-hours')?.value) || 0;
+            var price = parseFloat(tr.querySelector('.day-price')?.value)  || currentHrPrice;
+            totalHrs += hrs;
+            net      += hrs * price;
         });
-        var net   = Math.round(totalHrs * currentHrPrice * 100) / 100;
+        net = Math.round(net * 100) / 100;
         var tax   = Math.round(net * 0.15 * 100) / 100;
         var total = Math.round((net + tax) * 100) / 100;
 
@@ -271,7 +280,7 @@
         document.getElementById('summTotal').textContent      = total.toFixed(2);
     }
 
-    existingDays.forEach(function (d) { addRow(d.date, d.workingHours, d.locationId); });
+    existingDays.forEach(function (d) { addRow(d.date, d.workingHours, d.locationId, d.hourPrice); });
     if (existingDays.length === 0) addRow('', '', '');
     if (equipSel.value) equipSel.dispatchEvent(new Event('change'));
 })();

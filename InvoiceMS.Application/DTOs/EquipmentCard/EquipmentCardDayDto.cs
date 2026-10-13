@@ -8,4 +8,5 @@ public class EquipmentCardDayDto
     public DateTime Date { get; set; }
     public string DayName { get; set; } = string.Empty;
     public decimal WorkingHours { get; set; }
+    public decimal? HourPrice { get; set; }
 }

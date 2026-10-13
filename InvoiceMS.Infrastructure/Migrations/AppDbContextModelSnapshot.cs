@@ -19,23 +19,6 @@ namespace InvoiceMS.Infrastructure.Migrations
                 .HasAnnotation("ProductVersion", "8.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
-            modelBuilder.Entity("InvoiceMS.Domain.Entities.KpiTarget", b =>
-                {
-                    b.Property<string>("Key")
-                        .HasMaxLength(60)
-                        .HasColumnType("TEXT");
-
-                    b.Property<decimal?>("Value")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Key");
-
-                    b.ToTable("KpiTargets");
-                });
-
             modelBuilder.Entity("InvoiceMS.Domain.Entities.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -426,8 +409,17 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<Guid>("EquipmentCompanyId")
                         .HasColumnType("char(36)");
 
+                    b.Property<decimal>("HourlyRate")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("tinyint(1)");
+
+                    b.Property<decimal>("MonthlyContractValue")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("MonthlyHours")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -506,6 +498,9 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.Property<Guid>("EquipmentCardId")
                         .HasColumnType("char(36)");
+
+                    b.Property<decimal?>("HourPrice")
+                        .HasColumnType("decimal(65,30)");
 
                     b.Property<Guid?>("LocationId")
                         .HasColumnType("char(36)");
@@ -729,6 +724,23 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.HasIndex("VendorId");
 
                     b.ToTable("Invoices");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.KpiTarget", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<decimal?>("Value")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("KpiTargets");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.LoadingOrder", b =>

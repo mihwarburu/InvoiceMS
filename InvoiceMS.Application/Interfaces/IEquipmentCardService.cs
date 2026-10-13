@@ -10,6 +10,8 @@ public interface IEquipmentCardService
     Task UpdateAsync(SaveEquipmentCardDto dto);
     Task DeleteAsync(Guid id);
     Task DeleteDayAsync(Guid dayId);
+    Task UpdateDayHoursAsync(Guid dayId, decimal workingHours);
+    Task UpdateDayHourPriceAsync(Guid dayId, decimal hourPrice);
     Task<string> NextCardNumberAsync();
     Task<(decimal NetAmount, decimal TotalDue)> GetTotalsByCompanyAsync(Guid companyId);
     Task<Guid?> GetCardIdForEquipmentAsync(Guid equipmentId);

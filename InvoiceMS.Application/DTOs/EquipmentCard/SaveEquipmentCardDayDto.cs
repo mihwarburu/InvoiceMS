@@ -11,4 +11,5 @@ public class SaveEquipmentCardDayDto
     public decimal WorkingHours { get; set; }
 
     public Guid? LocationId { get; set; }
+    public decimal? HourPrice { get; set; }
 }
