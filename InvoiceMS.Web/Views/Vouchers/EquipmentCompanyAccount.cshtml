@@ -390,6 +390,12 @@ else
 
 <style>
     .print-only { display: none; }
+
+    .pagination .page-link { color: #6c757d; border-color: #dee2e6; }
+    .pagination .page-link:hover { color: #495057; background: #e9ecef; border-color: #dee2e6; }
+    .pagination .page-item.active .page-link { background: #6c757d; border-color: #6c757d; color: #fff; }
+    .pagination .page-item.disabled .page-link { color: #adb5bd; }
+
     .ledger-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .ledger-table { width: 100%; border-collapse: collapse; table-layout: auto; font-size: 13px; }
     .ledger-table[dir="rtl"] tr { direction: rtl; }
