@@ -369,6 +369,12 @@
                                             @(isAr  ? "صرف" : "CPM")
                                         </span>
                                     }
+                                    @if (entry.IsMatched)
+                                    {
+                                        <span class="badge ledger-badge ledger-badge-matched">
+                                            @(isAr ? "مطابق" : "Matched")
+                                        </span>
+                                    }
                                 </td>
 
                                 <td class="col-reference ltr-value">@(string.IsNullOrWhiteSpace(entry.Reference) ? "—" : entry.Reference)</td>
@@ -621,6 +627,12 @@ else
             background: #fee2e2;
             color: #b91c1c;
             border: 1px solid #fecaca;
+        }
+
+        .ledger-badge-matched {
+            background: #ede9fe;
+            color: #6d28d9;
+            border: 1px solid #c4b5fd;
         }
 
         .ledger-badge-plate {

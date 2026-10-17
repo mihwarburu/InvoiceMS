@@ -284,7 +284,8 @@ public class VouchersController : Controller
             Weight          = i.Weight,
             UnitPrice       = i.UnitPrice,
             BeforeTax       = i.Total,
-            Vat             = i.Tax
+            Vat             = i.Tax,
+            IsMatched       = i.Status == InvoiceStatus.Matched
         })
         .Concat(receipts.Select(r => new AccountEntryVm
         {
@@ -712,7 +713,8 @@ public class VouchersController : Controller
             Weight       = i.Weight,
             UnitPrice    = i.UnitPrice,
             BeforeTax    = i.Total,
-            Vat          = i.Tax
+            Vat          = i.Tax,
+            IsMatched    = i.Status == InvoiceStatus.Matched
         })
         .Concat(payments.Select(p => new AccountEntryVm
         {
@@ -1240,7 +1242,8 @@ public class VouchersController : Controller
             Weight       = i.Weight,
             UnitPrice    = i.UnitPrice,
             BeforeTax    = i.Total,
-            Vat          = i.Tax
+            Vat          = i.Tax,
+            IsMatched    = i.Status == InvoiceStatus.Matched
         })
         .Concat(payments.Select(p => new AccountEntryVm
         {
@@ -2146,7 +2149,8 @@ public class VouchersController : Controller
             Debit = i.TotalAfterTax, Credit = 0, SourceType = "DeliveryNote", SourceId = i.Id,
             CarrierName = i.CarrierName, VehiclePlate = i.CarrierVehicleNumber,
             MaterialType = i.MaterialTypeDisplay, DestinationName = i.DestinationName,
-            Weight = i.Weight, UnitPrice = i.UnitPrice, BeforeTax = i.Total, Vat = i.Tax
+            Weight = i.Weight, UnitPrice = i.UnitPrice, BeforeTax = i.Total, Vat = i.Tax,
+            IsMatched = i.Status == InvoiceStatus.Matched
         })
         .Concat(receipts.Select(r => new AccountEntryVm
         {
@@ -2177,7 +2181,8 @@ public class VouchersController : Controller
             Debit = 0, Credit = i.TotalAfterTax, SourceType = "VendorReceipt", SourceId = i.Id,
             CarrierName = i.CarrierName, VehiclePlate = i.CarrierVehicleNumber,
             MaterialType = i.MaterialTypeDisplay, Weight = i.Weight,
-            UnitPrice = i.UnitPrice, BeforeTax = i.Total, Vat = i.Tax
+            UnitPrice = i.UnitPrice, BeforeTax = i.Total, Vat = i.Tax,
+            IsMatched = i.Status == InvoiceStatus.Matched
         })
         .Concat(payments.Select(p => new AccountEntryVm
         {
@@ -2208,7 +2213,8 @@ public class VouchersController : Controller
             Debit = 0, Credit = i.TotalAfterTax, SourceType = "CarrierReceipt", SourceId = i.Id,
             VehiclePlate = i.CarrierVehicleNumber,
             MaterialType = i.MaterialTypeDisplay, Weight = i.Weight,
-            UnitPrice = i.UnitPrice, BeforeTax = i.Total, Vat = i.Tax
+            UnitPrice = i.UnitPrice, BeforeTax = i.Total, Vat = i.Tax,
+            IsMatched = i.Status == InvoiceStatus.Matched
         })
         .Concat(payments.Select(p => new AccountEntryVm
         {
@@ -2468,6 +2474,129 @@ public class VouchersController : Controller
 
         return View(rows);
     }
+
+    // ── Liabilities & Receivables ────────────────────────────────────────────
+
+    public async Task<IActionResult> LiabilitiesAndReceivables()
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+
+        // ── Receivables: customers with positive balance ─────────────────
+        var customers   = await _customerService.GetAllAsync();
+        var custInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Customer });
+        var custReceipts = await _receiptService.GetAllAsync();
+
+        var custInvMap = custInvoices.GroupBy(i => i.CustomerId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var custRecMap = custReceipts.GroupBy(r => r.CustomerId)
+            .ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
+
+        var receivables = customers
+            .Select(c => new LiabilityReceivableRow
+            {
+                Id       = c.Id,
+                Name     = c.Name,
+                Category = "Customer",
+                Balance  = c.OpeningBalance
+                           + custInvMap.GetValueOrDefault(c.Id, 0m)
+                           - custRecMap.GetValueOrDefault(c.Id, 0m)
+            })
+            .Where(r => r.Balance > 0)
+            .OrderByDescending(r => r.Balance)
+            .ToList();
+
+        // ── Liabilities: vendors with positive balance ────────────────────
+        var vendors      = await _vendorService.GetAllAsync();
+        var vendInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Vendor });
+        var vendPayments = await _vendorPaymentService.GetAllAsync();
+
+        var vendInvMap = vendInvoices.GroupBy(i => i.VendorId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var vendPayMap = vendPayments.GroupBy(p => p.VendorId)
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+
+        var vendorLiabilities = vendors
+            .Select(v => new LiabilityReceivableRow
+            {
+                Id       = v.Id,
+                Name     = v.Name,
+                Category = "Vendor",
+                Balance  = -v.OpeningBalance
+                           + vendInvMap.GetValueOrDefault(v.Id, 0m)
+                           - vendPayMap.GetValueOrDefault(v.Id, 0m)
+            })
+            .Where(r => r.Balance > 0)
+            .OrderByDescending(r => r.Balance)
+            .ToList();
+
+        // ── Liabilities: carriers with positive balance ───────────────────
+        var carriers      = await _carrierService.GetAllAsync();
+        var carrInvoices  = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Carrier });
+        var carrPayments  = await _carrierPaymentService.GetAllAsync();
+
+        var carrInvMap = carrInvoices.GroupBy(i => i.CarrierId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var carrPayMap = carrPayments.GroupBy(p => p.CarrierId)
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+
+        var carrierLiabilities = carriers
+            .Select(c => new LiabilityReceivableRow
+            {
+                Id       = c.Id,
+                Name     = c.Name,
+                Category = "Carrier",
+                Balance  = -c.OpeningBalance
+                           + carrInvMap.GetValueOrDefault(c.Id, 0m)
+                           - carrPayMap.GetValueOrDefault(c.Id, 0m)
+            })
+            .Where(r => r.Balance > 0)
+            .OrderByDescending(r => r.Balance)
+            .ToList();
+
+        // ── Liabilities: equipment companies with positive balance ─────────
+        var eqCompanies  = await _eqCompanyService.GetAllAsync();
+        var eqPaymentAll = await _eqCompanyPaymentService.GetAllAsync();
+
+        var eqPayMap = eqPaymentAll.GroupBy(p => p.EquipmentCompanyId)
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+
+        var eqCardTotals = new Dictionary<Guid, (decimal Net, decimal Due)>();
+        foreach (var co in eqCompanies)
+        {
+            var (net, due) = await _eqCardService.GetTotalsByCompanyAsync(co.Id);
+            eqCardTotals[co.Id] = (net, due);
+        }
+
+        var eqLiabilities = eqCompanies
+            .Select(c =>
+            {
+                var (net, due) = eqCardTotals.GetValueOrDefault(c.Id, (0m, 0m));
+                var totalCards = c.UseAfterTax ? due : net;
+                return new LiabilityReceivableRow
+                {
+                    Id       = c.Id,
+                    Name     = c.Name,
+                    Category = "Equipment",
+                    Balance  = c.PreviousBalance + totalCards - eqPayMap.GetValueOrDefault(c.Id, 0m)
+                };
+            })
+            .Where(r => r.Balance > 0)
+            .OrderByDescending(r => r.Balance)
+            .ToList();
+
+        var liabilities = vendorLiabilities
+            .Concat(carrierLiabilities)
+            .Concat(eqLiabilities)
+            .OrderByDescending(r => r.Balance)
+            .ToList();
+
+        ViewBag.Receivables      = receivables;
+        ViewBag.Liabilities      = liabilities;
+        ViewBag.TotalReceivables = receivables.Sum(r => r.Balance);
+        ViewBag.TotalLiabilities = liabilities.Sum(r => r.Balance);
+
+        return View();
+    }
 }
 
 public class BankLedgerEntryVm
@@ -2511,6 +2640,7 @@ public class AccountEntryVm
     public decimal? UnitPrice       { get; set; }
     public decimal? BeforeTax       { get; set; }
     public decimal? Vat             { get; set; }
+    public bool IsMatched           { get; set; }
 }
 
 public class VendorBalanceVm
@@ -2566,4 +2696,12 @@ public class PaymentRowVm
     public BankName?     BankName        { get; set; }
     public decimal       Amount          { get; set; }
     public string        Notes           { get; set; } = string.Empty;
+}
+
+public class LiabilityReceivableRow
+{
+    public Guid    Id       { get; set; }
+    public string  Name     { get; set; } = string.Empty;
+    public string  Category { get; set; } = string.Empty;
+    public decimal Balance  { get; set; }
 }

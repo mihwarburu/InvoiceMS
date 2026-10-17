@@ -1,0 +1,191 @@
+@using InvoiceMS.Web.Controllers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "الذمم المدينة والدائنة" : "Liabilities & Receivables";
+    string L(string en, string ar) => isAr ? ar : en;
+
+    var receivables      = (ViewBag.Receivables      as List<LiabilityReceivableRow>) ?? new();
+    var liabilities      = (ViewBag.Liabilities      as List<LiabilityReceivableRow>) ?? new();
+    var totalReceivables = (ViewBag.TotalReceivables as decimal?) ?? 0m;
+    var totalLiabilities = (ViewBag.TotalLiabilities as decimal?) ?? 0m;
+    var net              = totalReceivables - totalLiabilities;
+
+    string CategoryLabel(string cat) => cat switch
+    {
+        "Customer"  => isAr ? "عميل"   : "Customer",
+        "Vendor"    => isAr ? "مورد"   : "Vendor",
+        "Carrier"   => isAr ? "ناقل"   : "Carrier",
+        "Equipment" => isAr ? "معدات"  : "Equipment",
+        _           => cat
+    };
+
+    string CategoryBadge(string cat) => cat switch
+    {
+        "Customer"  => "bg-info text-white",
+        "Vendor"    => "bg-success text-white",
+        "Carrier"   => "bg-danger text-white",
+        "Equipment" => "bg-warning text-dark",
+        _           => "bg-secondary text-white"
+    };
+
+    string AccountUrl(LiabilityReceivableRow r) => r.Category switch
+    {
+        "Customer"  => Url.Action("Account",              "Vouchers", new { customerId = r.Id })!,
+        "Vendor"    => Url.Action("VendorAccount",        "Vouchers", new { vendorId   = r.Id })!,
+        "Carrier"   => Url.Action("CarrierAccount",       "Vouchers", new { carrierId  = r.Id })!,
+        "Equipment" => Url.Action("EquipmentCompanyAccount","Vouchers",new { companyId  = r.Id })!,
+        _           => "#"
+    };
+}
+
+<style>
+    .summary-receivables { background: linear-gradient(135deg,#0dcaf0,#0aa2c0); color:#fff; border-radius:.75rem; padding:1.25rem 1.5rem; }
+    .summary-liabilities { background: linear-gradient(135deg,#dc3545,#b02a37); color:#fff; border-radius:.75rem; padding:1.25rem 1.5rem; }
+    .summary-net-pos     { background: linear-gradient(135deg,#198754,#146c43); color:#fff; border-radius:.75rem; padding:1.25rem 1.5rem; }
+    .summary-net-neg     { background: linear-gradient(135deg,#6c757d,#495057); color:#fff; border-radius:.75rem; padding:1.25rem 1.5rem; }
+    .summary-label       { font-size:.78rem; opacity:.85; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+    .summary-amount      { font-size:1.5rem; font-weight:700; margin-top:.25rem; }
+</style>
+
+<div class="d-flex align-items-center mb-4 gap-3">
+    <h2 class="mb-0">
+        <i class="bi bi-balance-scale me-2 text-primary"></i>@L("Liabilities & Receivables","الذمم المدينة والدائنة")
+    </h2>
+    <a asp-controller="Reports" asp-action="Hub" class="btn btn-outline-secondary btn-sm ms-auto">
+        <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@L("Back","رجوع")
+    </a>
+</div>
+
+@* Summary cards *@
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="summary-receivables shadow-sm">
+            <div class="summary-label">@L("Total Receivables","إجمالي الذمم المدينة")</div>
+            <div class="summary-amount">@totalReceivables.ToString("N2")</div>
+            <div class="small opacity-75 mt-1">@receivables.Count @L("client(s)","عميل")</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+
+    @* ── Receivables ── *@
+    <div class="col-12">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-info text-white fw-semibold d-flex align-items-center gap-2">
+                <i class="bi bi-arrow-down-circle-fill"></i>
+                @L("Receivables — Clients Who Owe Us","الذمم المدينة — العملاء المدينون لنا")
+                <span class="badge bg-white text-info ms-auto">@receivables.Count</span>
+            </div>
+            @if (receivables.Count == 0)
+            {
+                <div class="card-body text-center text-muted py-5">
+                    <i class="bi bi-check-circle fs-2 d-block mb-2 text-success"></i>
+                    @L("No outstanding receivables.","لا توجد ذمم مدينة مستحقة.")
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>@L("Name","الاسم")</th>
+                                <th class="text-end">@L("Balance","الرصيد")</th>
+                                <th class="text-center">@L("Statement","الكشف")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int recIdx = 0; }
+                            @foreach (var r in receivables)
+                            {
+                                recIdx++;
+                                <tr>
+                                    <td class="text-muted small">@recIdx</td>
+                                    <td>@r.Name</td>
+                                    <td class="text-end fw-semibold text-success">@r.Balance.ToString("N2")</td>
+                                    <td class="text-center">
+                                        <a href="@AccountUrl(r)" class="btn btn-outline-info btn-sm">
+                                            <i class="bi bi-box-arrow-up-right"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td colspan="2">@L("Total","الإجمالي")</td>
+                                <td class="text-end text-success">@totalReceivables.ToString("N2")</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (false) // Liabilities table — hidden for now
+    {
+    <div class="col-12 col-lg-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-danger text-white fw-semibold d-flex align-items-center gap-2">
+                <i class="bi bi-arrow-up-circle-fill"></i>
+                @L("Liabilities — Parties We Owe","الذمم الدائنة — الأطراف التي ندين لهم")
+                <span class="badge bg-white text-danger ms-auto">@liabilities.Count</span>
+            </div>
+            @if (liabilities.Count == 0)
+            {
+                <div class="card-body text-center text-muted py-5">
+                    <i class="bi bi-check-circle fs-2 d-block mb-2 text-success"></i>
+                    @L("No outstanding liabilities.","لا توجد ذمم دائنة مستحقة.")
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>@L("Name","الاسم")</th>
+                                <th>@L("Type","النوع")</th>
+                                <th class="text-end">@L("Balance","الرصيد")</th>
+                                <th class="text-center">@L("Statement","الكشف")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int liabIdx = 0; }
+                            @foreach (var r in liabilities)
+                            {
+                                liabIdx++;
+                                <tr>
+                                    <td class="text-muted small">@liabIdx</td>
+                                    <td>@r.Name</td>
+                                    <td><span class="badge @CategoryBadge(r.Category)">@CategoryLabel(r.Category)</span></td>
+                                    <td class="text-end fw-semibold text-danger">@r.Balance.ToString("N2")</td>
+                                    <td class="text-center">
+                                        <a href="@AccountUrl(r)" class="btn btn-outline-danger btn-sm">
+                                            <i class="bi bi-box-arrow-up-right"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td colspan="3">@L("Total","الإجمالي")</td>
+                                <td class="text-end text-danger">@totalLiabilities.ToString("N2")</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    }
+
+</div>
