@@ -24,6 +24,11 @@
     var effectiveOb       = ViewBag.EffectiveOpeningBalance as decimal? ?? 0m;
     var sandInvoicesTotal = ViewBag.SandInvoicesTotal       as decimal? ?? 0m;
     var combinedBalance   = ViewBag.CombinedBalance         as decimal? ?? netBalance;
+    var pageOb            = ViewBag.PageOpeningBalance      as decimal? ?? effectiveOb;
+    var page              = ViewBag.Page       as int? ?? 1;
+    var totalPages        = ViewBag.TotalPages as int? ?? 1;
+    var totalCount        = ViewBag.TotalCount as int? ?? 0;
+    var firstRowNum       = ViewBag.FirstRowNum as int? ?? 1;
 }
 
 <div class="d-flex align-items-center mb-4 gap-3 flex-wrap no-print">
@@ -323,9 +328,9 @@
 
                     <tbody>
                         @{
-                            var rowNum = 0;
+                            var rowNum = firstRowNum - 1;
                         }
-                        @if (effectiveOb != 0)
+                        @if (pageOb != 0)
                         {
                             <tr style="background:#ecfeff" data-ob="true">
                                 <td class="col-date ltr-value text-muted">—</td>
@@ -343,8 +348,8 @@
                                 <td class="col-number col-vat">—</td>
                                 <td class="col-number col-debit">—</td>
                                 <td class="col-number col-credit">—</td>
-                                <td class="col-number col-balance @(effectiveOb >= 0  ? "balance-positive" : "balance-negative")">
-                                    @T.Sar(effectiveOb)
+                                <td class="col-number col-balance @(pageOb >= 0  ? "balance-positive" : "balance-negative")">
+                                    @T.Sar(pageOb)
                                 </td>
                                 <td class="col-index"></td>
                                 <td class="col-actions no-print"></td>
@@ -369,15 +374,15 @@
                                             @(isAr  ? "صرف" : "CPM")
                                         </span>
                                     }
-                                    @if (entry.IsMatched)
-                                    {
-                                        <span class="badge ledger-badge ledger-badge-matched">
-                                            @(isAr ? "مطابق" : "Matched")
-                                        </span>
-                                    }
                                 </td>
 
-                                <td class="col-reference ltr-value">@(string.IsNullOrWhiteSpace(entry.Reference) ? "—" : entry.Reference)</td>
+                                <td class="col-reference ltr-value">
+                                    @(string.IsNullOrWhiteSpace(entry.Reference) ? "—" : entry.Reference)
+                                    @if (entry.IsMatched)
+                                    {
+                                        <span class="badge ledger-badge-matched ms-1">@(isAr ? "مطابق" : "Matched")</span>
+                                    }
+                                </td>
 
                                     <td class="col-plate">
                                         @if (!string.IsNullOrWhiteSpace(entry.VehiclePlate))
@@ -448,9 +453,38 @@
                         </tfoot>
                     </table>
                 </div>
+
+                @if (totalPages > 1)
+                {
+                    <div class="d-flex flex-column align-items-center gap-2 py-3 no-print">
+                        <nav>
+                            <ul class="pagination pagination-sm mb-0">
+                                <li class="page-item @(page <= 1 ? "disabled" : "")">
+                                    <a class="page-link" href="?carrierId=@selCarrierId&dateFrom=@(dateFrom?.ToString("yyyy-MM-dd"))&dateTo=@(dateTo?.ToString("yyyy-MM-dd"))&page=@(page - 1)">
+                                        @(isAr ? "السابق" : "Prev")
+                                    </a>
+                                </li>
+                                @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
+                                {
+                                    <li class="page-item @(p == page ? "active" : "")">
+                                        <a class="page-link" href="?carrierId=@selCarrierId&dateFrom=@(dateFrom?.ToString("yyyy-MM-dd"))&dateTo=@(dateTo?.ToString("yyyy-MM-dd"))&page=@p">@p</a>
+                                    </li>
+                                }
+                                <li class="page-item @(page >= totalPages ? "disabled" : "")">
+                                    <a class="page-link" href="?carrierId=@selCarrierId&dateFrom=@(dateFrom?.ToString("yyyy-MM-dd"))&dateTo=@(dateTo?.ToString("yyyy-MM-dd"))&page=@(page + 1)">
+                                        @(isAr ? "التالي" : "Next")
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                        <div class="text-muted small">
+                            @(isAr
+                                ? $"صفحة {page} من {totalPages} — {totalCount} سجل"
+                                : $"Page {page} of {totalPages} — {totalCount} entries")
+                        </div>
+                    </div>
+                }
             </div>
-        
-        /////////////////////////end of table
         }
     }
 else

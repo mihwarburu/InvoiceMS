@@ -66,12 +66,27 @@
             <div class="small opacity-75 mt-1">@receivables.Count @L("client(s)","عميل")</div>
         </div>
     </div>
+    <div class="col-12 col-md-4">
+        <div class="summary-liabilities shadow-sm">
+            <div class="summary-label">@L("Total Liabilities","إجمالي الذمم الدائنة")</div>
+            <div class="summary-amount">@totalLiabilities.ToString("N2")</div>
+            <div class="small opacity-75 mt-1">@liabilities.Count @L("party/parties","طرف")</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        @{ var netCls = net >= 0 ? "summary-net-pos" : "summary-net-neg"; }
+        <div class="@netCls shadow-sm">
+            <div class="summary-label">@L("Net Position","الصافي")</div>
+            <div class="summary-amount">@net.ToString("N2")</div>
+            <div class="small opacity-75 mt-1">@L(net >= 0 ? "Net receivable" : "Net payable", net >= 0 ? "صافي مدين" : "صافي دائن")</div>
+        </div>
+    </div>
 </div>
 
 <div class="row g-4">
 
     @* ── Receivables ── *@
-    <div class="col-12">
+    <div class="col-12 col-lg-6">
         <div class="card shadow-sm h-100">
             <div class="card-header bg-info text-white fw-semibold d-flex align-items-center gap-2">
                 <i class="bi bi-arrow-down-circle-fill"></i>
@@ -127,8 +142,7 @@
         </div>
     </div>
 
-    @if (false) // Liabilities table — hidden for now
-    {
+    @* ── Liabilities ── *@
     <div class="col-12 col-lg-6">
         <div class="card shadow-sm h-100">
             <div class="card-header bg-danger text-white fw-semibold d-flex align-items-center gap-2">
@@ -186,6 +200,5 @@
             }
         </div>
     </div>
-    }
 
 </div>

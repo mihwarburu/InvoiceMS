@@ -22,6 +22,11 @@
     var numFmt        = System.Globalization.CultureInfo.GetCultureInfo("en-US");
     var storedOb      = ViewBag.StoredOpeningBalance    as decimal? ?? 0m;
     var effectiveOb   = ViewBag.EffectiveOpeningBalance as decimal? ?? 0m;
+    var pageOb        = ViewBag.PageOpeningBalance      as decimal? ?? effectiveOb;
+    var page          = ViewBag.Page       as int? ?? 1;
+    var totalPages    = ViewBag.TotalPages as int? ?? 1;
+    var totalCount    = ViewBag.TotalCount as int? ?? 0;
+    var firstRowNum   = ViewBag.FirstRowNum as int? ?? 1;
 }
 
 <div class="d-flex align-items-center mb-4 gap-3 flex-wrap no-print">
@@ -278,7 +283,6 @@
                             <th class="col-date">@(isAr  ? "التاريخ" : "Date")</th>
                             <th class="col-type">@(isAr  ? "النوع" : "Type")</th>
                             <th class="col-reference">@(isAr  ? "المرجع" : "Reference")</th>
-                            <th class="col-carrier">@(isAr  ? "الناقل" : "Carrier")</th>
                             <th class="col-plate">@(isAr  ? "اللوحة" : "Plate")</th>
                             <th class="col-material">@(isAr  ? "المادة" : "Material")</th>
                             <th class="col-number col-weight">@(isAr  ? "الوزن" : "Weight")</th>
@@ -293,8 +297,8 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @{ int rowNum = 0; }
-                        @if (effectiveOb != 0)
+                        @{ int rowNum = firstRowNum - 1; }
+                        @if (pageOb != 0)
                         {
                             <tr style="background:#fffbeb" data-ob="true">
                                 <td class="col-date ltr-value text-muted">—</td>
@@ -304,7 +308,6 @@
                                     </span>
                                 </td>
                                 <td class="col-reference">—</td>
-                                <td class="col-carrier">—</td>
                                 <td class="col-plate">—</td>
                                 <td class="col-material">—</td>
                                 <td class="col-number col-weight">—</td>
@@ -313,8 +316,8 @@
                                 <td class="col-number col-vat">—</td>
                                 <td class="col-number col-debit">—</td>
                                 <td class="col-number col-credit">—</td>
-                                <td class="col-number col-balance @(effectiveOb >= 0  ? "balance-positive" : "balance-negative")">
-                                    @T.Sar(effectiveOb)
+                                <td class="col-number col-balance @(pageOb >= 0  ? "balance-positive" : "balance-negative")">
+                                    @T.Sar(pageOb)
                                 </td>
                                 <td class="col-index"></td>
                                 <td class="col-actions no-print"></td>
@@ -339,16 +342,15 @@
                                             @(isAr  ? "دفع" : "VPM")
                                         </span>
                                     }
-                                    @if (entry.IsMatched)
-                                    {
-                                        <span class="badge ledger-badge ledger-badge-matched">
-                                            @(isAr ? "مطابق" : "Matched")
-                                        </span>
-                                    }
                                 </td>
 
-                                <td class="col-reference ltr-value">@(string.IsNullOrWhiteSpace(entry.Reference)  ? "—" : entry.Reference)</td>
-                                <td class="col-carrier">@(entry.CarrierName ?? "—")</td>
+                                <td class="col-reference ltr-value">
+                                    @(string.IsNullOrWhiteSpace(entry.Reference) ? "—" : entry.Reference)
+                                    @if (entry.IsMatched)
+                                    {
+                                        <span class="badge ledger-badge-matched ms-1">@(isAr ? "مطابق" : "Matched")</span>
+                                    }
+                                </td>
 
                                 <td class="col-plate">
                                     @if (!string.IsNullOrWhiteSpace(entry.VehiclePlate))
@@ -416,6 +418,37 @@
                     </tfoot>
                 </table>
             </div>
+
+            @if (totalPages > 1)
+            {
+                <div class="d-flex flex-column align-items-center gap-2 py-3 no-print">
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item @(page <= 1 ? "disabled" : "")">
+                                <a class="page-link" href="?vendorId=@selVendorId&dateFrom=@(dateFrom?.ToString("yyyy-MM-dd"))&dateTo=@(dateTo?.ToString("yyyy-MM-dd"))&page=@(page - 1)">
+                                    @(isAr ? "السابق" : "Prev")
+                                </a>
+                            </li>
+                            @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
+                            {
+                                <li class="page-item @(p == page ? "active" : "")">
+                                    <a class="page-link" href="?vendorId=@selVendorId&dateFrom=@(dateFrom?.ToString("yyyy-MM-dd"))&dateTo=@(dateTo?.ToString("yyyy-MM-dd"))&page=@p">@p</a>
+                                </li>
+                            }
+                            <li class="page-item @(page >= totalPages ? "disabled" : "")">
+                                <a class="page-link" href="?vendorId=@selVendorId&dateFrom=@(dateFrom?.ToString("yyyy-MM-dd"))&dateTo=@(dateTo?.ToString("yyyy-MM-dd"))&page=@(page + 1)">
+                                    @(isAr ? "التالي" : "Next")
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                    <div class="text-muted small">
+                        @(isAr
+                            ? $"صفحة {page} من {totalPages} — {totalCount} سجل"
+                            : $"Page {page} of {totalPages} — {totalCount} entries")
+                    </div>
+                </div>
+            }
         </div>
     }
 }
@@ -640,8 +673,7 @@ function toggleLedgerSort(btn) {
         .ledger-table .col-index   { width: 3.5%; }
         .ledger-table .col-date    { width: 7%; }
         .ledger-table .col-type    { width: 6%; }
-        .ledger-table .col-reference { width: 9%; }
-        .ledger-table .col-carrier { width: 9%; }
+        .ledger-table .col-reference { width: 13%; }
         .ledger-table .col-plate   { width: 6%; }
         .ledger-table .col-material { width: 12%; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
         .ledger-table .col-weight  { width: 6%; }

@@ -217,7 +217,7 @@ public class VouchersController : Controller
 
     // ── Account Statement (Debit / Credit) ────────────────────────────────────
 
-    public async Task<IActionResult> Account(Guid? customerId, DateTime? dateFrom, DateTime? dateTo)
+    public async Task<IActionResult> Account(Guid? customerId, DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         SetCompanyViewBag();
@@ -330,7 +330,22 @@ public class VouchersController : Controller
         ViewBag.SandInvoicesTotal = sandTotal;
         ViewBag.CombinedBalance   = (decimal)ViewBag.NetBalance + sandTotal;
 
-        return View(entries);
+        const int acctPageSize = 20;
+        int acctTotal  = entries.Count;
+        int acctPages  = Math.Max(1, (int)Math.Ceiling(acctTotal / (double)acctPageSize));
+        page = Math.Max(1, Math.Min(page, acctPages));
+
+        decimal acctPageOb = effectiveOb;
+        if (page > 1)
+            acctPageOb = entries[(page - 1) * acctPageSize - 1].Balance;
+
+        ViewBag.Page               = page;
+        ViewBag.TotalPages         = acctPages;
+        ViewBag.TotalCount         = acctTotal;
+        ViewBag.FirstRowNum        = (page - 1) * acctPageSize + 1;
+        ViewBag.PageOpeningBalance = acctPageOb;
+
+        return View(entries.Skip((page - 1) * acctPageSize).Take(acctPageSize).ToList());
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -645,7 +660,7 @@ public class VouchersController : Controller
 
     // ── Vendor Account Statement ───────────────────────────────────────────────
 
-    public async Task<IActionResult> VendorAccount(Guid? vendorId, DateTime? dateFrom, DateTime? dateTo)
+    public async Task<IActionResult> VendorAccount(Guid? vendorId, DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         SetCompanyViewBag();
@@ -747,7 +762,22 @@ public class VouchersController : Controller
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
         ViewBag.NetBalance  = effectiveOb + (decimal)ViewBag.TotalCredit - (decimal)ViewBag.TotalDebit;
 
-        return View(entries);
+        const int pageSize = 20;
+        int totalCount = entries.Count;
+        int totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
+        page = Math.Max(1, Math.Min(page, totalPages));
+
+        decimal pageOb = effectiveOb;
+        if (page > 1)
+            pageOb = entries[(page - 1) * pageSize - 1].Balance;
+
+        ViewBag.Page               = page;
+        ViewBag.TotalPages         = totalPages;
+        ViewBag.TotalCount         = totalCount;
+        ViewBag.FirstRowNum        = (page - 1) * pageSize + 1;
+        ViewBag.PageOpeningBalance = pageOb;
+
+        return View(entries.Skip((page - 1) * pageSize).Take(pageSize).ToList());
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -1176,7 +1206,7 @@ public class VouchersController : Controller
 
     // ── Carrier Account Statement ──────────────────────────────────────────────
 
-    public async Task<IActionResult> CarrierAccount(Guid? carrierId, DateTime? dateFrom, DateTime? dateTo)
+    public async Task<IActionResult> CarrierAccount(Guid? carrierId, DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         SetCompanyViewBag();
@@ -1288,7 +1318,22 @@ public class VouchersController : Controller
         ViewBag.SandInvoicesTotal = sandCarrierTotal;
         ViewBag.CombinedBalance   = (decimal)ViewBag.NetBalance + sandCarrierTotal;
 
-        return View(entries);
+        const int carrierPageSize = 20;
+        int carrierTotal  = entries.Count;
+        int carrierPages  = Math.Max(1, (int)Math.Ceiling(carrierTotal / (double)carrierPageSize));
+        page = Math.Max(1, Math.Min(page, carrierPages));
+
+        decimal carrierPageOb = effectiveOb;
+        if (page > 1)
+            carrierPageOb = entries[(page - 1) * carrierPageSize - 1].Balance;
+
+        ViewBag.Page               = page;
+        ViewBag.TotalPages         = carrierPages;
+        ViewBag.TotalCount         = carrierTotal;
+        ViewBag.FirstRowNum        = (page - 1) * carrierPageSize + 1;
+        ViewBag.PageOpeningBalance = carrierPageOb;
+
+        return View(entries.Skip((page - 1) * carrierPageSize).Take(carrierPageSize).ToList());
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -2289,7 +2334,7 @@ public class VouchersController : Controller
 
     // ── Equipment Company Account Statement ────────────────────────────────────
 
-    public async Task<IActionResult> EquipmentCompanyAccount(Guid? companyId, DateTime? dateFrom, DateTime? dateTo)
+    public async Task<IActionResult> EquipmentCompanyAccount(Guid? companyId, DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         SetCompanyViewBag();
@@ -2419,7 +2464,22 @@ public class VouchersController : Controller
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
         ViewBag.NetBalance  = effectiveOb + (decimal)ViewBag.TotalCredit - (decimal)ViewBag.TotalDebit;
 
-        return View(entries);
+        const int eqPageSize = 20;
+        int eqTotal  = entries.Count;
+        int eqPages  = Math.Max(1, (int)Math.Ceiling(eqTotal / (double)eqPageSize));
+        page = Math.Max(1, Math.Min(page, eqPages));
+
+        decimal eqPageOb = effectiveOb;
+        if (page > 1)
+            eqPageOb = entries[(page - 1) * eqPageSize - 1].Balance;
+
+        ViewBag.Page               = page;
+        ViewBag.TotalPages         = eqPages;
+        ViewBag.TotalCount         = eqTotal;
+        ViewBag.FirstRowNum        = (page - 1) * eqPageSize + 1;
+        ViewBag.PageOpeningBalance = eqPageOb;
+
+        return View(entries.Skip((page - 1) * eqPageSize).Take(eqPageSize).ToList());
     }
 
     [HttpPost, ValidateAntiForgeryToken]
