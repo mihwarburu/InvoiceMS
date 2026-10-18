@@ -70,6 +70,12 @@
                 <input asp-for="PlateNumber" type="hidden" id="plateNumberHidden" />
                 <input asp-for="VehicleId"   type="hidden" id="vehicleIdHidden" />
                 <div id="plateError" class="text-danger small mt-1"></div>
+                <div id="plateAddNew" class="mt-1" style="display:none">
+                    <button type="button" class="btn btn-sm btn-outline-primary"
+                            data-bs-toggle="modal" data-bs-target="#newVehicleModal">
+                        <i class="bi bi-plus-circle me-1"></i>@(isAr ? "إضافة سيارة جديدة" : "Add new car")
+                    </button>
+                </div>
                 <div id="plateSuggestions" class="list-group position-absolute"
                      style="z-index:1000; max-height:200px; overflow-y:auto;"></div>
                 <span asp-validation-for="PlateNumber" class="text-danger"></span>
@@ -219,6 +225,44 @@
     </div>
 </div>
 
+@* Modal: quick-create vehicle *@
+<div class="modal fade" id="newVehicleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title mb-0">@(isAr ? "إضافة سيارة جديدة" : "Add New Car")</h6>
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label form-label-sm mb-1">@(isAr ? "رقم اللوحة" : "Plate Number")</label>
+                    <input type="text" id="newVehPlate" class="form-control form-control-sm" autocomplete="off" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label form-label-sm mb-1">@(isAr ? "الناقل" : "Carrier")</label>
+                    <select id="newVehCarrierSel" class="form-select form-select-sm">
+                        <option value="">@(isAr ? "— اختر ناقلاً موجوداً —" : "— Select existing carrier —")</option>
+                        @foreach (SelectListItem c in ViewBag.Carriers)
+                        {
+                            <option value="@c.Value">@c.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label form-label-sm mb-1">@(isAr ? "أو أدخل اسم ناقل جديد" : "Or enter new carrier name")</label>
+                    <input type="text" id="newVehCarrierName" class="form-control form-control-sm"
+                           placeholder="@(isAr ? "اسم الناقل الجديد..." : "New carrier name...")" autocomplete="off" />
+                </div>
+                <div id="newVehError" class="text-danger small d-none"></div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">@(isAr ? "إلغاء" : "Cancel")</button>
+                <button type="button" class="btn btn-sm btn-primary" id="saveVehicleBtn">@(isAr ? "حفظ" : "Save")</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
 <script>
     // ── Number exists warning ────────────────────────────────────────────────
@@ -247,6 +291,7 @@
     const carrierSelect     = document.getElementById('carrierSelect');
     const carrierAutoNote   = document.getElementById('carrierAutoNote');
     const plateError        = document.getElementById('plateError');
+    const plateAddNew       = document.getElementById('plateAddNew');
     const suggestions       = document.getElementById('plateSuggestions');
     const noVehicleMsg      = @Html.Raw(Json.Serialize(isAr ? "لا توجد مركبة بهذه اللوحة" : "No vehicle with this plate"));
 
@@ -254,12 +299,27 @@
         vehicleIdHidden.value   = '';
         plateNumberHidden.value = '';
         carrierAutoNote.style.display = 'none';
+        plateAddNew.style.display = 'none';
+    }
+
+    function selectVehicle(v) {
+        plateInput.value        = v.plateNumber;
+        plateNumberHidden.value = v.plateNumber;
+        vehicleIdHidden.value   = v.vehicleId ?? v.id;
+        plateError.textContent  = '';
+        plateAddNew.style.display = 'none';
+        suggestions.innerHTML   = '';
+        if (v.carrierId) {
+            carrierSelect.value = v.carrierId;
+            carrierAutoNote.style.display = '';
+        }
     }
 
     plateInput.addEventListener('input', async function () {
         const val = this.value.trim();
         suggestions.innerHTML = '';
         plateError.textContent = '';
+        plateAddNew.style.display = 'none';
         if (val.length < 1) { clearPlate(); return; }
 
         suggestions.innerHTML = '<div class="list-group-item"><div class="skeleton-line w-75"></div></div>';
@@ -272,6 +332,7 @@
             plateError.textContent = noVehicleMsg;
             clearPlate();
             plateNumberHidden.value = val;
+            plateAddNew.style.display = '';
             return;
         }
 
@@ -282,16 +343,7 @@
             item.href = '#';
             item.addEventListener('click', e => {
                 e.preventDefault();
-                plateInput.value        = v.plateNumber;
-                plateNumberHidden.value = v.plateNumber;
-                vehicleIdHidden.value   = v.id;
-                plateError.textContent  = '';
-                suggestions.innerHTML   = '';
-                // Auto-select the carrier from the vehicle if available
-                if (v.carrierId) {
-                    carrierSelect.value = v.carrierId;
-                    carrierAutoNote.style.display = '';
-                }
+                selectVehicle(v);
             });
             suggestions.appendChild(item);
         });
@@ -327,6 +379,70 @@
         document.getElementById('carrierTotalAfterTax').value = (carTotal + carTax).toFixed(2);
     }
     calcTotals();
+
+    // ── Quick-create vehicle modal ───────────────────────────────────────────
+    const _vehModal      = new bootstrap.Modal(document.getElementById('newVehicleModal'));
+    const _vehPlateEl    = document.getElementById('newVehPlate');
+    const _vehCarrierSel = document.getElementById('newVehCarrierSel');
+    const _vehCarrierName= document.getElementById('newVehCarrierName');
+    const _vehErrEl      = document.getElementById('newVehError');
+    const _isAr          = @(isAr ? "true" : "false");
+
+    document.getElementById('newVehicleModal').addEventListener('shown.bs.modal', function () {
+        _vehPlateEl.value = plateInput.value.trim();
+        _vehCarrierSel.value = '';
+        _vehCarrierName.value = '';
+        _vehErrEl.classList.add('d-none');
+        _vehPlateEl.focus();
+    });
+
+    document.getElementById('saveVehicleBtn').addEventListener('click', async function () {
+        const plate       = _vehPlateEl.value.trim();
+        const carrierId   = _vehCarrierSel.value;
+        const carrierName = _vehCarrierName.value.trim();
+
+        if (!plate) {
+            _vehErrEl.textContent = _isAr ? 'رقم اللوحة مطلوب.' : 'Plate number is required.';
+            _vehErrEl.classList.remove('d-none'); return;
+        }
+        if (!carrierId && !carrierName) {
+            _vehErrEl.textContent = _isAr ? 'يرجى اختيار ناقل أو إدخال اسم ناقل جديد.' : 'Select a carrier or enter a new carrier name.';
+            _vehErrEl.classList.remove('d-none'); return;
+        }
+
+        this.disabled = true;
+        _vehErrEl.classList.add('d-none');
+        const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+        const fd = new FormData();
+        fd.append('plateNumber', plate);
+        if (carrierId)   fd.append('carrierId',   carrierId);
+        if (carrierName) fd.append('carrierName', carrierName);
+        fd.append('__RequestVerificationToken', token);
+
+        try {
+            const res  = await fetch('/Vehicles/QuickCreate', { method: 'POST', body: fd });
+            const data = await res.json();
+            if (!data.success) {
+                _vehErrEl.textContent = data.error || (_isAr ? 'حدث خطأ.' : 'An error occurred.');
+                _vehErrEl.classList.remove('d-none'); return;
+            }
+            // If a new carrier was created and not in the dropdown, add it
+            if (!carrierId && data.carrierId) {
+                const exists = Array.from(carrierSelect.options).some(o => o.value === data.carrierId);
+                if (!exists) {
+                    carrierSelect.add(new Option(data.carrierName, data.carrierId));
+                    _vehCarrierSel.add(new Option(data.carrierName, data.carrierId));
+                }
+            }
+            selectVehicle(data);
+            _vehModal.hide();
+        } catch {
+            _vehErrEl.textContent = _isAr ? 'حدث خطأ في الاتصال.' : 'Connection error.';
+            _vehErrEl.classList.remove('d-none');
+        } finally {
+            this.disabled = false;
+        }
+    });
 
     // ── Quick-create destination modal ───────────────────────────────────────
     const _destModal  = new bootstrap.Modal(document.getElementById('newDestinationModal'));
