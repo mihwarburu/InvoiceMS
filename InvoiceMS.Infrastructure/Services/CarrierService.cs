@@ -103,6 +103,14 @@ public class CarrierService : ICarrierService
         await _db.SaveChangesAsync();
     }
 
+    public async Task SetTaxModeAsync(Guid id, bool useAfterTax)
+    {
+        var c = await _db.Carriers.FindAsync(id);
+        if (c == null) return;
+        c.UseAfterTax = useAfterTax;
+        await _db.SaveChangesAsync();
+    }
+
     private static CarrierDto Map(Carrier c) => new()
     {
         Id = c.Id,
@@ -122,6 +130,7 @@ public class CarrierService : ICarrierService
         ShippingPostalCode = c.ShippingPostalCode,
         AttachmentPath = c.AttachmentPath,
         IsActive = c.IsActive,
-        OpeningBalance = c.OpeningBalance
+        OpeningBalance = c.OpeningBalance,
+        UseAfterTax = c.UseAfterTax
     };
 }

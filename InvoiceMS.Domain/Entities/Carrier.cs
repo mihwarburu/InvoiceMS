@@ -25,6 +25,7 @@ public class Carrier
     public string AttachmentPath { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
     public decimal OpeningBalance { get; set; } = 0m;
+    public bool UseAfterTax { get; set; } = true;
 
     public ICollection<Vehicle> Vehicles { get; set; } = new List<Vehicle>();
     public ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();

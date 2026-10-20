@@ -23,4 +23,5 @@ public class CarrierDto
     public string AttachmentPath { get; set; } = string.Empty;
     public bool IsActive { get; set; }
     public decimal OpeningBalance { get; set; }
+    public bool UseAfterTax { get; set; }
 }

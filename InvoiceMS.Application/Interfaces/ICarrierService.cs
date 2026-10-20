@@ -11,4 +11,5 @@ public interface ICarrierService
     Task ToggleActiveAsync(Guid id);
     Task DeleteAsync(Guid id);
     Task SetOpeningBalanceAsync(Guid id, decimal amount);
+    Task SetTaxModeAsync(Guid id, bool useAfterTax);
 }

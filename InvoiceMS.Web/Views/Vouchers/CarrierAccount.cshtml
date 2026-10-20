@@ -20,6 +20,7 @@
     var companyTax = ViewBag.CompanyTax as string ?? "";
     var companyName = isAr ? companyNameAr : companyNameEn;
     var numFmt = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+    var useAfterTax       = ViewBag.UseAfterTax as bool? ?? true;
     var storedOb          = ViewBag.StoredOpeningBalance    as decimal? ?? 0m;
     var effectiveOb       = ViewBag.EffectiveOpeningBalance as decimal? ?? 0m;
     var sandInvoicesTotal = ViewBag.SandInvoicesTotal       as decimal? ?? 0m;
@@ -103,6 +104,32 @@
 
 @if (selCarrier != null)
 {
+    <!-- Tax mode toggle -->
+    <div class="mb-3 no-print d-flex align-items-center gap-3">
+        <span class="fw-semibold small">
+            <i class="bi bi-percent text-secondary me-1"></i>
+            @(isAr ? "طريقة احتساب الفواتير:" : "Invoice amount:")
+        </span>
+        <form asp-action="SetCarrierTaxMode" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="carrierId" value="@selCarrierId" />
+            <input type="hidden" name="dateFrom"  value="@(dateFrom?.ToString("yyyy-MM-dd") ?? "")" />
+            <input type="hidden" name="dateTo"    value="@(dateTo?.ToString("yyyy-MM-dd") ?? "")" />
+            <div class="btn-group btn-group-sm" role="group">
+                <input type="radio" class="btn-check" name="useAfterTax" id="taxAfter"  value="true"
+                       @(useAfterTax  ? "checked" : "") onchange="this.form.submit()" />
+                <label class="btn btn-outline-danger" for="taxAfter">
+                    @(isAr ? "شامل الضريبة" : "Incl. VAT")
+                </label>
+                <input type="radio" class="btn-check" name="useAfterTax" id="taxBefore" value="false"
+                       @(!useAfterTax ? "checked" : "") onchange="this.form.submit()" />
+                <label class="btn btn-outline-secondary" for="taxBefore">
+                    @(isAr ? "بدون ضريبة" : "Excl. VAT")
+                </label>
+            </div>
+        </form>
+    </div>
+
     <!-- Opening balance card -->
     <div class="card mb-4 no-print border-0 shadow-sm">
         <div class="card-body py-3">

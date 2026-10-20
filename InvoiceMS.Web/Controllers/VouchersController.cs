@@ -796,19 +796,23 @@ public class VouchersController : Controller
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
 
-        var carriers    = await _carrierService.GetAllAsync();
-        var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Carrier });
-        var allPayments = await _carrierPaymentService.GetAllAsync();
+        var carriers        = await _carrierService.GetAllAsync();
+        var allInvoices     = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Carrier });
+        var sandInvoices    = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.SandCarrier });
+        var allPayments     = await _carrierPaymentService.GetAllAsync();
 
+        var taxMap = carriers.ToDictionary(c => c.Id, c => c.UseAfterTax);
         var invoicesByCarrier = allInvoices.GroupBy(i => i.CarrierId)
-            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+            .ToDictionary(g => g.Key, g => g.Sum(i => taxMap.GetValueOrDefault(g.Key, true) ? i.TotalAfterTax : i.Total));
+        var sandByCarrier = sandInvoices.GroupBy(i => i.CarrierId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => taxMap.GetValueOrDefault(g.Key, true) ? i.TotalAfterTax : i.Total));
         var paymentsByCarrier = allPayments.GroupBy(p => p.CarrierId)
             .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
 
         var rows = carriers.Select(c =>
         {
             var ob            = c.OpeningBalance;
-            var totalInvoices = invoicesByCarrier.GetValueOrDefault(c.Id, 0m);
+            var totalInvoices = invoicesByCarrier.GetValueOrDefault(c.Id, 0m) + sandByCarrier.GetValueOrDefault(c.Id, 0m);
             var totalPaid     = paymentsByCarrier.GetValueOrDefault(c.Id, 0m);
             return new CarrierBalanceVm
             {
@@ -888,19 +892,24 @@ public class VouchersController : Controller
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
 
-        var carriers    = await _carrierService.GetAllAsync();
-        var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Carrier });
-        var allPayments = await _carrierPaymentService.GetAllAsync();
-        var invoicesByCarrier = allInvoices.GroupBy(i => i.CarrierId).ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var carriers        = await _carrierService.GetAllAsync();
+        var allInvoices     = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Carrier });
+        var sandInvoicesPdf = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.SandCarrier });
+        var allPayments     = await _carrierPaymentService.GetAllAsync();
+        var taxMapPdf = carriers.ToDictionary(c => c.Id, c => c.UseAfterTax);
+        var invoicesByCarrier = allInvoices.GroupBy(i => i.CarrierId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => taxMapPdf.GetValueOrDefault(g.Key, true) ? i.TotalAfterTax : i.Total));
+        var sandByCarrierPdf = sandInvoicesPdf.GroupBy(i => i.CarrierId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => taxMapPdf.GetValueOrDefault(g.Key, true) ? i.TotalAfterTax : i.Total));
         var paymentsByCarrier = allPayments.GroupBy(p => p.CarrierId).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
         var rows = carriers.Select(c => new CarrierBalanceVm
         {
             CarrierId      = c.Id,
             CarrierName    = c.Name,
             OpeningBalance = c.OpeningBalance,
-            TotalInvoices  = invoicesByCarrier.GetValueOrDefault(c.Id, 0m),
+            TotalInvoices  = invoicesByCarrier.GetValueOrDefault(c.Id, 0m) + sandByCarrierPdf.GetValueOrDefault(c.Id, 0m),
             TotalPaid      = paymentsByCarrier.GetValueOrDefault(c.Id, 0m),
-            Balance        = -c.OpeningBalance + invoicesByCarrier.GetValueOrDefault(c.Id, 0m) - paymentsByCarrier.GetValueOrDefault(c.Id, 0m)
+            Balance        = -c.OpeningBalance + invoicesByCarrier.GetValueOrDefault(c.Id, 0m) + sandByCarrierPdf.GetValueOrDefault(c.Id, 0m) - paymentsByCarrier.GetValueOrDefault(c.Id, 0m)
         }).OrderByDescending(r => r.Balance).ToList();
 
         var bytes = BuildBalancePdf(
@@ -1222,6 +1231,9 @@ public class VouchersController : Controller
         var selCarrier = carriers.FirstOrDefault(c => c.Id == carrierId);
         ViewBag.SelectedCarrier = selCarrier;
 
+        bool useAfterTax = selCarrier?.UseAfterTax ?? true;
+        ViewBag.UseAfterTax = useAfterTax;
+
         // ── Opening balance ────────────────────────────────────────────────────
         decimal storedOb = selCarrier?.OpeningBalance ?? 0m;
 
@@ -1236,7 +1248,7 @@ public class VouchersController : Controller
             });
             var allPayments = await _carrierPaymentService.GetByCarrierAsync(carrierId.Value);
             var prePayments = allPayments.Where(p => p.Date.Date < dateFrom.Value.Date);
-            autoOb = preInvoices.Sum(i => i.TotalAfterTax) - prePayments.Sum(p => p.Amount);
+            autoOb = preInvoices.Sum(i => useAfterTax ? i.TotalAfterTax : i.Total) - prePayments.Sum(p => p.Amount);
         }
 
         // Carrier ledger: positive = we owe them. storedOb is Debit-positive (entity owes us),
@@ -1264,7 +1276,7 @@ public class VouchersController : Controller
             Description  = $"Receipt Voucher — {i.InvoiceNumber}",
             Reference    = i.InvoiceNumber,
             Debit        = 0,
-            Credit       = i.TotalAfterTax,
+            Credit       = useAfterTax ? i.TotalAfterTax : i.Total,
             SourceType   = "CarrierReceipt",
             SourceId     = i.Id,
             VehiclePlate = i.CarrierVehicleNumber,
@@ -1314,7 +1326,7 @@ public class VouchersController : Controller
             DateFrom    = dateFrom,
             DateTo      = dateTo
         });
-        decimal sandCarrierTotal = sandCarrierInvoices.Sum(i => i.TotalAfterTax);
+        decimal sandCarrierTotal = sandCarrierInvoices.Sum(i => useAfterTax ? i.TotalAfterTax : i.Total);
         ViewBag.SandInvoicesTotal = sandCarrierTotal;
         ViewBag.CombinedBalance   = (decimal)ViewBag.NetBalance + sandCarrierTotal;
 
@@ -1346,12 +1358,21 @@ public class VouchersController : Controller
         return RedirectToAction("CarrierAccount", new { carrierId, dateFrom, dateTo });
     }
 
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetCarrierTaxMode(Guid carrierId, bool useAfterTax,
+        string? dateFrom, string? dateTo)
+    {
+        if (!User.HasPermission(Permissions.Vouchers.Edit)) return Forbid();
+        await _carrierService.SetTaxModeAsync(carrierId, useAfterTax);
+        return RedirectToAction("CarrierAccount", new { carrierId, dateFrom, dateTo });
+    }
+
     public async Task<IActionResult> ExportCarrierAccountExcel(Guid carrierId, DateTime? dateFrom, DateTime? dateTo)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var isAr        = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
-        var entries     = await BuildCarrierEntries(carrierId, dateFrom, dateTo);
         var carrier     = (await _carrierService.GetAllAsync()).FirstOrDefault(c => c.Id == carrierId);
+        var entries     = await BuildCarrierEntries(carrierId, dateFrom, dateTo, carrier?.UseAfterTax ?? true);
         var entityName  = carrier?.Name ?? carrierId.ToString();
         var companyName = isAr ? (_config["CompanyInfo:NameAr"] ?? "") : (_config["CompanyInfo:NameEn"] ?? "");
         var companyTax  = _config["CompanyInfo:TaxNumber"] ?? "";
@@ -1518,8 +1539,8 @@ public class VouchersController : Controller
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         QuestPDF.Settings.License = LicenseType.Community;
         var isAr        = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
-        var entries     = await BuildCarrierEntries(carrierId, dateFrom, dateTo);
         var carrier     = (await _carrierService.GetAllAsync()).FirstOrDefault(c => c.Id == carrierId);
+        var entries     = await BuildCarrierEntries(carrierId, dateFrom, dateTo, carrier?.UseAfterTax ?? true);
         var entityName  = carrier?.Name ?? "";
         var companyName = isAr ? (_config["CompanyInfo:NameAr"] ?? "") : (_config["CompanyInfo:NameEn"] ?? "");
         var companyTax  = _config["CompanyInfo:TaxNumber"] ?? "";
@@ -2241,7 +2262,8 @@ public class VouchersController : Controller
         return entries.OrderByDescending(e => int.TryParse(e.Reference, out var n) ? n : -1).ThenByDescending(e => e.Reference).ToList();
     }
 
-    private async Task<List<AccountEntryVm>> BuildCarrierEntries(Guid carrierId, DateTime? dateFrom, DateTime? dateTo)
+    private async Task<List<AccountEntryVm>> BuildCarrierEntries(Guid carrierId, DateTime? dateFrom, DateTime? dateTo,
+        bool useAfterTax = true)
     {
         var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
@@ -2255,7 +2277,7 @@ public class VouchersController : Controller
         var entries = invoices.Select(i => new AccountEntryVm
         {
             Date = i.InvoiceDate, Description = $"RV — {i.InvoiceNumber}", Reference = i.InvoiceNumber,
-            Debit = 0, Credit = i.TotalAfterTax, SourceType = "CarrierReceipt", SourceId = i.Id,
+            Debit = 0, Credit = useAfterTax ? i.TotalAfterTax : i.Total, SourceType = "CarrierReceipt", SourceId = i.Id,
             VehiclePlate = i.CarrierVehicleNumber,
             MaterialType = i.MaterialTypeDisplay, Weight = i.Weight,
             UnitPrice = i.UnitPrice, BeforeTax = i.Total, Vat = i.Tax,
@@ -2542,13 +2564,16 @@ public class VouchersController : Controller
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
 
         // ── Receivables: customers with positive balance ─────────────────
-        var customers   = await _customerService.GetAllAsync();
-        var custInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Customer });
-        var custReceipts = await _receiptService.GetAllAsync();
+        var customers        = await _customerService.GetAllAsync();
+        var custInvoices     = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Customer });
+        var sandCustInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.SandCustomer });
+        var custReceipts     = await _receiptService.GetAllAsync();
 
-        var custInvMap = custInvoices.GroupBy(i => i.CustomerId)
+        var custInvMap     = custInvoices.GroupBy(i => i.CustomerId)
             .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
-        var custRecMap = custReceipts.GroupBy(r => r.CustomerId)
+        var sandCustInvMap = sandCustInvoices.GroupBy(i => i.CustomerId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var custRecMap     = custReceipts.GroupBy(r => r.CustomerId)
             .ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
 
         var receivables = customers
@@ -2559,6 +2584,7 @@ public class VouchersController : Controller
                 Category = "Customer",
                 Balance  = c.OpeningBalance
                            + custInvMap.GetValueOrDefault(c.Id, 0m)
+                           + sandCustInvMap.GetValueOrDefault(c.Id, 0m)
                            - custRecMap.GetValueOrDefault(c.Id, 0m)
             })
             .Where(r => r.Balance > 0)
@@ -2592,10 +2618,14 @@ public class VouchersController : Controller
         // ── Liabilities: carriers with positive balance ───────────────────
         var carriers      = await _carrierService.GetAllAsync();
         var carrInvoices  = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Carrier });
+        var sandCarrInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.SandCarrier });
         var carrPayments  = await _carrierPaymentService.GetAllAsync();
 
+        var carrTaxMap = carriers.ToDictionary(c => c.Id, c => c.UseAfterTax);
         var carrInvMap = carrInvoices.GroupBy(i => i.CarrierId)
-            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+            .ToDictionary(g => g.Key, g => g.Sum(i => carrTaxMap.GetValueOrDefault(g.Key, true) ? i.TotalAfterTax : i.Total));
+        var sandCarrInvMap = sandCarrInvoices.GroupBy(i => i.CarrierId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => carrTaxMap.GetValueOrDefault(g.Key, true) ? i.TotalAfterTax : i.Total));
         var carrPayMap = carrPayments.GroupBy(p => p.CarrierId)
             .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
 
@@ -2607,6 +2637,7 @@ public class VouchersController : Controller
                 Category = "Carrier",
                 Balance  = -c.OpeningBalance
                            + carrInvMap.GetValueOrDefault(c.Id, 0m)
+                           + sandCarrInvMap.GetValueOrDefault(c.Id, 0m)
                            - carrPayMap.GetValueOrDefault(c.Id, 0m)
             })
             .Where(r => r.Balance > 0)
