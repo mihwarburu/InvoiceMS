@@ -2678,7 +2678,6 @@ public class VouchersController : Controller
         var liabilities = vendorLiabilities
             .Concat(carrierLiabilities)
             .Concat(eqLiabilities)
-            .OrderByDescending(r => r.Balance)
             .ToList();
 
         ViewBag.Receivables      = receivables;
