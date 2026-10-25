@@ -91,7 +91,15 @@
             <div class="card-header fw-semibold d-flex align-items-center gap-2" style="background:var(--bs-info-bg-subtle);color:var(--bs-info-text-emphasis);border-bottom:1px solid var(--bs-info-border-subtle)">
                 <i class="bi bi-arrow-down-circle-fill"></i>
                 @L("Receivables — Clients Who Owe Us","الذمم المدينة — العملاء المدينون لنا")
-                <span class="badge ms-auto" style="background:var(--bs-info-text-emphasis);color:#fff">@receivables.Count</span>
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    <a asp-action="ExportReceivablesPdf" target="_blank" class="btn btn-sm btn-danger">
+                        <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+                    </a>
+                    <a asp-action="ExportReceivablesExcel" class="btn btn-sm btn-success">
+                        <i class="bi bi-file-earmark-excel me-1"></i>Excel
+                    </a>
+                    <span class="badge" style="background:var(--bs-info-text-emphasis);color:#fff">@receivables.Count</span>
+                </div>
             </div>
             @if (receivables.Count == 0)
             {
@@ -148,7 +156,15 @@
             <div class="card-header fw-semibold d-flex align-items-center gap-2" style="background:var(--bs-warning-bg-subtle);color:var(--bs-warning-text-emphasis);border-bottom:1px solid var(--bs-warning-border-subtle)">
                 <i class="bi bi-arrow-up-circle-fill"></i>
                 @L("Liabilities — Parties We Owe","الذمم الدائنة — الأطراف التي ندين لهم")
-                <span class="badge ms-auto" style="background:var(--bs-warning-text-emphasis);color:#fff">@liabilities.Count</span>
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    <a asp-action="ExportLiabilitiesPdf" target="_blank" class="btn btn-sm btn-danger">
+                        <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+                    </a>
+                    <a asp-action="ExportLiabilitiesExcel" class="btn btn-sm btn-success">
+                        <i class="bi bi-file-earmark-excel me-1"></i>Excel
+                    </a>
+                    <span class="badge" style="background:var(--bs-warning-text-emphasis);color:#fff">@liabilities.Count</span>
+                </div>
             </div>
             @if (liabilities.Count == 0)
             {

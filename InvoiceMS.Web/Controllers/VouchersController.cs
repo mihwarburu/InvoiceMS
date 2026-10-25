@@ -2687,6 +2687,382 @@ public class VouchersController : Controller
 
         return View();
     }
+
+    private async Task<(List<LiabilityReceivableRow> Receivables, List<LiabilityReceivableRow> Liabilities)> GetLRDataAsync()
+    {
+        var customers        = await _customerService.GetAllAsync();
+        var custInvoices     = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Customer });
+        var sandCustInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.SandCustomer });
+        var custReceipts     = await _receiptService.GetAllAsync();
+
+        var custInvMap     = custInvoices.GroupBy(i => i.CustomerId).ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var sandCustInvMap = sandCustInvoices.GroupBy(i => i.CustomerId).ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var custRecMap     = custReceipts.GroupBy(r => r.CustomerId).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
+
+        var receivables = customers
+            .Select(c => new LiabilityReceivableRow
+            {
+                Id       = c.Id,
+                Name     = c.Name,
+                Category = "Customer",
+                Balance  = c.OpeningBalance
+                           + custInvMap.GetValueOrDefault(c.Id, 0m)
+                           + sandCustInvMap.GetValueOrDefault(c.Id, 0m)
+                           - custRecMap.GetValueOrDefault(c.Id, 0m)
+            })
+            .Where(r => r.Balance > 0)
+            .OrderByDescending(r => r.Balance)
+            .ToList();
+
+        var vendors      = await _vendorService.GetAllAsync();
+        var vendInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Vendor });
+        var vendPayments = await _vendorPaymentService.GetAllAsync();
+
+        var vendInvMap = vendInvoices.GroupBy(i => i.VendorId).ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var vendPayMap = vendPayments.GroupBy(p => p.VendorId).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+
+        var vendorLiabilities = vendors
+            .Select(v => new LiabilityReceivableRow
+            {
+                Id       = v.Id,
+                Name     = v.Name,
+                Category = "Vendor",
+                Balance  = -v.OpeningBalance
+                           + vendInvMap.GetValueOrDefault(v.Id, 0m)
+                           - vendPayMap.GetValueOrDefault(v.Id, 0m)
+            })
+            .Where(r => r.Balance > 0)
+            .OrderByDescending(r => r.Balance)
+            .ToList();
+
+        var carriers         = await _carrierService.GetAllAsync();
+        var carrInvoices     = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Carrier });
+        var sandCarrInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.SandCarrier });
+        var carrPayments     = await _carrierPaymentService.GetAllAsync();
+
+        var carrTaxMap     = carriers.ToDictionary(c => c.Id, c => c.UseAfterTax);
+        var carrInvMap     = carrInvoices.GroupBy(i => i.CarrierId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => carrTaxMap.GetValueOrDefault(g.Key, true) ? i.TotalAfterTax : i.Total));
+        var sandCarrInvMap = sandCarrInvoices.GroupBy(i => i.CarrierId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => carrTaxMap.GetValueOrDefault(g.Key, true) ? i.TotalAfterTax : i.Total));
+        var carrPayMap     = carrPayments.GroupBy(p => p.CarrierId).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+
+        var carrierLiabilities = carriers
+            .Select(c => new LiabilityReceivableRow
+            {
+                Id       = c.Id,
+                Name     = c.Name,
+                Category = "Carrier",
+                Balance  = -c.OpeningBalance
+                           + carrInvMap.GetValueOrDefault(c.Id, 0m)
+                           + sandCarrInvMap.GetValueOrDefault(c.Id, 0m)
+                           - carrPayMap.GetValueOrDefault(c.Id, 0m)
+            })
+            .Where(r => r.Balance > 0)
+            .OrderByDescending(r => r.Balance)
+            .ToList();
+
+        var eqCompanies  = await _eqCompanyService.GetAllAsync();
+        var eqPaymentAll = await _eqCompanyPaymentService.GetAllAsync();
+
+        var eqPayMap = eqPaymentAll.GroupBy(p => p.EquipmentCompanyId).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
+
+        var eqCardTotals = new Dictionary<Guid, (decimal Net, decimal Due)>();
+        foreach (var co in eqCompanies)
+        {
+            var (net, due) = await _eqCardService.GetTotalsByCompanyAsync(co.Id);
+            eqCardTotals[co.Id] = (net, due);
+        }
+
+        var eqLiabilities = eqCompanies
+            .Select(c =>
+            {
+                var (net, due) = eqCardTotals.GetValueOrDefault(c.Id, (0m, 0m));
+                var totalCards = c.UseAfterTax ? due : net;
+                return new LiabilityReceivableRow
+                {
+                    Id       = c.Id,
+                    Name     = c.Name,
+                    Category = "Equipment",
+                    Balance  = c.PreviousBalance + totalCards - eqPayMap.GetValueOrDefault(c.Id, 0m)
+                };
+            })
+            .Where(r => r.Balance > 0)
+            .OrderByDescending(r => r.Balance)
+            .ToList();
+
+        var liabilities = vendorLiabilities
+            .Concat(carrierLiabilities)
+            .Concat(eqLiabilities)
+            .ToList();
+
+        return (receivables, liabilities);
+    }
+
+    public async Task<IActionResult> ExportReceivablesPdf()
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+        bool isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        var (receivables, _) = await GetLRDataAsync();
+        var bytes = BuildLRPdf(isAr, "Receivables", "الذمم المدينة", showType: false,
+            receivables.Select(r => (r.Name, r.Category, r.Balance)).ToList());
+        return File(bytes, "application/pdf", $"Receivables_{DateTime.Today:yyyy-MM-dd}.pdf");
+    }
+
+    public async Task<IActionResult> ExportLiabilitiesPdf()
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+        bool isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        var (_, liabilities) = await GetLRDataAsync();
+        var bytes = BuildLRPdf(isAr, "Liabilities", "الذمم الدائنة", showType: true,
+            liabilities.Select(r => (r.Name, r.Category, r.Balance)).ToList());
+        return File(bytes, "application/pdf", $"Liabilities_{DateTime.Today:yyyy-MM-dd}.pdf");
+    }
+
+    public async Task<IActionResult> ExportReceivablesExcel()
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+        bool isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        var (receivables, _) = await GetLRDataAsync();
+
+        using var workbook = new XLWorkbook();
+        var ws = workbook.Worksheets.Add(isAr ? "الذمم المدينة" : "Receivables");
+        ws.RightToLeft = isAr;
+
+        string companyName = isAr ? (_config["CompanyInfo:NameAr"] ?? "") : (_config["CompanyInfo:NameEn"] ?? "");
+        ws.Cell(1, 1).Value = companyName;
+        ws.Cell(1, 1).Style.Font.Bold = true;
+        ws.Cell(1, 1).Style.Font.FontSize = 14;
+        ws.Cell(2, 1).Value = $"{(isAr ? "تاريخ الطباعة" : "Printed")}: {DateTime.Now:yyyy-MM-dd HH:mm}";
+
+        var recHeaders = isAr ? new[] { "#", "الاسم", "الرصيد" } : new[] { "#", "Name", "Balance" };
+        for (int i = 0; i < recHeaders.Length; i++)
+        {
+            ws.Cell(4, i + 1).Value = recHeaders[i];
+            ws.Cell(4, i + 1).Style.Font.Bold = true;
+            ws.Cell(4, i + 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#0a2947");
+            ws.Cell(4, i + 1).Style.Font.FontColor = XLColor.White;
+        }
+
+        int recRow = 5, recNum = 0;
+        foreach (var r in receivables)
+        {
+            recNum++;
+            ws.Cell(recRow, 1).Value = recNum;
+            ws.Cell(recRow, 2).Value = r.Name;
+            ws.Cell(recRow, 3).Value = r.Balance;
+            if (recRow % 2 == 0) ws.Row(recRow).Style.Fill.BackgroundColor = XLColor.FromHtml("#f8fafc");
+            recRow++;
+        }
+
+        ws.Cell(recRow, 1).Value = isAr ? "الإجمالي" : "Total";
+        ws.Cell(recRow, 3).Value = receivables.Sum(r => r.Balance);
+        ws.Row(recRow).Style.Font.Bold = true;
+        ws.Row(recRow).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
+        ws.Columns().AdjustToContents();
+
+        using var recStream = new MemoryStream();
+        workbook.SaveAs(recStream);
+        return File(recStream.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"Receivables_{DateTime.Today:yyyy-MM-dd}.xlsx");
+    }
+
+    public async Task<IActionResult> ExportLiabilitiesExcel()
+    {
+        if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
+        bool isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        var (_, liabilities) = await GetLRDataAsync();
+
+        using var workbook = new XLWorkbook();
+        var ws = workbook.Worksheets.Add(isAr ? "الذمم الدائنة" : "Liabilities");
+        ws.RightToLeft = isAr;
+
+        string companyName = isAr ? (_config["CompanyInfo:NameAr"] ?? "") : (_config["CompanyInfo:NameEn"] ?? "");
+        ws.Cell(1, 1).Value = companyName;
+        ws.Cell(1, 1).Style.Font.Bold = true;
+        ws.Cell(1, 1).Style.Font.FontSize = 14;
+        ws.Cell(2, 1).Value = $"{(isAr ? "تاريخ الطباعة" : "Printed")}: {DateTime.Now:yyyy-MM-dd HH:mm}";
+
+        var liabHeaders = isAr
+            ? new[] { "#", "الاسم", "النوع", "الرصيد" }
+            : new[] { "#", "Name", "Type", "Balance" };
+        for (int i = 0; i < liabHeaders.Length; i++)
+        {
+            ws.Cell(4, i + 1).Value = liabHeaders[i];
+            ws.Cell(4, i + 1).Style.Font.Bold = true;
+            ws.Cell(4, i + 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#0a2947");
+            ws.Cell(4, i + 1).Style.Font.FontColor = XLColor.White;
+        }
+
+        int liabRow = 5, liabNum = 0;
+        foreach (var r in liabilities)
+        {
+            liabNum++;
+            string typeLabel = isAr
+                ? r.Category switch { "Vendor" => "مورد", "Carrier" => "ناقل", "Equipment" => "معدات", _ => r.Category }
+                : r.Category;
+            ws.Cell(liabRow, 1).Value = liabNum;
+            ws.Cell(liabRow, 2).Value = r.Name;
+            ws.Cell(liabRow, 3).Value = typeLabel;
+            ws.Cell(liabRow, 4).Value = r.Balance;
+            if (liabRow % 2 == 0) ws.Row(liabRow).Style.Fill.BackgroundColor = XLColor.FromHtml("#f8fafc");
+            liabRow++;
+        }
+
+        ws.Cell(liabRow, 1).Value = isAr ? "الإجمالي" : "Total";
+        ws.Cell(liabRow, 4).Value = liabilities.Sum(r => r.Balance);
+        ws.Row(liabRow).Style.Font.Bold = true;
+        ws.Row(liabRow).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
+        ws.Columns().AdjustToContents();
+
+        using var liabStream = new MemoryStream();
+        workbook.SaveAs(liabStream);
+        return File(liabStream.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"Liabilities_{DateTime.Today:yyyy-MM-dd}.xlsx");
+    }
+
+    private byte[] BuildLRPdf(bool isAr, string titleEn, string titleAr, bool showType,
+        List<(string Name, string Type, decimal Balance)> rows)
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        string L(string en, string ar) => isAr ? ar : en;
+        const string navy  = "#0A2947";
+        const string totBg = "#fef9c3";
+        const float  fz    = 8f;
+        string logoPath = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
+        string coName   = isAr ? (_config["CompanyInfo:NameAr"] ?? "") : (_config["CompanyInfo:NameEn"] ?? "");
+        string coTax    = _config["CompanyInfo:TaxNumber"] ?? "";
+        string printed  = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+
+        return Document.Create(dc => dc.Page(page =>
+        {
+            page.Size(PageSizes.A4);
+            page.Margin(20);
+            page.DefaultTextStyle(s => s.FontSize(fz).FontFamily("Amiri"));
+
+            page.Header().Column(hc =>
+            {
+                hc.Item().Row(hr =>
+                {
+                    if (System.IO.File.Exists(logoPath)) hr.ConstantItem(60).Image(logoPath).FitWidth();
+                    else hr.ConstantItem(60);
+                    hr.RelativeItem().PaddingLeft(8).Column(cc =>
+                    {
+                        cc.Item().Text(coName).Bold().FontSize(13).FontColor(navy).FontFamily("Amiri");
+                        if (!string.IsNullOrEmpty(coTax))
+                            cc.Item().Text(L("Tax #: ", "الرقم الضريبي: ") + coTax).FontSize(7.5f);
+                    });
+                    hr.RelativeItem().AlignRight().Column(cc =>
+                    {
+                        cc.Item().AlignRight().Text(L(titleEn, titleAr)).Bold().FontSize(13).FontColor(navy).FontFamily("Amiri");
+                        cc.Item().AlignRight().Text(L("Printed: ", "طباعة: ") + printed).FontSize(7).FontColor("#888");
+                    });
+                });
+                hc.Item().PaddingTop(6).LineHorizontal(1.5f).LineColor(navy);
+            });
+
+            page.Content().PaddingTop(10).Table(t =>
+            {
+                if (isAr)
+                {
+                    if (showType)
+                    {
+                        t.ColumnsDefinition(c => { c.RelativeColumn(2); c.RelativeColumn(2); c.RelativeColumn(4); });
+                        t.Header(h =>
+                        {
+                            foreach (var hdr in new[] { "الرصيد", "النوع", "الاسم" })
+                                h.Cell().Background(navy).Padding(5).AlignCenter()
+                                    .Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
+                        });
+                        int n = 0;
+                        foreach (var (name, type, balance) in rows)
+                        {
+                            n++;
+                            string bg = n % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
+                            string typeAr = type switch { "Vendor" => "مورد", "Carrier" => "ناقل", "Equipment" => "معدات", _ => type };
+                            t.Cell().Background(bg).Padding(4).AlignCenter().Text(balance.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(4).AlignCenter().Text(typeAr).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(4).AlignRight().Text(name).FontSize(fz).FontFamily("Amiri");
+                        }
+                        t.Cell().Background(totBg).Padding(4).AlignCenter().Text(rows.Sum(r => r.Balance).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(4);
+                        t.Cell().Background(totBg).Padding(4).AlignRight().Text("الإجمالي").Bold().FontSize(fz).FontFamily("Amiri");
+                    }
+                    else
+                    {
+                        t.ColumnsDefinition(c => { c.RelativeColumn(2); c.RelativeColumn(4); });
+                        t.Header(h =>
+                        {
+                            foreach (var hdr in new[] { "الرصيد", "الاسم" })
+                                h.Cell().Background(navy).Padding(5).AlignCenter()
+                                    .Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
+                        });
+                        int n = 0;
+                        foreach (var (name, _, balance) in rows)
+                        {
+                            n++;
+                            string bg = n % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
+                            t.Cell().Background(bg).Padding(4).AlignCenter().Text(balance.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(4).AlignRight().Text(name).FontSize(fz).FontFamily("Amiri");
+                        }
+                        t.Cell().Background(totBg).Padding(4).AlignCenter().Text(rows.Sum(r => r.Balance).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(4).AlignRight().Text("الإجمالي").Bold().FontSize(fz).FontFamily("Amiri");
+                    }
+                }
+                else
+                {
+                    if (showType)
+                    {
+                        t.ColumnsDefinition(c => { c.RelativeColumn(4); c.RelativeColumn(2); c.RelativeColumn(2); });
+                        t.Header(h =>
+                        {
+                            foreach (var hdr in new[] { "Name", "Type", "Balance" })
+                                h.Cell().Background(navy).Padding(5).AlignCenter()
+                                    .Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
+                        });
+                        int n = 0;
+                        foreach (var (name, type, balance) in rows)
+                        {
+                            n++;
+                            string bg = n % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
+                            t.Cell().Background(bg).Padding(4).AlignLeft().Text(name).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(4).AlignCenter().Text(type).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(4).AlignCenter().Text(balance.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        }
+                        t.Cell().Background(totBg).Padding(4).AlignLeft().Text("Total").Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(4);
+                        t.Cell().Background(totBg).Padding(4).AlignCenter().Text(rows.Sum(r => r.Balance).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    }
+                    else
+                    {
+                        t.ColumnsDefinition(c => { c.RelativeColumn(4); c.RelativeColumn(2); });
+                        t.Header(h =>
+                        {
+                            foreach (var hdr in new[] { "Name", "Balance" })
+                                h.Cell().Background(navy).Padding(5).AlignCenter()
+                                    .Text(hdr).FontColor(Colors.White).Bold().FontSize(fz).FontFamily("Amiri");
+                        });
+                        int n = 0;
+                        foreach (var (name, _, balance) in rows)
+                        {
+                            n++;
+                            string bg = n % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
+                            t.Cell().Background(bg).Padding(4).AlignLeft().Text(name).FontSize(fz).FontFamily("Amiri");
+                            t.Cell().Background(bg).Padding(4).AlignCenter().Text(balance.ToString("N2")).FontSize(fz).FontFamily("Amiri");
+                        }
+                        t.Cell().Background(totBg).Padding(4).AlignLeft().Text("Total").Bold().FontSize(fz).FontFamily("Amiri");
+                        t.Cell().Background(totBg).Padding(4).AlignCenter().Text(rows.Sum(r => r.Balance).ToString("N2")).Bold().FontSize(fz).FontFamily("Amiri");
+                    }
+                }
+            });
+
+            page.Footer().AlignCenter().Text(x =>
+            {
+                x.Span(L("Page ", "صفحة ")); x.CurrentPageNumber();
+                x.Span(L(" of ", " من ")); x.TotalPages();
+            });
+        })).GeneratePdf();
+    }
 }
 
 public class BankLedgerEntryVm
