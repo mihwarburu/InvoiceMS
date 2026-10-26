@@ -1,0 +1,68 @@
+@using InvoiceMS.Application.DTOs.Employee
+@model CreateEmployeeDto
+@{
+    var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    ViewData["Title"] = isAr ? "موظف جديد" : "New Employee";
+    string L(string en, string ar) => isAr ? ar : en;
+}
+
+<div class="d-flex align-items-center mb-4 gap-3">
+    <h2 class="mb-0"><i class="bi bi-person-plus me-2 text-primary"></i>@L("New Employee","موظف جديد")</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm ms-auto">
+        <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@L("Back","رجوع")
+    </a>
+</div>
+
+<div class="card shadow-sm" style="max-width:640px">
+    <div class="card-body p-4">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">@L("Name","الاسم") <span class="text-danger">*</span></label>
+                <input asp-for="Name" class="form-control" required />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">@L("National ID","رقم الهوية")</label>
+                    <input asp-for="NationalId" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">@L("Contact","التواصل")</label>
+                    <input asp-for="ContactInfo" class="form-control" />
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">@L("Monthly Salary (SAR)","الراتب الشهري (ر.س)")</label>
+                    <input asp-for="MonthlySalary" type="number" step="0.01" min="0" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">@L("Start Date","تاريخ البدء")</label>
+                    <input asp-for="StartDate" type="date" class="form-control" value="@Model.StartDate.ToString("yyyy-MM-dd")" />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold">@L("Opening Balance","الرصيد الافتتاحي")</label>
+                <input asp-for="OpeningBalance" type="number" step="0.01" class="form-control" />
+                <div class="form-text">@L("Previous unpaid amount owed to this employee.","المبلغ المستحق السابق لهذا الموظف.")</div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">@L("Notes","ملاحظات")</label>
+                <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle me-1"></i>@L("Save","حفظ")
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">@L("Cancel","إلغاء")</a>
+            </div>
+        </form>
+    </div>
+</div>

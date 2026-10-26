@@ -1,0 +1,202 @@
+@using InvoiceMS.Application.DTOs.Employee
+@model EmployeeDto
+@{
+    var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    ViewData["Title"] = isAr ? $"حساب: {Model.Name}" : $"Account: {Model.Name}";
+    string L(string en, string ar) => isAr ? ar : en;
+    var advances = (ViewBag.Advances as List<EmployeeAdvanceDto>) ?? new();
+}
+
+<div class="d-flex align-items-center mb-4 gap-3 flex-wrap">
+    <h2 class="mb-0">
+        <i class="bi bi-person-badge me-2 text-primary"></i>@Model.Name
+    </h2>
+    <div class="ms-auto d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-pencil me-1"></i>@L("Edit","تعديل")
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@L("Back","رجوع")
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@* Balance banner *@
+<div class="alert @(Model.Balance > 0 ? "alert-danger" : "alert-success") d-flex align-items-center gap-3 mb-4" role="alert">
+    <i class="bi @(Model.Balance > 0 ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill") fs-4"></i>
+    <div class="flex-grow-1">
+        <div class="fw-bold fs-5">@L("Balance Owed","الرصيد المستحق"): @Model.Balance.ToString("N2") @L("SAR","ر.س")</div>
+        <div class="small opacity-75">@L("Opening","افتتاحي") @Model.OpeningBalance.ToString("N2") + @L("Accrued","مستحق") @Model.AccruedSalary.ToString("N2") − @L("Advances","سلف") @Model.TotalAdvances.ToString("N2")</div>
+    </div>
+    @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.Employees.Edit))
+    {
+        <form asp-action="PaySalary" method="post" class="d-flex align-items-center gap-2 flex-shrink-0"
+              onsubmit="return confirm('@L("Mark salary as paid and reset accrual from this date?","تأكيد دفع الراتب وإعادة تشغيل الاستحقاق من هذا التاريخ؟")')">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="date" name="paymentDate" class="form-control form-control-sm"
+                   value="@DateTime.Today.ToString("yyyy-MM-dd")" style="width:150px" required />
+            <button type="submit" class="btn btn-light btn-sm fw-semibold text-nowrap">
+                <i class="bi bi-cash-stack me-1"></i>@L("Pay Salary","دفع الراتب")
+            </button>
+        </form>
+    }
+</div>
+
+<div class="row g-4">
+
+    @* ── Salary Summary ── *@
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header fw-semibold" style="background:#0a2947;color:#fff">
+                <i class="bi bi-wallet2 me-2"></i>@L("Salary Summary","ملخص الراتب")
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-borderless mb-0">
+                    <tbody>
+                        <tr>
+                            <td class="text-muted small">@L("Monthly Salary","الراتب الشهري")</td>
+                            <td class="text-end fw-semibold">@Model.MonthlySalary.ToString("N2")</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted small">@L("Daily Rate","المعدل اليومي")</td>
+                            <td class="text-end fw-semibold">@Model.DailyRate.ToString("N2")</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted small">@L("Start Date","تاريخ البدء")</td>
+                            <td class="text-end">@Model.StartDate.ToString("yyyy-MM-dd")</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted small">@L("Days Elapsed","الأيام المنقضية")</td>
+                            <td class="text-end">@Model.DaysElapsed @L("days","أيام")</td>
+                        </tr>
+                        <tr class="table-light">
+                            <td class="fw-semibold">@L("Accrued to Date","المستحق حتى الآن")</td>
+                            <td class="text-end fw-bold text-primary">@Model.AccruedSalary.ToString("N2")</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">@L("Opening Balance","الرصيد الافتتاحي")</td>
+                            <td class="text-end fw-semibold">@Model.OpeningBalance.ToString("N2")</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold text-warning">@L("Total Advances","إجمالي السلف")</td>
+                            <td class="text-end fw-bold text-warning">−@Model.TotalAdvances.ToString("N2")</td>
+                        </tr>
+                        <tr class="table-light">
+                            <td class="fw-bold">@L("Balance Owed","الرصيد المستحق")</td>
+                            <td class="text-end fw-bold fs-5 @(Model.Balance > 0 ? "text-danger" : "text-success")">@Model.Balance.ToString("N2")</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    @* ── Advances ── *@
+    <div class="col-12 col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold d-flex align-items-center gap-2" style="background:#0a2947;color:#fff">
+                <i class="bi bi-cash-coin"></i>
+                @L("Financial Advances","السلف المالية")
+                <span class="badge bg-light text-dark ms-auto">@advances.Count</span>
+            </div>
+            <div class="card-body pb-2">
+
+                @* Add advance form *@
+                @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.Employees.Add))
+                {
+                    <form asp-action="AddAdvance" method="post" class="row g-2 mb-3 align-items-end">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="EmployeeId" value="@Model.Id" />
+                        <div class="col-sm-4 col-md-3">
+                            <label class="form-label form-label-sm">@L("Date","التاريخ")</label>
+                            <input type="date" name="Date" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-sm-4 col-md-3">
+                            <label class="form-label form-label-sm">@L("Amount (SAR)","المبلغ (ر.س)")</label>
+                            <input type="number" name="Amount" step="0.01" min="0.01" class="form-control form-control-sm" placeholder="0.00" required />
+                        </div>
+                        <div class="col-sm-4 col-md-4">
+                            <label class="form-label form-label-sm">@L("Notes","ملاحظات")</label>
+                            <input type="text" name="Notes" class="form-control form-control-sm" placeholder="@L("Optional","اختياري")" />
+                        </div>
+                        <div class="col-sm-auto">
+                            <button type="submit" class="btn btn-warning btn-sm">
+                                <i class="bi bi-plus-circle me-1"></i>@L("Add Advance","إضافة سلفة")
+                            </button>
+                        </div>
+                    </form>
+                }
+
+                @if (!advances.Any())
+                {
+                    <p class="text-muted text-center py-3">@L("No advances recorded.","لا توجد سلف مسجلة.")</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>@L("Date","التاريخ")</th>
+                                    <th>@L("Reference","المرجع")</th>
+                                    <th class="text-end">@L("Amount","المبلغ")</th>
+                                    <th>@L("Notes","ملاحظات")</th>
+                                    @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.Employees.Delete))
+                                    {
+                                        <th></th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{ int n = 0; }
+                                @foreach (var adv in advances)
+                                {
+                                    n++;
+                                    <tr>
+                                        <td class="text-muted small">@n</td>
+                                        <td>@adv.Date.ToString("yyyy-MM-dd")</td>
+                                        <td class="font-monospace small text-muted">@adv.ReferenceNumber</td>
+                                        <td class="text-end fw-semibold text-warning">@adv.Amount.ToString("N2")</td>
+                                        <td class="text-muted small">@adv.Notes</td>
+                                        @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.Employees.Delete))
+                                        {
+                                            <td>
+                                                <form asp-action="DeleteAdvance" method="post" class="d-inline"
+                                                      onsubmit="return confirm('@L("Delete this advance?","حذف هذه السلفة؟")')">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@adv.Id" />
+                                                    <input type="hidden" name="employeeId" value="@Model.Id" />
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-light fw-bold">
+                                <tr>
+                                    <td colspan="3">@L("Total","الإجمالي")</td>
+                                    <td class="text-end text-warning">@advances.Sum(a => a.Amount).ToString("N2")</td>
+                                    <td colspan="2"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+</div>

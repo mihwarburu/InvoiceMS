@@ -17,6 +17,7 @@
         "Vendor"    => isAr ? "مورد"   : "Vendor",
         "Carrier"   => isAr ? "ناقل"   : "Carrier",
         "Equipment" => isAr ? "معدات"  : "Equipment",
+        "Employee"  => isAr ? "موظف"   : "Employee",
         _           => cat
     };
 
@@ -26,15 +27,17 @@
         "Vendor"    => "bg-success text-white",
         "Carrier"   => "bg-danger text-white",
         "Equipment" => "bg-warning text-dark",
+        "Employee"  => "bg-primary text-white",
         _           => "bg-secondary text-white"
     };
 
     string AccountUrl(LiabilityReceivableRow r) => r.Category switch
     {
-        "Customer"  => Url.Action("Account",              "Vouchers", new { customerId = r.Id })!,
-        "Vendor"    => Url.Action("VendorAccount",        "Vouchers", new { vendorId   = r.Id })!,
-        "Carrier"   => Url.Action("CarrierAccount",       "Vouchers", new { carrierId  = r.Id })!,
-        "Equipment" => Url.Action("EquipmentCompanyAccount","Vouchers",new { companyId  = r.Id })!,
+        "Customer"  => Url.Action("Account",               "Vouchers",   new { customerId = r.Id })!,
+        "Vendor"    => Url.Action("VendorAccount",         "Vouchers",   new { vendorId   = r.Id })!,
+        "Carrier"   => Url.Action("CarrierAccount",        "Vouchers",   new { carrierId  = r.Id })!,
+        "Equipment" => Url.Action("EquipmentCompanyAccount","Vouchers",   new { companyId  = r.Id })!,
+        "Employee"  => Url.Action("Account",               "Employees",  new { id         = r.Id })!,
         _           => "#"
     };
 }

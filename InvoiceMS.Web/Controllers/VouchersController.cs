@@ -8,6 +8,7 @@ using InvoiceMS.Application.DTOs.Invoice;
 using InvoiceMS.Application.DTOs.VendorPayment;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Enums;
+using InvoiceMS.Application.DTOs.Employee;
 using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -31,6 +32,7 @@ public class VouchersController : Controller
     private readonly IEquipmentCompanyService         _eqCompanyService;
     private readonly IEquipmentCompanyPaymentService  _eqCompanyPaymentService;
     private readonly IEquipmentCardService            _eqCardService;
+    private readonly IEmployeeService                 _employeeService;
     private readonly IConfiguration                   _config;
     private readonly IWebHostEnvironment              _env;
     private readonly IAuditService                    _audit;
@@ -46,6 +48,7 @@ public class VouchersController : Controller
         IEquipmentCompanyService        eqCompanyService,
         IEquipmentCompanyPaymentService eqCompanyPaymentService,
         IEquipmentCardService           eqCardService,
+        IEmployeeService                employeeService,
         IConfiguration                  config,
         IWebHostEnvironment             env,
         IAuditService                   audit)
@@ -60,6 +63,7 @@ public class VouchersController : Controller
         _eqCompanyService        = eqCompanyService;
         _eqCompanyPaymentService = eqCompanyPaymentService;
         _eqCardService           = eqCardService;
+        _employeeService         = employeeService;
         _config                  = config;
         _env                     = env;
         _audit                   = audit;
@@ -2675,9 +2679,23 @@ public class VouchersController : Controller
             .OrderByDescending(r => r.Balance)
             .ToList();
 
+        var employees = await _employeeService.GetAllAsync();
+        var employeeLiabilities = employees
+            .Select(e => new LiabilityReceivableRow
+            {
+                Id       = e.Id,
+                Name     = e.Name,
+                Category = "Employee",
+                Balance  = e.Balance
+            })
+            .Where(r => r.Balance > 0)
+            .OrderByDescending(r => r.Balance)
+            .ToList();
+
         var liabilities = vendorLiabilities
             .Concat(carrierLiabilities)
             .Concat(eqLiabilities)
+            .Concat(employeeLiabilities)
             .ToList();
 
         ViewBag.Receivables      = receivables;
@@ -2791,9 +2809,23 @@ public class VouchersController : Controller
             .OrderByDescending(r => r.Balance)
             .ToList();
 
+        var employeesLR = await _employeeService.GetAllAsync();
+        var employeeLiabilitiesLR = employeesLR
+            .Select(e => new LiabilityReceivableRow
+            {
+                Id       = e.Id,
+                Name     = e.Name,
+                Category = "Employee",
+                Balance  = e.Balance
+            })
+            .Where(r => r.Balance > 0)
+            .OrderByDescending(r => r.Balance)
+            .ToList();
+
         var liabilities = vendorLiabilities
             .Concat(carrierLiabilities)
             .Concat(eqLiabilities)
+            .Concat(employeeLiabilitiesLR)
             .ToList();
 
         return (receivables, liabilities);
@@ -2899,7 +2931,7 @@ public class VouchersController : Controller
         {
             liabNum++;
             string typeLabel = isAr
-                ? r.Category switch { "Vendor" => "مورد", "Carrier" => "ناقل", "Equipment" => "معدات", _ => r.Category }
+                ? r.Category switch { "Vendor" => "مورد", "Carrier" => "ناقل", "Equipment" => "معدات", "Employee" => "موظف", _ => r.Category }
                 : r.Category;
             ws.Cell(liabRow, 1).Value = liabNum;
             ws.Cell(liabRow, 2).Value = r.Name;
@@ -2979,7 +3011,7 @@ public class VouchersController : Controller
                         {
                             n++;
                             string bg = n % 2 == 0 ? "#f4f6f9" : Colors.White.ToString();
-                            string typeAr = type switch { "Vendor" => "مورد", "Carrier" => "ناقل", "Equipment" => "معدات", _ => type };
+                            string typeAr = type switch { "Vendor" => "مورد", "Carrier" => "ناقل", "Equipment" => "معدات", "Employee" => "موظف", _ => type };
                             t.Cell().Background(bg).Padding(4).AlignCenter().Text(balance.ToString("N2")).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(4).AlignCenter().Text(typeAr).FontSize(fz).FontFamily("Amiri");
                             t.Cell().Background(bg).Padding(4).AlignRight().Text(name).FontSize(fz).FontFamily("Amiri");

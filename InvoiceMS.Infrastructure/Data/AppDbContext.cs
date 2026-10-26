@@ -35,6 +35,8 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<Location>                  Locations                  { get; set; }
     public DbSet<EquipmentCompanyPayment>   EquipmentCompanyPayments   { get; set; }
     public DbSet<KpiTarget>                 KpiTargets                 { get; set; }
+    public DbSet<Employee>                  Employees                  { get; set; }
+    public DbSet<EmployeeAdvance>           EmployeeAdvances           { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -353,6 +355,23 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .WithMany()
              .HasForeignKey(p => p.EquipmentCompanyId)
              .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Employee>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.MonthlySalary).HasPrecision(18, 2);
+            e.Property(x => x.OpeningBalance).HasPrecision(18, 2);
+        });
+
+        modelBuilder.Entity<EmployeeAdvance>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.HasOne(x => x.Employee)
+             .WithMany(x => x.Advances)
+             .HasForeignKey(x => x.EmployeeId)
+             .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

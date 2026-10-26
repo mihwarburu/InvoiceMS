@@ -899,6 +899,14 @@
                     <i class="bi bi-truck-flatbed"></i> @(_isAr  ? "أوامر التحميل" : "Loading Orders")
                 </a>
             }
+            @if (User.HasPermission(Permissions.Employees.View))
+            {
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Employees" ? "active" : "")"
+                   asp-controller="Employees" asp-action="Index">
+                    <i class="bi bi-person-badge"></i>
+                    <span>@(_isAr ? "الموظفون" : "Employees")</span>
+                </a>
+            }
             @if (User.HasPermission(Permissions.Reports.View))
             {
                 var _rCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
