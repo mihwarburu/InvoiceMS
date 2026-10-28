@@ -37,6 +37,8 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<KpiTarget>                 KpiTargets                 { get; set; }
     public DbSet<Employee>                  Employees                  { get; set; }
     public DbSet<EmployeeAdvance>           EmployeeAdvances           { get; set; }
+    public DbSet<DailyReport>              DailyReports               { get; set; }
+    public DbSet<DailyReportTask>          DailyReportTasks           { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -371,6 +373,24 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.HasOne(x => x.Employee)
              .WithMany(x => x.Advances)
              .HasForeignKey(x => x.EmployeeId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DailyReport>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne(x => x.Employee)
+             .WithMany()
+             .HasForeignKey(x => x.EmployeeId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DailyReportTask>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne(x => x.DailyReport)
+             .WithMany(x => x.Tasks)
+             .HasForeignKey(x => x.DailyReportId)
              .OnDelete(DeleteBehavior.Cascade);
         });
     }

@@ -1,0 +1,100 @@
+@using InvoiceMS.Application.DTOs.DailyReport
+@model EditDailyReportDto
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "تعديل التقرير اليومي" : "Edit Daily Report";
+    string L(string en, string ar) => isAr ? ar : en;
+    string empName = ViewBag.EmployeeName as string ?? "";
+}
+
+<div class="container-fluid py-3">
+    <div class="d-flex align-items-center mb-3 gap-2">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-@(isAr ? "right" : "left")"></i>
+        </a>
+        <h5 class="mb-0 fw-bold">@L("Edit Daily Report","تعديل التقرير اليومي")</h5>
+        <a asp-action="View" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary ms-auto" target="_blank">
+            <i class="bi bi-printer me-1"></i>@L("Print","طباعة")
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="EmployeeId" />
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">@L("Employee","الموظف")</label>
+                        <div class="form-control-plaintext fw-semibold">@empName</div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">@L("Date","التاريخ")</label>
+                        <input asp-for="Date" type="date" class="form-control" />
+                    </div>
+                </div>
+
+                <h6 class="fw-semibold mb-2">@L("Tasks","المهام")</h6>
+                <div class="table-responsive mb-3">
+                    <table class="table table-bordered table-sm align-middle" dir="rtl">
+                        <thead class="table-light text-center">
+                            <tr>
+                                <th style="width:40%">@L("Planned Task","المهام المقرر إنجازها")</th>
+                                <th style="width:15%">@L("Completed","منجزة")</th>
+                                <th>@L("Not Completed Reason","المهام التي لم يتم تنفيذها")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Tasks.Count; i++)
+                            {
+                                <tr>
+                                    <td>
+                                        <textarea name="Tasks[@i].PlannedTask"
+                                                  class="form-control form-control-sm border-0"
+                                                  placeholder="@L("Task description...","وصف المهمة...")"
+                                                  dir="auto" rows="2" style="resize:vertical;min-height:48px">@Model.Tasks[i].PlannedTask</textarea>
+                                    </td>
+                                    <td class="text-center">
+                                        <input type="checkbox" name="Tasks[@i].IsCompleted" value="true"
+                                               @(Model.Tasks[i].IsCompleted ? "checked" : "")
+                                               class="form-check-input" style="width:1.2rem;height:1.2rem" />
+                                        <input type="hidden" name="Tasks[@i].IsCompleted" value="false" />
+                                    </td>
+                                    <td>
+                                        <textarea name="Tasks[@i].PendingReason"
+                                                  class="form-control form-control-sm border-0"
+                                                  placeholder="@L("Reason if not completed...","سبب عدم الإنجاز...")"
+                                                  dir="auto" rows="2" style="resize:vertical;min-height:48px">@Model.Tasks[i].PendingReason</textarea>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">@L("Notes","الملاحظات")</label>
+                        <textarea asp-for="Notes" class="form-control" rows="3" dir="auto"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">@L("Management Recommendations","التوصيات وملاحظات الإدارة")</label>
+                        <textarea asp-for="ManagementNotes" class="form-control" rows="3" dir="auto"></textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle me-1"></i>@L("Save","حفظ")
+                    </button>
+                    <a asp-action="View" asp-route-id="@Model.Id" class="btn btn-outline-secondary" target="_blank">
+                        <i class="bi bi-eye me-1"></i>@L("View","عرض")
+                    </a>
+                    <a asp-action="Index" class="btn btn-outline-secondary">@L("Cancel","إلغاء")</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

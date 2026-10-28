@@ -1,9 +1,11 @@
 @using InvoiceMS.Application.DTOs.Employee
+@using Microsoft.AspNetCore.Identity
 @model EditEmployeeDto
 @{
     var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
     ViewData["Title"] = isAr ? "تعديل الموظف" : "Edit Employee";
     string L(string en, string ar) => isAr ? ar : en;
+    var systemUsers = ViewBag.SystemUsers as List<IdentityUser> ?? new();
 }
 
 <div class="d-flex align-items-center mb-4 gap-3">
@@ -52,9 +54,23 @@
                 <input asp-for="OpeningBalance" type="number" step="0.01" class="form-control" />
             </div>
 
-            <div class="mb-4">
+            <div class="mb-3">
                 <label class="form-label fw-semibold">@L("Notes","ملاحظات")</label>
                 <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">@L("Linked System User","مستخدم النظام المرتبط")</label>
+                <select asp-for="UserId" class="form-select">
+                    <option value="">— @L("None (not linked)","غير مرتبط") —</option>
+                    @foreach (var u in systemUsers)
+                    {
+                        <option value="@u.Id" selected="@(Model.UserId == u.Id)">
+                            @(u.UserName ?? u.Email)
+                        </option>
+                    }
+                </select>
+                <div class="form-text">@L("Link this employee to a system account so they can submit daily reports.","اربط هذا الموظف بحساب في النظام ليتمكن من تقديم التقارير اليومية.")</div>
             </div>
 
             <div class="d-flex gap-2">

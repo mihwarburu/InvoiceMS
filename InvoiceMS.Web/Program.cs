@@ -122,6 +122,7 @@ builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddScoped<IEquipmentCompanyPaymentService, EquipmentCompanyPaymentService>();
 builder.Services.AddScoped<IEmployeeService, EmployeeService>();
 builder.Services.AddScoped<IEmployeeAdvanceService, EmployeeAdvanceService>();
+builder.Services.AddScoped<IDailyReportService, DailyReportService>();
 
 var app = builder.Build();
 
@@ -231,11 +232,47 @@ using (var scope = app.Services.CreateScope())
     if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
         await userManager.AddToRoleAsync(adminUser, "Admin");
 
-    // Assign SuperAdmin role to the designated user (phone: 0508860113)
-    var superAdminPhone = "0508860113";
+    // Assign SuperAdmin role and all permissions to the designated user (phone: 0534186864)
+    var superAdminPhone = "0534186864";
     var superAdminUser = userManager.Users.FirstOrDefault(u => u.PhoneNumber == superAdminPhone);
-    if (superAdminUser != null && !await userManager.IsInRoleAsync(superAdminUser, "SuperAdmin"))
-        await userManager.AddToRoleAsync(superAdminUser, "SuperAdmin");
+    if (superAdminUser != null)
+    {
+        if (!await userManager.IsInRoleAsync(superAdminUser, "SuperAdmin"))
+            await userManager.AddToRoleAsync(superAdminUser, "SuperAdmin");
+        if (!await userManager.IsInRoleAsync(superAdminUser, "Admin"))
+            await userManager.AddToRoleAsync(superAdminUser, "Admin");
+
+        var existingClaims = await userManager.GetClaimsAsync(superAdminUser);
+        var existingPerms  = existingClaims
+            .Where(c => c.Type == InvoiceMS.Application.Constants.Permissions.ClaimType)
+            .Select(c => c.Value)
+            .ToHashSet();
+        foreach (var perm in InvoiceMS.Application.Constants.Permissions.All())
+        {
+            if (!existingPerms.Contains(perm))
+                await userManager.AddClaimAsync(superAdminUser,
+                    new System.Security.Claims.Claim(
+                        InvoiceMS.Application.Constants.Permissions.ClaimType, perm));
+        }
+    }
+
+    // Ensure all Admin (non-SuperAdmin) users have all permission claims assigned.
+    // This runs once per admin on first deploy; UpdateSecurityStamp forces a re-login
+    // so the new claims are picked up immediately.
+    var adminUsers = await userManager.GetUsersInRoleAsync("Admin");
+    foreach (var au in adminUsers)
+    {
+        if (await userManager.IsInRoleAsync(au, "SuperAdmin")) continue;
+        var auClaims     = await userManager.GetClaimsAsync(au);
+        var auPerms      = auClaims.Where(c => c.Type == InvoiceMS.Application.Constants.Permissions.ClaimType).Select(c => c.Value).ToHashSet();
+        var missingPerms = InvoiceMS.Application.Constants.Permissions.All().Where(p => !auPerms.Contains(p)).ToList();
+        if (missingPerms.Count > 0)
+        {
+            foreach (var perm in missingPerms)
+                await userManager.AddClaimAsync(au, new System.Security.Claims.Claim(InvoiceMS.Application.Constants.Permissions.ClaimType, perm));
+            await userManager.UpdateSecurityStampAsync(au);
+        }
+    }
 
     // Ensure every other user has at least the "User" role
     var allUsers = userManager.Users.ToList();

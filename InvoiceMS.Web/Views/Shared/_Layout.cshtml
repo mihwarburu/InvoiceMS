@@ -907,6 +907,14 @@
                     <span>@(_isAr ? "الموظفون" : "Employees")</span>
                 </a>
             }
+            @if (User.HasPermission(Permissions.DailyReports.View))
+            {
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DailyReports" ? "active" : "")"
+                   asp-controller="DailyReports" asp-action="Index">
+                    <i class="bi bi-journal-text"></i>
+                    <span>@(_isAr ? "التقارير اليومية" : "Daily Reports")</span>
+                </a>
+            }
             @if (User.HasPermission(Permissions.Reports.View))
             {
                 var _rCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -1493,13 +1501,16 @@
                                     document.body.appendChild(ns);
                                     document.body.removeChild(ns);
                                 });
+                                document.body.classList.remove('is-submitting');
+                                if (btn) btn.disabled = false;
+                            } else {
+                                // Error page without #content-real (e.g. exception page, antiforgery fail)
+                                window.location.href = finalBase;
                             }
                         } catch (err) {
                             window.location.href = finalBase; // fallback
                         }
-                        document.body.classList.remove('is-submitting');
-                        if (btn) btn.disabled = false;
-                    }   
+                    }
                 }
             }, 20);
         });

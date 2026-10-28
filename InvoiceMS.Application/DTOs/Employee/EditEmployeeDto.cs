@@ -10,4 +10,5 @@ public class EditEmployeeDto
     public decimal MonthlySalary { get; set; }
     public DateTime StartDate { get; set; }
     public decimal OpeningBalance { get; set; }
+    public string? UserId { get; set; }
 }

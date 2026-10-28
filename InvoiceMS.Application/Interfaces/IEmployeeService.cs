@@ -11,4 +11,5 @@ public interface IEmployeeService
     Task ToggleActiveAsync(Guid id);
     Task DeleteAsync(Guid id);
     Task PaySalaryAsync(Guid id, DateTime paymentDate);
+    Task<EmployeeDto?> GetByUserIdAsync(string userId);
 }

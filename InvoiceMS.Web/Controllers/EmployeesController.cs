@@ -4,6 +4,7 @@ using InvoiceMS.Application.DTOs.Employee;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceMS.Web.Controllers;
@@ -14,12 +15,15 @@ public class EmployeesController : Controller
     private readonly IEmployeeService        _employeeService;
     private readonly IEmployeeAdvanceService _advanceService;
     private readonly IAuditService           _audit;
+    private readonly UserManager<IdentityUser> _userManager;
 
-    public EmployeesController(IEmployeeService employeeService, IEmployeeAdvanceService advanceService, IAuditService audit)
+    public EmployeesController(IEmployeeService employeeService, IEmployeeAdvanceService advanceService,
+        IAuditService audit, UserManager<IdentityUser> userManager)
     {
         _employeeService = employeeService;
         _advanceService  = advanceService;
         _audit           = audit;
+        _userManager     = userManager;
     }
 
     public async Task<IActionResult> Index(string? search, int page = 1)
@@ -66,6 +70,7 @@ public class EmployeesController : Controller
         if (!User.HasPermission(Permissions.Employees.Edit)) return Forbid();
         var e = await _employeeService.GetByIdAsync(id);
         if (e == null) return NotFound();
+        ViewBag.SystemUsers = _userManager.Users.ToList();
         return View(new EditEmployeeDto
         {
             Id             = e.Id,
@@ -75,7 +80,8 @@ public class EmployeesController : Controller
             Notes          = e.Notes,
             MonthlySalary  = e.MonthlySalary,
             StartDate      = e.StartDate,
-            OpeningBalance = e.OpeningBalance
+            OpeningBalance = e.OpeningBalance,
+            UserId         = e.UserId
         });
     }
 
@@ -84,7 +90,11 @@ public class EmployeesController : Controller
     public async Task<IActionResult> Edit(EditEmployeeDto dto)
     {
         if (!User.HasPermission(Permissions.Employees.Edit)) return Forbid();
-        if (!ModelState.IsValid) return View(dto);
+        if (!ModelState.IsValid)
+        {
+            ViewBag.SystemUsers = _userManager.Users.ToList();
+            return View(dto);
+        }
         await _employeeService.UpdateAsync(dto);
         await _audit.LogAsync(
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",

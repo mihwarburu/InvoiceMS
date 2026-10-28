@@ -124,7 +124,15 @@ public static class Permissions
         public const string Delete = "Employees.Delete";
     }
 
-    public static readonly string[] Modules    = ["Customers", "Vendors", "Carriers", "Invoices", "Vehicles", "Vouchers", "Reports", "Matching", "LoadingOrders", "BreakEven", "EquipmentCompanies", "Equipments", "EquipmentCards", "Locations", "Employees"];
+    public static class DailyReports
+    {
+        public const string View   = "DailyReports.View";
+        public const string Add    = "DailyReports.Add";
+        public const string Edit   = "DailyReports.Edit";
+        public const string Delete = "DailyReports.Delete";
+    }
+
+    public static readonly string[] Modules    = ["Customers", "Vendors", "Carriers", "Invoices", "Vehicles", "Vouchers", "Reports", "Matching", "LoadingOrders", "BreakEven", "EquipmentCompanies", "Equipments", "EquipmentCards", "Locations", "Employees", "DailyReports"];
     public static readonly string[] Operations = ["View", "Add", "Edit", "Delete"];
 
     public static string Build(string module, string operation) => $"{module}.{operation}";

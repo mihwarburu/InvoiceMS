@@ -192,7 +192,14 @@ public class AdminController : Controller
         {
             var isAdmin = await _userManager.IsInRoleAsync(user, "Admin");
             if (model.IsAdmin && !isAdmin)
+            {
                 await _userManager.AddToRoleAsync(user, "Admin");
+                // Auto-assign all permissions when promoting to Admin so the user keeps full access
+                var existingClaims = await _userManager.GetClaimsAsync(user);
+                var existingPerms  = existingClaims.Where(c => c.Type == Permissions.ClaimType).Select(c => c.Value).ToHashSet();
+                foreach (var perm in Permissions.All().Where(p => !existingPerms.Contains(p)))
+                    await _userManager.AddClaimAsync(user, new Claim(Permissions.ClaimType, perm));
+            }
             else if (!model.IsAdmin && isAdmin)
                 await _userManager.RemoveFromRoleAsync(user, "Admin");
         }

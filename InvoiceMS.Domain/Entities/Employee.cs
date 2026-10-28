@@ -11,6 +11,7 @@ public class Employee
     public DateTime StartDate { get; set; } = DateTime.Today;
     public decimal OpeningBalance { get; set; }
     public bool IsActive { get; set; } = true;
+    public string? UserId { get; set; }
 
     public ICollection<EmployeeAdvance> Advances { get; set; } = new List<EmployeeAdvance>();
 }

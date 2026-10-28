@@ -58,6 +58,7 @@ public class EmployeeService : IEmployeeService
         e.MonthlySalary  = dto.MonthlySalary;
         e.StartDate      = dto.StartDate;
         e.OpeningBalance = dto.OpeningBalance;
+        e.UserId         = string.IsNullOrEmpty(dto.UserId) ? null : dto.UserId;
         await _db.SaveChangesAsync();
     }
 
@@ -75,6 +76,12 @@ public class EmployeeService : IEmployeeService
         if (e == null) return;
         _db.Employees.Remove(e);
         await _db.SaveChangesAsync();
+    }
+
+    public async Task<EmployeeDto?> GetByUserIdAsync(string userId)
+    {
+        var e = await _db.Employees.Include(x => x.Advances).FirstOrDefaultAsync(x => x.UserId == userId);
+        return e == null ? null : Map(e);
     }
 
     public async Task PaySalaryAsync(Guid id, DateTime paymentDate)
@@ -103,6 +110,7 @@ public class EmployeeService : IEmployeeService
             StartDate      = e.StartDate,
             OpeningBalance = e.OpeningBalance,
             IsActive       = e.IsActive,
+            UserId         = e.UserId,
             DaysElapsed    = daysElapsed,
             AccruedSalary  = accrued,
             TotalAdvances  = advances,

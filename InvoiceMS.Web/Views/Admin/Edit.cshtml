@@ -169,8 +169,8 @@
                         }
                     </div>
 
-                    @* Permissions grid — only for non-admin, non-superadmin, non-self users *@
-                    @if (!isSelf && !Model.IsAdmin && !Model.IsSuperAdmin)
+                    @* Permissions grid — shown for all non-superadmin, non-self users (Admins can be restricted) *@
+                    @if (!isSelf && !Model.IsSuperAdmin)
                     {
                         <hr class="my-3" />
                         <div class="mb-4">
@@ -241,5 +241,11 @@ function previewAvatar(input) {
 function setAllPermissions(checked) {
     document.querySelectorAll('.perm-check').forEach(cb => cb.checked = checked);
 }
+// Auto-check all permissions when Admin role is selected
+document.querySelectorAll('input[name="IsAdmin"]').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+        if (this.value === 'true') setAllPermissions(true);
+    });
+});
 </script>
 }

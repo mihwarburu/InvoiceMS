@@ -398,6 +398,66 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.ToTable("CustomerMaterialPrices");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.DailyReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("ManagementNotes")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.ToTable("DailyReports");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.DailyReportTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("DailyReportId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("PendingReason")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("PlannedTask")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DailyReportId");
+
+                    b.ToTable("DailyReportTasks");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Employee", b =>
                 {
                     b.Property<Guid>("Id")
@@ -433,6 +493,9 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("longtext");
 
                     b.HasKey("Id");
 
@@ -1400,6 +1463,28 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Navigation("Customer");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.DailyReport", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.Employee", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Employee");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.DailyReportTask", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.DailyReport", "DailyReport")
+                        .WithMany("Tasks")
+                        .HasForeignKey("DailyReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DailyReport");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.EmployeeAdvance", b =>
                 {
                     b.HasOne("InvoiceMS.Domain.Entities.Employee", "Employee")
@@ -1612,6 +1697,11 @@ namespace InvoiceMS.Infrastructure.Migrations
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Customer", b =>
                 {
                     b.Navigation("Invoices");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.DailyReport", b =>
+                {
+                    b.Navigation("Tasks");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Employee", b =>

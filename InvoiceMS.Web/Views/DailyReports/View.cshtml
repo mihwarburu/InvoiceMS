@@ -1,0 +1,335 @@
+@using InvoiceMS.Application.DTOs.DailyReport
+@model DailyReportDto
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>التقرير اليومي لسير العمل — @Model.Date.ToString("yyyy/MM/dd")</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Arial', sans-serif;
+            font-size: 13px;
+            background: #fff;
+            color: #000;
+            direction: rtl;
+        }
+
+        /* ── LETTERHEAD ── */
+        .letterhead {
+            background: #1a4433;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 24px;
+            position: relative;
+            overflow: hidden;
+            min-height: 110px;
+        }
+        .company-text {
+            text-align: right;
+            color: #c9a84c;
+            flex: 1;
+        }
+        .company-text .name-ar {
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            line-height: 1.2;
+        }
+        .company-text .name-en {
+            font-size: 12px;
+            letter-spacing: 2px;
+            margin: 2px 0;
+        }
+        .company-text .tagline {
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+        .logo-wrap {
+            width: 130px;
+            height: 130px;
+            background: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin: 0 18px;
+            overflow: hidden;
+            padding: 6px;
+        }
+        .logo-wrap img {
+            width: 100%;
+            height: auto;
+        }
+        /* gold geometric decoration on left */
+        .deco {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+            align-items: flex-start;
+        }
+        .deco-shape {
+            background: #c9a84c;
+            height: 28px;
+        }
+        .deco-shape-1 { width: 90px; clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%); }
+        .deco-shape-2 { width: 60px; clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%); opacity: .75; }
+        .deco-shape-3 { width: 36px; clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%); opacity: .5; }
+
+        /* ── PAGE CONTENT ── */
+        .page-content {
+            padding: 20px 40px;
+        }
+        .doc-title {
+            text-align: center;
+            font-size: 17px;
+            font-weight: bold;
+            text-decoration: underline;
+            letter-spacing: 1px;
+            margin-bottom: 18px;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            font-size: 13px;
+        }
+        .info-row .field {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .info-row .field label {
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .info-row .field .value {
+            min-width: 160px;
+            border-bottom: 1px solid #000;
+            padding: 0 4px 2px;
+        }
+        table.tasks {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 16px;
+            font-size: 13px;
+        }
+        table.tasks th, table.tasks td {
+            border: 1px solid #000;
+            padding: 6px 8px;
+            vertical-align: middle;
+        }
+        table.tasks thead th {
+            background: #f0f0f0;
+            text-align: center;
+            font-weight: bold;
+        }
+        table.tasks td.check-col {
+            text-align: center;
+            font-size: 16px;
+        }
+        .section-label {
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        .dotted-lines {
+            margin-bottom: 14px;
+        }
+        .dotted-lines .line {
+            border-bottom: 1px dotted #555;
+            height: 24px;
+            margin-bottom: 4px;
+        }
+        .line-filled {
+            padding: 2px 0;
+            min-height: 24px;
+            border-bottom: 1px dotted #555;
+            margin-bottom: 4px;
+        }
+        .signatures {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+        }
+        .sig-block {
+            text-align: center;
+            width: 45%;
+        }
+        .sig-block .sig-label {
+            font-weight: bold;
+            margin-bottom: 40px;
+        }
+        .sig-block .sig-line {
+            border-top: 1px solid #000;
+            padding-top: 4px;
+            font-size: 12px;
+            color: #555;
+        }
+
+        /* ── FOOTER ── */
+        .page-footer {
+            margin-top: 30px;
+            border-top: 1px solid #ddd;
+        }
+        .footer-contacts {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 8px 40px;
+            font-size: 11px;
+            color: #333;
+            flex-wrap: wrap;
+        }
+        .footer-contacts span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .footer-bar {
+            height: 14px;
+            background: linear-gradient(to left, #1a4433 60%, #c9a84c 100%);
+        }
+
+        /* ── PRINT BUTTON ── */
+        .print-btn {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            background: #0d6efd;
+            color: #fff;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            z-index: 100;
+        }
+        @@media print {
+            .print-btn { display: none; }
+            body { padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <button class="print-btn" onclick="window.print()">طباعة</button>
+
+    <!-- COMPANY HEADER -->
+    <div class="letterhead">
+        <div class="company-text">
+            <div class="name-ar">شركة محور برو</div>
+            <div class="name-en">MIHWAR BURU COMPANY</div>
+            <div class="tagline">••• مقاولات - توريد •••</div>
+        </div>
+        <div class="logo-wrap">
+            <img src="@Url.Content("~/uploads/mihwar.png")" alt="Mihwar Buru" />
+        </div>
+    </div>
+
+    <!-- DOCUMENT BODY -->
+    <div class="page-content">
+        <div class="doc-title">التقرير اليومي لسير العمل</div>
+
+        <div class="info-row">
+            <div class="field">
+                <label>اسم الموظف:</label>
+                <div class="value">@Model.EmployeeName</div>
+            </div>
+            <div class="field">
+                <label>التاريخ :</label>
+                <div class="value">@Model.Date.ToString("yyyy/MM/dd")</div>
+            </div>
+        </div>
+
+        @{
+            var tasks = Model.Tasks.OrderBy(t => t.SortOrder).ToList();
+            while (tasks.Count < 6) tasks.Add(new DailyReportTaskDto());
+        }
+
+        <table class="tasks">
+            <thead>
+                <tr>
+                    <th style="width:38%">المهام المقرر إنجازها</th>
+                    <th style="width:12%">المهام المنجزة</th>
+                    <th>المهام التي لم يتم تنفيذها</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in tasks)
+                {
+                    <tr style="height:34px">
+                        <td>@t.PlannedTask</td>
+                        <td class="check-col">@(t.IsCompleted && !string.IsNullOrWhiteSpace(t.PlannedTask) ? "✅" : "")</td>
+                        <td>@(!t.IsCompleted && !string.IsNullOrWhiteSpace(t.PlannedTask) ? t.PendingReason : "")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="dotted-lines">
+            <div class="section-label">الملاحظات:</div>
+            @if (string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                for (int i = 0; i < 3; i++) { <div class="line"></div> }
+            }
+            else
+            {
+                foreach (var line in Model.Notes.Split('\n'))
+                {
+                    <div class="line-filled">@line</div>
+                }
+                @if (Model.Notes.Split('\n').Length < 3)
+                {
+                    for (int i = Model.Notes.Split('\n').Length; i < 3; i++) { <div class="line"></div> }
+                }
+            }
+        </div>
+
+        <div class="dotted-lines">
+            <div class="section-label">التوصيات وملاحظات الادارة:</div>
+            @if (string.IsNullOrWhiteSpace(Model.ManagementNotes))
+            {
+                for (int i = 0; i < 3; i++) { <div class="line"></div> }
+            }
+            else
+            {
+                foreach (var line in Model.ManagementNotes.Split('\n'))
+                {
+                    <div class="line-filled">@line</div>
+                }
+                @if (Model.ManagementNotes.Split('\n').Length < 3)
+                {
+                    for (int i = Model.ManagementNotes.Split('\n').Length; i < 3; i++) { <div class="line"></div> }
+                }
+            }
+        </div>
+
+        <div class="signatures">
+            <div class="sig-block">
+                <div class="sig-label">توقيع الموظف</div>
+                <div class="sig-line">@Model.EmployeeName</div>
+            </div>
+            <div class="sig-block">
+                <div class="sig-label">توقيع / الإدارة</div>
+                <div class="sig-line"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="page-footer">
+        <div class="footer-contacts">
+            <span>📞 0112415002 &nbsp;-&nbsp; 9200017449</span>
+            <span>🌐 https://mihwarburu.sa</span>
+            <span>📍 المملكة العربية السعودية - الرياض</span>
+        </div>
+        <div class="footer-bar"></div>
+    </div>
+</body>
+</html>
