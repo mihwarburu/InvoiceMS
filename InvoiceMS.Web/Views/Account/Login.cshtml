@@ -183,10 +183,6 @@
         </div>
 
         <p class="alt-link">
-            @(isAr  ? "تسجيل الدخول بالبريد الإلكتروني؟" : "Prefer email login?")
-            <a asp-action="LoginWithEmail">@(isAr  ? "استخدم البريد الإلكتروني" : "Use Email")</a>
-        </p>
-        <p class="alt-link">
             @T.Get("Don't have an account", lang)
             <a asp-action="Register">@T.Get("Register", lang)</a>
         </p>

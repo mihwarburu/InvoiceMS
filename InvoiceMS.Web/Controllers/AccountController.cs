@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.Interfaces;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,27 +12,56 @@ namespace InvoiceMS.Web.Controllers;
 
 public class AccountController : Controller
 {
-    private readonly SignInManager<IdentityUser> _signInManager;
-    private readonly UserManager<IdentityUser>   _userManager;
-    private readonly IOtpService                 _otp;
-    private readonly IEmailOtpService            _emailOtp;
-    private readonly IMemoryCache                _cache;
+    private readonly SignInManager<IdentityUser>  _signInManager;
+    private readonly UserManager<IdentityUser>    _userManager;
+    private readonly IOtpService                  _otp;
+    private readonly IMemoryCache                 _cache;
+    private readonly IDataProtectionProvider      _dp;
 
-    private sealed record PendingAuth(string UserId, string Phone,      bool RememberMe, string ReturnUrl);
-    private sealed record PendingEmailAuth(string UserId, string Email, bool RememberMe, string ReturnUrl);
+    private const string CookieName    = "_otp_pending";
+    private const string ProtectorName = "PendingOtpAuth";
 
     public AccountController(
-        SignInManager<IdentityUser> signInManager,
-        UserManager<IdentityUser>   userManager,
-        IOtpService                 otp,
-        IEmailOtpService            emailOtp,
-        IMemoryCache                cache)
+        SignInManager<IdentityUser>  signInManager,
+        UserManager<IdentityUser>    userManager,
+        IOtpService                  otp,
+        IMemoryCache                 cache,
+        IDataProtectionProvider      dp)
     {
         _signInManager = signInManager;
         _userManager   = userManager;
         _otp           = otp;
-        _emailOtp      = emailOtp;
         _cache         = cache;
+        _dp            = dp;
+    }
+
+    // ── Helpers ────────────────────────────────────────────────────────────
+
+    private void WritePendingCookie(string userId, string phone, string returnUrl)
+    {
+        var value = _dp.CreateProtector(ProtectorName).Protect($"{userId}|{phone}|{returnUrl}");
+        Response.Cookies.Append(CookieName, value, new CookieOptions
+        {
+            HttpOnly  = true,
+            Secure    = Request.IsHttps,
+            SameSite  = SameSiteMode.Lax,
+            Expires   = DateTimeOffset.UtcNow.AddMinutes(15)
+        });
+    }
+
+    private bool TryReadPendingCookie(out string userId, out string phone, out string returnUrl)
+    {
+        userId = phone = returnUrl = "";
+        var raw = Request.Cookies[CookieName];
+        if (string.IsNullOrEmpty(raw)) return false;
+        try
+        {
+            var parts = _dp.CreateProtector(ProtectorName).Unprotect(raw).Split('|', 3);
+            if (parts.Length < 3) return false;
+            userId = parts[0]; phone = parts[1]; returnUrl = parts[2];
+            return true;
+        }
+        catch { return false; }
     }
 
     // ── Login ──────────────────────────────────────────────────────────────
@@ -42,7 +72,6 @@ public class AccountController : Controller
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToAction("Index", "Home");
 
-        // Prevent bfcache so iOS never restores this page with a stale antiforgery token
         Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
         Response.Headers["Pragma"]        = "no-cache";
 
@@ -64,7 +93,6 @@ public class AccountController : Controller
 
         var input = phone.Trim();
 
-        // Try exact match, then try the 05xxx ↔ 9665xxx variant
         var user = await _userManager.Users.FirstOrDefaultAsync(u => u.PhoneNumber == input);
         if (user == null)
         {
@@ -87,67 +115,57 @@ public class AccountController : Controller
 
         if (await _userManager.IsLockedOutAsync(user))
         {
-            var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
-            var lockedClaims = await _userManager.GetClaimsAsync(user);
-            var isPendingUser = lockedClaims.Any(c => c.Type == "registration_pending" && c.Value == "true");
-            ViewBag.Error = isPendingUser
-                ? (isAr ? "حسابك قيد المراجعة، يرجى انتظار موافقة المسؤول." : "Your account is awaiting administrator approval.")
-                : (isAr ? "الحساب موقوف. يرجى التواصل مع المسؤول." : "Account is suspended. Please contact an administrator.");
+            var isAr2       = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+            var lkClaims    = await _userManager.GetClaimsAsync(user);
+            var isPending   = lkClaims.Any(c => c.Type == "registration_pending" && c.Value == "true");
+            ViewBag.Error   = isPending
+                ? (isAr2 ? "حسابك قيد المراجعة، يرجى انتظار موافقة المسؤول." : "Your account is awaiting administrator approval.")
+                : (isAr2 ? "الحساب موقوف. يرجى التواصل مع المسؤول." : "Account is suspended. Please contact an administrator.");
             ViewBag.ReturnUrl = returnUrl;
             return View();
         }
 
-        // Rate-limit: one OTP per phone per 60 seconds
+        // Write session into an encrypted cookie (survives server restarts)
+        WritePendingCookie(user.Id, user.PhoneNumber!, returnUrl ?? "/");
+
+        // Only send a new OTP if the 60-second rate-limit window has passed
         var rateLimitKey = $"otp_ratelimit:{user.PhoneNumber}";
-        if (_cache.TryGetValue(rateLimitKey, out string? existingToken)
-            && _cache.TryGetValue($"pending_auth:{existingToken}", out _))
+        if (!_cache.TryGetValue(rateLimitKey, out _))
         {
-            return RedirectToAction(nameof(VerifyOtp), new { token = existingToken });
-        }
-        _cache.Remove(rateLimitKey);
-
-        // Send OTP and redirect to verification page
-        var token   = Guid.NewGuid().ToString("N");
-        var pending = new PendingAuth(user.Id, user.PhoneNumber!, false, string.IsNullOrEmpty(returnUrl) ? "/" : returnUrl);
-
-        _cache.Set($"pending_auth:{token}", pending,
-            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10) });
-
-        _cache.Set(rateLimitKey, token,
-            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60) });
-
-        try
-        {
-            await _otp.GenerateAndSendAsync(user.PhoneNumber!);
-        }
-        catch (Exception ex)
-        {
-            // SMS delivery failed — the OTP code is still cached, so let the user
-            // proceed to the verify page where they can request a resend.
-            var logger = HttpContext.RequestServices.GetRequiredService<ILogger<AccountController>>();
-            logger.LogError(ex, "Failed to send OTP SMS to {Phone}", user.PhoneNumber);
-            TempData["Error"] = "Could not send SMS. Please use the resend button on the next page.";
+            _cache.Set(rateLimitKey, true,
+                new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60) });
+            try
+            {
+                await _otp.GenerateAndSendAsync(user.PhoneNumber!);
+            }
+            catch (Exception ex)
+            {
+                var logger = HttpContext.RequestServices.GetRequiredService<ILogger<AccountController>>();
+                logger.LogError(ex, "Failed to send OTP SMS to {Phone}", user.PhoneNumber);
+                TempData["Error"] = "Could not send SMS. Please use the resend button on the next page.";
+            }
         }
 
-        return RedirectToAction(nameof(VerifyOtp), new { token });
+        return RedirectToAction(nameof(VerifyOtp));
     }
 
     // ── OTP Verification ───────────────────────────────────────────────────
 
     [HttpGet]
-    public IActionResult VerifyOtp(string token)
+    public IActionResult VerifyOtp()
     {
-        // Prevent bfcache so the OTP page is never served stale
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToAction("Index", "Home");
+
         Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
         Response.Headers["Pragma"]        = "no-cache";
 
-        if (!_cache.TryGetValue($"pending_auth:{token}", out PendingAuth? _))
+        if (!TryReadPendingCookie(out _, out _, out _))
         {
             TempData["Error"] = "انتهت صلاحية الجلسة، يرجى المحاولة مجدداً. / Session expired. Please try again.";
             return RedirectToAction(nameof(Login));
         }
 
-        ViewBag.Token = token;
         if (TempData["Error"]   is string err) ViewBag.Error   = err;
         if (TempData["Success"] is string suc) ViewBag.Success = suc;
         return View();
@@ -155,31 +173,28 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> VerifyOtp(string token, string code)
+    public async Task<IActionResult> VerifyOtp(string code)
     {
-        var cacheKey = $"pending_auth:{token}";
-
-        if (!_cache.TryGetValue(cacheKey, out PendingAuth? pending) || pending is null)
+        if (!TryReadPendingCookie(out var userId, out var phone, out var returnUrl))
         {
-            ViewBag.Error = "Session expired. Please log in again.";
-            ViewBag.Token = token;
-            return View();
+            TempData["Error"] = "Session expired. Please log in again.";
+            return RedirectToAction(nameof(Login));
         }
 
-        if (string.IsNullOrWhiteSpace(code) || !_otp.Verify(pending.Phone, code))
+        if (string.IsNullOrWhiteSpace(code) || !_otp.Verify(phone, code))
         {
             ViewBag.Error = "Invalid or expired code. Please try again.";
-            ViewBag.Token = token;
             return View();
         }
 
-        _cache.Remove(cacheKey);
+        // Clear session cookie
+        Response.Cookies.Delete(CookieName);
 
-        var user = await _userManager.FindByIdAsync(pending.UserId);
+        var user = await _userManager.FindByIdAsync(userId);
         if (user is null)
             return RedirectToAction(nameof(Login));
 
-        await _signInManager.SignInAsync(user, pending.RememberMe);
+        await _signInManager.SignInAsync(user, isPersistent: false);
 
         var isAdmin = await _userManager.IsInRoleAsync(user, "Admin");
         if (!isAdmin)
@@ -190,194 +205,23 @@ public class AccountController : Controller
                 return RedirectToAction("Index", "LoadingOrders");
         }
 
-        return LocalRedirect(pending.ReturnUrl);
+        return LocalRedirect(returnUrl);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ResendOtp(string token)
+    public async Task<IActionResult> ResendOtp()
     {
-        if (!_cache.TryGetValue($"pending_auth:{token}", out PendingAuth? pending) || pending is null)
+        if (!TryReadPendingCookie(out _, out var phone, out _))
             return RedirectToAction(nameof(Login));
 
-        var isAr        = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
-        var rateLimitKey = $"otp_ratelimit:{pending.Phone}";
-        if (_cache.TryGetValue(rateLimitKey, out _))
-        {
-            TempData["Error"] = isAr ? "يرجى الانتظار قبل طلب رمز جديد." : "Please wait before requesting a new code.";
-            return RedirectToAction(nameof(VerifyOtp), new { token });
-        }
-
-        _cache.Set(rateLimitKey, true,
-            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60) });
-
-        try
-        {
-            await _otp.GenerateAndSendAsync(pending.Phone);
-            TempData["Success"] = isAr ? "تم إرسال رمز جديد." : "A new code has been sent.";
-        }
-        catch
-        {
-            TempData["Error"] = isAr ? "فشل إرسال الرمز. يرجى المحاولة مرة أخرى." : "Failed to send code. Please try again.";
-        }
-
-        return RedirectToAction(nameof(VerifyOtp), new { token });
-    }
-
-    // ── Email OTP Login ────────────────────────────────────────────────────
-
-    [HttpGet]
-    public IActionResult LoginWithEmail(string? returnUrl = null)
-    {
-        if (User.Identity?.IsAuthenticated == true)
-            return RedirectToAction("Index", "Home");
-
-        ViewBag.ReturnUrl = returnUrl;
-        return View();
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> LoginWithEmail(string email, string? returnUrl = null)
-    {
-        if (string.IsNullOrWhiteSpace(email))
-        {
-            ViewBag.Error     = "Email address is required.";
-            ViewBag.ReturnUrl = returnUrl;
-            return View();
-        }
-
-        var normalized = email.Trim().ToLowerInvariant();
-        var user       = await _userManager.FindByEmailAsync(normalized);
-
-        if (user is null)
-        {
-            ViewBag.Error     = "No account found with this email address.";
-            ViewBag.ReturnUrl = returnUrl;
-            return View();
-        }
-
-        if (await _userManager.IsLockedOutAsync(user))
-        {
-            ViewBag.Error     = "Account is locked. Please contact an administrator.";
-            ViewBag.ReturnUrl = returnUrl;
-            return View();
-        }
-
-        var rateLimitKey = $"email_otp_ratelimit:{normalized}";
-        if (_cache.TryGetValue(rateLimitKey, out _))
-        {
-            ViewBag.Error     = "A code was recently sent. Please wait 60 seconds before requesting a new one.";
-            ViewBag.ReturnUrl = returnUrl;
-            return View();
-        }
-
-        var token   = Guid.NewGuid().ToString("N");
-        var pending = new PendingEmailAuth(user.Id, normalized, false, returnUrl ?? "/");
-
-        _cache.Set($"pending_email_auth:{token}", pending,
-            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10) });
-
-        _cache.Set(rateLimitKey, true,
-            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60) });
-
-        try
-        {
-            await _emailOtp.GenerateAndSendAsync(normalized);
-        }
-        catch
-        {
-            _cache.Remove($"pending_email_auth:{token}");
-            _cache.Remove(rateLimitKey);
-            ViewBag.Error     = "Failed to send the code. Please check the email address and try again.";
-            ViewBag.ReturnUrl = returnUrl;
-            return View();
-        }
-
-        return RedirectToAction(nameof(VerifyEmailOtp), new { token });
-    }
-
-    // ── Email OTP Verification ─────────────────────────────────────────────
-
-    [HttpGet]
-    public IActionResult VerifyEmailOtp(string token)
-    {
-        if (!_cache.TryGetValue($"pending_email_auth:{token}", out PendingEmailAuth? pending) || pending is null)
-            return RedirectToAction(nameof(LoginWithEmail));
-
-        ViewBag.Token = token;
-        ViewBag.Email = pending.Email;
-        if (TempData["Error"]   is string err) ViewBag.Error   = err;
-        if (TempData["Success"] is string suc) ViewBag.Success = suc;
-        return View();
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> VerifyEmailOtp(string token, string code)
-    {
-        var cacheKey = $"pending_email_auth:{token}";
-
-        if (!_cache.TryGetValue(cacheKey, out PendingEmailAuth? pending) || pending is null)
-        {
-            ViewBag.Error = "Session expired. Please log in again.";
-            ViewBag.Token = token;
-            return View();
-        }
-
-        if (string.IsNullOrWhiteSpace(code))
-        {
-            ViewBag.Error = "Code is required.";
-            ViewBag.Token = token;
-            ViewBag.Email = pending.Email;
-            return View();
-        }
-
-        var result = _emailOtp.Verify(pending.Email, code.Trim());
-
-        if (result == "max_attempts")
-        {
-            _cache.Remove(cacheKey);
-            TempData["Error"] = "Too many incorrect attempts. Please request a new code.";
-            return RedirectToAction(nameof(LoginWithEmail));
-        }
-
-        if (result != "valid")
-        {
-            ViewBag.Error = "Invalid or expired code. Please try again.";
-            ViewBag.Token = token;
-            ViewBag.Email = pending.Email;
-            return View();
-        }
-
-        _cache.Remove(cacheKey);
-
-        var user = await _userManager.FindByIdAsync(pending.UserId);
-        if (user is null)
-            return RedirectToAction(nameof(LoginWithEmail));
-
-        var userClaims = await _userManager.GetClaimsAsync(user);
-        if (userClaims.Any(c => c.Type == "registration_pending" && c.Value == "true"))
-            return View("PendingApproval");
-
-        await _signInManager.SignInAsync(user, pending.RememberMe);
-        return LocalRedirect(pending.ReturnUrl);
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ResendEmailOtp(string token)
-    {
-        if (!_cache.TryGetValue($"pending_email_auth:{token}", out PendingEmailAuth? pending) || pending is null)
-            return RedirectToAction(nameof(LoginWithEmail));
-
         var isAr         = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
-        var rateLimitKey = $"email_otp_ratelimit:{pending.Email}";
+        var rateLimitKey = $"otp_ratelimit:{phone}";
 
         if (_cache.TryGetValue(rateLimitKey, out _))
         {
             TempData["Error"] = isAr ? "يرجى الانتظار قبل طلب رمز جديد." : "Please wait before requesting a new code.";
-            return RedirectToAction(nameof(VerifyEmailOtp), new { token });
+            return RedirectToAction(nameof(VerifyOtp));
         }
 
         _cache.Set(rateLimitKey, true,
@@ -385,7 +229,7 @@ public class AccountController : Controller
 
         try
         {
-            await _emailOtp.GenerateAndSendAsync(pending.Email);
+            await _otp.GenerateAndSendAsync(phone);
             TempData["Success"] = isAr ? "تم إرسال رمز جديد." : "A new code has been sent.";
         }
         catch
@@ -393,7 +237,7 @@ public class AccountController : Controller
             TempData["Error"] = isAr ? "فشل إرسال الرمز. يرجى المحاولة مرة أخرى." : "Failed to send code. Please try again.";
         }
 
-        return RedirectToAction(nameof(VerifyEmailOtp), new { token });
+        return RedirectToAction(nameof(VerifyOtp));
     }
 
     // ── Register ───────────────────────────────────────────────────────────
@@ -433,11 +277,11 @@ public class AccountController : Controller
 
         var user = new IdentityUser
         {
-            UserName              = email,
-            Email                 = email,
-            EmailConfirmed        = true,
-            PhoneNumber           = phone,
-            PhoneNumberConfirmed  = phone is not null
+            UserName             = email,
+            Email                = email,
+            EmailConfirmed       = true,
+            PhoneNumber          = phone,
+            PhoneNumberConfirmed = phone is not null
         };
 
         var result = await _userManager.CreateAsync(user, password);
@@ -454,12 +298,7 @@ public class AccountController : Controller
             await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
             await _userManager.AddClaimAsync(user, new Claim("registration_pending", "true"));
 
-            var token   = Guid.NewGuid().ToString("N");
-            var pending = new PendingEmailAuth(user.Id, email, false, "/");
-            _cache.Set($"pending_email_auth:{token}", pending,
-                new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15) });
-            await _emailOtp.GenerateAndSendAsync(email);
-            return RedirectToAction(nameof(VerifyEmailOtp), new { token });
+            return View("PendingApproval");
         }
 
         ViewBag.Error = string.Join(" ", result.Errors.Select(e => e.Description));

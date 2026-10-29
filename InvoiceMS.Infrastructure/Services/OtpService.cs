@@ -35,7 +35,7 @@ public class OtpService : IOtpService
         var code       = GenerateCode();
 
         _cache.Set($"otp:{normalized}", new OtpEntry(code, 0),
-            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10) });
+            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15) });
 
         _logger.LogInformation("OTP generated for {Phone}", normalized);
 
@@ -59,9 +59,8 @@ public class OtpService : IOtpService
 
         if (entry.Code != code.Trim())
         {
-            // Increment attempt counter, preserve TTL (re-set with same relative expiry)
             _cache.Set(key, entry with { Attempts = entry.Attempts + 1 },
-                new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10) });
+                new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15) });
             return false;
         }
 
