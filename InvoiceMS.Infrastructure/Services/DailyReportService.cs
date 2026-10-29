@@ -12,21 +12,21 @@ public class DailyReportService : IDailyReportService
 
     public DailyReportService(AppDbContext db) => _db = db;
 
-    public async Task<List<DailyReportDto>> GetAllAsync(Guid? employeeId = null, DateTime? dateFrom = null, DateTime? dateTo = null)
+    public async Task<List<DailyReportDto>> GetAllAsync(string? userId = null, DateTime? dateFrom = null, DateTime? dateTo = null)
     {
         var query = _db.DailyReports
             .Include(r => r.Employee)
             .Include(r => r.Tasks)
             .AsQueryable();
 
-        if (employeeId.HasValue)
-            query = query.Where(r => r.EmployeeId == employeeId.Value);
+        if (!string.IsNullOrEmpty(userId))
+            query = query.Where(r => r.UserId == userId);
         if (dateFrom.HasValue)
             query = query.Where(r => r.Date >= dateFrom.Value.Date);
         if (dateTo.HasValue)
             query = query.Where(r => r.Date <= dateTo.Value.Date);
 
-        var list = await query.OrderByDescending(r => r.Date).ThenBy(r => r.Employee.Name).ToListAsync();
+        var list = await query.OrderByDescending(r => r.Date).ThenBy(r => r.UserDisplayName).ToListAsync();
         return list.Select(Map).ToList();
     }
 
@@ -44,12 +44,14 @@ public class DailyReportService : IDailyReportService
         var id = Guid.NewGuid();
         var report = new DailyReport
         {
-            Id             = id,
-            EmployeeId     = dto.EmployeeId,
-            Date           = dto.Date,
-            Notes          = dto.Notes ?? string.Empty,
+            Id              = id,
+            UserId          = dto.UserId,
+            UserDisplayName = dto.UserDisplayName,
+            EmployeeId      = dto.EmployeeId,
+            Date            = dto.Date,
+            Notes           = dto.Notes ?? string.Empty,
             ManagementNotes = dto.ManagementNotes ?? string.Empty,
-            CreatedAt      = DateTime.UtcNow
+            CreatedAt       = DateTime.UtcNow
         };
 
         int order = 0;
@@ -77,7 +79,6 @@ public class DailyReportService : IDailyReportService
         var report = await _db.DailyReports.Include(x => x.Tasks).FirstOrDefaultAsync(x => x.Id == dto.Id);
         if (report == null) return;
 
-        report.EmployeeId      = dto.EmployeeId;
         report.Date            = dto.Date;
         report.Notes           = dto.Notes ?? string.Empty;
         report.ManagementNotes = dto.ManagementNotes ?? string.Empty;
@@ -115,6 +116,8 @@ public class DailyReportService : IDailyReportService
     private static DailyReportDto Map(DailyReport r) => new()
     {
         Id              = r.Id,
+        UserId          = r.UserId,
+        UserDisplayName = r.UserDisplayName,
         EmployeeId      = r.EmployeeId,
         EmployeeName    = r.Employee?.Name ?? string.Empty,
         Date            = r.Date,

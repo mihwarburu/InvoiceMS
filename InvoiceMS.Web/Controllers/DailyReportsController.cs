@@ -12,42 +12,34 @@ namespace InvoiceMS.Web.Controllers;
 public class DailyReportsController : Controller
 {
     private readonly IDailyReportService _reportService;
-    private readonly IEmployeeService    _employeeService;
     private readonly IAuditService       _audit;
 
-    public DailyReportsController(IDailyReportService reportService, IEmployeeService employeeService, IAuditService audit)
+    public DailyReportsController(IDailyReportService reportService, IAuditService audit)
     {
-        _reportService   = reportService;
-        _employeeService = employeeService;
-        _audit           = audit;
+        _reportService = reportService;
+        _audit         = audit;
     }
 
-    private string CurrentUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    private string CurrentUserId()   => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+    private string CurrentUserName() => User.FindFirstValue(ClaimTypes.GivenName)
+                                     ?? User.FindFirstValue(ClaimTypes.Email)
+                                     ?? User.Identity?.Name
+                                     ?? "";
 
-    private async Task<(bool isLinked, Guid employeeId, string employeeName)> GetCurrentEmployeeAsync()
-    {
-        var uid = CurrentUserId();
-        var emp = await _employeeService.GetByUserIdAsync(uid);
-        return emp == null ? (false, Guid.Empty, "") : (true, emp.Id, emp.Name);
-    }
-
-    public async Task<IActionResult> Index(Guid? employeeId, DateTime? dateFrom, DateTime? dateTo, int page = 1)
+    public async Task<IActionResult> Index(DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
         if (!User.HasPermission(Permissions.DailyReports.View)) return Forbid();
 
-        // Only SuperAdmin can view all employees' reports; everyone else sees only their own
-        var (isLinked, myEmpId, _) = await GetCurrentEmployeeAsync();
         bool isAdmin = User.IsInRole("SuperAdmin");
-        if (!isAdmin) employeeId = myEmpId;
 
-        var reports   = await _reportService.GetAllAsync(employeeId, dateFrom, dateTo);
-        var employees = await _employeeService.GetAllAsync();
+        // Non-admins see only their own reports
+        string? filterUserId = isAdmin ? null : CurrentUserId();
 
-        ViewBag.IsAdmin    = isAdmin;
-        ViewBag.Employees  = employees;
-        ViewBag.EmployeeId = employeeId;
-        ViewBag.DateFrom   = dateFrom?.ToString("yyyy-MM-dd");
-        ViewBag.DateTo     = dateTo?.ToString("yyyy-MM-dd");
+        var reports = await _reportService.GetAllAsync(filterUserId, dateFrom, dateTo);
+
+        ViewBag.IsAdmin  = isAdmin;
+        ViewBag.DateFrom = dateFrom?.ToString("yyyy-MM-dd");
+        ViewBag.DateTo   = dateTo?.ToString("yyyy-MM-dd");
 
         const int PageSize = 25;
         int total     = reports.Count;
@@ -60,21 +52,14 @@ public class DailyReportsController : Controller
         return View(reports.Skip((page - 1) * PageSize).Take(PageSize).ToList());
     }
 
-    public async Task<IActionResult> Create()
+    public IActionResult Create()
     {
         if (!User.HasPermission(Permissions.DailyReports.Add)) return Forbid();
-        var (isLinked, empId, empName) = await GetCurrentEmployeeAsync();
-        if (!isLinked)
-        {
-            TempData["Error"] = "Your account is not linked to an employee profile. Ask an admin to link your account in the Employees section.";
-            return RedirectToAction(nameof(Index));
-        }
-        ViewBag.EmployeeName = empName;
+        ViewBag.UserName = CurrentUserName();
         return View(new CreateDailyReportDto
         {
-            EmployeeId = empId,
-            Date       = DateTime.Today,
-            Tasks      = Enumerable.Range(0, 6).Select(_ => new CreateDailyReportTaskDto()).ToList()
+            Date  = DateTime.Today,
+            Tasks = Enumerable.Range(0, 6).Select(_ => new CreateDailyReportTaskDto()).ToList()
         });
     }
 
@@ -82,13 +67,14 @@ public class DailyReportsController : Controller
     public async Task<IActionResult> Create(CreateDailyReportDto dto)
     {
         if (!User.HasPermission(Permissions.DailyReports.Add)) return Forbid();
-        var (isLinked, empId, empName) = await GetCurrentEmployeeAsync();
-        if (!isLinked) return RedirectToAction(nameof(Index));
-        dto.EmployeeId = empId;  // always use the linked employee, ignore any form value
+
+        dto.UserId          = CurrentUserId();
+        dto.UserDisplayName = CurrentUserName();
+
         var id = await _reportService.CreateAsync(dto);
         await _audit.LogAsync(CurrentUserId(),
             User.FindFirstValue(ClaimTypes.Email) ?? "",
-            User.FindFirstValue(ClaimTypes.GivenName) ?? "",
+            CurrentUserName(),
             "Created", "DailyReport", id.ToString(), dto.Date.ToString("yyyy-MM-dd"));
         TempData["Success"] = "Report submitted successfully.";
         return RedirectToAction("View", new { id });
@@ -100,18 +86,17 @@ public class DailyReportsController : Controller
         var report = await _reportService.GetByIdAsync(id);
         if (report == null) return NotFound();
 
-        // Only the report owner or admin can edit
-        var (isLinked, myEmpId, empName) = await GetCurrentEmployeeAsync();
-        if (isLinked && report.EmployeeId != myEmpId) return Forbid();
+        bool isAdmin = User.IsInRole("SuperAdmin");
+        if (!isAdmin && report.UserId != CurrentUserId()) return Forbid();
 
-        ViewBag.EmployeeName = report.EmployeeName;
+        ViewBag.UserName = report.DisplayName;
         var taskRows = report.Tasks.OrderBy(t => t.SortOrder).ToList();
         while (taskRows.Count < 6) taskRows.Add(new DailyReportTaskDto());
 
         return View(new EditDailyReportDto
         {
             Id              = report.Id,
-            EmployeeId      = report.EmployeeId,
+            UserId          = report.UserId,
             Date            = report.Date,
             Notes           = report.Notes,
             ManagementNotes = report.ManagementNotes,
@@ -128,10 +113,19 @@ public class DailyReportsController : Controller
     public async Task<IActionResult> Edit(EditDailyReportDto dto)
     {
         if (!User.HasPermission(Permissions.DailyReports.Edit)) return Forbid();
+
+        // Prevent a non-admin from editing someone else's report via forged post
+        bool isAdmin = User.IsInRole("SuperAdmin");
+        if (!isAdmin)
+        {
+            var existing = await _reportService.GetByIdAsync(dto.Id);
+            if (existing == null || existing.UserId != CurrentUserId()) return Forbid();
+        }
+
         await _reportService.UpdateAsync(dto);
         await _audit.LogAsync(CurrentUserId(),
             User.FindFirstValue(ClaimTypes.Email) ?? "",
-            User.FindFirstValue(ClaimTypes.GivenName) ?? "",
+            CurrentUserName(),
             "Updated", "DailyReport", dto.Id.ToString(), dto.Date.ToString("yyyy-MM-dd"));
         TempData["Success"] = "Report updated.";
         return RedirectToAction("View", new { id = dto.Id });
@@ -143,19 +137,23 @@ public class DailyReportsController : Controller
         if (!User.HasPermission(Permissions.DailyReports.View)) return Forbid();
         var report = await _reportService.GetByIdAsync(id);
         if (report == null) return NotFound();
+
+        bool isAdmin = User.IsInRole("SuperAdmin");
+        if (!isAdmin && report.UserId != CurrentUserId()) return Forbid();
+
         return View("View", report);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(Guid id, Guid? employeeId)
+    public async Task<IActionResult> Delete(Guid id)
     {
         if (!User.HasPermission(Permissions.DailyReports.Delete)) return Forbid();
         await _reportService.DeleteAsync(id);
         await _audit.LogAsync(
-            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+            CurrentUserId(),
             User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
-            User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
+            CurrentUserName(),
             "Deleted", "DailyReport", id.ToString(), id.ToString());
-        return RedirectToAction(nameof(Index), new { employeeId });
+        return RedirectToAction(nameof(Index));
     }
 }

@@ -1,5 +1,4 @@
 @using InvoiceMS.Application.DTOs.DailyReport
-@using InvoiceMS.Application.DTOs.Employee
 @model List<DailyReportDto>
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
@@ -7,8 +6,6 @@
     ViewData["Title"] = isAr ? "التقارير اليومية" : "Daily Reports";
     string L(string en, string ar) => isAr ? ar : en;
 
-    var employees = ViewBag.Employees as List<EmployeeDto> ?? new();
-    Guid? filtEmployeeId = ViewBag.EmployeeId;
     string? filtDateFrom = ViewBag.DateFrom as string;
     string? filtDateTo   = ViewBag.DateTo   as string;
     int page      = ViewBag.Page      ?? 1;
@@ -36,24 +33,11 @@
 
     <form method="get" class="card shadow-sm mb-3 p-3">
         <div class="row g-2 align-items-end">
-            @if (isAdmin)
-            {
-                <div class="col-md-4">
-                    <label class="form-label small">@L("Employee","الموظف")</label>
-                    <select name="employeeId" class="form-select form-select-sm">
-                        <option value="">@L("All Employees","جميع الموظفين")</option>
-                        @foreach (var e in employees)
-                        {
-                            <option value="@e.Id" selected="@(filtEmployeeId == e.Id)">@e.Name</option>
-                        }
-                    </select>
-                </div>
-            }
-            <div class="@(isAdmin ? "col-md-3" : "col-md-5")">
+            <div class="col-md-5">
                 <label class="form-label small">@L("From","من")</label>
                 <input type="date" name="dateFrom" class="form-control form-control-sm" value="@filtDateFrom" />
             </div>
-            <div class="@(isAdmin ? "col-md-3" : "col-md-5")">
+            <div class="col-md-5">
                 <label class="form-label small">@L("To","إلى")</label>
                 <input type="date" name="dateTo" class="form-control form-control-sm" value="@filtDateTo" />
             </div>
@@ -94,11 +78,7 @@
                         int notDone = r.Tasks.Count(t => !t.IsCompleted && !string.IsNullOrWhiteSpace(t.PlannedTask));
                         <tr>
                             <td class="text-muted small">@(rowNum++)</td>
-                            <td>
-                                <a asp-controller="Employees" asp-action="Account" asp-route-id="@r.EmployeeId" class="text-decoration-none fw-semibold">
-                                    @r.EmployeeName
-                                </a>
-                            </td>
+                            <td class="fw-semibold">@r.DisplayName</td>
                             <td>@r.Date.ToString("yyyy-MM-dd")</td>
                             <td>
                                 <span class="badge bg-success me-1">@done @L("done","منجزة")</span>
@@ -119,7 +99,6 @@
                                       onsubmit="return confirm('@L("Delete this report?","حذف هذا التقرير?")')">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@r.Id" />
-                                    <input type="hidden" name="employeeId" value="@filtEmployeeId" />
                                     <button type="submit" class="btn btn-xs btn-outline-danger" title="@L("Delete","حذف")">
                                         <i class="bi bi-trash"></i>
                                     </button>
@@ -139,7 +118,7 @@
                         {
                             <li class="page-item @(p == page ? "active" : "")">
                                 <a class="page-link" asp-action="Index" asp-route-page="@p"
-                                   asp-route-employeeId="@filtEmployeeId" asp-route-dateFrom="@filtDateFrom" asp-route-dateTo="@filtDateTo">@p</a>
+                                   asp-route-dateFrom="@filtDateFrom" asp-route-dateTo="@filtDateTo">@p</a>
                             </li>
                         }
                     </ul>

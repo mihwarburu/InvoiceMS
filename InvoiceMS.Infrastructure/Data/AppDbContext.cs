@@ -379,10 +379,14 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
         modelBuilder.Entity<DailyReport>(e =>
         {
             e.HasKey(x => x.Id);
+            e.Property(x => x.UserId).HasMaxLength(450);
+            e.Property(x => x.UserDisplayName).HasMaxLength(200);
+            e.HasIndex(x => x.UserId);
             e.HasOne(x => x.Employee)
              .WithMany()
              .HasForeignKey(x => x.EmployeeId)
-             .OnDelete(DeleteBehavior.Cascade);
+             .IsRequired(false)
+             .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<DailyReportTask>(e =>

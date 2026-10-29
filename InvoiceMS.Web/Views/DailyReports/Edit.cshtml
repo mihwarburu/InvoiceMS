@@ -5,7 +5,7 @@
     var isAr = lang.StartsWith("ar");
     ViewData["Title"] = isAr ? "تعديل التقرير اليومي" : "Edit Daily Report";
     string L(string en, string ar) => isAr ? ar : en;
-    string empName = ViewBag.EmployeeName as string ?? "";
+    string empName = ViewBag.UserName as string ?? "";
 }
 
 <div class="container-fluid py-3">
@@ -24,7 +24,7 @@
             <form asp-action="Edit" method="post">
                 @Html.AntiForgeryToken()
                 <input type="hidden" asp-for="Id" />
-                <input type="hidden" asp-for="EmployeeId" />
+                <input type="hidden" asp-for="UserId" />
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label">@L("Employee","الموظف")</label>
