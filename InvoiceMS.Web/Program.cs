@@ -82,6 +82,11 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 .AddEntityFrameworkStores<AppDbContext>()
 .AddDefaultTokenProviders();
 
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.Zero; // Check stamp on every request → permission changes apply immediately
+});
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath        = "/Account/Login";

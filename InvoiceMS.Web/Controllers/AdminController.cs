@@ -239,6 +239,9 @@ public class AdminController : Controller
             // Add only the selected & valid ones
             foreach (var perm in selected.Where(p => validPerms.Contains(p)))
                 await _userManager.AddClaimAsync(user, new Claim(Permissions.ClaimType, perm));
+
+            // Invalidate the user's session so new permissions take effect on their next request
+            await _userManager.UpdateSecurityStampAsync(user);
         }
 
         // If the admin just edited their own account, refresh the auth cookie so

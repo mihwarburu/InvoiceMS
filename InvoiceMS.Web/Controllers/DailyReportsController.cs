@@ -35,10 +35,10 @@ public class DailyReportsController : Controller
     {
         if (!User.HasPermission(Permissions.DailyReports.View)) return Forbid();
 
-        // Regular employees see only their own reports
+        // Only SuperAdmin can view all employees' reports; everyone else sees only their own
         var (isLinked, myEmpId, _) = await GetCurrentEmployeeAsync();
-        bool isAdmin = !isLinked;
-        if (isLinked) employeeId = myEmpId;
+        bool isAdmin = User.IsInRole("SuperAdmin");
+        if (!isAdmin) employeeId = myEmpId;
 
         var reports   = await _reportService.GetAllAsync(employeeId, dateFrom, dateTo);
         var employees = await _employeeService.GetAllAsync();
