@@ -46,18 +46,20 @@ public class AdminController : Controller
             var claims = await _userManager.GetClaimsAsync(u);
             var fullName = claims.FirstOrDefault(c => c.Type == ClaimTypes.GivenName)?.Value ?? string.Empty;
             var avatar   = claims.FirstOrDefault(c => c.Type == "avatar")?.Value;
+            var isPending    = claims.Any(c => c.Type == "registration_pending" && c.Value == "true");
             var isAdmin      = await _userManager.IsInRoleAsync(u, "Admin");
             var isSuperAdmin = await _userManager.IsInRoleAsync(u, "SuperAdmin");
             models.Add(new UserRowViewModel
             {
-                Id           = u.Id,
-                Email        = u.Email ?? string.Empty,
-                FullName     = fullName,
-                AvatarPath   = avatar,
-                PhoneNumber  = u.PhoneNumber,
-                IsAdmin      = isAdmin,
-                IsSuperAdmin = isSuperAdmin,
-                IsActive     = u.LockoutEnd == null || u.LockoutEnd <= DateTimeOffset.UtcNow,
+                Id                = u.Id,
+                Email             = u.Email ?? string.Empty,
+                FullName          = fullName,
+                AvatarPath        = avatar,
+                PhoneNumber       = u.PhoneNumber,
+                IsAdmin           = isAdmin,
+                IsSuperAdmin      = isSuperAdmin,
+                IsActive          = u.LockoutEnd == null || u.LockoutEnd <= DateTimeOffset.UtcNow,
+                IsPendingApproval = isPending,
             });
         }
 
@@ -312,6 +314,11 @@ public class AdminController : Controller
         else
         {
             await _userManager.SetLockoutEndDateAsync(user, null);
+            // Remove pending registration flag if present
+            var userClaims = await _userManager.GetClaimsAsync(user);
+            var pendingClaim = userClaims.FirstOrDefault(c => c.Type == "registration_pending");
+            if (pendingClaim != null)
+                await _userManager.RemoveClaimAsync(user, pendingClaim);
         }
 
         return RedirectToAction(nameof(Users));
@@ -414,14 +421,15 @@ public class AdminController : Controller
 
 public class UserRowViewModel
 {
-    public string  Id           { get; set; } = string.Empty;
-    public string  Email        { get; set; } = string.Empty;
-    public string  FullName     { get; set; } = string.Empty;
-    public string? AvatarPath   { get; set; }
-    public string? PhoneNumber  { get; set; }
-    public bool    IsAdmin      { get; set; }
-    public bool    IsSuperAdmin { get; set; }
-    public bool    IsActive     { get; set; }
+    public string  Id                { get; set; } = string.Empty;
+    public string  Email             { get; set; } = string.Empty;
+    public string  FullName          { get; set; } = string.Empty;
+    public string? AvatarPath        { get; set; }
+    public string? PhoneNumber       { get; set; }
+    public bool    IsAdmin           { get; set; }
+    public bool    IsSuperAdmin      { get; set; }
+    public bool    IsActive          { get; set; }
+    public bool    IsPendingApproval { get; set; }
 }
 
 public class UserEditViewModel

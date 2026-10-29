@@ -1,0 +1,33 @@
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "في انتظار الموافقة" : "Pending Approval";
+    Layout = "_AuthLayout";
+}
+
+<div class="text-center mb-4">
+    <div style="width:72px;height:72px;background:#fef9c3;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px;">
+        <i class="bi bi-hourglass-split" style="font-size:2rem;color:#92400e;"></i>
+    </div>
+    <h4 class="fw-bold mb-1">@(isAr ? "في انتظار موافقة المسؤول" : "Awaiting Administrator Approval")</h4>
+    <p class="text-muted" style="font-size:0.95rem">
+        @(isAr
+            ? "تم تسجيل حسابك بنجاح. سيتم تفعيله بعد مراجعته من قبل المسؤول."
+            : "Your account has been created successfully. It will be activated once reviewed by an administrator.")
+    </p>
+</div>
+
+<div class="alert alert-warning d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-info-circle-fill flex-shrink-0"></i>
+    <div>
+        @(isAr
+            ? "يرجى التواصل مع المسؤول لتسريع عملية التفعيل."
+            : "Please contact your administrator to expedite account activation.")
+    </div>
+</div>
+
+<a href="@Url.Action("Login", "Account")" class="btn btn-outline-secondary w-100 mt-2">
+    <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>
+    @(isAr ? "العودة لتسجيل الدخول" : "Back to Login")
+</a>

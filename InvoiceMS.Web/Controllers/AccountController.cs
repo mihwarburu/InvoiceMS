@@ -87,7 +87,12 @@ public class AccountController : Controller
 
         if (await _userManager.IsLockedOutAsync(user))
         {
-            ViewBag.Error     = "Account is locked. Please contact an administrator.";
+            var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+            var lockedClaims = await _userManager.GetClaimsAsync(user);
+            var isPendingUser = lockedClaims.Any(c => c.Type == "registration_pending" && c.Value == "true");
+            ViewBag.Error = isPendingUser
+                ? (isAr ? "حسابك قيد المراجعة، يرجى انتظار موافقة المسؤول." : "Your account is awaiting administrator approval.")
+                : (isAr ? "الحساب موقوف. يرجى التواصل مع المسؤول." : "Account is suspended. Please contact an administrator.");
             ViewBag.ReturnUrl = returnUrl;
             return View();
         }
@@ -351,6 +356,10 @@ public class AccountController : Controller
         if (user is null)
             return RedirectToAction(nameof(LoginWithEmail));
 
+        var userClaims = await _userManager.GetClaimsAsync(user);
+        if (userClaims.Any(c => c.Type == "registration_pending" && c.Value == "true"))
+            return View("PendingApproval");
+
         await _signInManager.SignInAsync(user, pending.RememberMe);
         return LocalRedirect(pending.ReturnUrl);
     }
@@ -439,6 +448,11 @@ public class AccountController : Controller
                 await _userManager.AddClaimAsync(user, new Claim(ClaimTypes.GivenName, fullName.Trim()));
 
             await _userManager.AddToRoleAsync(user, "User");
+
+            // Lock account until an admin approves the registration
+            await _userManager.SetLockoutEnabledAsync(user, true);
+            await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+            await _userManager.AddClaimAsync(user, new Claim("registration_pending", "true"));
 
             var token   = Guid.NewGuid().ToString("N");
             var pending = new PendingEmailAuth(user.Id, email, false, "/");

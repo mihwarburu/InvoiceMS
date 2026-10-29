@@ -7,9 +7,21 @@
     var currentIsSuperAdmin = User.IsInRole("SuperAdmin");
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+@{
+    var pendingCount = Model.Count(u => u.IsPendingApproval);
+}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <h2>@T.Get("User Management", lang)</h2>
-    <span class="badge bg-secondary fs-6">@Model.Count @T.Get("Users", lang)</span>
+    <div class="d-flex gap-2 align-items-center">
+        @if (pendingCount > 0)
+        {
+            <span class="badge fs-6" style="background:#92400e">
+                <i class="bi bi-hourglass-split me-1"></i>
+                @pendingCount @(lang.StartsWith("ar") ? "بانتظار الموافقة" : "pending approval")
+            </span>
+        }
+        <span class="badge bg-secondary fs-6">@Model.Count @T.Get("Users", lang)</span>
+    </div>
 </div>
 
 <div class="card shadow-sm">
@@ -40,7 +52,7 @@
                                  : user.IsAdmin      ? "var(--clr-admin)"
                                                      : "var(--sidebar-active-bg)";
                     var targetProtected = user.IsSuperAdmin && !currentIsSuperAdmin;
-                    <tr class="@(!user.IsActive  ? "table-secondary text-muted" : "")">
+                    <tr class="@(user.IsPendingApproval ? "table-warning" : !user.IsActive ? "table-secondary text-muted" : "")">
                         <td>
                             <div style="position:relative;width:36px;height:36px">
                                 <div style="position:absolute;inset:0;z-index:0;border-radius:50%;
@@ -94,7 +106,9 @@
                             { <span class="badge bg-secondary">@T.Get("User", lang)</span> }
                         </td>
                         <td class="text-center">
-                            @if (user.IsActive)
+                            @if (user.IsPendingApproval)
+                            { <span class="badge" style="background:#92400e"><i class="bi bi-hourglass-split me-1"></i>@(lang.StartsWith("ar") ? "بانتظار الموافقة" : "Pending Approval")</span> }
+                            else if (user.IsActive)
                             { <span class="badge bg-success">@T.Get("Active", lang)</span> }
                             else
                             { <span class="badge bg-danger">@T.Get("Inactive", lang)</span> }
@@ -128,8 +142,10 @@
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@user.Id" />
                                         <button type="submit"
-                                                class="btn btn-sm @(user.IsActive  ? "btn-outline-secondary" : "btn-outline-success")">
-                                            @if (user.IsActive)
+                                                class="btn btn-sm @(user.IsPendingApproval ? "btn-success" : user.IsActive ? "btn-outline-secondary" : "btn-outline-success")">
+                                            @if (user.IsPendingApproval)
+                                            { <text><i class="bi bi-check-circle"></i> @(lang.StartsWith("ar") ? "موافقة" : "Approve")</text> }
+                                            else if (user.IsActive)
                                             { <text><i class="bi bi-lock"></i> @T.Get("Deactivate", lang)</text> }
                                             else
                                             { <text><i class="bi bi-unlock"></i> @T.Get("Activate", lang)</text> }
