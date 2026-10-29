@@ -13,6 +13,8 @@
     var totalCredit    = ViewBag.TotalCredit as decimal? ?? 0m;
     var totalDebit     = ViewBag.TotalDebit  as decimal? ?? 0m;
     var netBalance     = ViewBag.NetBalance  as decimal? ?? 0m;
+    var totalHours     = ViewBag.TotalHours     as decimal? ?? 0m;
+    var totalBeforeTax = ViewBag.TotalBeforeTax as decimal? ?? 0m;
     var dateFrom       = ViewBag.DateFrom   as DateTime?;
     var dateTo         = ViewBag.DateTo     as DateTime?;
     var companyNameAr  = ViewBag.CompanyNameAr as string ?? "";
@@ -334,7 +336,11 @@
                     </tbody>
                     <tfoot>
                         <tr class="ledger-total-row">
-                            <td colspan="9" class="ledger-total-label">@(isAr ? "الإجمالي" : "Total")</td>
+                            <td colspan="5" class="ledger-total-label">@(isAr ? "الإجمالي" : "Total")</td>
+                            <td class="col-number">@totalHours.ToString("N2")</td>
+                            <td></td>
+                            <td class="col-number col-before-tax">@totalBeforeTax.ToString("N2")</td>
+                            <td></td>
                             <td class="col-number col-debit">@T.Sar(totalDebit)</td>
                             <td class="col-number col-credit">@T.Sar(totalCredit)</td>
                             <td class="col-number col-balance @(netBalance >= 0 ? "balance-positive" : "balance-negative")">@T.Sar(netBalance)</td>

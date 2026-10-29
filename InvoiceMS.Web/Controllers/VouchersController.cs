@@ -2489,6 +2489,8 @@ public class VouchersController : Controller
         ViewBag.TotalCredit = entries.Sum(e => e.Credit);
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
         ViewBag.NetBalance  = effectiveOb + (decimal)ViewBag.TotalCredit - (decimal)ViewBag.TotalDebit;
+        ViewBag.TotalHours      = entries.Where(e => e.SourceType == "EquipmentCard").Sum(e => e.Weight ?? 0m);
+        ViewBag.TotalBeforeTax  = entries.Where(e => e.SourceType == "EquipmentCard").Sum(e => e.BeforeTax ?? 0m);
 
         const int eqPageSize = 20;
         int eqTotal  = entries.Count;
