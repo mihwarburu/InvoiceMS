@@ -128,9 +128,7 @@ public class DailyReportsController : Controller
         bool isAdminEdit = User.IsInRole("SuperAdmin");
         bool isOwnerEdit = existing.UserId == CurrentUserId();
 
-        // SuperAdmins can only edit their own reports, not others'
-        if (isAdminEdit && !isOwnerEdit) return Forbid();
-        if (!isOwnerEdit && !isAdminEdit) return Forbid();
+        if (!isAdminEdit && !isOwnerEdit) return Forbid();
 
         await _reportService.UpdateAsync(dto);
         await _audit.LogAsync(CurrentUserId(),
