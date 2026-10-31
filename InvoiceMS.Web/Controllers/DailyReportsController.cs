@@ -30,8 +30,6 @@ public class DailyReportsController : Controller
 
     public async Task<IActionResult> Index(DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
-        if (!User.HasPermission(Permissions.DailyReports.View)) return Forbid();
-
         bool isAdmin = User.IsInRole("SuperAdmin");
 
         // Non-admins see only their own reports
@@ -56,7 +54,6 @@ public class DailyReportsController : Controller
 
     public IActionResult Create()
     {
-        if (!User.HasPermission(Permissions.DailyReports.Add)) return Forbid();
         ViewBag.UserName = CurrentUserName();
         return View(new CreateDailyReportDto
         {
@@ -68,8 +65,6 @@ public class DailyReportsController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateDailyReportDto dto)
     {
-        if (!User.HasPermission(Permissions.DailyReports.Add)) return Forbid();
-
         dto.UserId          = CurrentUserId();
         dto.UserDisplayName = CurrentUserName();
 
@@ -90,8 +85,6 @@ public class DailyReportsController : Controller
         bool isAdmin = User.IsInRole("SuperAdmin");
         bool isOwner = report.UserId == CurrentUserId();
 
-        // Owners can always edit their own report; non-owners need the Edit permission
-        if (!isOwner && !isAdmin && !User.HasPermission(Permissions.DailyReports.Edit)) return Forbid();
         if (!isOwner && !isAdmin) return Forbid();
 
         ViewBag.UserName           = report.DisplayName;
@@ -142,7 +135,6 @@ public class DailyReportsController : Controller
     [ActionName("View")]
     public async Task<IActionResult> Details(Guid id)
     {
-        if (!User.HasPermission(Permissions.DailyReports.View)) return Forbid();
         var report = await _reportService.GetByIdAsync(id);
         if (report == null) return NotFound();
 
