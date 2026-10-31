@@ -17,4 +17,6 @@ public interface IEquipmentCardService
     Task<Guid?> GetCardIdForEquipmentAsync(Guid equipmentId);
     Task<Dictionary<Guid, decimal>> GetTotalHoursByCompanyAsync(Guid companyId);
     Task<List<EquipmentCardDto>> GetAllWithDaysForCompanyAsync(Guid companyId);
+    Task<Dictionary<Guid, string>> GetCompanyLocationsAsync(Guid companyId);
+    Task<(decimal TotalHours, decimal BeforeTax, decimal AfterTax)> GetFilteredStatsAsync(Guid companyId, DateTime? from, DateTime? to, Guid? locationId);
 }

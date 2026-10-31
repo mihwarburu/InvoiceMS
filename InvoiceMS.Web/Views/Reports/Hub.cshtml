@@ -153,28 +153,6 @@
         </div>
     </div>
 
-    @* KPI Dashboard *@
-    <div class="col-12 col-md-3">
-        <div class="card h-100 border-0 shadow-sm">
-            <div class="card-body d-flex flex-column gap-3 p-4">
-                <div class="d-flex align-items-center gap-3">
-                    <i class="bi bi-speedometer2 text-danger fs-1"></i>
-                    <div>
-                        <div class="text-muted small">@L("KPI Dashboard", "مؤشرات الأداء")</div>
-                    </div>
-                </div>
-                <p class="text-muted small mb-0">@L("Key performance indicators and target tracking.", "مؤشرات الأداء الرئيسية ومتابعة الأهداف.")</p>
-                <div class="d-flex gap-2 mt-auto">
-                    <a asp-controller="Reports" asp-action="KpiDashboard" class="btn btn-danger btn-sm flex-fill">
-                        <i class="bi bi-box-arrow-up-right me-1"></i>@L("Open", "فتح")
-                    </a>
-                    <a asp-controller="Reports" asp-action="KpiTargets" class="btn btn-outline-danger btn-sm flex-fill">
-                        <i class="bi bi-bullseye me-1"></i>@L("Targets", "الأهداف")
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
 
     @* Sand Report *@
     <div class="col-12 col-md-3">

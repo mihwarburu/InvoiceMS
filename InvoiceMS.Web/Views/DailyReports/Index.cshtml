@@ -78,7 +78,17 @@
                         int notDone = r.Tasks.Count(t => !t.IsCompleted && !string.IsNullOrWhiteSpace(t.PlannedTask));
                         <tr>
                             <td class="text-muted small">@(rowNum++)</td>
-                            <td class="fw-semibold">@r.DisplayName</td>
+                            <td class="fw-semibold">
+                                @r.DisplayName
+                                @if (!string.IsNullOrWhiteSpace(r.AdminComment))
+                                {
+                                    <i class="bi bi-chat-left-text text-warning ms-1" title="@L("Has admin comment","يوجد ملاحظة مشرف")"></i>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(r.AttachmentPath))
+                                {
+                                    <i class="bi bi-paperclip text-primary ms-1" title="@L("Has attachment","يوجد مرفق")"></i>
+                                }
+                            </td>
                             <td>@r.Date.ToString("yyyy-MM-dd")</td>
                             <td>
                                 <span class="badge bg-success me-1">@done @L("done","منجزة")</span>

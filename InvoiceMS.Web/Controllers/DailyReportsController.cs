@@ -13,11 +13,13 @@ public class DailyReportsController : Controller
 {
     private readonly IDailyReportService _reportService;
     private readonly IAuditService       _audit;
+    private readonly IWebHostEnvironment _env;
 
-    public DailyReportsController(IDailyReportService reportService, IAuditService audit)
+    public DailyReportsController(IDailyReportService reportService, IAuditService audit, IWebHostEnvironment env)
     {
         _reportService = reportService;
         _audit         = audit;
+        _env           = env;
     }
 
     private string CurrentUserId()   => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
@@ -82,14 +84,22 @@ public class DailyReportsController : Controller
 
     public async Task<IActionResult> Edit(Guid id)
     {
-        if (!User.HasPermission(Permissions.DailyReports.Edit)) return Forbid();
         var report = await _reportService.GetByIdAsync(id);
         if (report == null) return NotFound();
 
         bool isAdmin = User.IsInRole("SuperAdmin");
-        if (!isAdmin && report.UserId != CurrentUserId()) return Forbid();
+        bool isOwner = report.UserId == CurrentUserId();
 
-        ViewBag.UserName = report.DisplayName;
+        // Owners can always edit their own report; non-owners need the Edit permission
+        if (!isOwner && !isAdmin && !User.HasPermission(Permissions.DailyReports.Edit)) return Forbid();
+        if (!isOwner && !isAdmin) return Forbid();
+
+        ViewBag.UserName           = report.DisplayName;
+        ViewBag.AdminComment       = report.AdminComment;
+        ViewBag.AdminCommentedAt   = report.AdminCommentedAt;
+        ViewBag.AttachmentPath     = report.AttachmentPath;
+        ViewBag.AttachmentFileName = report.AttachmentFileName;
+        ViewBag.ReportUserId       = report.UserId;
         var taskRows = report.Tasks.OrderBy(t => t.SortOrder).ToList();
         while (taskRows.Count < 6) taskRows.Add(new DailyReportTaskDto());
 
@@ -112,15 +122,15 @@ public class DailyReportsController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditDailyReportDto dto)
     {
-        if (!User.HasPermission(Permissions.DailyReports.Edit)) return Forbid();
+        var existing = await _reportService.GetByIdAsync(dto.Id);
+        if (existing == null) return NotFound();
 
-        // Prevent a non-admin from editing someone else's report via forged post
-        bool isAdmin = User.IsInRole("SuperAdmin");
-        if (!isAdmin)
-        {
-            var existing = await _reportService.GetByIdAsync(dto.Id);
-            if (existing == null || existing.UserId != CurrentUserId()) return Forbid();
-        }
+        bool isAdminEdit = User.IsInRole("SuperAdmin");
+        bool isOwnerEdit = existing.UserId == CurrentUserId();
+
+        // SuperAdmins can only edit their own reports, not others'
+        if (isAdminEdit && !isOwnerEdit) return Forbid();
+        if (!isOwnerEdit && !isAdminEdit) return Forbid();
 
         await _reportService.UpdateAsync(dto);
         await _audit.LogAsync(CurrentUserId(),
@@ -155,5 +165,99 @@ public class DailyReportsController : Controller
             CurrentUserName(),
             "Deleted", "DailyReport", id.ToString(), id.ToString());
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveAdminComment(Guid id, string comment)
+    {
+        if (!User.IsInRole("SuperAdmin")) return Forbid();
+        await _reportService.SaveAdminCommentAsync(id, comment ?? string.Empty);
+        TempData["Success"] = "تم حفظ الملاحظة.";
+        return RedirectToAction("Edit", new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UploadAttachment(Guid id, IFormFile file)
+    {
+        if (!User.HasPermission(Permissions.DailyReports.Edit)) return Forbid();
+
+        var report = await _reportService.GetByIdAsync(id);
+        if (report == null) return NotFound();
+
+        bool isAdmin = User.IsInRole("SuperAdmin");
+        if (!isAdmin && report.UserId != CurrentUserId()) return Forbid();
+
+        if (file == null || file.Length == 0)
+        {
+            TempData["Error"] = "يرجى اختيار ملف للرفع.";
+            return RedirectToAction("Edit", new { id });
+        }
+
+        const long MaxBytes = 10 * 1024 * 1024; // 10 MB
+        if (file.Length > MaxBytes)
+        {
+            TempData["Error"] = "حجم الملف يتجاوز الحد المسموح به (10 ميغابايت).";
+            return RedirectToAction("Edit", new { id });
+        }
+
+        var allowed = new[] { ".pdf", ".jpg", ".jpeg", ".png", ".docx", ".xlsx", ".zip" };
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!allowed.Contains(ext))
+        {
+            TempData["Error"] = "نوع الملف غير مدعوم.";
+            return RedirectToAction("Edit", new { id });
+        }
+
+        var dir = Path.Combine(_env.WebRootPath, "uploads", "attachments", "dailyreports");
+        Directory.CreateDirectory(dir);
+
+        var savedName = $"{id}{ext}";
+        var fullPath  = Path.Combine(dir, savedName);
+
+        using (var fs = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            await file.CopyToAsync(fs);
+
+        var relativePath = $"/uploads/attachments/dailyreports/{savedName}";
+        await _reportService.SaveAttachmentAsync(id, relativePath, file.FileName);
+
+        await _audit.LogAsync(CurrentUserId(),
+            User.FindFirstValue(ClaimTypes.Email) ?? "",
+            CurrentUserName(),
+            "UploadedAttachment", "DailyReport", id.ToString(), file.FileName);
+
+        TempData["Success"] = "تم رفع الملف بنجاح.";
+        return RedirectToAction("Edit", new { id });
+    }
+
+    public async Task<IActionResult> DownloadAttachment(Guid id)
+    {
+        if (!User.HasPermission(Permissions.DailyReports.View)) return Forbid();
+
+        var report = await _reportService.GetByIdAsync(id);
+        if (report == null || string.IsNullOrWhiteSpace(report.AttachmentPath)) return NotFound();
+
+        bool isAdmin = User.IsInRole("SuperAdmin");
+        if (!isAdmin && report.UserId != CurrentUserId()) return Forbid();
+
+        var fullPath = Path.Combine(_env.WebRootPath, report.AttachmentPath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        if (!System.IO.File.Exists(fullPath)) return NotFound();
+
+        var ext      = Path.GetExtension(fullPath).ToLowerInvariant();
+        var mimeType = ext switch
+        {
+            ".pdf"  => "application/pdf",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png"  => "image/png",
+            ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".zip"  => "application/zip",
+            _       => "application/octet-stream"
+        };
+
+        var displayName = string.IsNullOrWhiteSpace(report.AttachmentFileName)
+            ? Path.GetFileName(fullPath)
+            : report.AttachmentFileName;
+
+        return PhysicalFile(fullPath, mimeType, displayName);
     }
 }

@@ -310,10 +310,21 @@
             }
         </div>
 
+        @if (!string.IsNullOrWhiteSpace(Model.AdminComment))
+        {
+            <div class="dotted-lines" style="margin-top:16px">
+                <div class="section-label">ملاحظة المشرف:</div>
+                @foreach (var line in Model.AdminComment.Split('\n'))
+                {
+                    <div class="line-filled">@line</div>
+                }
+            </div>
+        }
+
         <div class="signatures">
             <div class="sig-block">
                 <div class="sig-label">توقيع الموظف</div>
-                <div class="sig-line">@Model.EmployeeName</div>
+                <div class="sig-line">@Model.DisplayName</div>
             </div>
             <div class="sig-block">
                 <div class="sig-label">توقيع / الإدارة</div>

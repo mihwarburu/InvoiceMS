@@ -73,13 +73,27 @@ public class EquipmentCompaniesController : Controller
         if (!User.HasPermission(Permissions.EquipmentCompanies.View)) return Forbid();
         var company = await _service.GetByIdAsync(id);
         if (company == null) return NotFound();
-        ViewBag.Equipments = await _equipments.GetAllAsync(companyId: id);
+        ViewBag.Equipments        = await _equipments.GetAllAsync(companyId: id);
         var (netAmount, totalDue) = await _cards.GetTotalsByCompanyAsync(id);
         ViewBag.BalanceBeforeTax  = netAmount;
         ViewBag.BalanceAfterTax   = totalDue;
         ViewBag.TotalPaid         = await _payments.SumAmountAsync(id);
         ViewBag.HoursByEquipment  = await _cards.GetTotalHoursByCompanyAsync(id);
+        ViewBag.Locations         = await _cards.GetCompanyLocationsAsync(id);
         return View(company);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetFilteredStats(Guid id, string? from, string? to, Guid? locationId)
+    {
+        if (!User.HasPermission(Permissions.EquipmentCompanies.View)) return Forbid();
+        // Parse with invariant culture so Arabic locale doesn't break date binding
+        DateTime? fromDate = DateTime.TryParse(from, System.Globalization.CultureInfo.InvariantCulture,
+                                System.Globalization.DateTimeStyles.None, out var fd) ? fd : null;
+        DateTime? toDate   = DateTime.TryParse(to, System.Globalization.CultureInfo.InvariantCulture,
+                                System.Globalization.DateTimeStyles.None, out var td) ? td : null;
+        var (hours, beforeTax, afterTax) = await _cards.GetFilteredStatsAsync(id, fromDate, toDate, locationId);
+        return Json(new { totalHours = hours, beforeTax, afterTax });
     }
 
     [HttpGet]

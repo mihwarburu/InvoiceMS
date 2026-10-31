@@ -113,17 +113,39 @@ public class DailyReportService : IDailyReportService
         await _db.SaveChangesAsync();
     }
 
+    public async Task SaveAdminCommentAsync(Guid id, string comment)
+    {
+        var r = await _db.DailyReports.FindAsync(id);
+        if (r == null) return;
+        r.AdminComment     = comment ?? string.Empty;
+        r.AdminCommentedAt = string.IsNullOrWhiteSpace(comment) ? null : DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task SaveAttachmentAsync(Guid id, string path, string fileName)
+    {
+        var r = await _db.DailyReports.FindAsync(id);
+        if (r == null) return;
+        r.AttachmentPath     = path;
+        r.AttachmentFileName = fileName;
+        await _db.SaveChangesAsync();
+    }
+
     private static DailyReportDto Map(DailyReport r) => new()
     {
-        Id              = r.Id,
-        UserId          = r.UserId,
-        UserDisplayName = r.UserDisplayName,
-        EmployeeId      = r.EmployeeId,
-        EmployeeName    = r.Employee?.Name ?? string.Empty,
-        Date            = r.Date,
-        Notes           = r.Notes,
-        ManagementNotes = r.ManagementNotes,
-        CreatedAt       = r.CreatedAt,
+        Id                = r.Id,
+        UserId            = r.UserId,
+        UserDisplayName   = r.UserDisplayName,
+        EmployeeId        = r.EmployeeId,
+        EmployeeName      = r.Employee?.Name ?? string.Empty,
+        Date              = r.Date,
+        Notes             = r.Notes,
+        ManagementNotes   = r.ManagementNotes,
+        AdminComment      = r.AdminComment,
+        AdminCommentedAt  = r.AdminCommentedAt,
+        AttachmentPath    = r.AttachmentPath,
+        AttachmentFileName= r.AttachmentFileName,
+        CreatedAt         = r.CreatedAt,
         Tasks           = r.Tasks.Select(t => new DailyReportTaskDto
         {
             Id            = t.Id,

@@ -9,4 +9,6 @@ public interface IDailyReportService
     Task<Guid> CreateAsync(CreateDailyReportDto dto);
     Task UpdateAsync(EditDailyReportDto dto);
     Task DeleteAsync(Guid id);
+    Task SaveAdminCommentAsync(Guid id, string comment);
+    Task SaveAttachmentAsync(Guid id, string path, string fileName);
 }

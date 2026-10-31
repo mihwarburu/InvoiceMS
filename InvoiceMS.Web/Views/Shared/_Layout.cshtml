@@ -920,7 +920,7 @@
                 var _rCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
                 var _rAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
                 var _rActive = _rCtrl == "Reports" ||
-                               (_rCtrl == "Vouchers" && (_rAction == "CustomerBalances" || _rAction == "VendorBalances" || _rAction == "CarrierBalances" || _rAction == "KpiDashboard"));
+                               (_rCtrl == "Vouchers" && (_rAction == "CustomerBalances" || _rAction == "VendorBalances" || _rAction == "CarrierBalances"));
                 <a class="sidebar-link @(_rActive ? "active" : "")"
                    asp-controller="Reports" asp-action="Hub">
                     <i class="bi bi-bar-chart-line"></i>

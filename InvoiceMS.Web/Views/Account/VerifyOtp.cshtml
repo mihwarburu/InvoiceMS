@@ -196,6 +196,24 @@
     </div>
 
     <script>
+        /* Web OTP API — auto-reads the code from incoming SMS on supported browsers (Android Chrome) */
+        if ('OTPCredential' in window) {
+            var _otpAbort = new AbortController();
+            navigator.credentials.get({ otp: { transport: ['sms'] }, signal: _otpAbort.signal })
+                .then(function(otpCredential) {
+                    var smsCode = otpCredential.code;
+                    for (var i = 0; i < 4; i++) {
+                        var box = document.getElementById('d' + i);
+                        if (box) box.value = smsCode[i] || '';
+                    }
+                    updateSubmitState();
+                    submitCode();
+                })
+                .catch(function() { /* user dismissed or browser unsupported — silent */ });
+        }
+    </script>
+
+    <script>
         var _isAr        = @(isAr ? "true" : "false");
         var _digits      = [0,1,2,3].map(function(i){ return document.getElementById('d'+i); });
         var _hidden      = document.getElementById('codeHidden');

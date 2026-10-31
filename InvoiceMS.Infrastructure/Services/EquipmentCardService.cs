@@ -259,6 +259,62 @@ public class EquipmentCardService : IEquipmentCardService
             .FirstOrDefaultAsync();
     }
 
+    public async Task<Dictionary<Guid, string>> GetCompanyLocationsAsync(Guid companyId)
+    {
+        // Break into simple steps to avoid multi-level nav translation issues
+        var equipmentIds = await _db.Equipments
+            .Where(e => e.EquipmentCompanyId == companyId)
+            .Select(e => e.Id)
+            .ToListAsync();
+
+        var cardIds = await _db.EquipmentCards
+            .Where(c => equipmentIds.Contains(c.EquipmentId))
+            .Select(c => c.Id)
+            .ToListAsync();
+
+        var days = await _db.EquipmentCardDays
+            .Include(d => d.Location)
+            .Where(d => cardIds.Contains(d.EquipmentCardId) && d.LocationId.HasValue)
+            .ToListAsync();
+
+        return days
+            .Where(d => d.Location != null)
+            .GroupBy(d => d.LocationId!.Value)
+            .OrderBy(g => g.First().Location!.Name)
+            .ToDictionary(g => g.Key, g => g.First().Location!.Name);
+    }
+
+    public async Task<(decimal TotalHours, decimal BeforeTax, decimal AfterTax)> GetFilteredStatsAsync(
+        Guid companyId, DateTime? from, DateTime? to, Guid? locationId)
+    {
+        var equipmentIds = await _db.Equipments
+            .Where(e => e.EquipmentCompanyId == companyId)
+            .Select(e => e.Id)
+            .ToListAsync();
+
+        var cards = await _db.EquipmentCards
+            .Where(c => equipmentIds.Contains(c.EquipmentId))
+            .ToListAsync();
+
+        var cardIds    = cards.Select(c => c.Id).ToList();
+        var cardPrices = cards.ToDictionary(c => c.Id, c => c.HourPrice);
+
+        var query = _db.EquipmentCardDays
+            .Where(d => cardIds.Contains(d.EquipmentCardId));
+
+        if (from.HasValue)       query = query.Where(d => d.Date >= from.Value.Date);
+        if (to.HasValue)         query = query.Where(d => d.Date <= to.Value.Date);
+        if (locationId.HasValue) query = query.Where(d => d.LocationId == locationId.Value);
+
+        var days = await query.ToListAsync();
+
+        var totalHours = days.Sum(d => d.WorkingHours);
+        var beforeTax  = days.Sum(d => d.WorkingHours * (d.HourPrice ?? cardPrices.GetValueOrDefault(d.EquipmentCardId)));
+        var afterTax   = beforeTax * 1.15m;
+
+        return (totalHours, beforeTax, afterTax);
+    }
+
     private static EquipmentCardDto MapHeader(EquipmentCard c) => new()
     {
         Id            = c.Id,

@@ -5,7 +5,15 @@
     var isAr = lang.StartsWith("ar");
     ViewData["Title"] = isAr ? "تعديل التقرير اليومي" : "Edit Daily Report";
     string L(string en, string ar) => isAr ? ar : en;
-    string empName = ViewBag.UserName as string ?? "";
+    string empName           = ViewBag.UserName as string ?? "";
+    string adminComment      = ViewBag.AdminComment as string ?? "";
+    DateTime? commentedAt    = ViewBag.AdminCommentedAt as DateTime?;
+    string attachmentPath    = ViewBag.AttachmentPath as string ?? "";
+    string attachmentFileName= ViewBag.AttachmentFileName as string ?? "";
+    string reportUserId      = ViewBag.ReportUserId as string ?? "";
+    bool isAdmin             = User.IsInRole("SuperAdmin");
+    string currentUserId     = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+    bool isOwner             = currentUserId == reportUserId;
 }
 
 <div class="container-fluid py-3">
@@ -19,23 +27,112 @@
         </a>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <form asp-action="Edit" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" asp-for="Id" />
-                <input type="hidden" asp-for="UserId" />
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label">@L("Employee","الموظف")</label>
-                        <div class="form-control-plaintext fw-semibold">@empName</div>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">@L("Date","التاريخ")</label>
-                        <input asp-for="Date" type="date" class="form-control" />
-                    </div>
-                </div>
+    @if (TempData["Success"] is string sMsg)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @sMsg <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] is string eMsg)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @eMsg <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
 
+    @if (!isAdmin || isOwner)
+    {
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="UserId" />
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">@L("Employee","الموظف")</label>
+                            <div class="form-control-plaintext fw-semibold">@empName</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">@L("Date","التاريخ")</label>
+                            <input asp-for="Date" type="date" class="form-control" />
+                        </div>
+                    </div>
+
+                    <h6 class="fw-semibold mb-2">@L("Tasks","المهام")</h6>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-bordered table-sm align-middle" dir="rtl">
+                            <thead class="table-light text-center">
+                                <tr>
+                                    <th style="width:40%">@L("Planned Task","المهام المقرر إنجازها")</th>
+                                    <th style="width:15%">@L("Completed","منجزة")</th>
+                                    <th>@L("Not Completed Reason","المهام التي لم يتم تنفيذها")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (int i = 0; i < Model.Tasks.Count; i++)
+                                {
+                                    <tr>
+                                        <td>
+                                            <textarea name="Tasks[@i].PlannedTask"
+                                                      class="form-control form-control-sm border-0"
+                                                      placeholder="@L("Task description...","وصف المهمة...")"
+                                                      dir="auto" rows="2" style="resize:vertical;min-height:48px">@Model.Tasks[i].PlannedTask</textarea>
+                                        </td>
+                                        <td class="text-center">
+                                            <input type="checkbox" name="Tasks[@i].IsCompleted" value="true"
+                                                   @(Model.Tasks[i].IsCompleted ? "checked" : "")
+                                                   class="form-check-input" style="width:1.2rem;height:1.2rem" />
+                                            <input type="hidden" name="Tasks[@i].IsCompleted" value="false" />
+                                        </td>
+                                        <td>
+                                            <textarea name="Tasks[@i].PendingReason"
+                                                      class="form-control form-control-sm border-0"
+                                                      placeholder="@L("Reason if not completed...","سبب عدم الإنجاز...")"
+                                                      dir="auto" rows="2" style="resize:vertical;min-height:48px">@Model.Tasks[i].PendingReason</textarea>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">@L("Notes","الملاحظات")</label>
+                            <textarea asp-for="Notes" class="form-control" rows="3" dir="auto"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">@L("Management Recommendations","التوصيات وملاحظات الإدارة")</label>
+                            <textarea asp-for="ManagementNotes" class="form-control" rows="3" dir="auto"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-1"></i>@L("Save","حفظ")
+                        </button>
+                        <a asp-action="View" asp-route-id="@Model.Id" class="btn btn-outline-secondary" target="_blank">
+                            <i class="bi bi-eye me-1"></i>@L("View","عرض")
+                        </a>
+                        <a asp-action="Index" class="btn btn-outline-secondary">@L("Cancel","إلغاء")</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+    @if (isAdmin && !isOwner)
+    {
+        <div class="card shadow-sm">
+            <div class="card-header d-flex align-items-center gap-3">
+                <i class="bi bi-person-badge text-secondary"></i>
+                <span class="fw-semibold">@empName</span>
+                <span class="text-muted small ms-2">@Model.Date.ToString("yyyy-MM-dd")</span>
+                <a asp-action="View" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary ms-auto" target="_blank">
+                    <i class="bi bi-printer me-1"></i>@L("Print","طباعة")
+                </a>
+            </div>
+            <div class="card-body">
                 <h6 class="fw-semibold mb-2">@L("Tasks","المهام")</h6>
                 <div class="table-responsive mb-3">
                     <table class="table table-bordered table-sm align-middle" dir="rtl">
@@ -47,54 +144,124 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @for (int i = 0; i < Model.Tasks.Count; i++)
+                            @foreach (var t in Model.Tasks.Where(t => !string.IsNullOrWhiteSpace(t.PlannedTask)))
                             {
                                 <tr>
-                                    <td>
-                                        <textarea name="Tasks[@i].PlannedTask"
-                                                  class="form-control form-control-sm border-0"
-                                                  placeholder="@L("Task description...","وصف المهمة...")"
-                                                  dir="auto" rows="2" style="resize:vertical;min-height:48px">@Model.Tasks[i].PlannedTask</textarea>
-                                    </td>
-                                    <td class="text-center">
-                                        <input type="checkbox" name="Tasks[@i].IsCompleted" value="true"
-                                               @(Model.Tasks[i].IsCompleted ? "checked" : "")
-                                               class="form-check-input" style="width:1.2rem;height:1.2rem" />
-                                        <input type="hidden" name="Tasks[@i].IsCompleted" value="false" />
-                                    </td>
-                                    <td>
-                                        <textarea name="Tasks[@i].PendingReason"
-                                                  class="form-control form-control-sm border-0"
-                                                  placeholder="@L("Reason if not completed...","سبب عدم الإنجاز...")"
-                                                  dir="auto" rows="2" style="resize:vertical;min-height:48px">@Model.Tasks[i].PendingReason</textarea>
-                                    </td>
+                                    <td dir="auto">@t.PlannedTask</td>
+                                    <td class="text-center">@(t.IsCompleted ? "✅" : "")</td>
+                                    <td dir="auto">@(!t.IsCompleted ? t.PendingReason : "")</td>
                                 </tr>
                             }
                         </tbody>
                     </table>
                 </div>
 
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label class="form-label">@L("Notes","الملاحظات")</label>
-                        <textarea asp-for="Notes" class="form-control" rows="3" dir="auto"></textarea>
+                @if (!string.IsNullOrWhiteSpace(Model.Notes))
+                {
+                    <div class="mb-3">
+                        <div class="fw-semibold mb-1">@L("Notes","الملاحظات")</div>
+                        <div class="border rounded p-2 bg-light" dir="auto" style="white-space:pre-wrap">@Model.Notes</div>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label">@L("Management Recommendations","التوصيات وملاحظات الإدارة")</label>
-                        <textarea asp-for="ManagementNotes" class="form-control" rows="3" dir="auto"></textarea>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.ManagementNotes))
+                {
+                    <div>
+                        <div class="fw-semibold mb-1">@L("Management Recommendations","التوصيات وملاحظات الإدارة")</div>
+                        <div class="border rounded p-2 bg-light" dir="auto" style="white-space:pre-wrap">@Model.ManagementNotes</div>
                     </div>
-                </div>
-
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-check-circle me-1"></i>@L("Save","حفظ")
-                    </button>
-                    <a asp-action="View" asp-route-id="@Model.Id" class="btn btn-outline-secondary" target="_blank">
-                        <i class="bi bi-eye me-1"></i>@L("View","عرض")
-                    </a>
-                    <a asp-action="Index" class="btn btn-outline-secondary">@L("Cancel","إلغاء")</a>
-                </div>
-            </form>
+                }
+            </div>
         </div>
-    </div>
+    }
+
+    @* ── File Attachment ── visible to report owner and admin ── *@
+    @if (isOwner || isAdmin)
+    {
+        <div class="card shadow-sm mt-3">
+            <div class="card-header d-flex align-items-center gap-2">
+                <i class="bi bi-paperclip text-primary"></i>
+                <span class="fw-semibold">@L("Attachment","المرفق")</span>
+            </div>
+            <div class="card-body">
+                @if (!string.IsNullOrWhiteSpace(attachmentPath))
+                {
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <i class="bi bi-file-earmark-check text-success fs-4"></i>
+                        <div>
+                            <div class="fw-semibold">@attachmentFileName</div>
+                            <a asp-action="DownloadAttachment" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary mt-1">
+                                <i class="bi bi-download me-1"></i>@L("Download","تحميل")
+                            </a>
+                        </div>
+                    </div>
+                    <hr />
+                    <p class="text-muted small mb-2">@L("Replace current attachment:","استبدال المرفق الحالي:")</p>
+                }
+                else
+                {
+                    <p class="text-muted small mb-2">@L("No attachment yet.","لا يوجد مرفق بعد.")</p>
+                }
+                <form asp-action="UploadAttachment" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                        <input type="file" name="file" class="form-control form-control-sm" style="max-width:320px"
+                               accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.zip" />
+                        <button type="submit" class="btn btn-sm btn-success">
+                            <i class="bi bi-upload me-1"></i>@L("Upload","رفع")
+                        </button>
+                    </div>
+                    <div class="form-text">@L("Allowed: PDF, JPG, PNG, DOCX, XLSX, ZIP – max 10 MB","المسموح: PDF, JPG, PNG, DOCX, XLSX, ZIP – حتى 10 ميغابايت")</div>
+                </form>
+            </div>
+        </div>
+    }
+
+    @* ── Admin Comment ── visible to SuperAdmin only ── *@
+    @if (isAdmin)
+    {
+        <div class="card shadow-sm mt-3 border-warning">
+            <div class="card-header d-flex align-items-center gap-2 bg-warning bg-opacity-10">
+                <i class="bi bi-chat-left-text text-warning"></i>
+                <span class="fw-semibold">@L("Admin Comment","ملاحظة المشرف")</span>
+                @if (commentedAt.HasValue)
+                {
+                    <span class="text-muted small ms-auto">@commentedAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                }
+            </div>
+            <div class="card-body">
+                @if (!string.IsNullOrWhiteSpace(adminComment))
+                {
+                    <blockquote class="blockquote-footer mb-3" dir="auto">
+                        @adminComment
+                    </blockquote>
+                }
+                <form asp-action="SaveAdminComment" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <textarea name="comment" class="form-control" rows="3" dir="auto"
+                                  placeholder="@L("Write your comment here...","اكتب ملاحظتك هنا...")">@adminComment</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-warning">
+                        <i class="bi bi-save me-1"></i>@L("Save Comment","حفظ الملاحظة")
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+    @if (!isAdmin && !string.IsNullOrWhiteSpace(adminComment))
+    {
+        <div class="card shadow-sm mt-3 border-warning">
+            <div class="card-header d-flex align-items-center gap-2 bg-warning bg-opacity-10">
+                <i class="bi bi-chat-left-text text-warning"></i>
+                <span class="fw-semibold">@L("Admin Comment","ملاحظة المشرف")</span>
+                @if (commentedAt.HasValue)
+                {
+                    <span class="text-muted small ms-auto">@commentedAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                }
+            </div>
+            <div class="card-body">
+                <p class="mb-0" dir="auto">@adminComment</p>
+            </div>
+        </div>
+    }
 </div>

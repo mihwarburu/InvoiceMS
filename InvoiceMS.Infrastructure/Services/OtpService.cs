@@ -29,7 +29,7 @@ public class OtpService : IOtpService
         return phone;
     }
 
-    public async Task GenerateAndSendAsync(string phone)
+    public async Task GenerateAndSendAsync(string phone, string? origin = null)
     {
         var normalized = NormalizePhone(phone);
         var code       = GenerateCode();
@@ -39,7 +39,12 @@ public class OtpService : IOtpService
 
         _logger.LogInformation("OTP generated for {Phone}", normalized);
 
-        await _sms.SendAsync(normalized, $"رمز التحقق: {code}\nInvoiceMS");
+        // Web OTP API requires the last line to be "@<origin> #<code>"
+        var body = string.IsNullOrWhiteSpace(origin)
+            ? $"رمز التحقق: {code}\nInvoiceMS"
+            : $"رمز التحقق: {code}\nInvoiceMS\n\n@{origin} #{code}";
+
+        await _sms.SendAsync(normalized, body);
     }
 
     public bool Verify(string phone, string code)

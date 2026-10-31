@@ -197,6 +197,64 @@ using (var scope = app.Services.CreateScope())
         }
     }
 
+    // Ensure DailyReport user-based columns exist (uses information_schema — works on all MySQL versions)
+    if (!connectionString.StartsWith("Data Source", StringComparison.OrdinalIgnoreCase))
+    {
+        var conn = db.Database.GetDbConnection();
+        if (conn.State != System.Data.ConnectionState.Open)
+            await conn.OpenAsync();
+
+        async Task<bool> ColExists(string col)
+        {
+            using var c = conn.CreateCommand();
+            c.CommandText = "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'DailyReports' AND COLUMN_NAME = @col";
+            var p = c.CreateParameter(); p.ParameterName = "@col"; p.Value = col;
+            c.Parameters.Add(p);
+            return Convert.ToInt64(await c.ExecuteScalarAsync()) > 0;
+        }
+
+        async Task Exec(string sql)
+        {
+            try { using var c = conn.CreateCommand(); c.CommandText = sql; await c.ExecuteNonQueryAsync(); } catch { }
+        }
+
+        if (!await ColExists("UserId"))
+            await Exec("ALTER TABLE DailyReports ADD COLUMN UserId VARCHAR(450) NOT NULL DEFAULT ''");
+
+        if (!await ColExists("UserDisplayName"))
+            await Exec("ALTER TABLE DailyReports ADD COLUMN UserDisplayName VARCHAR(200) NOT NULL DEFAULT ''");
+
+        if (!await ColExists("AdminComment"))
+            await Exec("ALTER TABLE DailyReports ADD COLUMN AdminComment VARCHAR(2000) NOT NULL DEFAULT ''");
+
+        if (!await ColExists("AdminCommentedAt"))
+            await Exec("ALTER TABLE DailyReports ADD COLUMN AdminCommentedAt DATETIME NULL");
+
+        if (!await ColExists("AttachmentPath"))
+            await Exec("ALTER TABLE DailyReports ADD COLUMN AttachmentPath VARCHAR(500) NOT NULL DEFAULT ''");
+
+        if (!await ColExists("AttachmentFileName"))
+            await Exec("ALTER TABLE DailyReports ADD COLUMN AttachmentFileName VARCHAR(260) NOT NULL DEFAULT ''");
+
+        // Make EmployeeId nullable so reports can exist without an employee link
+        async Task<bool> ColNullable(string col)
+        {
+            using var c = conn.CreateCommand();
+            c.CommandText = "SELECT IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'DailyReports' AND COLUMN_NAME = @col";
+            var p = c.CreateParameter(); p.ParameterName = "@col"; p.Value = col;
+            c.Parameters.Add(p);
+            var result = await c.ExecuteScalarAsync();
+            return result?.ToString() == "YES";
+        }
+
+        if (!await ColNullable("EmployeeId"))
+        {
+            await Exec("ALTER TABLE DailyReports DROP FOREIGN KEY FK_DailyReports_Employees_EmployeeId");
+            await Exec("ALTER TABLE DailyReports MODIFY COLUMN EmployeeId CHAR(36) NULL");
+            await Exec("ALTER TABLE DailyReports ADD CONSTRAINT FK_DailyReports_Employees_EmployeeId FOREIGN KEY (EmployeeId) REFERENCES Employees(Id) ON DELETE SET NULL");
+        }
+    }
+
     var userManager  = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
     var roleManager  = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
 
@@ -209,33 +267,43 @@ using (var scope = app.Services.CreateScope())
     if (!await roleManager.RoleExistsAsync("User"))
         await roleManager.CreateAsync(new IdentityRole("User"));
 
-    var adminEmail    = builder.Configuration["Admin:Email"]    ?? "admin@invoicems.com";
-    var adminPassword = builder.Configuration["Admin:Password"] ?? "Admin1234#";
-    var adminPhone    = builder.Configuration["Admin:Phone"];
+    // Remove the legacy seed account if it still exists
+    var legacySeedUser = await userManager.FindByEmailAsync("admin@invoicems.com");
+    if (legacySeedUser != null)
+        await userManager.DeleteAsync(legacySeedUser);
 
-    var adminUser = await userManager.FindByEmailAsync(adminEmail);
-    if (adminUser == null)
+    // Only seed a default admin account if no SuperAdmin exists yet.
+    // Once a real SuperAdmin is in place, this block is skipped permanently.
+    var hasSuperAdmin = (await userManager.GetUsersInRoleAsync("SuperAdmin")).Any();
+    if (!hasSuperAdmin)
     {
-        adminUser = new IdentityUser
+        var adminEmail    = builder.Configuration["Admin:Email"]    ?? "admin@invoicems.com";
+        var adminPassword = builder.Configuration["Admin:Password"] ?? "Admin1234#";
+        var adminPhone    = builder.Configuration["Admin:Phone"];
+
+        var adminUser = await userManager.FindByEmailAsync(adminEmail);
+        if (adminUser == null)
         {
-            UserName             = adminEmail,
-            Email                = adminEmail,
-            EmailConfirmed       = true,
-            PhoneNumber          = adminPhone,
-            PhoneNumberConfirmed = adminPhone is not null
-        };
-        await userManager.CreateAsync(adminUser, adminPassword);
-    }
-    else if (!string.IsNullOrWhiteSpace(adminPhone) && adminUser.PhoneNumber != adminPhone)
-    {
-        // Update phone if changed in config (e.g. first-time setup)
-        adminUser.PhoneNumber          = adminPhone;
-        adminUser.PhoneNumberConfirmed = true;
-        await userManager.UpdateAsync(adminUser);
-    }
+            adminUser = new IdentityUser
+            {
+                UserName             = adminEmail,
+                Email                = adminEmail,
+                EmailConfirmed       = true,
+                PhoneNumber          = adminPhone,
+                PhoneNumberConfirmed = adminPhone is not null
+            };
+            await userManager.CreateAsync(adminUser, adminPassword);
+        }
+        else if (!string.IsNullOrWhiteSpace(adminPhone) && adminUser.PhoneNumber != adminPhone)
+        {
+            adminUser.PhoneNumber          = adminPhone;
+            adminUser.PhoneNumberConfirmed = true;
+            await userManager.UpdateAsync(adminUser);
+        }
 
-    if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
-        await userManager.AddToRoleAsync(adminUser, "Admin");
+        if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
+            await userManager.AddToRoleAsync(adminUser, "Admin");
+    }
 
     // Assign SuperAdmin role and all permissions to the designated user (phone: 0534186864)
     var superAdminPhone = "0534186864";
