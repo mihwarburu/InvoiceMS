@@ -29,7 +29,7 @@ public class OtpService : IOtpService
         return phone;
     }
 
-    public async Task GenerateAndSendAsync(string phone, string? origin = null)
+    public async Task GenerateAndSendAsync(string phone)
     {
         var normalized = NormalizePhone(phone);
         var code       = GenerateCode();
@@ -39,11 +39,7 @@ public class OtpService : IOtpService
 
         _logger.LogInformation("OTP generated for {Phone}", normalized);
 
-        var body = string.IsNullOrWhiteSpace(origin)
-            ? $"رمز التحقق: {code}\nInvoiceMS"
-            : $"رمز التحقق: {code}\nInvoiceMS\n\n@{origin} #{code}";
-
-        await _sms.SendAsync(normalized, body);
+        await _sms.SendAsync(normalized, $"رمز التحقق: {code}\nInvoiceMS");
     }
 
     public bool Verify(string phone, string code)
