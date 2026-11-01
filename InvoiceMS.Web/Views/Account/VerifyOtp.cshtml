@@ -196,6 +196,25 @@
     </div>
 
     <script>
+        /* Web OTP API — fills and submits automatically when SMS has "@@domain #code" on last line */
+        var _otpAbort = null;
+        if ('OTPCredential' in window) {
+            _otpAbort = new AbortController();
+            navigator.credentials.get({ otp: { transport: ['sms'] }, signal: _otpAbort.signal })
+                .then(function(c) {
+                    var digits = [0,1,2,3].map(function(i){ return document.getElementById('d'+i); });
+                    for (var i = 0; i < 4; i++) { if (digits[i]) digits[i].value = c.code[i] || ''; }
+                    var btn = document.getElementById('verifyBtn');
+                    var hidden = document.getElementById('codeHidden');
+                    hidden.value = c.code.slice(0, 4);
+                    if (btn) btn.disabled = false;
+                    document.getElementById('otpForm').submit();
+                })
+                .catch(function() {});
+        }
+    </script>
+
+    <script>
         var _isAr        = @(isAr ? "true" : "false");
         var _digits      = [0,1,2,3].map(function(i){ return document.getElementById('d'+i); });
         var _hidden      = document.getElementById('codeHidden');
@@ -226,6 +245,7 @@
             var code = getCode();
             if (code.length !== 4) return;
             _submitted = true;
+            if (_otpAbort) _otpAbort.abort();
             _hidden.value = code;
             _verifyBtn.disabled = true;
             _verifySpinner.style.display = 'block';

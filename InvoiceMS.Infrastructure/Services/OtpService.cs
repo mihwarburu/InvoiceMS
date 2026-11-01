@@ -39,6 +39,20 @@ public class OtpService : IOtpService
 
         _logger.LogInformation("OTP generated for {Phone}", normalized);
 
+        if (!string.IsNullOrEmpty(origin))
+        {
+            try
+            {
+                // Web OTP API requires the last line to be "@<origin> #<code>"
+                await _sms.SendAsync(normalized, $"رمز التحقق: {code}\n@{origin} #{code}");
+                return;
+            }
+            catch (InvalidOperationException)
+            {
+                _logger.LogWarning("SMS with Web OTP suffix rejected for {Phone}; retrying without it", normalized);
+            }
+        }
+
         await _sms.SendAsync(normalized, $"رمز التحقق: {code}\nInvoiceMS");
     }
 
