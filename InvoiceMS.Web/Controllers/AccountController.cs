@@ -136,7 +136,7 @@ public class AccountController : Controller
                 new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60) });
             try
             {
-                await _otp.GenerateAndSendAsync(user.PhoneNumber!);
+                await _otp.GenerateAndSendAsync(user.PhoneNumber!, Request.Host.Host);
             }
             catch (Exception ex)
             {
@@ -229,7 +229,7 @@ public class AccountController : Controller
 
         try
         {
-            await _otp.GenerateAndSendAsync(phone);
+            await _otp.GenerateAndSendAsync(phone, Request.Host.Host);
             TempData["Success"] = isAr ? "تم إرسال رمز جديد." : "A new code has been sent.";
         }
         catch
