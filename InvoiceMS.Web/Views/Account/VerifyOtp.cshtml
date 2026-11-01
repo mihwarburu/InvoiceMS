@@ -163,10 +163,10 @@
                 <input type="hidden" name="code" id="codeHidden" />
 
                 <div class="digit-row">
-                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="one-time-code" id="d0" />
-                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="one-time-code" id="d1" />
-                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="one-time-code" id="d2" />
-                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="one-time-code" id="d3" />
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="one-time-code" id="d0" />
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d1" />
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d2" />
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d3" />
                 </div>
 
                 <button type="submit" class="btn-verify" id="verifyBtn" disabled>
@@ -194,6 +194,25 @@
 
         </div>
     </div>
+
+    <script>
+        /* Web OTP API — auto-fills when SMS contains "@@origin #code" on its last line */
+        var _otpAbort = null;
+        if ('OTPCredential' in window) {
+            _otpAbort = new AbortController();
+            navigator.credentials.get({ otp: { transport: ['sms'] }, signal: _otpAbort.signal })
+                .then(function(c) {
+                    var code = (c.code || '').slice(0, 4);
+                    [0,1,2,3].forEach(function(i) {
+                        var box = document.getElementById('d' + i);
+                        if (box) box.value = code[i] || '';
+                    });
+                    document.getElementById('codeHidden').value = code;
+                    document.getElementById('otpForm').submit();
+                })
+                .catch(function() {});
+        }
+    </script>
 
     <script>
         var _isAr        = @(isAr ? "true" : "false");
@@ -226,6 +245,7 @@
             var code = getCode();
             if (code.length !== 4) return;
             _submitted = true;
+            if (_otpAbort) _otpAbort.abort();
             _hidden.value = code;
             _verifyBtn.disabled = true;
             _verifySpinner.style.display = 'block';
@@ -248,7 +268,14 @@
             });
 
             box.addEventListener('input', function() {
-                box.value = box.value.replace(/\D/g, '').slice(-1);
+                var raw = box.value.replace(/\D/g, '');
+                if (idx === 0 && raw.length >= 4) {
+                    raw.slice(0, 4).split('').forEach(function(ch, i) { _digits[i].value = ch; });
+                    updateSubmitState();
+                    submitCode();
+                    return;
+                }
+                box.value = raw.slice(-1);
                 updateSubmitState();
                 if (box.value && idx < 3) {
                     _digits[idx + 1].focus();
