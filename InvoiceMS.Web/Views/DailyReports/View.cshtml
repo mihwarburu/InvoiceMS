@@ -122,18 +122,40 @@
             font-size: 13px;
         }
         table.tasks th, table.tasks td {
-            border: 1px solid #000;
-            padding: 6px 8px;
+            border: 1px solid #b0b8c8;
+            padding: 7px 10px;
             vertical-align: middle;
         }
         table.tasks thead th {
-            background: #f0f0f0;
+            background: #1e3a5f;
+            color: #fff;
             text-align: center;
             font-weight: bold;
+            font-size: 13px;
         }
-        table.tasks td.check-col {
+        table.tasks td {
             text-align: center;
-            font-size: 16px;
+        }
+        table.tasks td.details-col {
+            text-align: right;
+        }
+        .badge-done {
+            display: inline-block;
+            background: #c8f0c8;
+            color: #155724;
+            border-radius: 4px;
+            padding: 2px 10px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        .badge-inprogress {
+            display: inline-block;
+            background: #fff4b2;
+            color: #7a6000;
+            border-radius: 4px;
+            padding: 2px 10px;
+            font-weight: bold;
+            font-size: 12px;
         }
         .section-label {
             font-weight: bold;
@@ -248,25 +270,39 @@
         </div>
 
         @{
-            var tasks = Model.Tasks.OrderBy(t => t.SortOrder).ToList();
-            while (tasks.Count < 6) tasks.Add(new DailyReportTaskDto());
+            var tasks = Model.Tasks.OrderBy(t => t.SortOrder).Where(t => !string.IsNullOrWhiteSpace(t.TaskName) || !string.IsNullOrWhiteSpace(t.PlannedTask)).ToList();
         }
 
         <table class="tasks">
             <thead>
                 <tr>
-                    <th style="width:38%">المهام المقرر إنجازها</th>
-                    <th style="width:12%">المهام المنجزة</th>
-                    <th>المهام التي لم يتم تنفيذها</th>
+                    <th style="width:5%">م</th>
+                    <th style="width:18%">المهمة</th>
+                    <th style="width:32%">التفاصيل</th>
+                    <th style="width:14%">الحالة</th>
+                    <th style="width:12%">نسبة الإنجاز</th>
+                    <th>المعوقات</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var t in tasks)
                 {
-                    <tr style="height:34px">
-                        <td>@t.PlannedTask</td>
-                        <td class="check-col">@(t.IsCompleted && !string.IsNullOrWhiteSpace(t.PlannedTask) ? "✅" : "")</td>
-                        <td>@(!t.IsCompleted && !string.IsNullOrWhiteSpace(t.PlannedTask) ? t.PendingReason : "")</td>
+                    <tr style="height:36px">
+                        <td>@t.SortOrder</td>
+                        <td>@t.TaskName</td>
+                        <td class="details-col">@t.PlannedTask</td>
+                        <td>
+                            @if (t.IsCompleted)
+                            {
+                                <span class="badge-done">منجز</span>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(t.TaskName) || !string.IsNullOrWhiteSpace(t.PlannedTask))
+                            {
+                                <span class="badge-inprogress">قيد التنفيذ</span>
+                            }
+                        </td>
+                        <td>@(t.CompletionPercentage > 0 ? t.CompletionPercentage + "%" : "")</td>
+                        <td class="details-col">@t.PendingReason</td>
                     </tr>
                 }
             </tbody>

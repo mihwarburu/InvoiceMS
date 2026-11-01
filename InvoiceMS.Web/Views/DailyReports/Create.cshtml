@@ -34,34 +34,54 @@
                 <h6 class="fw-semibold mb-2">@L("Tasks","المهام")</h6>
                 <div class="table-responsive mb-3">
                     <table class="table table-bordered table-sm align-middle" dir="rtl">
-                        <thead class="table-light text-center">
+                        <thead class="text-center" style="background:#1e3a5f;color:#fff">
                             <tr>
-                                <th style="width:40%">@L("Planned Task","المهام المقرر إنجازها")</th>
-                                <th style="width:15%">@L("Completed","منجزة")</th>
-                                <th>@L("Not Completed Reason","المهام التي لم يتم تنفيذها")</th>
+                                <th style="width:5%">م</th>
+                                <th style="width:16%">@L("Task","المهمة")</th>
+                                <th style="width:28%">@L("Details","التفاصيل")</th>
+                                <th style="width:13%">@L("Status","الحالة")</th>
+                                <th style="width:10%">@L("% Done","نسبة الإنجاز")</th>
+                                <th>@L("Obstacles","المعوقات")</th>
                             </tr>
                         </thead>
                         <tbody>
                             @for (int i = 0; i < Model.Tasks.Count; i++)
                             {
                                 <tr>
+                                    <td class="text-center" style="width:5%">
+                                        <input type="number" name="Tasks[@i].SortOrder" value="@(Model.Tasks[i].SortOrder > 0 ? Model.Tasks[i].SortOrder : i + 1)"
+                                               class="form-control form-control-sm text-center px-1" style="min-width:48px" />
+                                    </td>
+                                    <td>
+                                        <input type="text" name="Tasks[@i].TaskName" value="@Model.Tasks[i].TaskName"
+                                               class="form-control form-control-sm border-0" dir="auto"
+                                               placeholder="@L("Task name","اسم المهمة")" />
+                                    </td>
                                     <td>
                                         <textarea name="Tasks[@i].PlannedTask"
                                                   class="form-control form-control-sm border-0"
-                                                  placeholder="@L("Task description...","وصف المهمة...")"
-                                                  dir="auto" rows="2" style="resize:vertical;min-height:48px">@Model.Tasks[i].PlannedTask</textarea>
+                                                  placeholder="@L("Details...","التفاصيل...")"
+                                                  dir="auto" rows="2" style="resize:vertical;min-height:40px">@Model.Tasks[i].PlannedTask</textarea>
                                     </td>
                                     <td class="text-center">
-                                        <input type="checkbox" name="Tasks[@i].IsCompleted" value="true"
-                                               @(Model.Tasks[i].IsCompleted ? "checked" : "")
-                                               class="form-check-input" style="width:1.2rem;height:1.2rem" />
-                                        <input type="hidden" name="Tasks[@i].IsCompleted" value="false" />
+                                        <select name="Tasks[@i].IsCompleted" class="form-select form-select-sm">
+                                            @if (!Model.Tasks[i].IsCompleted) {
+                                                <option value="false" selected>@L("In Progress","قيد التنفيذ")</option>
+                                                <option value="true">@L("Done","منجز")</option>
+                                            } else {
+                                                <option value="false">@L("In Progress","قيد التنفيذ")</option>
+                                                <option value="true" selected>@L("Done","منجز")</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td class="text-center">
+                                        <input type="number" name="Tasks[@i].CompletionPercentage" value="@Model.Tasks[i].CompletionPercentage"
+                                               min="0" max="100" class="form-control form-control-sm text-center px-1" />
                                     </td>
                                     <td>
-                                        <textarea name="Tasks[@i].PendingReason"
-                                                  class="form-control form-control-sm border-0"
-                                                  placeholder="@L("Reason if not completed...","سبب عدم الإنجاز...")"
-                                                  dir="auto" rows="2" style="resize:vertical;min-height:48px">@Model.Tasks[i].PendingReason</textarea>
+                                        <input type="text" name="Tasks[@i].PendingReason" value="@Model.Tasks[i].PendingReason"
+                                               class="form-control form-control-sm border-0" dir="auto"
+                                               placeholder="@L("Obstacles...","المعوقات...")" />
                                     </td>
                                 </tr>
                             }

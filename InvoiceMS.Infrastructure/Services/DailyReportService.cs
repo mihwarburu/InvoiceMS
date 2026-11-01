@@ -54,18 +54,20 @@ public class DailyReportService : IDailyReportService
             CreatedAt       = DateTime.UtcNow
         };
 
-        int order = 0;
+        int order = 1;
         foreach (var t in dto.Tasks)
         {
-            if (string.IsNullOrWhiteSpace(t.PlannedTask) && string.IsNullOrWhiteSpace(t.PendingReason))
+            if (string.IsNullOrWhiteSpace(t.TaskName) && string.IsNullOrWhiteSpace(t.PlannedTask) && string.IsNullOrWhiteSpace(t.PendingReason))
                 continue;
             report.Tasks.Add(new DailyReportTask
             {
-                Id            = Guid.NewGuid(),
-                PlannedTask   = t.PlannedTask ?? string.Empty,
-                IsCompleted   = t.IsCompleted,
-                PendingReason = t.PendingReason ?? string.Empty,
-                SortOrder     = order++
+                Id                   = Guid.NewGuid(),
+                TaskName             = t.TaskName ?? string.Empty,
+                PlannedTask          = t.PlannedTask ?? string.Empty,
+                IsCompleted          = t.IsCompleted,
+                CompletionPercentage = t.CompletionPercentage,
+                PendingReason        = t.PendingReason ?? string.Empty,
+                SortOrder            = t.SortOrder > 0 ? t.SortOrder : order++
             });
         }
 
@@ -86,19 +88,21 @@ public class DailyReportService : IDailyReportService
         _db.DailyReportTasks.RemoveRange(report.Tasks);
         report.Tasks.Clear();
 
-        int order = 0;
+        int order = 1;
         foreach (var t in dto.Tasks)
         {
-            if (string.IsNullOrWhiteSpace(t.PlannedTask) && string.IsNullOrWhiteSpace(t.PendingReason))
+            if (string.IsNullOrWhiteSpace(t.TaskName) && string.IsNullOrWhiteSpace(t.PlannedTask) && string.IsNullOrWhiteSpace(t.PendingReason))
                 continue;
             report.Tasks.Add(new DailyReportTask
             {
-                Id            = Guid.NewGuid(),
-                DailyReportId = report.Id,
-                PlannedTask   = t.PlannedTask ?? string.Empty,
-                IsCompleted   = t.IsCompleted,
-                PendingReason = t.PendingReason ?? string.Empty,
-                SortOrder     = order++
+                Id                   = Guid.NewGuid(),
+                DailyReportId        = report.Id,
+                TaskName             = t.TaskName ?? string.Empty,
+                PlannedTask          = t.PlannedTask ?? string.Empty,
+                IsCompleted          = t.IsCompleted,
+                CompletionPercentage = t.CompletionPercentage,
+                PendingReason        = t.PendingReason ?? string.Empty,
+                SortOrder            = t.SortOrder > 0 ? t.SortOrder : order++
             });
         }
 
@@ -148,11 +152,13 @@ public class DailyReportService : IDailyReportService
         CreatedAt         = r.CreatedAt,
         Tasks           = r.Tasks.Select(t => new DailyReportTaskDto
         {
-            Id            = t.Id,
-            PlannedTask   = t.PlannedTask,
-            IsCompleted   = t.IsCompleted,
-            PendingReason = t.PendingReason,
-            SortOrder     = t.SortOrder
+            Id                   = t.Id,
+            TaskName             = t.TaskName,
+            PlannedTask          = t.PlannedTask,
+            IsCompleted          = t.IsCompleted,
+            CompletionPercentage = t.CompletionPercentage,
+            PendingReason        = t.PendingReason,
+            SortOrder            = t.SortOrder
         }).OrderBy(t => t.SortOrder).ToList()
     };
 }

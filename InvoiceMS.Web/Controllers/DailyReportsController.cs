@@ -105,9 +105,12 @@ public class DailyReportsController : Controller
             ManagementNotes = report.ManagementNotes,
             Tasks           = taskRows.Select(t => new CreateDailyReportTaskDto
             {
-                PlannedTask   = t.PlannedTask,
-                IsCompleted   = t.IsCompleted,
-                PendingReason = t.PendingReason
+                SortOrder            = t.SortOrder,
+                TaskName             = t.TaskName,
+                PlannedTask          = t.PlannedTask,
+                IsCompleted          = t.IsCompleted,
+                CompletionPercentage = t.CompletionPercentage,
+                PendingReason        = t.PendingReason
             }).ToList()
         });
     }
