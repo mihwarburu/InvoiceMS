@@ -163,10 +163,10 @@
                 <input type="hidden" name="code" id="codeHidden" />
 
                 <div class="digit-row">
-                    <input class="digit-box" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="one-time-code" id="d0" />
-                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d1" />
-                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d2" />
-                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d3" />
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="one-time-code" id="d0" />
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="one-time-code" id="d1" />
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="one-time-code" id="d2" />
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="one-time-code" id="d3" />
                 </div>
 
                 <button type="submit" class="btn-verify" id="verifyBtn" disabled>
@@ -248,16 +248,7 @@
             });
 
             box.addEventListener('input', function() {
-                var raw = box.value.replace(/\D/g, '');
-                /* autocomplete="one-time-code" or paste fills d0 with the full code */
-                if (idx === 0 && raw.length >= 4) {
-                    raw.slice(0, 4).split('').forEach(function(ch, i) { _digits[i].value = ch; });
-                    updateSubmitState();
-                    _digits[3].focus();
-                    submitCode();
-                    return;
-                }
-                box.value = raw.slice(-1);
+                box.value = box.value.replace(/\D/g, '').slice(-1);
                 updateSubmitState();
                 if (box.value && idx < 3) {
                     _digits[idx + 1].focus();
