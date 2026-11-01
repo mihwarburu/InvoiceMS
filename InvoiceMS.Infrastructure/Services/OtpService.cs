@@ -39,8 +39,7 @@ public class OtpService : IOtpService
 
         _logger.LogInformation("OTP generated for {Phone}", normalized);
 
-        var webOtpSuffix = string.IsNullOrEmpty(origin) ? string.Empty : $"\n@{origin} #{code}";
-        await _sms.SendAsync(normalized, $"رمز التحقق: {code}\nInvoiceMS{webOtpSuffix}");
+        await _sms.SendAsync(normalized, $"رمز التحقق: {code}\nInvoiceMS");
     }
 
     public bool Verify(string phone, string code)

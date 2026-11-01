@@ -163,7 +163,7 @@
                 <input type="hidden" name="code" id="codeHidden" />
 
                 <div class="digit-row">
-                    <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d0" />
+                    <input class="digit-box" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="one-time-code" id="d0" />
                     <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d1" />
                     <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d2" />
                     <input class="digit-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="off" id="d3" />
@@ -194,24 +194,6 @@
 
         </div>
     </div>
-
-    <script>
-        /* Web OTP API — auto-reads the code from incoming SMS on supported browsers (Android Chrome) */
-        if ('OTPCredential' in window) {
-            var _otpAbort = new AbortController();
-            navigator.credentials.get({ otp: { transport: ['sms'] }, signal: _otpAbort.signal })
-                .then(function(otpCredential) {
-                    var smsCode = otpCredential.code;
-                    for (var i = 0; i < 4; i++) {
-                        var box = document.getElementById('d' + i);
-                        if (box) box.value = smsCode[i] || '';
-                    }
-                    updateSubmitState();
-                    submitCode();
-                })
-                .catch(function() { /* user dismissed or browser unsupported — silent */ });
-        }
-    </script>
 
     <script>
         var _isAr        = @(isAr ? "true" : "false");
@@ -266,8 +248,16 @@
             });
 
             box.addEventListener('input', function() {
-                /* Keep only last digit typed */
-                box.value = box.value.replace(/\D/g, '').slice(-1);
+                var raw = box.value.replace(/\D/g, '');
+                /* autocomplete="one-time-code" or paste fills d0 with the full code */
+                if (idx === 0 && raw.length >= 4) {
+                    raw.slice(0, 4).split('').forEach(function(ch, i) { _digits[i].value = ch; });
+                    updateSubmitState();
+                    _digits[3].focus();
+                    submitCode();
+                    return;
+                }
+                box.value = raw.slice(-1);
                 updateSubmitState();
                 if (box.value && idx < 3) {
                     _digits[idx + 1].focus();
