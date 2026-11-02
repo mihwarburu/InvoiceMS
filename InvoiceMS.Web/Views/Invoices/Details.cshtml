@@ -3,8 +3,11 @@
 @using InvoiceMS.Web.Helpers
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
     ViewData["Title"] = T.Get("Invoice Details", lang);
     var carrierInvoice = ViewBag.CarrierInvoice as InvoiceMS.Application.DTOs.Invoice.InvoiceDto;
+    var sellInvoice    = ViewBag.SellInvoice    as InvoiceMS.Application.DTOs.Invoice.InvoiceDto;
+    var isBlock        = Model.MaterialType == MaterialType.Block;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -86,6 +89,8 @@
                 { <span class="badge me-2" style="background:#0891b2">@(lang.StartsWith("ar") ? "فاتورة رمل - عميل" : "Sand Invoice – Client")</span> }
                 else if (Model.InvoiceType == InvoiceType.SandCarrier)
                 { <span class="badge me-2" style="background:#d97706">@(lang.StartsWith("ar") ? "فاتورة رمل - ناقل" : "Sand Invoice – Carrier")</span> }
+                else if (Model.MaterialType == MaterialType.Block)
+                { <span class="badge me-2" style="background:#7c3aed">@(isAr ? "فاتورة بلوك" : "Block Invoice")</span> }
                 else
                 { <span class="badge bg-warning text-dark me-2">@T.Get("Carrier Invoice", lang)</span> }
                 @Model.InvoiceNumber
@@ -95,16 +100,24 @@
                     <tr><th>@T.Get("Invoice Number", lang)</th><td>@Model.InvoiceNumber</td></tr>
                     <tr><th>@T.Get("Date", lang)</th><td>@Model.InvoiceDate.ToString("yyyy-MM-dd")</td></tr>
                     <tr><th>@T.Get("Material Type", lang)</th><td>@Model.MaterialTypeDisplay</td></tr>
-                    <tr><th>@T.Get("Vendor", lang)</th><td>@(string.IsNullOrEmpty(Model.VendorName) ? Model.CarrierName : Model.VendorName)</td></tr>
-                    <tr><th>@T.Get("Carrier", lang)</th><td>@Model.CarrierName</td></tr>
-                    <tr><th>@T.Get("Plate Number", lang)</th><td>@Model.CarrierVehicleNumber</td></tr>
-                    @if (Model.InvoiceType == InvoiceType.Customer || Model.InvoiceType == InvoiceType.Carrier)
+                    @if (!isBlock)
+                    {
+                        <tr><th>@T.Get("Vendor", lang)</th><td>@(string.IsNullOrEmpty(Model.VendorName) ? Model.CarrierName : Model.VendorName)</td></tr>
+                        <tr><th>@T.Get("Carrier", lang)</th><td>@Model.CarrierName</td></tr>
+                        <tr><th>@T.Get("Plate Number", lang)</th><td>@Model.CarrierVehicleNumber</td></tr>
+                    }
+                    @if (!isBlock && (Model.InvoiceType == InvoiceType.Customer || Model.InvoiceType == InvoiceType.Carrier))
                     {
                         <tr><th>@T.Get("Customer", lang)</th><td>@Model.CustomerName</td></tr>
                     }
                     @if (Model.InvoiceType == InvoiceType.SandCustomer || Model.InvoiceType == InvoiceType.SandCarrier)
                     {
-                        <tr><th>@(lang.StartsWith("ar") ? "الوجهة" : "Destination")</th><td>@(Model.DestinationName ?? "—")</td></tr>
+                        <tr><th>@(isAr ? "الوجهة" : "Destination")</th><td>@(Model.DestinationName ?? "—")</td></tr>
+                    }
+                    @if (isBlock)
+                    {
+                        <tr><th>@(isAr ? "شراء من" : "Buy From")</th><td>@(Model.BuyFromCustomerName.Length > 0 ? Model.BuyFromCustomerName : "—")</td></tr>
+                        <tr><th>@(isAr ? "بيع إلى" : "Sell To")</th><td>@(Model.SellToCustomerName.Length > 0 ? Model.SellToCustomerName : "—")</td></tr>
                     }
                     <tr><th>@T.Get("Description", lang)</th><td>@Model.Description</td></tr>
                     <tr>
@@ -125,7 +138,12 @@
                         <th>@(Model.InvoiceType == InvoiceType.SandCustomer || Model.InvoiceType == InvoiceType.SandCarrier ? (lang.StartsWith("ar") ? "الكمية (م³)" : "Quantity (m³)") : T.Get("Weight", lang))</th>
                         <td>@T.Num(Model.Weight, "N3")</td>
                     </tr>
-                    @if (Model.InvoiceType == InvoiceType.Vendor)
+                    @if (isBlock)
+                    {
+                        <tr><th>@(isAr ? "سعر الشراء" : "Buy Price")</th><td>@T.Num(Model.BuyPrice)</td></tr>
+                        <tr><th>@(isAr ? "سعر البيع" : "Sale Price")</th><td>@T.Num(Model.SalePrice)</td></tr>
+                    }
+                    else if (Model.InvoiceType == InvoiceType.Vendor)
                     { <tr><th>@T.Get("Buying Price", lang)</th><td>@T.Num(Model.UnitPrice)</td></tr> }
                     else if (Model.InvoiceType == InvoiceType.Customer)
                     {
@@ -133,9 +151,9 @@
                         <tr><th>@T.Get("Transport Price", lang)</th><td>@T.Num(Model.TransportPrice)</td></tr>
                     }
                     else if (Model.InvoiceType == InvoiceType.SandCustomer)
-                    { <tr><th>@(lang.StartsWith("ar") ? "سعر البيع" : "Sale Price")</th><td>@T.Num(Model.UnitPrice)</td></tr> }
+                    { <tr><th>@(isAr ? "سعر البيع" : "Sale Price")</th><td>@T.Num(Model.UnitPrice)</td></tr> }
                     else if (Model.InvoiceType == InvoiceType.SandCarrier)
-                    { <tr><th>@(lang.StartsWith("ar") ? "سعر النقل" : "Carry Price")</th><td>@T.Num(Model.UnitPrice)</td></tr> }
+                    { <tr><th>@(isAr ? "سعر النقل" : "Carry Price")</th><td>@T.Num(Model.UnitPrice)</td></tr> }
                     else
                     { <tr><th>@T.Get("Transport Price", lang)</th><td>@T.Num(Model.TransportPrice)</td></tr> }
                     <tr><th>@T.Get("Price x Weight", lang)</th><td>@T.Num(Model.Total)</td></tr>
@@ -149,7 +167,42 @@
         </div>
     </div>
 
-    @* ── Invoice 2: Carrier (if exists) or Image ── *@
+    @* ── Invoice 2: Sell invoice (Block) or Carrier invoice ── *@
+    @if (sellInvoice != null)
+    {
+        <div class="col-md-6">
+            <div class="card h-100 border-success">
+                <div class="card-header bg-success text-white">
+                    <span class="badge bg-dark me-2">@(isAr ? "فاتورة البيع" : "Sell Invoice")</span>
+                    @sellInvoice.InvoiceNumber
+                </div>
+                <div class="card-body">
+                    <table class="table table-kv mb-0">
+                        <tr><th>@T.Get("Invoice Number", lang)</th><td>@sellInvoice.InvoiceNumber</td></tr>
+                        <tr><th>@T.Get("Date", lang)</th><td>@sellInvoice.InvoiceDate.ToString("yyyy-MM-dd")</td></tr>
+                        <tr><th>@(isAr ? "بيع إلى" : "Sell To")</th><td>@sellInvoice.CustomerName</td></tr>
+                    </table>
+                    <hr class="my-3" />
+                    <h6 class="text-muted">@T.Get("Pricing", lang)</h6>
+                    <table class="table table-kv mb-0">
+                        <tr><th>@(isAr ? "الكمية" : "Quantity")</th><td>@T.Num(sellInvoice.Weight, "N3")</td></tr>
+                        <tr><th>@(isAr ? "سعر البيع" : "Sale Price")</th><td>@T.Num(sellInvoice.UnitPrice)</td></tr>
+                        <tr><th>@T.Get("Price x Weight", lang)</th><td>@T.Num(sellInvoice.Total)</td></tr>
+                        <tr><th>@T.Get("Tax", lang)</th><td>@T.Num(sellInvoice.Tax)</td></tr>
+                        <tr class="row-total">
+                            <th>@T.Get("Total After Tax", lang)</th>
+                            <td><strong>@T.Num(sellInvoice.TotalAfterTax)</strong></td>
+                        </tr>
+                    </table>
+                    <div class="mt-3">
+                        <a asp-action="Details" asp-route-id="@sellInvoice.Id" class="btn btn-sm btn-outline-success">
+                            <i class="bi bi-arrow-right me-1"></i>@(isAr ? "عرض فاتورة البيع" : "View Sell Invoice")
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
     @if (carrierInvoice != null)
     {
         <div class="col-md-6">

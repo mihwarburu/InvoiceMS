@@ -3,6 +3,7 @@
 @using InvoiceMS.Web.Helpers
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
     ViewData["Title"] = Model.InvoiceType == InvoiceType.Customer
         ? T.Get("New Customer Invoice Title", lang)
         : T.Get("New Vendor Invoice Title", lang);
@@ -41,7 +42,7 @@
                 <input asp-for="InvoiceNumber" class="form-control" id="invoiceNumberInput" autocomplete="off" />
                 <span asp-validation-for="InvoiceNumber" class="text-danger"></span>
                 <div id="numberExistsWarning" class="text-warning small mt-1" style="display:none;">
-                    <i class="bi bi-exclamation-triangle-fill me-1"></i>@(lang.StartsWith("ar")  ? "رقم الفاتورة مستخدم مسبقاً" : "This invoice number already exists")
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>@(isAr ? "رقم الفاتورة مستخدم مسبقاً" : "This invoice number already exists")
                 </div>
             </div>
 
@@ -56,36 +57,38 @@
                 <label asp-for="MaterialType" class="form-label">@T.Get("Material Type", lang)</label>
                 <select asp-for="MaterialType" asp-items="ViewBag.MaterialTypes"
                         class="form-select" id="materialTypeSel"
-                        onchange="toggleDestination(this.value)">
+                        onchange="onMaterialChange(this.value)">
                     <option value="">@T.Get("Select Material Type", lang)</option>
                 </select>
                 <span asp-validation-for="MaterialType" class="text-danger"></span>
             </div>
 
             <div class="mb-3" id="destinationRow" style="display:none">
-                <label class="form-label">@(lang.StartsWith("ar")  ? "الوجهة" : "Destination")</label>
+                <label class="form-label">@(isAr ? "الوجهة" : "Destination")</label>
                 <div class="input-group">
                     <select asp-for="DestinationId" asp-items="ViewBag.SandDestinations"
                             class="form-select" id="destinationSel">
-                        <option value="">@(lang.StartsWith("ar")  ? "— اختر وجهة —" : "— Choose destination —")</option>
+                        <option value="">@(isAr ? "— اختر وجهة —" : "— Choose destination —")</option>
                     </select>
                     <button type="button" class="btn btn-outline-secondary"
                             data-bs-toggle="modal" data-bs-target="#newDestinationModal"
-                            title="@(lang.StartsWith("ar")  ? "إضافة وجهة جديدة" : "Add new destination")">
+                            title="@(isAr ? "إضافة وجهة جديدة" : "Add new destination")">
                         <i class="bi bi-plus-lg"></i>
                     </button>
                 </div>
             </div>
 
-            <div class="mb-3">
+            
+            <div class="mb-3" id="vendorRow">
                 <label asp-for="VendorId" class="form-label">@T.Get("Vendor", lang)</label>
                 <select asp-for="VendorId" asp-items="ViewBag.Vendors" class="form-select">
-                    <option value="">@(lang.StartsWith("ar") ? "— الناقل هو المورد —" : "— Carrier is the Vendor —")</option>
+                    <option value="">@(isAr ? "— الناقل هو المورد —" : "— Carrier is the Vendor —")</option>
                 </select>
                 <span asp-validation-for="VendorId" class="text-danger"></span>
             </div>
 
-            <div class="mb-3">
+            
+            <div class="mb-3" id="plateRow">
                 <label class="form-label">@T.Get("Plate Number", lang)</label>
                 <div class="input-group">
                     <input type="text" id="plateInput" class="form-control"
@@ -101,7 +104,8 @@
 
             @if (Model.InvoiceType == InvoiceType.Customer)
             {
-                <div class="mb-3">
+                
+                <div class="mb-3" id="customerRow">
                     <label asp-for="CustomerId" class="form-label">@T.Get("Customer", lang) <span class="text-danger">*</span></label>
                     <select asp-for="CustomerId" asp-items="ViewBag.Customers" class="form-select">
                         <option value="">@T.Get("Select Customer", lang)</option>
@@ -110,44 +114,99 @@
                 </div>
             }
 
+            
+            <div id="blockSection" style="display:none">
+                <div class="alert alert-warning py-2 small mb-3">
+                    @(isAr
+                        ? "فاتورة بلوك: الشراء يُسجَّل كمقبوضة تُخصم من رصيد جهة الشراء. البيع ينشئ فاتورة عميل جديدة."
+                        : "Block invoice: purchase is recorded as a cash receipt deducted from the buy-from balance. Sale creates a new customer invoice.")
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">@(isAr ? "شراء من" : "Buy From") <span class="text-danger">*</span></label>
+                    <select asp-for="BuyFromCustomerId" asp-items="ViewBag.BuyFromCustomers"
+                            class="form-select" id="buyFromSel">
+                        <option value="">@(isAr ? "— اختر جهة الشراء —" : "— Select buy-from —")</option>
+                    </select>
+                    <span asp-validation-for="BuyFromCustomerId" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">@(isAr ? "سعر الشراء (للوحدة)" : "Buy Price (per unit)")</label>
+                    <input asp-for="BuyPrice" type="number" step="0.01" min="0"
+                           class="form-control" id="buyPrice" placeholder="0.00"
+                           oninput="calcBlockTotals()" />
+                </div>
+
+                <hr class="my-2" />
+
+                <div class="mb-3">
+                    <label class="form-label">@(isAr ? "سعر البيع (للوحدة)" : "Sale Price (per unit)")</label>
+                    <input asp-for="SalePrice" type="number" step="0.01" min="0"
+                           class="form-control" id="salePrice" placeholder="0.00"
+                           oninput="onSalePriceInput()" />
+                </div>
+
+                <div id="sellToRow" class="mb-3">
+                    <label class="form-label fw-semibold">@(isAr ? "بيع إلى" : "Sell To")</label>
+                    <select asp-for="SellToCustomerId" asp-items="ViewBag.SellToCustomers"
+                            class="form-select" id="sellToSel">
+                        <option value="">@(isAr ? "— اختر العميل —" : "— Select customer —")</option>
+                    </select>
+                </div>
+
+                <div class="mb-3 p-3 bg-light rounded border" id="blockSummary" style="display:none">
+                    <div class="row g-2 text-center">
+                        <div class="col-6">
+                            <div class="text-muted small">@(isAr ? "إجمالي الشراء" : "Buy Total")</div>
+                            <div class="fw-bold" id="buyTotalDisp">—</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted small">@(isAr ? "إجمالي البيع (بعد ضريبة)" : "Sell Total (incl. VAT)")</div>
+                            <div class="fw-bold text-success" id="sellTotalDisp">—</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+
             <hr />
             <h6 class="text-muted">@T.Get("Pricing", lang)</h6>
 
             <div class="mb-3">
-                <label asp-for="Weight" class="form-label">@T.Get("Weight", lang)</label>
-                <input asp-for="Weight" type="number" step="0.001" min="0" max="60"
+                <label asp-for="Weight" class="form-label" id="weightLabel">@T.Get("Weight", lang)</label>
+                <input asp-for="Weight" type="number" step="0.001" min="0"
                        class="form-control" id="weight" oninput="calcTotal()" />
                 <span asp-validation-for="Weight" class="text-danger"></span>
             </div>
 
-            @if (Model.InvoiceType == InvoiceType.Vendor)
-            {
-                <div class="mb-3">
+            <div class="mb-3" id="unitPriceRow">
+                @if (Model.InvoiceType == InvoiceType.Vendor)
+                {
                     <label asp-for="UnitPrice" class="form-label">@T.Get("Buying Price", lang)</label>
                     <input asp-for="UnitPrice" type="number" step="0.01" min="0"
                            class="form-control" id="unitPrice" placeholder="0.00" />
                     <span asp-validation-for="UnitPrice" class="text-danger"></span>
-                </div>
-            }
-            else
-            {
-                <div class="mb-3">
+                }
+                else
+                {
                     <label asp-for="UnitPrice" class="form-label">
                         @T.Get("Selling Price", lang)
                         <span id="priceBadge" class="badge text-bg-info ms-2" style="display:none;font-size:11px">
-                            @(lang.StartsWith("ar")  ? "سعر العميل" : "Customer price")
+                            @(isAr ? "سعر العميل" : "Customer price")
                         </span>
                     </label>
                     <input asp-for="UnitPrice" type="number" step="0.01" min="0"
                            class="form-control" id="unitPrice" placeholder="0.00" />
                     <span asp-validation-for="UnitPrice" class="text-danger"></span>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="TransportPrice" class="form-label">@T.Get("Transport Price", lang)</label>
-                    <input asp-for="TransportPrice" type="number" step="0.01" min="0"
-                           class="form-control" id="transportPrice" placeholder="0.00" />
-                </div>
-            }
+                }
+            </div>
+
+            <div class="mb-3" id="transportRow" style="@(Model.InvoiceType == InvoiceType.Vendor ? "display:none" : "")">
+                <label asp-for="TransportPrice" class="form-label">@T.Get("Transport Price", lang)</label>
+                <input asp-for="TransportPrice" type="number" step="0.01" min="0"
+                       class="form-control" id="transportPrice" placeholder="0.00" />
+            </div>
 
             <div class="mb-3">
                 <label class="form-label">@T.Get("Price x Weight", lang)</label>
@@ -201,27 +260,19 @@
     <div class="modal-dialog modal-sm">
         <div class="modal-content">
             <div class="modal-header py-2">
-                <h6 class="modal-title mb-0">
-                    @(lang.StartsWith("ar")  ? "إضافة وجهة جديدة" : "New Destination")
-                </h6>
+                <h6 class="modal-title mb-0">@(isAr ? "إضافة وجهة جديدة" : "New Destination")</h6>
                 <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-2">
-                    <label class="form-label form-label-sm mb-1">
-                        @(lang.StartsWith("ar")  ? "اسم الوجهة" : "Destination Name")
-                    </label>
+                    <label class="form-label form-label-sm mb-1">@(isAr ? "اسم الوجهة" : "Destination Name")</label>
                     <input type="text" id="newDestName" class="form-control form-control-sm" autocomplete="off" />
                 </div>
                 <div id="newDestError" class="text-danger small d-none"></div>
             </div>
             <div class="modal-footer py-2">
-                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">
-                    @(lang.StartsWith("ar")  ? "إلغاء" : "Cancel")
-                </button>
-                <button type="button" class="btn btn-sm btn-primary" id="saveDestBtn">
-                    @(lang.StartsWith("ar")  ? "حفظ" : "Save")
-                </button>
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">@(isAr ? "إلغاء" : "Cancel")</button>
+                <button type="button" class="btn btn-sm btn-primary" id="saveDestBtn">@(isAr ? "حفظ" : "Save")</button>
             </div>
         </div>
     </div>
@@ -232,47 +283,35 @@
     <div class="modal-dialog modal-sm">
         <div class="modal-content">
             <div class="modal-header py-2">
-                <h6 class="modal-title mb-0">
-                    @(lang.StartsWith("ar")  ? "حفظ ناقل جديد" : "Save New Carrier")
-                </h6>
+                <h6 class="modal-title mb-0">@(isAr ? "حفظ ناقل جديد" : "Save New Carrier")</h6>
                 <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-2">
-                    <label class="form-label form-label-sm mb-1">
-                        @(lang.StartsWith("ar")  ? "رقم اللوحة" : "Plate Number")
-                    </label>
+                    <label class="form-label form-label-sm mb-1">@(isAr ? "رقم اللوحة" : "Plate Number")</label>
                     <input type="text" id="modalPlate" class="form-control form-control-sm" />
                 </div>
                 <div class="mb-2">
-                    <label class="form-label form-label-sm mb-1">
-                        @(lang.StartsWith("ar")  ? "الناقل" : "Carrier")
-                    </label>
+                    <label class="form-label form-label-sm mb-1">@(isAr ? "الناقل" : "Carrier")</label>
                     <select id="modalCarrierSelect" class="form-select form-select-sm">
-                        <option value="">@(lang.StartsWith("ar")  ? "— اختر ناقلًا —" : "— Select carrier —")</option>
+                        <option value="">@(isAr ? "— اختر ناقلًا —" : "— Select carrier —")</option>
                         @foreach (var item in (ViewBag.Carriers as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>()))
                         {
                             <option value="@item.Value">@item.Text</option>
                         }
-                        <option value="__new__">@(lang.StartsWith("ar")  ? "＋ ناقل جديد..." : "＋ New carrier...")</option>
+                        <option value="__new__">@(isAr ? "＋ ناقل جديد..." : "＋ New carrier...")</option>
                     </select>
                 </div>
                 <div class="mb-2 d-none" id="modalNewCarrierRow">
-                    <label class="form-label form-label-sm mb-1">
-                        @(lang.StartsWith("ar")  ? "اسم الناقل الجديد" : "New Carrier Name")
-                    </label>
+                    <label class="form-label form-label-sm mb-1">@(isAr ? "اسم الناقل الجديد" : "New Carrier Name")</label>
                     <input type="text" id="modalCarrierName" class="form-control form-control-sm"
-                           placeholder="@(lang.StartsWith("ar")  ? "أدخل الاسم" : "Enter name")" />
+                           placeholder="@(isAr ? "أدخل الاسم" : "Enter name")" />
                 </div>
                 <div id="modalError" class="text-danger small d-none"></div>
             </div>
             <div class="modal-footer py-2">
-                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">
-                    @(lang.StartsWith("ar")  ? "إلغاء" : "Cancel")
-                </button>
-                <button type="button" class="btn btn-sm btn-primary" id="modalSaveBtn">
-                    @(lang.StartsWith("ar")  ? "حفظ" : "Save")
-                </button>
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">@(isAr ? "إلغاء" : "Cancel")</button>
+                <button type="button" class="btn btn-sm btn-primary" id="modalSaveBtn">@(isAr ? "حفظ" : "Save")</button>
             </div>
         </div>
     </div>
@@ -280,16 +319,97 @@
 
 @section Scripts {
 <script>
+    const isAr         = @(isAr ? "true" : "false");
     const carrierLabel = @Html.Raw(Json.Serialize(T.Get("Carrier", lang)));
     const noVehicleMsg = '@T.Get("No vehicle with this plate", lang)';
 
-    const plateInput = document.getElementById('plateInput');
+    const plateInput    = document.getElementById('plateInput');
     const vehicleIdInput = document.getElementById('vehicleId');
     const carrierIdInput = document.getElementById('carrierId');
     const carrierDisplay = document.getElementById('carrierDisplay');
-    const plateError = document.getElementById('plateError');
-    const suggestions = document.getElementById('plateSuggestions');
+    const plateError     = document.getElementById('plateError');
+    const suggestions    = document.getElementById('plateSuggestions');
 
+    // ── Material type toggle ─────────────────────────────────────────────────
+    function onMaterialChange(val) {
+        const isBlock = val === 'Block';
+        const isSand  = val === 'Sand';
+
+        // Sand destination
+        document.getElementById('destinationRow').style.display = isSand ? '' : 'none';
+        if (!isSand) document.getElementById('destinationSel').value = '';
+
+        // Vendor and plate hidden for Block; customer replaced by buy-from/sell-to for Block
+        document.getElementById('vendorRow').style.display = isBlock ? 'none' : '';
+        document.getElementById('plateRow').style.display  = isBlock ? 'none' : '';
+        const custRow = document.getElementById('customerRow');
+        if (custRow) custRow.style.display = isBlock ? 'none' : '';
+
+        // Block accounting section: show only for Block
+        document.getElementById('blockSection').style.display = isBlock ? '' : 'none';
+
+        // Weight label
+        document.getElementById('weightLabel').textContent =
+            isBlock ? (isAr ? 'الكمية' : 'Quantity') : (isAr ? 'الوزن (طن)' : 'Weight (ton)');
+
+        // Transport: always show for Block (and Customer); hide only for non-Block Vendor invoices
+        const isVendorType = @(Model.InvoiceType == InvoiceType.Vendor ? "true" : "false");
+        document.getElementById('unitPriceRow').style.display  = isBlock ? 'none' : '';
+        document.getElementById('transportRow').style.display  = (isBlock || isVendorType) ? 'none' : '';
+
+        if (isBlock) calcBlockTotals();
+        else         calcTotal();
+
+        fetchAndSetPrice();
+    }
+
+    // ── Block calculations ───────────────────────────────────────────────────
+    function calcBlockTotals() {
+        const qty      = parseFloat(document.getElementById('weight')?.value) || 0;
+        const buyP     = parseFloat(document.getElementById('buyPrice')?.value) || 0;
+        const saleP    = parseFloat(document.getElementById('salePrice')?.value) || 0;
+        const buyTotal = qty * buyP;
+        const sellTotal = qty * saleP;
+        const sellTax   = Math.round(sellTotal * 0.15 * 100) / 100;
+
+        const summary = document.getElementById('blockSummary');
+        if (qty > 0 && (buyP > 0 || saleP > 0)) {
+            summary.style.display = '';
+            document.getElementById('buyTotalDisp').textContent  = buyTotal.toFixed(2) + ' SAR';
+            document.getElementById('sellTotalDisp').textContent = saleP > 0
+                ? (sellTotal + sellTax).toFixed(2) + ' SAR'
+                : '—';
+        } else {
+            summary.style.display = 'none';
+        }
+
+        // Keep totals display updated (use buy side for the main display)
+        document.getElementById('totalDisplay').value         = buyTotal.toFixed(2);
+        document.getElementById('taxDisplay').value           = '0.00';
+        document.getElementById('totalAfterTaxDisplay').value = buyTotal.toFixed(2);
+    }
+
+    function onSalePriceInput() {
+        calcBlockTotals();
+    }
+
+    // ── Standard total calculation ───────────────────────────────────────────
+    function calcTotal() {
+        const weight = parseFloat(document.getElementById('weight')?.value) || 0;
+        const price  = parseFloat(document.getElementById('unitPrice')?.value) || 0;
+        const total  = weight * price;
+        const tax    = Math.round(total * 0.15 * 100) / 100;
+        document.getElementById('totalDisplay').value         = total.toFixed(2);
+        document.getElementById('taxDisplay').value           = tax.toFixed(2);
+        document.getElementById('totalAfterTaxDisplay').value = (total + tax).toFixed(2);
+    }
+    document.getElementById('weight')?.addEventListener('input', function() {
+        const isBlock = document.getElementById('materialTypeSel').value === 'Block';
+        isBlock ? calcBlockTotals() : calcTotal();
+    });
+    document.getElementById('unitPrice')?.addEventListener('input', calcTotal);
+
+    // ── Plate autocomplete ───────────────────────────────────────────────────
     plateInput.addEventListener('input', async function () {
         const val = this.value.trim();
         suggestions.innerHTML = '';
@@ -299,17 +419,16 @@
             carrierDisplay.textContent = carrierLabel + ': —';
             return;
         }
-        suggestions.innerHTML = '<div class="list-group-item"><div class="skeleton-line w-75"></div></div><div class="list-group-item"><div class="skeleton-line w-50"></div></div>';
+        suggestions.innerHTML = '<div class="list-group-item"><div class="skeleton-line w-75"></div></div>';
         const res = await fetch(`/Vehicles/SearchPlate?term=${encodeURIComponent(val)}`);
         suggestions.innerHTML = '';
         if (!res.ok) return;
         const data = await res.json();
         if (data.length === 0) {
-            const isAr = @(lang.StartsWith("ar")  ? "true" : "false");
             const saveLbl = isAr ? 'حفظ في قائمة الناقلين' : 'Save to carrier list';
             plateError.innerHTML = noVehicleMsg +
                 ' &nbsp;<a href="#" id="openSaveCarrierLink" class="small">' + saveLbl + '</a>';
-            document.getElementById('openSaveCarrierLink').addEventListener('click', function(e) {
+            document.getElementById('openSaveCarrierLink')?.addEventListener('click', function(e) {
                 e.preventDefault();
                 openSaveCarrierModal(val);
             });
@@ -326,12 +445,12 @@
             item.href = '#';
             item.addEventListener('click', e => {
                 e.preventDefault();
-                plateInput.value = v.plateNumber;
-                vehicleIdInput.value = v.id;
-                carrierIdInput.value = v.carrierId;
+                plateInput.value           = v.plateNumber;
+                vehicleIdInput.value       = v.id;
+                carrierIdInput.value       = v.carrierId;
                 carrierDisplay.textContent = `${carrierLabel}: ${v.carrierName}`;
-                plateError.textContent = '';
-                suggestions.innerHTML = '';
+                plateError.textContent     = '';
+                suggestions.innerHTML      = '';
             });
             suggestions.appendChild(item);
         });
@@ -342,6 +461,7 @@
             suggestions.innerHTML = '';
     });
 
+    // ── Invoice number duplicate check ───────────────────────────────────────
     (function () {
         var numInput = document.getElementById('invoiceNumberInput');
         var warning  = document.getElementById('numberExistsWarning');
@@ -360,30 +480,13 @@
         });
     })();
 
-    document.querySelectorAll('input[type="number"]').forEach(function (el) {
-        el.addEventListener('focus', function () {
-            if (+this.value === 0) this.value = '';
-        });
-    });
-
-    // ── Total calculation ───────────────────────────────────────────────────
-    function calcTotal() {
-        const weight = parseFloat(document.getElementById('weight')?.value) || 0;
-        const price  = parseFloat(document.getElementById('unitPrice')?.value) || 0;
-        const total  = weight * price;
-        const tax    = Math.round(total * 0.15 * 100) / 100;
-        document.getElementById('totalDisplay').value         = total.toFixed(2);
-        document.getElementById('taxDisplay').value           = tax.toFixed(2);
-        document.getElementById('totalAfterTaxDisplay').value = (total + tax).toFixed(2);
-    }
-    document.getElementById('weight')?.addEventListener('input', calcTotal);
-    document.getElementById('unitPrice')?.addEventListener('input', calcTotal);
-
-    // ── Auto-fill price from pricing table (Customer invoices only) ─────────
+    // ── Auto-fill price from pricing table (Customer invoices only) ──────────
     @if (Model.InvoiceType == InvoiceType.Customer)
     {
         <text>
     async function fetchAndSetPrice() {
+        const materialVal = document.getElementById('materialTypeSel')?.value;
+        if (materialVal === 'Block') return;
         const customerSel  = document.querySelector('select[name="CustomerId"]');
         const materialSel  = document.querySelector('select[name="MaterialType"]');
         const unitPriceInp = document.getElementById('unitPrice');
@@ -408,18 +511,24 @@
     document.querySelector('select[name="MaterialType"]')?.addEventListener('change', fetchAndSetPrice);
         </text>
     }
+    else
+    {
+        <text>
+    function fetchAndSetPrice() {}
+        </text>
+    }
 
-    // ── Clear zeros on focus ────────────────────────────────────────────────
+    // ── Clear zeros on focus / restore on blur ───────────────────────────────
     document.querySelectorAll('input[type="number"]').forEach(function (el) {
         el.addEventListener('focus', function () { if (+this.value === 0) this.value = ''; });
         el.addEventListener('blur',  function () { if (this.value === '') this.value = '0'; });
     });
 
-    // ── Save-carrier modal ──────────────────────────────────────────────────
-    const _saveCarrierModal    = new bootstrap.Modal(document.getElementById('saveCarrierModal'));
-    const _modalCarrierSelect  = document.getElementById('modalCarrierSelect');
-    const _modalNewCarrierRow  = document.getElementById('modalNewCarrierRow');
-    const _modalCarrierName    = document.getElementById('modalCarrierName');
+    // ── Save-carrier modal ───────────────────────────────────────────────────
+    const _saveCarrierModal   = new bootstrap.Modal(document.getElementById('saveCarrierModal'));
+    const _modalCarrierSelect = document.getElementById('modalCarrierSelect');
+    const _modalNewCarrierRow = document.getElementById('modalNewCarrierRow');
+    const _modalCarrierName   = document.getElementById('modalCarrierName');
 
     _modalCarrierSelect.addEventListener('change', function () {
         if (this.value === '__new__') {
@@ -445,16 +554,9 @@
         const plate  = document.getElementById('modalPlate').value.trim();
         const sel    = _modalCarrierSelect.value;
         const errEl  = document.getElementById('modalError');
-        const isAr   = @(lang.StartsWith("ar")  ? "true" : "false");
 
-        if (!plate) {
-            errEl.textContent = isAr ? 'رقم اللوحة مطلوب.' : 'Plate number is required.';
-            errEl.classList.remove('d-none'); return;
-        }
-        if (!sel) {
-            errEl.textContent = isAr ? 'يرجى اختيار ناقل.' : 'Please select a carrier.';
-            errEl.classList.remove('d-none'); return;
-        }
+        if (!plate) { errEl.textContent = isAr ? 'رقم اللوحة مطلوب.' : 'Plate number is required.'; errEl.classList.remove('d-none'); return; }
+        if (!sel)   { errEl.textContent = isAr ? 'يرجى اختيار ناقل.' : 'Please select a carrier.'; errEl.classList.remove('d-none'); return; }
         if (sel === '__new__' && !_modalCarrierName.value.trim()) {
             errEl.textContent = isAr ? 'يرجى إدخال اسم الناقل الجديد.' : 'Please enter new carrier name.';
             errEl.classList.remove('d-none'); return;
@@ -466,18 +568,14 @@
         const fd    = new FormData();
         fd.append('plateNumber', plate);
         fd.append('__RequestVerificationToken', token);
-        if (sel === '__new__') {
-            fd.append('carrierName', _modalCarrierName.value.trim());
-        } else {
-            fd.append('carrierId', sel);
-        }
+        if (sel === '__new__') fd.append('carrierName', _modalCarrierName.value.trim());
+        else                   fd.append('carrierId', sel);
         try {
             const res  = await fetch('/Vehicles/QuickCreate', { method: 'POST', body: fd });
             const data = await res.json();
             if (!data.success) {
                 errEl.textContent = data.error || (isAr ? 'حدث خطأ.' : 'An error occurred.');
-                errEl.classList.remove('d-none');
-                return;
+                errEl.classList.remove('d-none'); return;
             }
             plateInput.value           = data.plateNumber;
             vehicleIdInput.value       = data.vehicleId;
@@ -496,14 +594,9 @@
     // ── Sand destination toggle ──────────────────────────────────────────────
     function toggleDestination(val) {
         const row = document.getElementById('destinationRow');
-        if (val === 'Sand') {
-            row.style.display = '';
-        } else {
-            row.style.display = 'none';
-            document.getElementById('destinationSel').value = '';
-        }
+        row.style.display = val === 'Sand' ? '' : 'none';
+        if (val !== 'Sand') document.getElementById('destinationSel').value = '';
     }
-    toggleDestination(document.getElementById('materialTypeSel')?.value || '');
 
     // ── Quick-create destination modal ───────────────────────────────────────
     const _destModal  = new bootstrap.Modal(document.getElementById('newDestinationModal'));
@@ -519,11 +612,7 @@
 
     document.getElementById('saveDestBtn').addEventListener('click', async function () {
         const name = _destNameEl.value.trim();
-        const isAr = @(lang.StartsWith("ar")  ? "true" : "false");
-        if (!name) {
-            _destErrEl.textContent = isAr ? 'الاسم مطلوب.' : 'Name is required.';
-            _destErrEl.classList.remove('d-none'); return;
-        }
+        if (!name) { _destErrEl.textContent = isAr ? 'الاسم مطلوب.' : 'Name is required.'; _destErrEl.classList.remove('d-none'); return; }
         this.disabled = true;
         _destErrEl.classList.add('d-none');
         const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
@@ -533,10 +622,7 @@
         try {
             const res  = await fetch('/SandDestinations/QuickCreate', { method: 'POST', body: fd });
             const data = await res.json();
-            if (!data.success) {
-                _destErrEl.textContent = data.error || (isAr ? 'حدث خطأ.' : 'An error occurred.');
-                _destErrEl.classList.remove('d-none'); return;
-            }
+            if (!data.success) { _destErrEl.textContent = data.error || (isAr ? 'حدث خطأ.' : 'An error occurred.'); _destErrEl.classList.remove('d-none'); return; }
             const opt = new Option(data.name, data.id, true, true);
             _destSel.add(opt);
             _destSel.value = data.id;
@@ -549,17 +635,14 @@
         }
     });
 
+    // ── Image preview ────────────────────────────────────────────────────────
     function previewImage(event) {
         const file = event.target.files[0];
-        const preview = document.getElementById('imagePreview');
+        const preview  = document.getElementById('imagePreview');
         const noPreview = document.getElementById('noPreview');
         if (file && file.type.startsWith('image/')) {
             const reader = new FileReader();
-            reader.onload = e => {
-                preview.src = e.target.result;
-                preview.classList.remove('d-none');
-                noPreview.classList.add('d-none');
-            };
+            reader.onload = e => { preview.src = e.target.result; preview.classList.remove('d-none'); noPreview.classList.add('d-none'); };
             reader.readAsDataURL(file);
         } else if (file) {
             preview.classList.add('d-none');
@@ -567,5 +650,8 @@
             noPreview.classList.remove('d-none');
         }
     }
+
+    // ── Init on page load ────────────────────────────────────────────────────
+    onMaterialChange(document.getElementById('materialTypeSel')?.value || '');
 </script>
 }

@@ -20,6 +20,7 @@ public class InvoiceDto
                 MaterialType.ThreeEighths    => "3/8",
                 MaterialType.ThreeSixteenths => "3/16",
                 MaterialType.Sand            => isAr ? "رمل" : "Sand",
+                MaterialType.Block           => isAr ? "بلوك" : "Block",
                 _                            => MaterialType.ToString()
             };
         }
@@ -53,6 +54,14 @@ public class InvoiceDto
     public string? DestinationName { get; set; }
 
     public Guid? ParentInvoiceId { get; set; }
+
+    // Block material
+    public Guid? BuyFromCustomerId { get; set; }
+    public string BuyFromCustomerName { get; set; } = string.Empty;
+    public decimal BuyPrice { get; set; }
+    public Guid? SellToCustomerId { get; set; }
+    public string SellToCustomerName { get; set; } = string.Empty;
+    public decimal SalePrice { get; set; }
 
     public DateTime? DeletedAt { get; set; }
 

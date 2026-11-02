@@ -20,7 +20,7 @@ public class EditInvoiceDto
     public MaterialType MaterialType { get; set; }
 
     [Required(ErrorMessage = "Weight is required")]
-    [Range(0, 60, ErrorMessage = "الوزن لا يمكن أن يتجاوز 60 طن / Weight cannot exceed 60 tons")]
+    [Range(0, double.MaxValue, ErrorMessage = "الوزن / الكمية لا يمكن أن تكون سالبة")]
     public decimal Weight { get; set; }
 
     [Required(ErrorMessage = "Price is required")]
@@ -48,4 +48,10 @@ public class EditInvoiceDto
     public string VehiclePlateNumber { get; set; } = string.Empty;
     public string CarrierName { get; set; } = string.Empty;
     public string PlateNumber { get; set; } = string.Empty;
+
+    // Block material
+    public Guid? BuyFromCustomerId { get; set; }
+    public decimal BuyPrice { get; set; }
+    public Guid? SellToCustomerId { get; set; }
+    public decimal SalePrice { get; set; }
 }

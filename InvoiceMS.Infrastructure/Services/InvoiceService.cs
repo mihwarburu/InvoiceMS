@@ -26,6 +26,8 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.Carrier)
             .Include(i => i.Vehicle)
             .Include(i => i.Customer)
+            .Include(i => i.BuyFromCustomer)
+            .Include(i => i.SellToCustomer)
             .Include(i => i.Destination)
             .Where(i => !i.IsDeleted)
             .AsQueryable();
@@ -95,7 +97,13 @@ public class InvoiceService : IInvoiceService
                 CustomerName = i.Customer != null ? i.Customer.Name : string.Empty,
                 DestinationId   = i.DestinationId,
                 DestinationName = i.Destination != null ? i.Destination.Name : null,
-                ParentInvoiceId = i.ParentInvoiceId,
+                ParentInvoiceId     = i.ParentInvoiceId,
+                BuyFromCustomerId   = i.BuyFromCustomerId,
+                BuyFromCustomerName = i.BuyFromCustomer != null ? i.BuyFromCustomer.Name : string.Empty,
+                BuyPrice            = i.BuyPrice,
+                SellToCustomerId    = i.SellToCustomerId,
+                SellToCustomerName  = i.SellToCustomer != null ? i.SellToCustomer.Name : string.Empty,
+                SalePrice           = i.SalePrice,
                 UpdatedAt      = i.UpdatedAt,
                 UpdatedByName  = i.UpdatedByName,
                 UpdatedByEmail = i.UpdatedByEmail
@@ -109,6 +117,8 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.Carrier)
             .Include(i => i.Vehicle)
             .Include(i => i.Customer)
+            .Include(i => i.BuyFromCustomer)
+            .Include(i => i.SellToCustomer)
             .Include(i => i.Destination)
             .Include(i => i.MatchingLog)
             .FirstOrDefaultAsync(i => i.Id == id && !i.IsDeleted);
@@ -140,9 +150,15 @@ public class InvoiceService : IInvoiceService
             PlateNumber = i.PlateNumber,
             CustomerId = i.CustomerId ?? Guid.Empty,
             CustomerName = i.Customer?.Name ?? string.Empty,
-            DestinationId   = i.DestinationId,
-            DestinationName = i.Destination?.Name,
-            ParentInvoiceId = i.ParentInvoiceId
+            DestinationId       = i.DestinationId,
+            DestinationName     = i.Destination?.Name,
+            ParentInvoiceId     = i.ParentInvoiceId,
+            BuyFromCustomerId   = i.BuyFromCustomerId,
+            BuyFromCustomerName = i.BuyFromCustomer?.Name ?? string.Empty,
+            BuyPrice            = i.BuyPrice,
+            SellToCustomerId    = i.SellToCustomerId,
+            SellToCustomerName  = i.SellToCustomer?.Name ?? string.Empty,
+            SalePrice           = i.SalePrice
         };
     }
 
@@ -186,62 +202,112 @@ public class InvoiceService : IInvoiceService
         var tax = Math.Round(total * TaxRate, 2);
         var totalAfterTax = total + tax;
 
+        var isBlock = dto.MaterialType == MaterialType.Block;
+
         var invoice = new Invoice
         {
-            Id = Guid.NewGuid(),
+            Id            = Guid.NewGuid(),
             InvoiceNumber = dto.InvoiceNumber,
-            InvoiceDate = dto.InvoiceDate,
-            InvoiceType = dto.InvoiceType,
-            MaterialType = dto.MaterialType,
-            Weight = dto.Weight,
-            UnitPrice = dto.UnitPrice,
-            Total = total,
-            Tax = tax,
+            InvoiceDate   = dto.InvoiceDate,
+            InvoiceType   = dto.InvoiceType,
+            MaterialType  = dto.MaterialType,
+            Weight        = dto.Weight,
+            UnitPrice     = isBlock ? dto.SalePrice : dto.UnitPrice,
+            Total         = total,
+            Tax           = tax,
             TotalAfterTax = totalAfterTax,
-            TransportPrice = dto.TransportPrice,
-            Description = dto.Description ?? string.Empty,
-            ImagePath = dto.ImagePath,
-            Status = InvoiceStatus.AwaitingOriginal,
-            VendorId = dto.VendorId == Guid.Empty ? null : dto.VendorId,
-            CarrierId = dto.CarrierId,
-            VehicleId = dto.VehicleId,
-            CustomerId = dto.CustomerId == Guid.Empty ? null : dto.CustomerId,
-            DestinationId = dto.DestinationId
+            TransportPrice   = isBlock ? 0 : dto.TransportPrice,
+            Description      = dto.Description ?? string.Empty,
+            ImagePath        = dto.ImagePath,
+            Status           = InvoiceStatus.AwaitingOriginal,
+            VendorId         = dto.VendorId == Guid.Empty ? null : dto.VendorId,
+            CarrierId        = dto.CarrierId == Guid.Empty ? null : dto.CarrierId,
+            VehicleId        = dto.VehicleId == Guid.Empty ? null : dto.VehicleId,
+            CustomerId       = dto.CustomerId == Guid.Empty ? null : dto.CustomerId,
+            DestinationId    = dto.DestinationId,
+            BuyFromCustomerId = isBlock ? (dto.BuyFromCustomerId == Guid.Empty ? null : dto.BuyFromCustomerId) : null,
+            BuyPrice          = isBlock ? dto.BuyPrice  : 0,
+            SellToCustomerId  = isBlock ? (dto.SellToCustomerId == Guid.Empty ? null : dto.SellToCustomerId) : null,
+            SalePrice         = isBlock ? dto.SalePrice : 0,
         };
 
         _db.Invoices.Add(invoice);
         await _db.SaveChangesAsync();
 
-        // Auto-create carrier invoice for customer invoices
-        if (dto.InvoiceType == InvoiceType.Customer)
+        if (isBlock)
         {
+            // Buy side: CashReceipt reduces what the buy-from customer owes us
+            if (invoice.BuyFromCustomerId.HasValue && dto.BuyPrice > 0)
+            {
+                var buyTotal = dto.Weight * dto.BuyPrice;
+                _db.CashReceipts.Add(new CashReceipt
+                {
+                    Id              = Guid.NewGuid(),
+                    ReferenceNumber = dto.InvoiceNumber + "-BUY",
+                    Date            = dto.InvoiceDate,
+                    PaymentMethod   = Domain.Enums.PaymentMethod.Cash,
+                    Amount          = buyTotal,
+                    Notes           = $"شراء بلوك — فاتورة {dto.InvoiceNumber}",
+                    CustomerId      = invoice.BuyFromCustomerId.Value
+                });
+                await _db.SaveChangesAsync();
+            }
+
+            // Sell side: Customer invoice increases what the sell-to customer owes us
+            if (invoice.SellToCustomerId.HasValue && dto.SalePrice > 0)
+            {
+                var sellTotal        = dto.Weight * dto.SalePrice;
+                var sellTax          = Math.Round(sellTotal * TaxRate, 2);
+                var sellTotalAfterTax = sellTotal + sellTax;
+                _db.Invoices.Add(new Invoice
+                {
+                    Id            = Guid.NewGuid(),
+                    InvoiceNumber = dto.InvoiceNumber + "-SELL",
+                    InvoiceDate   = dto.InvoiceDate,
+                    InvoiceType   = InvoiceType.Customer,
+                    MaterialType  = MaterialType.Block,
+                    Weight        = dto.Weight,
+                    UnitPrice     = dto.SalePrice,
+                    Total         = sellTotal,
+                    Tax           = sellTax,
+                    TotalAfterTax = sellTotalAfterTax,
+                    Description   = $"بيع بلوك — فاتورة {dto.InvoiceNumber}",
+                    ImagePath     = dto.ImagePath,
+                    Status        = InvoiceStatus.AwaitingOriginal,
+                    CustomerId    = invoice.SellToCustomerId,
+                    ParentInvoiceId = invoice.Id,
+                });
+                await _db.SaveChangesAsync();
+            }
+        }
+        else if (dto.InvoiceType == InvoiceType.Customer)
+        {
+            // Auto-create carrier invoice for normal customer invoices
             var carrierTotal = dto.TransportPrice * dto.Weight;
             var carrierTax = Math.Round(carrierTotal * TaxRate, 2);
-            var carrierInvoice = new Invoice
+            _db.Invoices.Add(new Invoice
             {
-                Id = Guid.NewGuid(),
+                Id            = Guid.NewGuid(),
                 InvoiceNumber = dto.InvoiceNumber + "-T",
-                InvoiceDate = dto.InvoiceDate,
-                InvoiceType = InvoiceType.Carrier,
-                MaterialType = dto.MaterialType,
-                Weight = dto.Weight,
-                UnitPrice = dto.TransportPrice,
-                Total = carrierTotal,
-                Tax = carrierTax,
+                InvoiceDate   = dto.InvoiceDate,
+                InvoiceType   = InvoiceType.Carrier,
+                MaterialType  = dto.MaterialType,
+                Weight        = dto.Weight,
+                UnitPrice     = dto.TransportPrice,
+                Total         = carrierTotal,
+                Tax           = carrierTax,
                 TotalAfterTax = carrierTotal + carrierTax,
-                TransportPrice = dto.TransportPrice,
-                Description = dto.Description ?? string.Empty,
-                ImagePath = dto.ImagePath,
-                Status = InvoiceStatus.AwaitingOriginal,
-                VendorId = dto.VendorId,
-                CarrierId = dto.CarrierId,
-                VehicleId = dto.VehicleId,
-                CustomerId = dto.CustomerId == Guid.Empty ? null : dto.CustomerId,
-                DestinationId = dto.DestinationId,
+                TransportPrice  = dto.TransportPrice,
+                Description     = dto.Description ?? string.Empty,
+                ImagePath       = dto.ImagePath,
+                Status          = InvoiceStatus.AwaitingOriginal,
+                VendorId        = dto.VendorId == Guid.Empty ? null : dto.VendorId,
+                CarrierId       = dto.CarrierId == Guid.Empty ? null : dto.CarrierId,
+                VehicleId       = dto.VehicleId == Guid.Empty ? null : dto.VehicleId,
+                CustomerId      = dto.CustomerId == Guid.Empty ? null : dto.CustomerId,
+                DestinationId   = dto.DestinationId,
                 ParentInvoiceId = invoice.Id
-            };
-
-            _db.Invoices.Add(carrierInvoice);
+            });
             await _db.SaveChangesAsync();
         }
 
@@ -253,19 +319,23 @@ public class InvoiceService : IInvoiceService
         var invoice = await _db.Invoices.FindAsync(dto.Id);
         if (invoice == null) return;
 
-        var total = dto.UnitPrice * dto.Weight;
-        var tax = Math.Round(total * TaxRate, 2);
+        var isBlock = dto.MaterialType == MaterialType.Block;
+
+        // For Block: total is based on SalePrice (the sell side); buy side is tracked via CashReceipt.
+        var effectiveUnitPrice = isBlock ? dto.SalePrice : dto.UnitPrice;
+        var total = effectiveUnitPrice * dto.Weight;
+        var tax = isBlock ? 0 : Math.Round(total * TaxRate, 2);
         var totalAfterTax = total + tax;
 
         invoice.InvoiceNumber = dto.InvoiceNumber;
         invoice.InvoiceDate = dto.InvoiceDate;
         invoice.MaterialType = dto.MaterialType;
         invoice.Weight = dto.Weight;
-        invoice.UnitPrice = dto.UnitPrice;
+        invoice.UnitPrice = effectiveUnitPrice;
         invoice.Total = total;
         invoice.Tax = tax;
         invoice.TotalAfterTax = totalAfterTax;
-        invoice.TransportPrice = dto.TransportPrice;
+        invoice.TransportPrice = isBlock ? 0 : dto.TransportPrice;
         invoice.Description = dto.Description ?? string.Empty;
         invoice.VendorId = dto.VendorId == Guid.Empty ? null : dto.VendorId;
         invoice.CarrierId = dto.CarrierId;
@@ -273,6 +343,14 @@ public class InvoiceService : IInvoiceService
         invoice.CustomerId    = dto.CustomerId == Guid.Empty ? null : dto.CustomerId;
         invoice.DestinationId = dto.DestinationId;
         invoice.PlateNumber   = dto.PlateNumber ?? string.Empty;
+
+        if (isBlock)
+        {
+            invoice.BuyFromCustomerId = dto.BuyFromCustomerId == Guid.Empty ? null : dto.BuyFromCustomerId;
+            invoice.BuyPrice          = dto.BuyPrice;
+            invoice.SellToCustomerId  = dto.SellToCustomerId == Guid.Empty ? null : dto.SellToCustomerId;
+            invoice.SalePrice         = dto.SalePrice;
+        }
 
         if (!string.IsNullOrEmpty(dto.ImagePath))
             invoice.ImagePath = dto.ImagePath;
@@ -332,6 +410,48 @@ public class InvoiceService : IInvoiceService
             }
         }
 
+        if (isBlock)
+        {
+            // Recreate BUY CashReceipt with updated values
+            var buyRef = invoice.InvoiceNumber + "-BUY";
+            var existingReceipt = await _db.CashReceipts.FirstOrDefaultAsync(r => r.ReferenceNumber == buyRef);
+            if (existingReceipt != null) _db.CashReceipts.Remove(existingReceipt);
+            if (invoice.BuyFromCustomerId.HasValue && dto.BuyPrice > 0)
+            {
+                _db.CashReceipts.Add(new CashReceipt
+                {
+                    Id              = Guid.NewGuid(),
+                    ReferenceNumber = buyRef,
+                    Date            = invoice.InvoiceDate,
+                    PaymentMethod   = Domain.Enums.PaymentMethod.Cash,
+                    Amount          = invoice.Weight * dto.BuyPrice,
+                    Notes           = $"شراء بلوك — فاتورة {invoice.InvoiceNumber}",
+                    CustomerId      = invoice.BuyFromCustomerId.Value
+                });
+            }
+
+            // Update SELL child invoice if it exists
+            var sellInvoice = await _db.Invoices
+                .FirstOrDefaultAsync(i => i.ParentInvoiceId == invoice.Id);
+            if (sellInvoice != null && invoice.SellToCustomerId.HasValue && dto.SalePrice > 0)
+            {
+                var sellTotal = dto.Weight * dto.SalePrice;
+                var sellTax   = Math.Round(sellTotal * TaxRate, 2);
+                sellInvoice.InvoiceDate   = invoice.InvoiceDate;
+                sellInvoice.Weight        = invoice.Weight;
+                sellInvoice.UnitPrice     = dto.SalePrice;
+                sellInvoice.Total         = sellTotal;
+                sellInvoice.Tax           = sellTax;
+                sellInvoice.TotalAfterTax = sellTotal + sellTax;
+                sellInvoice.CustomerId    = invoice.SellToCustomerId;
+                sellInvoice.Description   = invoice.Description;
+            }
+            else if (sellInvoice != null && (!invoice.SellToCustomerId.HasValue || dto.SalePrice == 0))
+            {
+                _db.Invoices.Remove(sellInvoice);
+            }
+        }
+
         await _db.SaveChangesAsync();
     }
 
@@ -358,6 +478,15 @@ public class InvoiceService : IInvoiceService
                 .Where(o => o.ReceiptNumber == invoice.InvoiceNumber && o.IsMatched)
                 .ToListAsync();
             foreach (var o in orders) { o.IsMatched = false; o.MatchedAt = null; }
+        }
+
+        // Block: remove the buy-side CashReceipt so the customer's balance is restored.
+        if (invoice.MaterialType == MaterialType.Block)
+        {
+            var buyRef = invoice.InvoiceNumber + "-BUY";
+            var receipt = await _db.CashReceipts.FirstOrDefaultAsync(r => r.ReferenceNumber == buyRef);
+            if (receipt != null)
+                _db.CashReceipts.Remove(receipt);
         }
 
         await _db.SaveChangesAsync();
@@ -388,6 +517,26 @@ public class InvoiceService : IInvoiceService
             foreach (var o in orders) { o.IsMatched = true; o.MatchedAt = DateTime.UtcNow; }
         }
 
+        // Block: recreate the buy-side CashReceipt so the customer's balance is re-deducted.
+        if (invoice.MaterialType == MaterialType.Block && invoice.BuyFromCustomerId.HasValue && invoice.BuyPrice > 0)
+        {
+            var buyRef = invoice.InvoiceNumber + "-BUY";
+            var alreadyExists = await _db.CashReceipts.AnyAsync(r => r.ReferenceNumber == buyRef);
+            if (!alreadyExists)
+            {
+                _db.CashReceipts.Add(new CashReceipt
+                {
+                    Id              = Guid.NewGuid(),
+                    ReferenceNumber = buyRef,
+                    Date            = invoice.InvoiceDate,
+                    PaymentMethod   = Domain.Enums.PaymentMethod.Cash,
+                    Amount          = invoice.Weight * invoice.BuyPrice,
+                    Notes           = $"شراء بلوك — فاتورة {invoice.InvoiceNumber}",
+                    CustomerId      = invoice.BuyFromCustomerId.Value
+                });
+            }
+        }
+
         await _db.SaveChangesAsync();
     }
 
@@ -405,6 +554,15 @@ public class InvoiceService : IInvoiceService
                 .Where(o => o.ReceiptNumber == invoice.InvoiceNumber && o.IsMatched)
                 .ToListAsync();
             foreach (var o in orders) { o.IsMatched = false; o.MatchedAt = null; }
+        }
+
+        // Block: remove the buy-side CashReceipt permanently.
+        if (invoice.MaterialType == MaterialType.Block)
+        {
+            var buyRef = invoice.InvoiceNumber + "-BUY";
+            var receipt = await _db.CashReceipts.FirstOrDefaultAsync(r => r.ReferenceNumber == buyRef);
+            if (receipt != null)
+                _db.CashReceipts.Remove(receipt);
         }
 
         if (invoice.CarrierInvoice != null)

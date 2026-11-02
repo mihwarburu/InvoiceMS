@@ -790,6 +790,12 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
+                    b.Property<Guid?>("BuyFromCustomerId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("BuyPrice")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<Guid?>("CarrierId")
                         .HasColumnType("char(36)");
 
@@ -837,6 +843,12 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<decimal>("SalePrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid?>("SellToCustomerId")
+                        .HasColumnType("char(36)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("varchar(255)");
@@ -876,6 +888,8 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BuyFromCustomerId");
+
                     b.HasIndex("CarrierId");
 
                     b.HasIndex("CustomerId");
@@ -888,6 +902,8 @@ namespace InvoiceMS.Infrastructure.Migrations
 
                     b.HasIndex("ParentInvoiceId")
                         .IsUnique();
+
+                    b.HasIndex("SellToCustomerId");
 
                     b.HasIndex("Status");
 
@@ -1582,6 +1598,11 @@ namespace InvoiceMS.Infrastructure.Migrations
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Invoice", b =>
                 {
+                    b.HasOne("InvoiceMS.Domain.Entities.Customer", "BuyFromCustomer")
+                        .WithMany()
+                        .HasForeignKey("BuyFromCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("InvoiceMS.Domain.Entities.Carrier", "Carrier")
                         .WithMany("Invoices")
                         .HasForeignKey("CarrierId")
@@ -1602,6 +1623,11 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .HasForeignKey("InvoiceMS.Domain.Entities.Invoice", "ParentInvoiceId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("InvoiceMS.Domain.Entities.Customer", "SellToCustomer")
+                        .WithMany()
+                        .HasForeignKey("SellToCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("InvoiceMS.Domain.Entities.Vehicle", "Vehicle")
                         .WithMany("Invoices")
                         .HasForeignKey("VehicleId")
@@ -1612,6 +1638,8 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .HasForeignKey("VendorId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.Navigation("BuyFromCustomer");
+
                     b.Navigation("Carrier");
 
                     b.Navigation("Customer");
@@ -1619,6 +1647,8 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Navigation("Destination");
 
                     b.Navigation("ParentInvoice");
+
+                    b.Navigation("SellToCustomer");
 
                     b.Navigation("Vehicle");
 

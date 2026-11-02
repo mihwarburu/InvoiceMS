@@ -20,11 +20,9 @@ public class CreateInvoiceDto
     [Required(ErrorMessage = "Material type is required")]
     public MaterialType MaterialType { get; set; }
 
-    [Required(ErrorMessage = "Weight is required")]
-    [Range(0, 60, ErrorMessage = "الوزن لا يمكن أن يتجاوز 60 طن / Weight cannot exceed 60 tons")]
+    [Range(0, double.MaxValue, ErrorMessage = "الوزن / الكمية لا يمكن أن تكون سالبة")]
     public decimal Weight { get; set; }
 
-    [Required(ErrorMessage = "Price is required")]
     [Range(0, double.MaxValue, ErrorMessage = "Price must be 0 or greater")]
     public decimal UnitPrice { get; set; }
 
@@ -37,7 +35,6 @@ public class CreateInvoiceDto
 
     public Guid VendorId { get; set; }
 
-    [Required(ErrorMessage = "Vehicle is required")]
     public Guid VehicleId { get; set; }
 
     public Guid CarrierId { get; set; }
@@ -45,6 +42,12 @@ public class CreateInvoiceDto
     public Guid? CustomerId { get; set; }
 
     public Guid? DestinationId { get; set; }
+
+    // Block material fields
+    public Guid? BuyFromCustomerId { get; set; }
+    public decimal BuyPrice { get; set; }
+    public Guid? SellToCustomerId { get; set; }
+    public decimal SalePrice { get; set; }
 
     public string ImagePath { get; set; } = string.Empty;
 }

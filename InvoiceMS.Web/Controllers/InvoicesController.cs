@@ -96,14 +96,34 @@ public class InvoicesController : Controller
         _logger.LogInformation("Invoice Create POST: InvoiceNumber={Number}, VendorId={VendorId}, VehicleId={VehicleId}, CarrierId={CarrierId}, Type={Type}",
             dto.InvoiceNumber, dto.VendorId, dto.VehicleId, dto.CarrierId, dto.InvoiceType);
 
-        if (dto.VehicleId == Guid.Empty)
-            ModelState.AddModelError("VehicleId", "Vehicle is required.");
-        if (dto.CarrierId == Guid.Empty)
-            ModelState.AddModelError("CarrierId", "Carrier is required (select a vehicle from the list).");
-        if (dto.InvoiceType == InvoiceType.Customer && (!dto.CustomerId.HasValue || dto.CustomerId == Guid.Empty))
+        var isBlockInvoice = dto.MaterialType == MaterialType.Block;
+
+        // Vendor is always optional; VehicleId/CarrierId not required for Block.
+        ModelState.Remove("VendorId");
+        if (isBlockInvoice)
+        {
+            ModelState.Remove("VehicleId");
+            ModelState.Remove("CarrierId");
+            ModelState.Remove("CustomerId");
+        }
+        else
+        {
+            if (dto.VehicleId == Guid.Empty)
+                ModelState.AddModelError("VehicleId", "Vehicle is required.");
+            if (dto.CarrierId == Guid.Empty)
+                ModelState.AddModelError("CarrierId", "Carrier is required (select a vehicle from the list).");
+        }
+
+        if (!isBlockInvoice && dto.InvoiceType == InvoiceType.Customer && (!dto.CustomerId.HasValue || dto.CustomerId == Guid.Empty))
         {
             var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
             ModelState.AddModelError("CustomerId", isAr ? "العميل مطلوب في فاتورة العميل." : "Customer is required for customer invoices.");
+        }
+
+        if (isBlockInvoice && (!dto.BuyFromCustomerId.HasValue || dto.BuyFromCustomerId == Guid.Empty))
+        {
+            var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+            ModelState.AddModelError("BuyFromCustomerId", isAr ? "يجب اختيار جهة الشراء." : "Buy-from customer is required.");
         }
 
         if (!ModelState.IsValid)
@@ -173,9 +193,11 @@ public class InvoicesController : Controller
                 User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "",
                 User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity?.Name ?? "",
                 "Created", "Invoice", id.ToString(), dto.InvoiceNumber);
-            TempData["Success"] = dto.InvoiceType == InvoiceType.Customer
-                ? "Customer invoice created successfully. Carrier invoice auto-generated."
-                : "Invoice created successfully.";
+            TempData["Success"] = isBlockInvoice
+                ? "Block invoice created successfully."
+                : dto.InvoiceType == InvoiceType.Customer
+                    ? "Customer invoice created successfully. Carrier invoice auto-generated."
+                    : "Invoice created successfully.";
             return RedirectToAction(nameof(Details), new { id });
         }
         catch (InvalidOperationException ex)
@@ -200,12 +222,14 @@ public class InvoicesController : Controller
         var invoice = await _invoiceService.GetByIdAsync(id);
         if (invoice == null) return NotFound();
 
-        if (invoice.InvoiceType == InvoiceType.Customer ||
-            invoice.InvoiceType == InvoiceType.SandCustomer)
+        var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto());
+        if (invoice.MaterialType == MaterialType.Block)
         {
-            var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto());
-            ViewBag.CarrierInvoice = allInvoices
-                .FirstOrDefault(i => i.ParentInvoiceId == invoice.Id);
+            ViewBag.SellInvoice = allInvoices.FirstOrDefault(i => i.ParentInvoiceId == invoice.Id);
+        }
+        else if (invoice.InvoiceType == InvoiceType.Customer || invoice.InvoiceType == InvoiceType.SandCustomer)
+        {
+            ViewBag.CarrierInvoice = allInvoices.FirstOrDefault(i => i.ParentInvoiceId == invoice.Id);
         }
 
         return View(invoice);
@@ -241,7 +265,11 @@ public class InvoicesController : Controller
                 : invoice.CarrierVehicleNumber,
             PlateNumber = invoice.PlateNumber,
             CarrierName = invoice.CarrierName,
-            DestinationId = invoice.DestinationId
+            DestinationId = invoice.DestinationId,
+            BuyFromCustomerId = invoice.BuyFromCustomerId,
+            BuyPrice          = invoice.BuyPrice,
+            SellToCustomerId  = invoice.SellToCustomerId,
+            SalePrice         = invoice.SalePrice
         };
 
         await PopulateDropdownsAsync();
@@ -253,12 +281,25 @@ public class InvoicesController : Controller
     public async Task<IActionResult> Edit(EditInvoiceDto dto, IFormFile? imageFile)
     {
         if (!User.HasPermission(Permissions.Invoices.Edit)) return Forbid();
-        if (dto.VehicleId == Guid.Empty && dto.InvoiceType != InvoiceType.SandCustomer && dto.InvoiceType != InvoiceType.SandCarrier)
-            ModelState.AddModelError("VehicleId", "Vehicle is required.");
-        if ((dto.InvoiceType == InvoiceType.Customer || dto.InvoiceType == InvoiceType.SandCustomer) && (!dto.CustomerId.HasValue || dto.CustomerId == Guid.Empty))
+        var isBlockEdit = dto.MaterialType == MaterialType.Block;
+        ModelState.Remove("VendorId");
+        if (isBlockEdit)
         {
-            var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
-            ModelState.AddModelError("CustomerId", isAr ? "العميل مطلوب في فاتورة العميل." : "Customer is required for customer invoices.");
+            ModelState.Remove("VehicleId");
+            ModelState.Remove("CarrierId");
+            var isArEdit = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+            if (!dto.BuyFromCustomerId.HasValue || dto.BuyFromCustomerId == Guid.Empty)
+                ModelState.AddModelError("BuyFromCustomerId", isArEdit ? "يجب اختيار جهة الشراء." : "Buy-from is required.");
+        }
+        else
+        {
+            if (dto.VehicleId == Guid.Empty && dto.InvoiceType != InvoiceType.SandCustomer && dto.InvoiceType != InvoiceType.SandCarrier)
+                ModelState.AddModelError("VehicleId", "Vehicle is required.");
+            if ((dto.InvoiceType == InvoiceType.Customer || dto.InvoiceType == InvoiceType.SandCustomer) && (!dto.CustomerId.HasValue || dto.CustomerId == Guid.Empty))
+            {
+                var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+                ModelState.AddModelError("CustomerId", isAr ? "العميل مطلوب في فاتورة العميل." : "Customer is required for customer invoices.");
+            }
         }
 
         if (!ModelState.IsValid)
@@ -568,8 +609,13 @@ public class InvoicesController : Controller
             new { Value = "ThreeFourths",    Text = "3/4" },
             new { Value = "ThreeEighths",    Text = "3/8" },
             new { Value = "ThreeSixteenths", Text = "3/16" },
-            new { Value = "Sand",            Text = _isAr ? "رمل" : "Sand" }
+            new { Value = "Sand",            Text = _isAr ? "رمل" : "Sand" },
+            new { Value = "Block",           Text = _isAr ? "بلوك" : "Block" }
         }, "Value", "Text");
+
+        var allCustomers = await _customerService.GetAllAsync();
+        ViewBag.BuyFromCustomers = new SelectList(allCustomers, "Id", "Name");
+        ViewBag.SellToCustomers  = new SelectList(allCustomers, "Id", "Name");
 
         ViewBag.SandDestinations = new SelectList(
             await _db.SandDestinations.OrderBy(d => d.Name).ToListAsync(), "Id", "Name");
@@ -599,12 +645,14 @@ public class InvoicesController : Controller
         var invoice = await _invoiceService.GetByIdAsync(id);
         if (invoice == null) return NotFound();
 
-        if (invoice.InvoiceType == InvoiceType.Customer ||
-            invoice.InvoiceType == InvoiceType.SandCustomer)
+        var allInvoicesPrint = await _invoiceService.GetAllAsync(new InvoiceFilterDto());
+        if (invoice.MaterialType == MaterialType.Block)
         {
-            var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto());
-            ViewBag.CarrierInvoice = allInvoices
-                .FirstOrDefault(i => i.ParentInvoiceId == invoice.Id);
+            ViewBag.SellInvoice = allInvoicesPrint.FirstOrDefault(i => i.ParentInvoiceId == invoice.Id);
+        }
+        else if (invoice.InvoiceType == InvoiceType.Customer || invoice.InvoiceType == InvoiceType.SandCustomer)
+        {
+            ViewBag.CarrierInvoice = allInvoicesPrint.FirstOrDefault(i => i.ParentInvoiceId == invoice.Id);
         }
 
         return View(invoice);

@@ -131,6 +131,21 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .HasForeignKey(i => i.CustomerId)
              .OnDelete(DeleteBehavior.Restrict);
 
+            e.Property(i => i.BuyPrice).HasColumnType("decimal(18,2)");
+            e.Property(i => i.SalePrice).HasColumnType("decimal(18,2)");
+
+            e.HasOne(i => i.BuyFromCustomer)
+             .WithMany()
+             .HasForeignKey(i => i.BuyFromCustomerId)
+             .IsRequired(false)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            e.HasOne(i => i.SellToCustomer)
+             .WithMany()
+             .HasForeignKey(i => i.SellToCustomerId)
+             .IsRequired(false)
+             .OnDelete(DeleteBehavior.Restrict);
+
             e.HasOne(i => i.Destination)
              .WithMany(d => d.Invoices)
              .HasForeignKey(i => i.DestinationId)

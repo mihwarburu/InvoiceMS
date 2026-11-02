@@ -92,13 +92,13 @@ public class VouchersController : Controller
         ViewBag.DateTo             = dateTo;
         ViewBag.SelectedCustomer   = customerId.HasValue ? customers.FirstOrDefault(c => c.Id == customerId) : null;
 
-        var all = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+        var all = (await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
             CustomerId  = customerId,
             InvoiceType = InvoiceType.Customer,
             DateFrom    = dateFrom,
             DateTo      = dateTo
-        });
+        })).Where(i => i.MaterialType != InvoiceMS.Domain.Enums.MaterialType.Block).ToList();
 
         ViewBag.TotalWeight    = all.Sum(i => i.Weight);
         ViewBag.TotalBeforeTax = all.Sum(i => i.Total);

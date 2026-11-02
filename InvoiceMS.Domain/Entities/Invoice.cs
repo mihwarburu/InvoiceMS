@@ -40,6 +40,15 @@ public class Invoice
     public Guid? CustomerId { get; set; }
     public Customer? Customer { get; set; }
 
+    // Block material only
+    public Guid? BuyFromCustomerId { get; set; }
+    public Customer? BuyFromCustomer { get; set; }
+    public decimal BuyPrice { get; set; }
+
+    public Guid? SellToCustomerId { get; set; }
+    public Customer? SellToCustomer { get; set; }
+    public decimal SalePrice { get; set; }
+
     public Guid? DestinationId { get; set; }
     public SandDestination? Destination { get; set; }
 
