@@ -30,6 +30,12 @@ public class DailyReportsController : Controller
 
     public async Task<IActionResult> Index(DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
+        if (!dateFrom.HasValue && !dateTo.HasValue)
+        {
+            dateFrom = DateTime.Today;
+            dateTo   = DateTime.Today;
+        }
+
         bool isAdmin = User.IsInRole("SuperAdmin");
 
         // Non-admins see only their own reports
@@ -74,7 +80,7 @@ public class DailyReportsController : Controller
             CurrentUserName(),
             "Created", "DailyReport", id.ToString(), dto.Date.ToString("yyyy-MM-dd"));
         TempData["Success"] = "Report submitted successfully.";
-        return RedirectToAction("View", new { id });
+        return RedirectToAction(nameof(Index));
     }
 
     public async Task<IActionResult> Edit(Guid id)

@@ -12,6 +12,12 @@
     int pageCount = ViewBag.PageCount  ?? 1;
     int total     = ViewBag.TotalCount ?? 0;
     bool isAdmin  = ViewBag.IsAdmin   is bool b && b;
+
+    DateTime displayDay = DateTime.TryParse(filtDateFrom, out var pd) ? pd : DateTime.Today;
+    bool isToday  = displayDay.Date == DateTime.Today.Date;
+    string prevDay = displayDay.AddDays(-1).ToString("yyyy-MM-dd");
+    string nextDay = displayDay.AddDays(1).ToString("yyyy-MM-dd");
+    string displayDayStr = displayDay.ToString("yyyy-MM-dd");
 }
 
 <div class="container-fluid py-3">
@@ -31,23 +37,52 @@
         </div>
     }
 
-    <form method="get" class="card shadow-sm mb-3 p-3">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-5">
-                <label class="form-label small">@L("From","من")</label>
-                <input type="date" name="dateFrom" class="form-control form-control-sm" value="@filtDateFrom" />
+    <!-- Day navigation -->
+    <div class="card shadow-sm mb-3 p-3">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+            <a href="?dateFrom=@prevDay&dateTo=@prevDay" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-right me-1"></i>@L("Previous Day","اليوم السابق")
+            </a>
+            <div class="text-center">
+                <div class="fw-bold fs-6">@displayDayStr</div>
+                @if (isToday)
+                {
+                    <small class="text-success fw-semibold">@L("Today","اليوم")</small>
+                }
             </div>
-            <div class="col-md-5">
-                <label class="form-label small">@L("To","إلى")</label>
-                <input type="date" name="dateTo" class="form-control form-control-sm" value="@filtDateTo" />
-            </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-sm btn-secondary w-100">
-                    <i class="bi bi-search me-1"></i>@L("Filter","بحث")
+            @if (!isToday)
+            {
+                <a href="?dateFrom=@nextDay&dateTo=@nextDay" class="btn btn-sm btn-outline-secondary">
+                    @L("Next Day","اليوم التالي")<i class="bi bi-arrow-left ms-1"></i>
+                </a>
+            }
+            else
+            {
+                <button class="btn btn-sm btn-outline-secondary" disabled>
+                    @L("Next Day","اليوم التالي")<i class="bi bi-arrow-left ms-1"></i>
                 </button>
-            </div>
+            }
         </div>
-    </form>
+        <!-- Custom date range -->
+        <details class="mt-2">
+            <summary class="text-muted small" style="cursor:pointer">@L("Custom date range","نطاق تاريخ مخصص")</summary>
+            <form method="get" class="row g-2 align-items-end mt-1">
+                <div class="col-md-5">
+                    <label class="form-label small">@L("From","من")</label>
+                    <input type="date" name="dateFrom" class="form-control form-control-sm" value="@filtDateFrom" />
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small">@L("To","إلى")</label>
+                    <input type="date" name="dateTo" class="form-control form-control-sm" value="@filtDateTo" />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-sm btn-secondary w-100">
+                        <i class="bi bi-search me-1"></i>@L("Filter","بحث")
+                    </button>
+                </div>
+            </form>
+        </details>
+    </div>
 
     <div class="card shadow-sm">
         <div class="card-header d-flex align-items-center">
