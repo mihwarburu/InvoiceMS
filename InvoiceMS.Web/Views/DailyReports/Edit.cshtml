@@ -90,12 +90,10 @@
                                                       dir="auto" rows="2" style="resize:vertical;min-height:40px">@Model.Tasks[i].PlannedTask</textarea>
                                         </td>
                                         <td class="text-center">
-                                            <input type="hidden" name="Tasks[@i].IsCompleted" value="false" />
                                             <div class="form-check form-switch d-flex justify-content-center m-0">
-                                                <input type="checkbox" name="Tasks[@i].IsCompleted" value="true"
+                                                <input asp-for="Tasks[i].IsCompleted" type="checkbox"
                                                        class="form-check-input" role="switch" style="cursor:pointer"
-                                                       title="@L("Done","منجز")"
-                                                       @(Model.Tasks[i].IsCompleted ? "checked" : "") />
+                                                       title="@L("Done","منجز")" />
                                             </div>
                                         </td>
                                         <td class="text-center">
