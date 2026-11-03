@@ -1,0 +1,312 @@
+@using InvoiceMS.Application.DTOs.WeeklyReport
+@using InvoiceMS.Domain.Entities
+@model WeeklyReportDto
+@{
+    Layout = "_Layout";
+    var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    ViewData["Title"] = "عرض تقرير المشاريع";
+    bool isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("Admin");
+    string StatusBadge(WeeklyReportStatus s) => s switch {
+        WeeklyReportStatus.Approved => "<span class=\"badge bg-success fs-6\">معتمد</span>",
+        WeeklyReportStatus.Rejected => "<span class=\"badge bg-danger fs-6\">مرفوض</span>",
+        _ => "<span class=\"badge bg-warning text-dark fs-6\">قيد المراجعة</span>"
+    };
+    string TVal(string? val) => string.IsNullOrWhiteSpace(val)
+        ? "<span class=\"text-muted\">—</span>"
+        : System.Web.HttpUtility.HtmlEncode(val);
+}
+<div class="container-fluid py-3" dir="rtl">
+    <div class="d-flex align-items-center mb-3 gap-2">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+        <h5 class="mb-0 fw-bold">التقرير الأسبوعي للأداء الإداري والتشغيلي</h5>
+        @Html.Raw(StatusBadge(Model.Status))
+        <button onclick="window.print()" class="btn btn-sm btn-outline-secondary ms-auto"><i class="bi bi-printer me-1"></i>طباعة</button>
+    </div>
+
+    @if (TempData["Success"] is string sm)
+    {
+        <div class="alert alert-success alert-dismissible fade show">@sm<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["Error"] is string em)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">@em<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (Model.Status == WeeklyReportStatus.Rejected && !string.IsNullOrWhiteSpace(Model.RejectionReason))
+    {
+        <div class="alert alert-danger"><strong>سبب الرفض:</strong> @Model.RejectionReason</div>
+    }
+
+    <!-- Header -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header text-center" style="background:#0a2947;color:#fff">
+            <div class="fw-bold" style="font-size:1.1rem">شركة محور برو المحدودة</div>
+            <div style="font-size:.95rem;opacity:.9">التقرير الأسبوعي للأداء الإداري والتشغيلي</div>
+            <div style="font-size:.8rem;opacity:.75">نموذج قابل للتعبئة | إعداد: نائب المدير العام | موجه إلى: المدير العام</div>
+        </div>
+        <div class="card-body">
+            <table class="table table-bordered table-sm mb-0">
+                <tbody>
+                    <tr><th style="width:30%">الفترة من / إلى</th><td>@Model.PeriodFrom.ToString("yyyy-MM-dd") — @Model.PeriodTo.ToString("yyyy-MM-dd")</td></tr>
+                    <tr><th>تاريخ إعداد التقرير</th><td>@Model.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td></tr>
+                    <tr><th>اسم معد التقرير</th><td>@Model.PreparedByName</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 1 -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">أولاً: الملخص التنفيذي للأسبوع</div>
+        <div class="card-body"><p style="white-space:pre-wrap" class="mb-0">@(string.IsNullOrWhiteSpace(Model.ExecutiveSummary) ? "—" : Model.ExecutiveSummary)</p></div>
+    </div>
+
+    <!-- Section 2 -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">ثانياً: متابعة الخطط العامة للشركة</div>
+        <div class="card-body">
+            <table class="table table-bordered table-sm mb-0">
+                <tbody>
+                    <tr><th style="width:35%">تنفيذ الخطط الشهرية والسنوية</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.PlansMonthlyAnnual))</td></tr>
+                    <tr><th>الأهداف المعتمدة والالتزام بالجداول الزمنية</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.PlansObjectivesTimeline))</td></tr>
+                    <tr><th>الانحرافات عن الخطط وأسبابها</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.PlansDeviations))</td></tr>
+                    <tr><th>التوصيات والإجراءات التصحيحية</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.PlansRecommendations))</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 3 -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">ثالثاً: متابعة العمليات اليومية والإدارات</div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm mb-0">
+                <thead class="table-light"><tr><th>الإدارة</th><th>الأعمال المنفذة</th><th style="width:12%">نسبة الإنجاز</th><th>الملاحظات</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.DepartmentOperations)
+                    {
+                        <tr>
+                            <td class="fw-semibold small">@d.Department</td>
+                            <td style="white-space:pre-wrap">@Html.Raw(TVal(d.WorksDone))</td>
+                            <td>@d.CompletionPct%</td>
+                            <td style="white-space:pre-wrap">@Html.Raw(TVal(d.Notes))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 4 -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">رابعاً: القرارات والاعتمادات الإدارية والمالية</div>
+        <div class="card-body">
+            <table class="table table-bordered table-sm mb-0">
+                <tbody>
+                    <tr><th style="width:35%">القرارات الإدارية الصادرة</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.DecisionsIssued))</td></tr>
+                    <tr><th>طلبات الصرف والشراء التي تمت مراجعتها</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.DecisionsPurchaseReviews))</td></tr>
+                    <tr><th>الطلبات المعتمدة أو المرفوضة وفق الصلاحيات</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.DecisionsApprovedRejected))</td></tr>
+                    <tr><th>طلبات تحتاج إلى اعتماد المدير العام</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.DecisionsPendingGM))</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 5 -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">خامساً: متابعة المشاريع والأعمال الميدانية</div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm mb-0">
+                <thead class="table-light"><tr><th>المشروع</th><th>الأعمال المنفذة</th><th style="width:12%">نسبة الإنجاز</th><th>المعوقات</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model.Projects)
+                    {
+                        <tr>
+                            <td>@Html.Raw(TVal(p.ProjectName))</td>
+                            <td style="white-space:pre-wrap">@Html.Raw(TVal(p.WorksDone))</td>
+                            <td>@p.CompletionPct%</td>
+                            <td style="white-space:pre-wrap">@Html.Raw(TVal(p.Obstacles))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body">
+            <table class="table table-bordered table-sm mb-0">
+                <tbody>
+                    <tr><th style="width:30%">عدد الزيارات الميدانية</th><td>@Model.FieldVisitsCount</td></tr>
+                    <tr><th>أبرز النتائج</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.FieldVisitsResults))</td></tr>
+                    <tr><th>احتياجات المشاريع</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.ProjectNeeds))</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 6 -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">سادساً: التوريد والمشتريات والنقليات</div>
+        <div class="card-body">
+            <table class="table table-bordered table-sm mb-0">
+                <tbody>
+                    <tr><th style="width:30%">عمليات التوريد</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.SupplyOperations))</td></tr>
+                    <tr><th>متابعة الموردين والالتزامات</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.SupplierFollowUp))</td></tr>
+                    <tr><th>حركة الشاحنات والمعدات</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.TrucksMovement))</td></tr>
+                    <tr><th>مواعيد التوريد والمشكلات التشغيلية</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.SupplyScheduleIssues))</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 7 -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">سابعاً: المبيعات والتحصيل</div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm mb-0">
+                <thead class="table-light"><tr><th>المؤشر</th><th>القيمة / البيان</th><th>ملاحظات</th></tr></thead>
+                <tbody>
+                    @foreach (var s in Model.SalesCollections)
+                    {
+                        <tr>
+                            <td class="fw-semibold small">@s.Indicator</td>
+                            <td>@Html.Raw(TVal(s.Value))</td>
+                            <td>@Html.Raw(TVal(s.Notes))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body">
+            <strong class="small">أبرز التحديات التجارية:</strong>
+            <p style="white-space:pre-wrap" class="mb-0 mt-1">@Html.Raw(TVal(Model.TradesChallenges))</p>
+        </div>
+    </div>
+
+    <!-- Section 8 -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">ثامناً: التطوير والفرص الاستثمارية</div>
+        <div class="card-body">
+            <table class="table table-bordered table-sm mb-0">
+                <tbody>
+                    <tr><th style="width:35%">الفرص الاستثمارية التي تمت دراستها</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.InvestmentOpportunities))</td></tr>
+                    <tr><th>المشاريع والأفكار المقترحة</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.ProposedProjects))</td></tr>
+                    <tr><th>فرص التوسع في التوريد والنقليات والمقاولات</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.ExpansionOpportunities))</td></tr>
+                    <tr><th>مقترحات تُعرض على اللجنة العمومية للاستثمارات</th><td style="white-space:pre-wrap">@Html.Raw(TVal(Model.CommitteeProposals))</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 9 -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">تاسعاً: التحديات والمخاطر</div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm mb-0">
+                <thead class="table-light"><tr><th>التحدي أو الخطر</th><th>التأثير على الشركة</th><th>الإجراء المقترح</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Risks)
+                    {
+                        <tr>
+                            <td style="white-space:pre-wrap">@Html.Raw(TVal(r.Challenge))</td>
+                            <td style="white-space:pre-wrap">@Html.Raw(TVal(r.Impact))</td>
+                            <td style="white-space:pre-wrap">@Html.Raw(TVal(r.ProposedAction))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 10 -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">عاشراً: القرارات المطلوبة من المدير العام</div>
+        <div class="card-body">
+            <p><strong>1.</strong> @Html.Raw(TVal(Model.GMDecision1))</p>
+            <p><strong>2.</strong> @Html.Raw(TVal(Model.GMDecision2))</p>
+            <p class="mb-0"><strong>3.</strong> @Html.Raw(TVal(Model.GMDecision3))</p>
+        </div>
+    </div>
+
+    <!-- Section 11 -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">الحادي عشر: خطة العمل للأسبوع القادم</div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm mb-0">
+                <thead class="table-light"><tr><th>المهمة</th><th>الإدارة المسؤولة</th><th>موعد التنفيذ</th><th>النتيجة المستهدفة</th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model.NextWeekPlan)
+                    {
+                        <tr>
+                            <td style="white-space:pre-wrap">@Html.Raw(TVal(t.Task))</td>
+                            <td>@Html.Raw(TVal(t.ResponsibleDept))</td>
+                            <td>@Html.Raw(TVal(t.ExecutionDate))</td>
+                            <td style="white-space:pre-wrap">@Html.Raw(TVal(t.TargetResult))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Signature block -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">اعتماد التقرير</div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-6 text-center border-end">
+                    <div class="fw-semibold mb-2">إعداد نائب المدير العام</div>
+                    <div class="small text-muted">الاسم: @Model.PreparedByName</div>
+                    <div class="small text-muted">التاريخ: @Model.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</div>
+                    @if (Model.Status == WeeklyReportStatus.Pending)
+                    {
+                        <div class="small text-muted mt-3">التوقيع: ........................</div>
+                    }
+                </div>
+                <div class="col-6 text-center">
+                    <div class="fw-semibold mb-2">اطلاع / اعتماد المدير العام</div>
+                    @if (Model.Status == WeeklyReportStatus.Approved)
+                    {
+                        <div class="small text-success">الاسم: @Model.ApprovedByName</div>
+                        <div class="small text-success">التاريخ: @Model.ApprovedAt?.ToLocalTime().ToString("yyyy-MM-dd")</div>
+                        <div class="badge bg-success mt-2">معتمد</div>
+                    }
+                    else if (Model.Status == WeeklyReportStatus.Rejected)
+                    {
+                        <div class="small text-danger">الاسم: @Model.RejectedByName</div>
+                        <div class="small text-danger">التاريخ: @Model.RejectedAt?.ToLocalTime().ToString("yyyy-MM-dd")</div>
+                        <div class="badge bg-danger mt-2">مرفوض</div>
+                    }
+                    else
+                    {
+                        <div class="small text-muted mt-3">التوقيع: ........................</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-light border small text-muted mb-3">
+        ملاحظة: تُعبأ البيانات وفق السجلات والتقارير الفعلية، ولا تُدرج أرقام أو نتائج غير موثقة.
+    </div>
+
+    <!-- Admin approval/rejection controls -->
+    @if (isAdmin && Model.Status == WeeklyReportStatus.Pending)
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-bold bg-light">إجراءات المدير العام</div>
+            <div class="card-body d-flex flex-wrap gap-3 align-items-start">
+                <form asp-action="Approve" method="post" onsubmit="return confirm('هل تريد اعتماد هذا التقرير؟')">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="btn btn-success px-4"><i class="bi bi-check-circle me-1"></i>اعتماد</button>
+                </form>
+                <form asp-action="Reject" method="post" onsubmit="return this.querySelector('input[name=reason]').value.trim() ? true : (alert('يرجى إدخال سبب الرفض') || false)">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div class="d-flex gap-2 align-items-center">
+                        <input type="text" name="reason" class="form-control form-control-sm" placeholder="سبب الرفض..." style="min-width:220px" />
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-x-circle me-1"></i>رفض</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+</div>

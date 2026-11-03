@@ -1260,6 +1260,183 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.ToTable("VendorPayments");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.WeeklyReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ApprovedByName")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("CommitteeProposals")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatedByDisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("varchar(450)");
+
+                    b.Property<string>("DecisionsApprovedRejected")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("DecisionsIssued")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("DecisionsPendingGM")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("DecisionsPurchaseReviews")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("DepartmentOperationsJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ExecutiveSummary")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ExpansionOpportunities")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("FieldVisitsCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FieldVisitsResults")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("GMDecision1")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("GMDecision2")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("GMDecision3")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("InvestmentOpportunities")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("NextWeekPlanJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("PeriodFrom")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("PeriodTo")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("PlansDeviations")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("PlansMonthlyAnnual")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("PlansObjectivesTimeline")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("PlansRecommendations")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("PreparedByName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("ProjectNeeds")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ProjectsJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ProposedProjects")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("RejectedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("RejectedByName")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("RejectionReason")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("RisksJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("SalesCollectionsJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SupplierFollowUp")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("SupplyOperations")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("SupplyScheduleIssues")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("TradesChallenges")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("TrucksMovement")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("PeriodFrom");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("WeeklyReports");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
                 {
                     b.Property<int>("Id")

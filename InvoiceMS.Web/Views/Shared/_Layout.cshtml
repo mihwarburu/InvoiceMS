@@ -913,8 +913,21 @@
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DailyReports" ? "active" : "")"
                asp-controller="DailyReports" asp-action="Index">
                 <i class="bi bi-journal-text"></i>
-                <span>@(_isAr ? "التقارير اليومية" : "Daily Reports")</span>
+                <span>@(_isAr ? "تقارير الموظفين" : "Employees Reports")</span>
             </a>
+            @{
+                var _wrCurrentUser = await _layoutUserManager.GetUserAsync(User);
+                var _wrPhone = _wrCurrentUser?.PhoneNumber ?? "";
+                var _wrAllowed = _wrPhone == "0539929450" || _wrPhone == "0534186864";
+            }
+            @if (_wrAllowed)
+            {
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "WeeklyReports" ? "active" : "")"
+                   asp-controller="WeeklyReports" asp-action="Index">
+                    <i class="bi bi-folder2-open"></i>
+                    <span>@(_isAr ? "تقارير المشاريع" : "Projects Reports")</span>
+                </a>
+            }
             @if (User.HasPermission(Permissions.Reports.View))
             {
                 var _rCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();

@@ -1,0 +1,240 @@
+@using InvoiceMS.Application.DTOs.WeeklyReport
+@model SaveWeeklyReportDto
+@{
+    var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    ViewData["Title"] = isAr ? "تعديل تقرير المشاريع" : "Edit Projects Report";
+    string L(string en, string ar) => isAr ? ar : en;
+}
+<div class="container-fluid py-3" dir="rtl">
+    <div class="d-flex align-items-center mb-3 gap-2">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+        <h5 class="mb-0 fw-bold">@L("Edit Projects Report","تعديل تقرير المشاريع")</h5>
+    </div>
+
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+
+        <!-- Header -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold text-center" style="background:#0a2947;color:#fff">
+                <div style="font-size:1.1rem">شركة محور برو المحدودة</div>
+                <div style="font-size:.95rem;opacity:.9">التقرير الأسبوعي للأداء الإداري والتشغيلي</div>
+                <div style="font-size:.8rem;opacity:.75">نموذج قابل للتعبئة | إعداد: نائب المدير العام | موجه إلى: المدير العام</div>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">الفترة من</label>
+                        <input type="date" asp-for="PeriodFrom" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">إلى</label>
+                        <input type="date" asp-for="PeriodTo" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">اسم معد التقرير</label>
+                        <input type="text" asp-for="PreparedByName" class="form-control form-control-sm" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 1 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold">أولاً: الملخص التنفيذي للأسبوع</div>
+            <div class="card-body">
+                <label class="form-label small text-muted">أبرز الأعمال والإنجازات والتطورات خلال الأسبوع</label>
+                <textarea asp-for="ExecutiveSummary" class="form-control form-control-sm" rows="4"></textarea>
+            </div>
+        </div>
+
+        <!-- Section 2 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold">ثانياً: متابعة الخطط العامة للشركة</div>
+            <div class="card-body row g-3">
+                <div class="col-12"><label class="form-label small">تنفيذ الخطط الشهرية والسنوية</label><textarea asp-for="PlansMonthlyAnnual" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">الأهداف المعتمدة والالتزام بالجداول الزمنية</label><textarea asp-for="PlansObjectivesTimeline" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">الانحرافات عن الخطط وأسبابها</label><textarea asp-for="PlansDeviations" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">التوصيات والإجراءات التصحيحية</label><textarea asp-for="PlansRecommendations" class="form-control form-control-sm" rows="2"></textarea></div>
+            </div>
+        </div>
+
+        <!-- Section 3 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold">ثالثاً: متابعة العمليات اليومية والإدارات</div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm mb-0">
+                    <thead class="table-light">
+                        <tr><th style="width:22%">الإدارة</th><th>الأعمال المنفذة</th><th style="width:12%">نسبة الإنجاز %</th><th style="width:25%">الملاحظات</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.DepartmentOperations.Count; i++)
+                        {
+                            <tr>
+                                <td class="align-middle fw-semibold small">
+                                    <input type="hidden" name="DepartmentOperations[@i].Department" value="@Model.DepartmentOperations[i].Department" />
+                                    @Model.DepartmentOperations[i].Department
+                                </td>
+                                <td><textarea name="DepartmentOperations[@i].WorksDone" class="form-control form-control-sm border-0" rows="2">@Model.DepartmentOperations[i].WorksDone</textarea></td>
+                                <td><input type="number" name="DepartmentOperations[@i].CompletionPct" value="@Model.DepartmentOperations[i].CompletionPct" class="form-control form-control-sm border-0" min="0" max="100" /></td>
+                                <td><textarea name="DepartmentOperations[@i].Notes" class="form-control form-control-sm border-0" rows="2">@Model.DepartmentOperations[i].Notes</textarea></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Section 4 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold">رابعاً: القرارات والاعتمادات الإدارية والمالية</div>
+            <div class="card-body row g-3">
+                <div class="col-12"><label class="form-label small">القرارات الإدارية الصادرة</label><textarea asp-for="DecisionsIssued" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">طلبات الصرف والشراء التي تمت مراجعتها</label><textarea asp-for="DecisionsPurchaseReviews" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">الطلبات المعتمدة أو المرفوضة وفق الصلاحيات</label><textarea asp-for="DecisionsApprovedRejected" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">طلبات تحتاج إلى اعتماد المدير العام</label><textarea asp-for="DecisionsPendingGM" class="form-control form-control-sm" rows="2"></textarea></div>
+            </div>
+        </div>
+
+        <!-- Section 5 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold">خامساً: متابعة المشاريع والأعمال الميدانية</div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm mb-0">
+                    <thead class="table-light">
+                        <tr><th>المشروع</th><th>الأعمال المنفذة</th><th style="width:12%">نسبة الإنجاز %</th><th style="width:25%">المعوقات</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Projects.Count; i++)
+                        {
+                            <tr>
+                                <td><input type="text" name="Projects[@i].ProjectName" value="@Model.Projects[i].ProjectName" class="form-control form-control-sm border-0" /></td>
+                                <td><textarea name="Projects[@i].WorksDone" class="form-control form-control-sm border-0" rows="2">@Model.Projects[i].WorksDone</textarea></td>
+                                <td><input type="number" name="Projects[@i].CompletionPct" value="@Model.Projects[i].CompletionPct" class="form-control form-control-sm border-0" min="0" max="100" /></td>
+                                <td><textarea name="Projects[@i].Obstacles" class="form-control form-control-sm border-0" rows="2">@Model.Projects[i].Obstacles</textarea></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-body row g-3">
+                <div class="col-md-3"><label class="form-label small">عدد الزيارات الميدانية</label><input type="number" asp-for="FieldVisitsCount" class="form-control form-control-sm" /></div>
+                <div class="col-md-9"><label class="form-label small">أبرز النتائج</label><textarea asp-for="FieldVisitsResults" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">احتياجات المشاريع</label><textarea asp-for="ProjectNeeds" class="form-control form-control-sm" rows="2"></textarea></div>
+            </div>
+        </div>
+
+        <!-- Section 6 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold">سادساً: التوريد والمشتريات والنقليات</div>
+            <div class="card-body row g-3">
+                <div class="col-12"><label class="form-label small">عمليات التوريد</label><textarea asp-for="SupplyOperations" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">متابعة الموردين والالتزامات</label><textarea asp-for="SupplierFollowUp" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">حركة الشاحنات والمعدات</label><textarea asp-for="TrucksMovement" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">مواعيد التوريد والمشكلات التشغيلية</label><textarea asp-for="SupplyScheduleIssues" class="form-control form-control-sm" rows="2"></textarea></div>
+            </div>
+        </div>
+
+        <!-- Section 7 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold">سابعاً: المبيعات والتحصيل</div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm mb-0">
+                    <thead class="table-light">
+                        <tr><th style="width:30%">المؤشر</th><th>القيمة / البيان</th><th>ملاحظات</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.SalesCollections.Count; i++)
+                        {
+                            <tr>
+                                <td class="align-middle fw-semibold small">
+                                    <input type="hidden" name="SalesCollections[@i].Indicator" value="@Model.SalesCollections[i].Indicator" />
+                                    @Model.SalesCollections[i].Indicator
+                                </td>
+                                <td><input type="text" name="SalesCollections[@i].Value" value="@Model.SalesCollections[i].Value" class="form-control form-control-sm border-0" /></td>
+                                <td><input type="text" name="SalesCollections[@i].Notes" value="@Model.SalesCollections[i].Notes" class="form-control form-control-sm border-0" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-body"><label class="form-label small">أبرز التحديات التجارية</label><textarea asp-for="TradesChallenges" class="form-control form-control-sm" rows="2"></textarea></div>
+        </div>
+
+        <!-- Section 8 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold">ثامناً: التطوير والفرص الاستثمارية</div>
+            <div class="card-body row g-3">
+                <div class="col-12"><label class="form-label small">الفرص الاستثمارية التي تمت دراستها</label><textarea asp-for="InvestmentOpportunities" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">المشاريع والأفكار المقترحة</label><textarea asp-for="ProposedProjects" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">فرص التوسع في التوريد والنقليات والمقاولات</label><textarea asp-for="ExpansionOpportunities" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">مقترحات تُعرض على اللجنة العمومية للاستثمارات</label><textarea asp-for="CommitteeProposals" class="form-control form-control-sm" rows="2"></textarea></div>
+            </div>
+        </div>
+
+        <!-- Section 9 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold">تاسعاً: التحديات والمخاطر</div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm mb-0">
+                    <thead class="table-light">
+                        <tr><th>التحدي أو الخطر</th><th>التأثير على الشركة</th><th>الإجراء المقترح</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Risks.Count; i++)
+                        {
+                            <tr>
+                                <td><textarea name="Risks[@i].Challenge" class="form-control form-control-sm border-0" rows="2">@Model.Risks[i].Challenge</textarea></td>
+                                <td><textarea name="Risks[@i].Impact" class="form-control form-control-sm border-0" rows="2">@Model.Risks[i].Impact</textarea></td>
+                                <td><textarea name="Risks[@i].ProposedAction" class="form-control form-control-sm border-0" rows="2">@Model.Risks[i].ProposedAction</textarea></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Section 10 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold">عاشراً: القرارات المطلوبة من المدير العام</div>
+            <div class="card-body row g-2">
+                <div class="col-12"><label class="form-label small">1.</label><textarea asp-for="GMDecision1" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">2.</label><textarea asp-for="GMDecision2" class="form-control form-control-sm" rows="2"></textarea></div>
+                <div class="col-12"><label class="form-label small">3.</label><textarea asp-for="GMDecision3" class="form-control form-control-sm" rows="2"></textarea></div>
+            </div>
+        </div>
+
+        <!-- Section 11 -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold">الحادي عشر: خطة العمل للأسبوع القادم</div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm mb-0">
+                    <thead class="table-light">
+                        <tr><th>المهمة</th><th style="width:20%">الإدارة المسؤولة</th><th style="width:15%">موعد التنفيذ</th><th>النتيجة المستهدفة</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.NextWeekPlan.Count; i++)
+                        {
+                            <tr>
+                                <td><textarea name="NextWeekPlan[@i].Task" class="form-control form-control-sm border-0" rows="2">@Model.NextWeekPlan[i].Task</textarea></td>
+                                <td><input type="text" name="NextWeekPlan[@i].ResponsibleDept" value="@Model.NextWeekPlan[i].ResponsibleDept" class="form-control form-control-sm border-0" /></td>
+                                <td><input type="text" name="NextWeekPlan[@i].ExecutionDate" value="@Model.NextWeekPlan[i].ExecutionDate" class="form-control form-control-sm border-0" /></td>
+                                <td><textarea name="NextWeekPlan[@i].TargetResult" class="form-control form-control-sm border-0" rows="2">@Model.NextWeekPlan[i].TargetResult</textarea></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="alert alert-light border small text-muted mb-3">
+            ملاحظة: تُعبأ البيانات وفق السجلات والتقارير الفعلية، ولا تُدرج أرقام أو نتائج غير موثقة.
+        </div>
+
+        <div class="d-flex gap-2 mb-4">
+            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-circle me-1"></i>حفظ التعديلات</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">إلغاء</a>
+        </div>
+    </form>
+</div>

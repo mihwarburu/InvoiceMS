@@ -3,7 +3,7 @@
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr = lang.StartsWith("ar");
-    ViewData["Title"] = isAr ? "تقرير يومي جديد" : "New Daily Report";
+    ViewData["Title"] = isAr ? "تقرير موظف جديد" : "New Employee Report";
     string L(string en, string ar) => isAr ? ar : en;
     string empName = ViewBag.UserName as string ?? "";
 }
@@ -13,7 +13,7 @@
         <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-arrow-@(isAr ? "right" : "left")"></i>
         </a>
-        <h5 class="mb-0 fw-bold">@L("New Daily Report","تقرير يومي جديد")</h5>
+        <h5 class="mb-0 fw-bold">@L("New Employee Report","تقرير موظف جديد")</h5>
     </div>
 
     <div class="card shadow-sm">
@@ -39,7 +39,7 @@
                                 <th style="width:5%">م</th>
                                 <th style="width:16%">@L("Task","المهمة")</th>
                                 <th style="width:28%">@L("Details","التفاصيل")</th>
-                                <th style="width:13%">@L("Status","الحالة")</th>
+                                <th style="width:10%">@L("Done","منجز")</th>
                                 <th style="width:10%">@L("% Done","نسبة الإنجاز")</th>
                                 <th>@L("Obstacles","المعوقات")</th>
                             </tr>
@@ -64,15 +64,12 @@
                                                   dir="auto" rows="2" style="resize:vertical;min-height:40px">@Model.Tasks[i].PlannedTask</textarea>
                                     </td>
                                     <td class="text-center">
-                                        <select name="Tasks[@i].IsCompleted" class="form-select form-select-sm">
-                                            @if (!Model.Tasks[i].IsCompleted) {
-                                                <option value="false" selected>@L("In Progress","قيد التنفيذ")</option>
-                                                <option value="true">@L("Done","منجز")</option>
-                                            } else {
-                                                <option value="false">@L("In Progress","قيد التنفيذ")</option>
-                                                <option value="true" selected>@L("Done","منجز")</option>
-                                            }
-                                        </select>
+                                        <input type="hidden" name="Tasks[@i].IsCompleted" value="false" />
+                                        <div class="form-check form-switch d-flex justify-content-center m-0">
+                                            <input type="checkbox" name="Tasks[@i].IsCompleted" value="true"
+                                                   class="form-check-input" role="switch" style="cursor:pointer"
+                                                   title="@L("Done","منجز")" />
+                                        </div>
                                     </td>
                                     <td class="text-center">
                                         <input type="number" name="Tasks[@i].CompletionPercentage" value="@Model.Tasks[i].CompletionPercentage"
@@ -110,3 +107,66 @@
         </div>
     </div>
 </div>
+
+<script>
+(function () {
+    const tbody = document.querySelector('.table tbody');
+
+    function addRow() {
+        const idx = tbody.querySelectorAll('tr').length;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="text-center" style="width:5%">
+                <input type="number" name="Tasks[${idx}].SortOrder" value="${idx + 1}"
+                       class="form-control form-control-sm text-center px-1" style="min-width:48px" />
+            </td>
+            <td>
+                <input type="text" name="Tasks[${idx}].TaskName"
+                       class="form-control form-control-sm border-0" dir="auto"
+                       placeholder="@L("Task name","اسم المهمة")" />
+            </td>
+            <td>
+                <textarea name="Tasks[${idx}].PlannedTask"
+                          class="form-control form-control-sm border-0"
+                          placeholder="@L("Details...","التفاصيل...")"
+                          dir="auto" rows="2" style="resize:vertical;min-height:40px"></textarea>
+            </td>
+            <td class="text-center">
+                <input type="hidden" name="Tasks[${idx}].IsCompleted" value="false" />
+                <div class="form-check form-switch d-flex justify-content-center m-0">
+                    <input type="checkbox" name="Tasks[${idx}].IsCompleted" value="true"
+                           class="form-check-input" role="switch" style="cursor:pointer" />
+                </div>
+            </td>
+            <td class="text-center">
+                <input type="number" name="Tasks[${idx}].CompletionPercentage" value="0"
+                       min="0" max="100" class="form-control form-control-sm text-center px-1" />
+            </td>
+            <td>
+                <input type="text" name="Tasks[${idx}].PendingReason"
+                       class="form-control form-control-sm border-0" dir="auto"
+                       placeholder="@L("Obstacles...","المعوقات...")" />
+            </td>`;
+        tbody.appendChild(tr);
+        // focus first input of the new row
+        tr.querySelector('input, textarea, select').focus();
+        attachListener(tr);
+    }
+
+    function attachListener(tr) {
+        const lastInput = tr.querySelector('td:last-child input, td:last-child textarea');
+        if (!lastInput) return;
+        lastInput.addEventListener('keydown', function (e) {
+            if (e.key !== 'Tab' || e.shiftKey) return;
+            const rows = tbody.querySelectorAll('tr');
+            if (tr === rows[rows.length - 1]) {
+                e.preventDefault();
+                addRow();
+            }
+        });
+    }
+
+    // attach to all existing last rows (only last row needs the listener, but re-attach on each add)
+    tbody.querySelectorAll('tr').forEach(attachListener);
+})();
+</script>

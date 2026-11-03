@@ -1,0 +1,116 @@
+@using InvoiceMS.Application.DTOs.WeeklyReport
+@using InvoiceMS.Domain.Entities
+@model List<WeeklyReportDto>
+@{
+    var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    ViewData["Title"] = isAr ? "تقارير المشاريع" : "Projects Reports";
+    string L(string en, string ar) => isAr ? ar : en;
+    bool isAdmin = ViewBag.IsAdmin is bool b && b;
+    string? df = ViewBag.DateFrom as string;
+    string? dt = ViewBag.DateTo as string;
+    int page = ViewBag.Page ?? 1;
+    int pageCount = ViewBag.PageCount ?? 1;
+    int total = ViewBag.TotalCount ?? 0;
+    string StatusBadge(WeeklyReportStatus s) => s switch {
+        WeeklyReportStatus.Approved => "<span class=\"badge bg-success\">معتمد</span>",
+        WeeklyReportStatus.Rejected => "<span class=\"badge bg-danger\">مرفوض</span>",
+        _ => "<span class=\"badge bg-warning text-dark\">قيد المراجعة</span>"
+    };
+    string currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+}
+<div class="container-fluid py-3">
+    <div class="d-flex align-items-center mb-3 gap-2">
+        <i class="bi bi-folder2-open me-2" style="color:#0a2947;font-size:1.4rem"></i>
+        <h5 class="mb-0 fw-bold">@L("Projects Reports","تقارير المشاريع")</h5>
+        <a asp-action="Create" class="btn btn-sm btn-primary ms-auto">
+            <i class="bi bi-plus-circle me-1"></i>@L("New Report","تقرير جديد")
+        </a>
+    </div>
+
+    @if (TempData["Error"] is string errMsg)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">@errMsg<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+
+    <form method="get" class="card shadow-sm mb-3 p-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small">@L("From","من")</label>
+                <input type="date" name="dateFrom" class="form-control form-control-sm" value="@df" />
+            </div>
+            <div class="col-md-5">
+                <label class="form-label small">@L("To","إلى")</label>
+                <input type="date" name="dateTo" class="form-control form-control-sm" value="@dt" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-secondary w-100"><i class="bi bi-search me-1"></i>@L("Filter","بحث")</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="card-header d-flex align-items-center">
+            <span class="fw-semibold">@L("Reports","التقارير")</span>
+            <span class="badge bg-secondary ms-2">@total</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>@L("Prepared By","معد التقرير")</th>
+                        <th>@L("Period","الفترة")</th>
+                        <th>@L("Status","الحالة")</th>
+                        <th>@L("Created","أنشئ")</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="6" class="text-center text-muted py-3">@L("No reports found.","لا توجد تقارير.")</td></tr>
+                    }
+                    @{ int rowNum = (page - 1) * 20 + 1; }
+                    @foreach (var r in Model)
+                    {
+                        <tr>
+                            <td class="text-muted small">@(rowNum++)</td>
+                            <td class="fw-semibold">@r.CreatedByDisplayName</td>
+                            <td class="small">@r.PeriodFrom.ToString("yyyy-MM-dd") — @r.PeriodTo.ToString("yyyy-MM-dd")</td>
+                            <td>@Html.Raw(StatusBadge(r.Status))</td>
+                            <td class="text-muted small">@r.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                            <td class="text-end">
+                                <a asp-action="View" asp-route-id="@r.Id" class="btn btn-xs btn-outline-secondary me-1" title="@L("View","عرض")" target="_blank"><i class="bi bi-eye"></i></a>
+                                @if (r.Status == WeeklyReportStatus.Pending && (isAdmin || r.CreatedByUserId == currentUserId))
+                                {
+                                    <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-xs btn-outline-primary me-1" title="@L("Edit","تعديل")"><i class="bi bi-pencil"></i></a>
+                                }
+                                @if (isAdmin)
+                                {
+                                    <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('@L("Delete?","حذف؟")')">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <button type="submit" class="btn btn-xs btn-outline-danger" title="@L("Delete","حذف")"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (pageCount > 1)
+        {
+            <div class="card-footer d-flex justify-content-center">
+                <nav><ul class="pagination pagination-sm mb-0">
+                    @for (int p = 1; p <= pageCount; p++)
+                    {
+                        <li class="page-item @(p == page ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-page="@p" asp-route-dateFrom="@df" asp-route-dateTo="@dt">@p</a>
+                        </li>
+                    }
+                </ul></nav>
+            </div>
+        }
+    </div>
+</div>

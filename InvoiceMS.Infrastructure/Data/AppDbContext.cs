@@ -39,6 +39,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<EmployeeAdvance>           EmployeeAdvances           { get; set; }
     public DbSet<DailyReport>              DailyReports               { get; set; }
     public DbSet<DailyReportTask>          DailyReportTasks           { get; set; }
+    public DbSet<WeeklyReport>             WeeklyReports              { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -411,6 +412,18 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .WithMany(x => x.Tasks)
              .HasForeignKey(x => x.DailyReportId)
              .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<WeeklyReport>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.CreatedByUserId).HasMaxLength(450);
+            e.Property(x => x.CreatedByDisplayName).HasMaxLength(200);
+            e.Property(x => x.PreparedByName).HasMaxLength(200);
+            e.Property(x => x.Status).HasConversion<int>();
+            e.HasIndex(x => x.CreatedByUserId);
+            e.HasIndex(x => x.PeriodFrom);
+            e.HasIndex(x => x.Status);
         });
     }
 }
