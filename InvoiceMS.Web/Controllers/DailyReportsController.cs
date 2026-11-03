@@ -36,7 +36,7 @@ public class DailyReportsController : Controller
             dateTo   = DateTime.Today;
         }
 
-        bool isAdmin = User.IsInRole("SuperAdmin");
+        bool isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("Admin");
 
         // Non-admins see only their own reports
         string? filterUserId = isAdmin ? null : CurrentUserId();
@@ -88,7 +88,7 @@ public class DailyReportsController : Controller
         var report = await _reportService.GetByIdAsync(id);
         if (report == null) return NotFound();
 
-        bool isAdmin = User.IsInRole("SuperAdmin");
+        bool isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("Admin");
         bool isOwner = report.UserId == CurrentUserId();
 
         if (!isOwner && !isAdmin) return Forbid();
@@ -127,7 +127,7 @@ public class DailyReportsController : Controller
         var existing = await _reportService.GetByIdAsync(dto.Id);
         if (existing == null) return NotFound();
 
-        bool isAdminEdit = User.IsInRole("SuperAdmin");
+        bool isAdminEdit = User.IsInRole("SuperAdmin") || User.IsInRole("Admin");
         bool isOwnerEdit = existing.UserId == CurrentUserId();
 
         if (!isAdminEdit && !isOwnerEdit) return Forbid();
@@ -147,7 +147,7 @@ public class DailyReportsController : Controller
         var report = await _reportService.GetByIdAsync(id);
         if (report == null) return NotFound();
 
-        bool isAdmin = User.IsInRole("SuperAdmin");
+        bool isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("Admin");
         if (!isAdmin && report.UserId != CurrentUserId()) return Forbid();
 
         return View("View", report);
@@ -183,7 +183,7 @@ public class DailyReportsController : Controller
         var report = await _reportService.GetByIdAsync(id);
         if (report == null) return NotFound();
 
-        bool isAdmin = User.IsInRole("SuperAdmin");
+        bool isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("Admin");
         if (!isAdmin && report.UserId != CurrentUserId()) return Forbid();
 
         if (file == null || file.Length == 0)
@@ -235,7 +235,7 @@ public class DailyReportsController : Controller
         var report = await _reportService.GetByIdAsync(id);
         if (report == null || string.IsNullOrWhiteSpace(report.AttachmentPath)) return NotFound();
 
-        bool isAdmin = User.IsInRole("SuperAdmin");
+        bool isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("Admin");
         if (!isAdmin && report.UserId != CurrentUserId()) return Forbid();
 
         var fullPath = Path.Combine(_env.WebRootPath, report.AttachmentPath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
