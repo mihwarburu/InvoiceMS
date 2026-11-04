@@ -5,9 +5,9 @@
     ViewData["Title"] = isAr ? "تعديل تقرير المشاريع" : "Edit Projects Report";
     string L(string en, string ar) => isAr ? ar : en;
 }
-<div class="container-fluid py-3" dir="rtl">
+<div class="container-fluid py-3" dir="@(isAr ? "rtl" : "ltr")">
     <div class="d-flex align-items-center mb-3 gap-2">
-        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-@(isAr ? "right" : "left")"></i></a>
         <h5 class="mb-0 fw-bold">@L("Edit Projects Report","تعديل تقرير المشاريع")</h5>
     </div>
 
@@ -233,8 +233,8 @@
         </div>
 
         <div class="d-flex gap-2 mb-4">
-            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-circle me-1"></i>حفظ التعديلات</button>
-            <a asp-action="Index" class="btn btn-outline-secondary">إلغاء</a>
+            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-circle me-1"></i>@L("Save Changes","حفظ التعديلات")</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">@L("Cancel","إلغاء")</a>
         </div>
     </form>
 </div>

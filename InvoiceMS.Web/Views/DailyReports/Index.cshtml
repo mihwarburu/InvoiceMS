@@ -41,7 +41,7 @@
     <div class="card shadow-sm mb-3 p-3">
         <div class="d-flex align-items-center justify-content-between gap-2">
             <a href="?dateFrom=@prevDay&dateTo=@prevDay" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-arrow-right me-1"></i>@L("Previous Day","اليوم السابق")
+                <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@L("Previous Day","اليوم السابق")
             </a>
             <div class="text-center">
                 <div class="fw-bold fs-6">@displayDayStr</div>
@@ -53,13 +53,13 @@
             @if (!isToday)
             {
                 <a href="?dateFrom=@nextDay&dateTo=@nextDay" class="btn btn-sm btn-outline-secondary">
-                    @L("Next Day","اليوم التالي")<i class="bi bi-arrow-left ms-1"></i>
+                    @L("Next Day","اليوم التالي")<i class="bi bi-arrow-@(isAr ? "left" : "right") ms-1"></i>
                 </a>
             }
             else
             {
                 <button class="btn btn-sm btn-outline-secondary" disabled>
-                    @L("Next Day","اليوم التالي")<i class="bi bi-arrow-left ms-1"></i>
+                    @L("Next Day","اليوم التالي")<i class="bi bi-arrow-@(isAr ? "left" : "right") ms-1"></i>
                 </button>
             }
         </div>

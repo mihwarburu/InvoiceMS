@@ -4,7 +4,7 @@
 @{
     Layout = "_Layout";
     var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
-    ViewData["Title"] = "عرض تقرير المشاريع";
+    ViewData["Title"] = isAr ? "عرض تقرير المشاريع" : "View Projects Report";
     bool isAdmin = User.IsInRole("SuperAdmin") || User.IsInRole("Admin");
     string StatusBadge(WeeklyReportStatus s) => s switch {
         WeeklyReportStatus.Approved => "<span class=\"badge bg-success fs-6\">معتمد</span>",
@@ -15,12 +15,12 @@
         ? "<span class=\"text-muted\">—</span>"
         : System.Web.HttpUtility.HtmlEncode(val);
 }
-<div class="container-fluid py-3" dir="rtl">
+<div class="container-fluid py-3" dir="@(isAr ? "rtl" : "ltr")">
     <div class="d-flex align-items-center mb-3 gap-2">
-        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-@(isAr ? "right" : "left")"></i></a>
         <h5 class="mb-0 fw-bold">التقرير الأسبوعي للأداء الإداري والتشغيلي</h5>
         @Html.Raw(StatusBadge(Model.Status))
-        <button onclick="window.print()" class="btn btn-sm btn-outline-secondary ms-auto"><i class="bi bi-printer me-1"></i>طباعة</button>
+        <button onclick="window.print()" class="btn btn-sm btn-outline-secondary ms-auto"><i class="bi bi-printer me-1"></i>@(isAr ? "طباعة" : "Print")</button>
     </div>
 
     @if (TempData["Success"] is string sm)
