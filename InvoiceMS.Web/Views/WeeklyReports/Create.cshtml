@@ -2,13 +2,13 @@
 @model SaveWeeklyReportDto
 @{
     var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
-    ViewData["Title"] = isAr ? "تقرير مشاريع جديد" : "New Projects Report";
+    ViewData["Title"] = isAr ? "تقرير المدير العام" : "New Projects Report";
     string L(string en, string ar) => isAr ? ar : en;
 }
 <div class="container-fluid py-3" dir="@(isAr ? "rtl" : "ltr")">
     <div class="d-flex align-items-center mb-3 gap-2">
         <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-@(isAr ? "right" : "left")"></i></a>
-        <h5 class="mb-0 fw-bold">@L("New Projects Report","تقرير مشاريع جديد")</h5>
+        <h5 class="mb-0 fw-bold">@L("New Projects Report","تقارير الشركة ")</h5>
     </div>
 
     <form asp-action="Create" method="post">
@@ -20,7 +20,7 @@
             <div class="card-header fw-bold text-center" style="background:#0a2947;color:#fff">
                 <div style="font-size:1.1rem">شركة محور برو المحدودة</div>
                 <div style="font-size:.95rem;opacity:.9">التقرير الأسبوعي للأداء الإداري والتشغيلي</div>
-                <div style="font-size:.8rem;opacity:.75">نموذج قابل للتعبئة | إعداد: نائب المدير العام | موجه إلى: المدير العام</div>
+                <div style="font-size:.8rem;opacity:.75"> إعداد المدير العام</div>
             </div>
             <div class="card-body">
                 <div class="row g-3">
@@ -108,10 +108,7 @@
             <div class="card-header fw-bold">رابعاً: القرارات والاعتمادات الإدارية والمالية</div>
             <div class="card-body row g-3">
                 <div class="col-12"><label class="form-label small">القرارات الإدارية الصادرة</label><textarea asp-for="DecisionsIssued" class="form-control form-control-sm" rows="2"></textarea></div>
-                <div class="col-12"><label class="form-label small">طلبات الصرف والشراء التي تمت مراجعتها</label><textarea asp-for="DecisionsPurchaseReviews" class="form-control form-control-sm" rows="2"></textarea></div>
-                <div class="col-12"><label class="form-label small">الطلبات المعتمدة أو المرفوضة وفق الصلاحيات</label><textarea asp-for="DecisionsApprovedRejected" class="form-control form-control-sm" rows="2"></textarea></div>
-                <div class="col-12"><label class="form-label small">طلبات تحتاج إلى اعتماد المدير العام</label><textarea asp-for="DecisionsPendingGM" class="form-control form-control-sm" rows="2"></textarea></div>
-            </div>
+           </div>
         </div>
 
         <!-- Section 5 -->
@@ -153,7 +150,6 @@
             <div class="card-body row g-3">
                 <div class="col-12"><label class="form-label small">عمليات التوريد</label><textarea asp-for="SupplyOperations" class="form-control form-control-sm" rows="2"></textarea></div>
                 <div class="col-12"><label class="form-label small">متابعة الموردين والالتزامات</label><textarea asp-for="SupplierFollowUp" class="form-control form-control-sm" rows="2"></textarea></div>
-                <div class="col-12"><label class="form-label small">حركة الشاحنات والمعدات</label><textarea asp-for="TrucksMovement" class="form-control form-control-sm" rows="2"></textarea></div>
                 <div class="col-12"><label class="form-label small">مواعيد التوريد والمشكلات التشغيلية</label><textarea asp-for="SupplyScheduleIssues" class="form-control form-control-sm" rows="2"></textarea></div>
             </div>
         </div>
@@ -222,7 +218,7 @@
 
         <!-- Section 10 -->
         <div class="card shadow-sm mb-3">
-            <div class="card-header fw-bold">عاشراً: القرارات المطلوبة من المدير العام</div>
+            <div class="card-header fw-bold">عاشراً: القرارات والتوجيهات الصادرة</div>
             <div class="card-body row g-2">
                 <div class="col-12"><label class="form-label small">1.</label><textarea asp-for="GMDecision1" class="form-control form-control-sm" rows="2"></textarea></div>
                 <div class="col-12"><label class="form-label small">2.</label><textarea asp-for="GMDecision2" class="form-control form-control-sm" rows="2"></textarea></div>

@@ -11,7 +11,7 @@
     string attachmentPath    = ViewBag.AttachmentPath as string ?? "";
     string attachmentFileName= ViewBag.AttachmentFileName as string ?? "";
     string reportUserId      = ViewBag.ReportUserId as string ?? "";
-    bool isAdmin             = User.IsInRole("SuperAdmin");
+    bool isAdmin             = User.IsInRole("SuperAdmin") || User.IsInRole("Admin");
     string currentUserId     = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
     bool isOwner             = currentUserId == reportUserId;
 }
