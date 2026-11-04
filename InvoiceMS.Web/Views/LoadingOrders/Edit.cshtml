@@ -113,6 +113,9 @@
                                             @Html.Raw($"<option value=\"ThreeFourths\"{(item.MaterialType == MaterialType.ThreeFourths ? " selected" : "")}>3/4</option>")
                                             @Html.Raw($"<option value=\"ThreeEighths\"{(item.MaterialType == MaterialType.ThreeEighths ? " selected" : "")}>3/8</option>")
                                             @Html.Raw($"<option value=\"ThreeSixteenths\"{(item.MaterialType == MaterialType.ThreeSixteenths ? " selected" : "")}>3/16</option>")
+                                            @Html.Raw($"<option value=\"Sand\"{(item.MaterialType == MaterialType.Sand ? " selected" : "")}>{(isAr ? "رمل" : "Sand")}</option>")
+                                            @Html.Raw($"<option value=\"Block\"{(item.MaterialType == MaterialType.Block ? " selected" : "")}>{(isAr ? "بلوك" : "Block")}</option>")
+                                            @Html.Raw($"<option value=\"Food\"{(item.MaterialType == MaterialType.Food ? " selected" : "")}>{(isAr ? "طعام" : "Food")}</option>")
                                         </select>
                                     </td>
                                     <td><input type="text" name="unit" value="@(string.IsNullOrEmpty(item.Unit)  ? "ton" : item.Unit)" class="form-control form-control-sm" autocomplete="off" /></td>
@@ -130,6 +133,9 @@
                                         <option value="ThreeFourths">3/4</option>
                                         <option value="ThreeEighths">3/8</option>
                                         <option value="ThreeSixteenths">3/16</option>
+                                        <option value="Sand">@(isAr ? "رمل" : "Sand")</option>
+                                        <option value="Block">@(isAr ? "بلوك" : "Block")</option>
+                                        <option value="Food">@(isAr ? "طعام" : "Food")</option>
                                     </select>
                                 </td>
                                 <td><input type="text" name="unit" value="ton" class="form-control form-control-sm" autocomplete="off" /></td>
@@ -163,7 +169,7 @@
     var _rowTemplate = (function () {
         var t = document.createElement('tr');
         t.className = 'item-row';
-        t.innerHTML = '<td><select name="materialType" class="form-select form-select-sm"><option value="">—</option><option value="ThreeFourths">3/4</option><option value="ThreeEighths">3/8</option><option value="ThreeSixteenths">3/16</option></select></td>' +
+        t.innerHTML = '<td><select name="materialType" class="form-select form-select-sm"><option value="">—</option><option value="ThreeFourths">3/4</option><option value="ThreeEighths">3/8</option><option value="ThreeSixteenths">3/16</option><option value="Sand">@(isAr ? "رمل" : "Sand")</option><option value="Block">@(isAr ? "بلوك" : "Block")</option><option value="Food">@(isAr ? "طعام" : "Food")</option></select></td>' +
             '<td><input type="text" name="unit" value="ton" class="form-control form-control-sm" autocomplete="off"/></td>' +
             '<td><input type="number" name="quantity" step="0.001" min="0" class="form-control form-control-sm qty" value="0"/></td>' +
             '<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-x"></i></button></td>';

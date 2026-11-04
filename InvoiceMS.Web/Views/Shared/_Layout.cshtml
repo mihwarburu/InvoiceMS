@@ -925,7 +925,7 @@
                 <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "WeeklyReports" ? "active" : "")"
                    asp-controller="WeeklyReports" asp-action="Index">
                     <i class="bi bi-folder2-open"></i>
-                    <span>@(_isAr ? "تقارير المشاريع" : "Projects Reports")</span>
+                    <span>@(_isAr ? "تقارير المدير العام" : "Projects Reports")</span>
                 </a>
             }
             @if (User.HasPermission(Permissions.Reports.View))

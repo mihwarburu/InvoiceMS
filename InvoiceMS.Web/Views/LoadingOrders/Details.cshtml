@@ -86,7 +86,7 @@
                         idx++;
                         <tr>
                             <td>@idx</td>
-                            <td>@(item.MaterialType switch { MaterialType.ThreeFourths => "3/4", MaterialType.ThreeEighths => "3/8", MaterialType.ThreeSixteenths => "3/16", _ => item.MaterialType.ToString() })</td>
+                            <td>@(item.MaterialType switch { MaterialType.ThreeFourths => "3/4", MaterialType.ThreeEighths => "3/8", MaterialType.ThreeSixteenths => "3/16", MaterialType.Sand => (isAr ? "رمل" : "Sand"), MaterialType.Block => (isAr ? "بلوك" : "Block"), MaterialType.Food => (isAr ? "طعام" : "Food"), _ => item.MaterialType.ToString() })</td>
                             <td>@item.Unit</td>
                             <td class="text-center">@item.Quantity</td>
                             <td class="text-center">@T.Sar(item.Price)</td>

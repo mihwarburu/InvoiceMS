@@ -461,6 +461,8 @@ public class InvoicesController : Controller
             MaterialType.ThreeEighths    => "3/8",
             MaterialType.ThreeSixteenths => "3/16",
             MaterialType.Sand            => isAr ? "رمل" : "Sand",
+            MaterialType.Block           => isAr ? "بلوك" : "Block",
+            MaterialType.Food            => isAr ? "طعام" : "Food",
             _                            => isAr ? "الكل" : "All"
         };
 
@@ -548,6 +550,8 @@ public class InvoicesController : Controller
                         MaterialType.ThreeEighths    => "3/8",
                         MaterialType.ThreeSixteenths => "3/16",
                         MaterialType.Sand            => isAr ? "رمل" : "Sand",
+                        MaterialType.Block           => isAr ? "بلوك" : "Block",
+                        MaterialType.Food            => isAr ? "طعام" : "Food",
                         _                            => inv.MaterialType.ToString()
                     };
 

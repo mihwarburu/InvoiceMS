@@ -107,6 +107,9 @@
                                     <option value="ThreeFourths">3/4</option>
                                     <option value="ThreeEighths">3/8</option>
                                     <option value="ThreeSixteenths">3/16</option>
+                                    <option value="Sand">@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar") ? "رمل" : "Sand")</option>
+                                    <option value="Block">@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar") ? "بلوك" : "Block")</option>
+                                    <option value="Food">@(System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar") ? "طعام" : "Food")</option>
                                 </select>
                             </td>
                             <td><input type="text" name="unit" class="form-control form-control-sm" value="ton" autocomplete="off" /></td>

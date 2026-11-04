@@ -92,6 +92,8 @@
                         <option value="ThreeFourths"    selected="@(filter.MaterialType?.ToString() == "ThreeFourths")">3/4</option>
                         <option value="ThreeEighths"    selected="@(filter.MaterialType?.ToString() == "ThreeEighths")">3/8</option>
                         <option value="ThreeSixteenths" selected="@(filter.MaterialType?.ToString() == "ThreeSixteenths")">3/16</option>
+                        <option value="Sand"            selected="@(filter.MaterialType?.ToString() == "Sand")">@(isAr ? "رمل" : "Sand")</option>
+                        <option value="Food"            selected="@(filter.MaterialType?.ToString() == "Food")">@(isAr ? "طعام (مطعم)" : "Food (Restaurant)")</option>
                     </select>
                 </div>
                 <div class="col-md-1">
