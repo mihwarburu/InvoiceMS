@@ -165,20 +165,26 @@
                 </div>
                 <div class="col-md-6">
                     <div class="card h-100">
-                        <div class="card-header">
-                            <i class="bi bi-truck me-1"></i>
-                            @(isAr ? "فاتورة الناقل" : "Carrier Invoice")
+                        <div class="card-header d-flex align-items-center justify-content-between">
+                            <span><i class="bi bi-truck me-1"></i>@(isAr ? "فاتورة الناقل" : "Carrier Invoice")</span>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="carrierTaxToggle"
+                                       checked onchange="onCarrierTaxToggle(this)" />
+                                <label class="form-check-label small" for="carrierTaxToggle">
+                                    @(isAr ? "مع ضريبة" : "With Tax")
+                                </label>
+                            </div>
                         </div>
                         <div class="card-body">
                             <div class="mb-2">
-                                <label class="form-label small text-muted">@(isAr ? "الإجمالي" : "Total")</label>
+                                <label class="form-label small text-muted">@(isAr ? "الإجمالي (بدون ضريبة)" : "Total (excl. tax)")</label>
                                 <input type="text" id="carrierTotal" class="form-control form-control-sm bg-light" readonly />
                             </div>
-                            <div class="mb-2">
+                            <div id="carrierTaxRow" class="mb-2">
                                 <label class="form-label small text-muted">@(isAr ? "الضريبة 15%" : "Tax 15%")</label>
                                 <input type="text" id="carrierTax" class="form-control form-control-sm bg-light" readonly />
                             </div>
-                            <div>
+                            <div id="carrierWithTaxRow">
                                 <label class="form-label small fw-bold">@(isAr ? "الإجمالي بعد الضريبة" : "Total After Tax")</label>
                                 <input type="text" id="carrierTotalAfterTax" class="form-control form-control-sm bg-light fw-bold" readonly />
                             </div>
@@ -191,6 +197,8 @@
                 <label asp-for="Description" class="form-label">@(isAr ? "الوصف" : "Description")</label>
                 <textarea asp-for="Description" class="form-control" rows="2"></textarea>
             </div>
+
+            <input type="hidden" id="carrierTaxIncludedInput" name="CarrierTaxIncluded" value="true" />
 
             <button type="submit" class="btn btn-primary">
                 <i class="bi bi-plus-circle me-1"></i>
@@ -365,19 +373,28 @@
         var qty   = parseFloat(document.getElementById('quantity').value)   || 0;
         var sale  = parseFloat(document.getElementById('salePrice').value)  || 0;
         var carry = parseFloat(document.getElementById('carryPrice').value) || 0;
+        var carrierTaxOn = document.getElementById('carrierTaxToggle').checked;
 
         var cliTotal = qty * sale;
         var cliTax   = Math.round(cliTotal * 0.15 * 100) / 100;
-        document.getElementById('clientTotal').value        = cliTotal.toFixed(2);
-        document.getElementById('clientTax').value          = cliTax.toFixed(2);
+        document.getElementById('clientTotal').value         = cliTotal.toFixed(2);
+        document.getElementById('clientTax').value           = cliTax.toFixed(2);
         document.getElementById('clientTotalAfterTax').value = (cliTotal + cliTax).toFixed(2);
 
         var carTotal = qty * carry;
-        var carTax   = Math.round(carTotal * 0.15 * 100) / 100;
-        document.getElementById('carrierTotal').value        = carTotal.toFixed(2);
-        document.getElementById('carrierTax').value          = carTax.toFixed(2);
+        var carTax   = carrierTaxOn ? Math.round(carTotal * 0.15 * 100) / 100 : 0;
+        document.getElementById('carrierTotal').value         = carTotal.toFixed(2);
+        document.getElementById('carrierTax').value           = carTax.toFixed(2);
         document.getElementById('carrierTotalAfterTax').value = (carTotal + carTax).toFixed(2);
     }
+
+    function onCarrierTaxToggle(cb) {
+        document.getElementById('carrierTaxIncludedInput').value = cb.checked ? 'true' : 'false';
+        document.getElementById('carrierTaxRow').style.display      = cb.checked ? '' : 'none';
+        document.getElementById('carrierWithTaxRow').style.display  = cb.checked ? '' : 'none';
+        calcTotals();
+    }
+
     calcTotals();
 
     // ── Quick-create vehicle modal ───────────────────────────────────────────

@@ -29,7 +29,7 @@ public class SandInvoiceService : ISandInvoiceService
         var clientTax   = Math.Round(clientTotal * TaxRate, 2);
 
         var carrierTotal = dto.CarryPrice * dto.Quantity;
-        var carrierTax   = Math.Round(carrierTotal * TaxRate, 2);
+        var carrierTax   = dto.CarrierTaxIncluded ? Math.Round(carrierTotal * TaxRate, 2) : 0m;
 
         var clientId = Guid.NewGuid();
 

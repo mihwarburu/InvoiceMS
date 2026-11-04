@@ -37,4 +37,6 @@ public class CreateSandInvoiceDto
     public decimal CarryPrice { get; set; }
 
     public string? Description { get; set; }
+
+    public bool CarrierTaxIncluded { get; set; } = true;
 }
