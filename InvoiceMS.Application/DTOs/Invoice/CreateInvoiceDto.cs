@@ -43,6 +43,9 @@ public class CreateInvoiceDto
 
     public Guid? DestinationId { get; set; }
 
+    // Food invoice fields
+    public decimal FoodAdditionsPrice { get; set; }
+
     // Block material fields
     public Guid? BuyFromCustomerId { get; set; }
     public decimal BuyPrice { get; set; }

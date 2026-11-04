@@ -812,6 +812,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<Guid?>("DestinationId")
                         .HasColumnType("char(36)");
 
+                    b.Property<decimal>("FoodAdditionsPrice")
+                        .HasColumnType("decimal(65,30)");
+
                     b.Property<string>("ImagePath")
                         .IsRequired()
                         .HasColumnType("longtext");

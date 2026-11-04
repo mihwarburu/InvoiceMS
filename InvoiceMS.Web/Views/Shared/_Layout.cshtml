@@ -1539,6 +1539,13 @@
         xhr.send(new FormData(form));
     }
 
+    document.addEventListener('keydown', function (e) {
+        if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+            e.target.tagName === 'INPUT' && e.target.type === 'number') {
+            e.preventDefault();
+        }
+    });
+
     document.addEventListener('submit', function (e) {
         if (e.defaultPrevented) return;
         var form = e.target;

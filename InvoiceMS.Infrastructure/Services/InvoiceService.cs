@@ -198,11 +198,14 @@ public class InvoiceService : IInvoiceService
                 $"Invoice number '{dto.InvoiceNumber}' already exists.");
 
         // Calculate prices server-side
-        var total = dto.UnitPrice * dto.Weight;
-        var tax = Math.Round(total * TaxRate, 2);
-        var totalAfterTax = total + tax;
-
         var isBlock = dto.MaterialType == MaterialType.Block;
+        var isFood  = dto.MaterialType == MaterialType.Food;
+
+        var total = isFood
+            ? (dto.UnitPrice * dto.Weight) + dto.FoodAdditionsPrice
+            : dto.UnitPrice * dto.Weight;
+        var tax           = (isBlock || isFood) ? 0m : Math.Round(total * TaxRate, 2);
+        var totalAfterTax = total + tax;
 
         var invoice = new Invoice
         {
@@ -216,7 +219,8 @@ public class InvoiceService : IInvoiceService
             Total         = total,
             Tax           = tax,
             TotalAfterTax = totalAfterTax,
-            TransportPrice   = isBlock ? 0 : dto.TransportPrice,
+            TransportPrice      = (isBlock || isFood) ? 0 : dto.TransportPrice,
+            FoodAdditionsPrice  = isFood ? dto.FoodAdditionsPrice : 0,
             Description      = dto.Description ?? string.Empty,
             ImagePath        = dto.ImagePath,
             Status           = InvoiceStatus.AwaitingOriginal,

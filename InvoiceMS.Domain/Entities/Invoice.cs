@@ -40,6 +40,9 @@ public class Invoice
     public Guid? CustomerId { get; set; }
     public Customer? Customer { get; set; }
 
+    // Food invoice only
+    public decimal FoodAdditionsPrice { get; set; }
+
     // Block material only
     public Guid? BuyFromCustomerId { get; set; }
     public Customer? BuyFromCustomer { get; set; }

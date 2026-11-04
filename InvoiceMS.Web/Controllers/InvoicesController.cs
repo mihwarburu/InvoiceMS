@@ -97,10 +97,11 @@ public class InvoicesController : Controller
             dto.InvoiceNumber, dto.VendorId, dto.VehicleId, dto.CarrierId, dto.InvoiceType);
 
         var isBlockInvoice = dto.MaterialType == MaterialType.Block;
+        var isFoodInvoice  = dto.MaterialType == MaterialType.Food;
 
-        // Vendor is always optional; VehicleId/CarrierId not required for Block.
+        // Vendor is always optional; VehicleId/CarrierId not required for Block or Food.
         ModelState.Remove("VendorId");
-        if (isBlockInvoice)
+        if (isBlockInvoice || isFoodInvoice)
         {
             ModelState.Remove("VehicleId");
             ModelState.Remove("CarrierId");
@@ -610,7 +611,8 @@ public class InvoicesController : Controller
             new { Value = "ThreeEighths",    Text = "3/8" },
             new { Value = "ThreeSixteenths", Text = "3/16" },
             new { Value = "Sand",            Text = _isAr ? "رمل" : "Sand" },
-            new { Value = "Block",           Text = _isAr ? "بلوك" : "Block" }
+            new { Value = "Block",           Text = _isAr ? "بلوك" : "Block" },
+            new { Value = "Food",            Text = _isAr ? "طعام (مطعم)" : "Food (Restaurant)" }
         }, "Value", "Text");
 
         var allCustomers = await _customerService.GetAllAsync();
