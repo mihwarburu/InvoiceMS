@@ -78,25 +78,29 @@ public class DailyReportService : IDailyReportService
 
     public async Task UpdateAsync(EditDailyReportDto dto)
     {
-        var report = await _db.DailyReports.Include(x => x.Tasks).FirstOrDefaultAsync(x => x.Id == dto.Id);
+        // Load report WITHOUT tasks to avoid change tracker conflict when GetByIdAsync
+        // was already called on the same scoped DbContext in the controller.
+        var report = await _db.DailyReports.FirstOrDefaultAsync(x => x.Id == dto.Id);
         if (report == null) return;
 
         report.Date            = dto.Date;
         report.Notes           = dto.Notes ?? string.Empty;
         report.ManagementNotes = dto.ManagementNotes ?? string.Empty;
 
-        _db.DailyReportTasks.RemoveRange(report.Tasks);
-        report.Tasks.Clear();
+        // Delete existing tasks via direct SQL to bypass change tracker entirely.
+        await _db.DailyReportTasks
+            .Where(t => t.DailyReportId == dto.Id)
+            .ExecuteDeleteAsync();
 
         int order = 1;
         foreach (var t in dto.Tasks)
         {
             if (string.IsNullOrWhiteSpace(t.TaskName) && string.IsNullOrWhiteSpace(t.PlannedTask) && string.IsNullOrWhiteSpace(t.PendingReason))
                 continue;
-            report.Tasks.Add(new DailyReportTask
+            _db.DailyReportTasks.Add(new DailyReportTask
             {
                 Id                   = Guid.NewGuid(),
-                DailyReportId        = report.Id,
+                DailyReportId        = dto.Id,
                 TaskName             = t.TaskName ?? string.Empty,
                 PlannedTask          = t.PlannedTask ?? string.Empty,
                 IsCompleted          = t.IsCompleted,
