@@ -380,6 +380,13 @@
 
         // Vendor: hidden for Block only; Food keeps vendor visible
         document.getElementById('vendorRow').style.display = isBlock ? 'none' : '';
+        // Update vendor placeholder text based on material
+        const vendorBlank = document.querySelector('#vendorRow select option[value=""]');
+        if (vendorBlank) {
+            vendorBlank.textContent = isFood
+                ? (isAr ? '— اختر موردًا —' : '— Select Vendor —')
+                : (isAr ? '— الناقل هو المورد —' : '— Carrier is the Vendor —');
+        }
         // Plate: hidden for Block and Food
         document.getElementById('plateRow').style.display  = (isBlock || isFood) ? 'none' : '';
         const custRow = document.getElementById('customerRow');

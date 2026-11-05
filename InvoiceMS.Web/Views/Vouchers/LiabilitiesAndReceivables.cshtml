@@ -119,6 +119,7 @@
                             <tr>
                                 <th>#</th>
                                 <th>@L("Name","الاسم")</th>
+                                <th>@L("Type","النوع")</th>
                                 <th class="text-end">@L("Balance","الرصيد")</th>
                                 <th class="text-center">@L("Statement","الكشف")</th>
                             </tr>
@@ -131,6 +132,7 @@
                                 <tr>
                                     <td class="text-muted small">@recIdx</td>
                                     <td>@r.Name</td>
+                                    <td><span class="badge @CategoryBadge(r.Category)">@CategoryLabel(r.Category)</span></td>
                                     <td class="text-end fw-semibold text-success">@r.Balance.ToString("N2")</td>
                                     <td class="text-center">
                                         <a href="@AccountUrl(r)" class="btn btn-outline-info btn-sm">
@@ -142,7 +144,7 @@
                         </tbody>
                         <tfoot class="table-light fw-bold">
                             <tr>
-                                <td colspan="2">@L("Total","الإجمالي")</td>
+                                <td colspan="3">@L("Total","الإجمالي")</td>
                                 <td class="text-end text-success">@totalReceivables.ToString("N2")</td>
                                 <td></td>
                             </tr>

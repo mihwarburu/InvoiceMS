@@ -2607,7 +2607,7 @@ public class VouchersController : Controller
         var vendPayMap = vendPayments.GroupBy(p => p.VendorId)
             .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
 
-        var vendorLiabilities = vendors
+        var vendorBalanceRows = vendors
             .Select(v => new LiabilityReceivableRow
             {
                 Id       = v.Id,
@@ -2617,7 +2617,12 @@ public class VouchersController : Controller
                            + vendInvMap.GetValueOrDefault(v.Id, 0m)
                            - vendPayMap.GetValueOrDefault(v.Id, 0m)
             })
-            .Where(r => r.Balance > 0)
+            .ToList();
+
+        var vendorLiabilities  = vendorBalanceRows.Where(r => r.Balance > 0).OrderByDescending(r => r.Balance).ToList();
+        var vendorReceivables  = vendorBalanceRows
+            .Where(r => r.Balance < 0)
+            .Select(r => new LiabilityReceivableRow { Id = r.Id, Name = r.Name, Category = "Vendor", Balance = -r.Balance })
             .OrderByDescending(r => r.Balance)
             .ToList();
 
@@ -2700,6 +2705,11 @@ public class VouchersController : Controller
             .Concat(employeeLiabilities)
             .ToList();
 
+        receivables = receivables
+            .Concat(vendorReceivables)
+            .OrderByDescending(r => r.Balance)
+            .ToList();
+
         ViewBag.Receivables      = receivables;
         ViewBag.Liabilities      = liabilities;
         ViewBag.TotalReceivables = receivables.Sum(r => r.Balance);
@@ -2741,7 +2751,7 @@ public class VouchersController : Controller
         var vendInvMap = vendInvoices.GroupBy(i => i.VendorId).ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
         var vendPayMap = vendPayments.GroupBy(p => p.VendorId).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
 
-        var vendorLiabilities = vendors
+        var vendorBalanceRowsLR = vendors
             .Select(v => new LiabilityReceivableRow
             {
                 Id       = v.Id,
@@ -2751,9 +2761,16 @@ public class VouchersController : Controller
                            + vendInvMap.GetValueOrDefault(v.Id, 0m)
                            - vendPayMap.GetValueOrDefault(v.Id, 0m)
             })
-            .Where(r => r.Balance > 0)
+            .ToList();
+
+        var vendorLiabilities = vendorBalanceRowsLR.Where(r => r.Balance > 0).OrderByDescending(r => r.Balance).ToList();
+        var vendorReceivablesLR = vendorBalanceRowsLR
+            .Where(r => r.Balance < 0)
+            .Select(r => new LiabilityReceivableRow { Id = r.Id, Name = r.Name, Category = "Vendor", Balance = -r.Balance })
             .OrderByDescending(r => r.Balance)
             .ToList();
+
+        receivables = receivables.Concat(vendorReceivablesLR).OrderByDescending(r => r.Balance).ToList();
 
         var carriers         = await _carrierService.GetAllAsync();
         var carrInvoices     = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Carrier });
@@ -2838,7 +2855,7 @@ public class VouchersController : Controller
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         bool isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
         var (receivables, _) = await GetLRDataAsync();
-        var bytes = BuildLRPdf(isAr, "Receivables", "الذمم المدينة", showType: false,
+        var bytes = BuildLRPdf(isAr, "Receivables", "الذمم المدينة", showType: true,
             receivables.Select(r => (r.Name, r.Category, r.Balance)).ToList());
         return File(bytes, "application/pdf", $"Receivables_{DateTime.Today:yyyy-MM-dd}.pdf");
     }
