@@ -944,7 +944,7 @@
                asp-controller="Profile" asp-acqqqqqqqqqqqtion="Index">
                 <i class="bi bi-person-circle"></i> @(_isAr  ? "ملفي الشخصي" : "My Profile")
             </a> *@
-            @if (User.IsInRole("Admin"))
+            @if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
             {
                 var _adminCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Admin";
                 var _adminAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
