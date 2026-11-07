@@ -318,7 +318,24 @@ public class AdminController : Controller
             var userClaims = await _userManager.GetClaimsAsync(user);
             var pendingClaim = userClaims.FirstOrDefault(c => c.Type == "registration_pending");
             if (pendingClaim != null)
+            {
                 await _userManager.RemoveClaimAsync(user, pendingClaim);
+
+                // Assign default permissions (DailyReports only) on first approval
+                var existingPerms = userClaims.Where(c => c.Type == Permissions.ClaimType).Select(c => c.Value).ToHashSet();
+                if (existingPerms.Count == 0)
+                {
+                    var defaults = new[]
+                    {
+                        Permissions.DailyReports.View,
+                        Permissions.DailyReports.Add,
+                        Permissions.DailyReports.Edit,
+                        Permissions.DailyReports.Delete,
+                    };
+                    foreach (var perm in defaults)
+                        await _userManager.AddClaimAsync(user, new Claim(Permissions.ClaimType, perm));
+                }
+            }
         }
 
         return RedirectToAction(nameof(Users));
