@@ -20,7 +20,7 @@
         <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-@(isAr ? "right" : "left")"></i></a>
         <h5 class="mb-0 fw-bold">التقرير الأسبوعي للأداء الإداري والتشغيلي</h5>
         @Html.Raw(StatusBadge(Model.Status))
-        <button onclick="window.print()" class="btn btn-sm btn-outline-secondary ms-auto"><i class="bi bi-printer me-1"></i>@(isAr ? "طباعة" : "Print")</button>
+        <button onclick="printReport()" class="btn btn-sm btn-outline-secondary ms-auto"><i class="bi bi-printer me-1"></i>@(isAr ? "طباعة" : "Print")</button>
     </div>
 
     @if (TempData["Success"] is string sm)
@@ -39,7 +39,7 @@
     <!-- Header -->
     <div class="card shadow-sm mb-3">
         <div class="card-header text-center" style="background:#0a2947;color:#fff">
-            <div class="fw-bold" style="font-size:1.1rem">شركة محور برو المحدودة</div>
+            <div class="fw-bold" style="font-size:1.1rem">شركة محور برو</div>
             <div style="font-size:.95rem;opacity:.9">التقرير الأسبوعي للأداء الإداري والتشغيلي</div>
             <div style="font-size:.8rem;opacity:.75">نموذج قابل للتعبئة | إعداد: نائب المدير العام | موجه إلى: المدير العام</div>
         </div>
@@ -310,3 +310,14 @@
         </div>
     }
 </div>
+
+@section Scripts {
+<script>
+function printReport() {
+    const prev = document.title;
+    document.title = '';
+    window.print();
+    setTimeout(() => document.title = prev, 500);
+}
+</script>
+}

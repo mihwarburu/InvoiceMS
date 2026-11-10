@@ -6,9 +6,10 @@
     string L(string en, string ar) => isAr ? ar : en;
 }
 <div class="container-fluid py-3" dir="@(isAr ? "rtl" : "ltr")">
-    <div class="d-flex align-items-center mb-3 gap-2">
+    <div class="d-flex align-items-center mb-3">
         <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-@(isAr ? "right" : "left")"></i></a>
-        <h5 class="mb-0 fw-bold">@L("New Projects Report","تقارير الشركة ")</h5>
+        <h5 class="mb-0 fw-bold flex-grow-1 text-center">@L("New Projects Report","تقارير الشركة")</h5>
+        <div style="width:31px"></div>
     </div>
 
     <form asp-action="Create" method="post">
@@ -18,7 +19,7 @@
         <!-- Header -->
         <div class="card shadow-sm mb-3">
             <div class="card-header fw-bold text-center" style="background:#0a2947;color:#fff">
-                <div style="font-size:1.1rem">شركة محور برو المحدودة</div>
+                <div style="font-size:1.1rem">شركة محور برو</div>
                 <div style="font-size:.95rem;opacity:.9">التقرير الأسبوعي للأداء الإداري والتشغيلي</div>
                 <div style="font-size:.8rem;opacity:.75"> إعداد المدير العام</div>
             </div>
@@ -255,7 +256,56 @@
 
         <div class="d-flex gap-2 mb-4">
             <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-circle me-1"></i>@L("Save Report","حفظ التقرير")</button>
+            <button type="button" class="btn btn-outline-danger px-4" onclick="exportPdf()">
+                <i class="bi bi-file-earmark-pdf me-1"></i>@L("Export PDF","تصدير PDF")
+            </button>
             <a asp-action="Index" class="btn btn-outline-secondary">@L("Cancel","إلغاء")</a>
         </div>
     </form>
 </div>
+
+@section Scripts {
+<script>
+function exportPdf() {
+    const prev = document.title;
+    document.title = '';
+    window.print();
+    setTimeout(() => document.title = prev, 500);
+}
+</script>
+<style>
+@@media print {
+    #sidebar, #topbar { display: none !important; }
+    #content { margin: 0 !important; padding: 0 !important; }
+
+    .d-flex.gap-2.mb-4 { display: none !important; }
+    .btn, .alert-dismissible .btn-close { display: none !important; }
+
+    .container-fluid { padding: 4pt !important; }
+    .card { box-shadow: none !important; border: 1px solid #bbb !important; break-inside: avoid; margin-bottom: 8pt; }
+    .card-header {
+        background: #0a2947 !important; color: #fff !important;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        padding: 5pt 8pt; font-size: 10pt;
+    }
+    .card-body { padding: 6pt 8pt; }
+    .form-label { font-size: 8pt; color: #555; margin-bottom: 1pt; }
+
+    input.form-control, textarea.form-control, select.form-select {
+        border: none !important;
+        border-bottom: 1px solid #ccc !important;
+        background: transparent !important;
+        padding: 1pt 0 !important;
+        font-size: 9pt !important;
+        height: auto !important;
+        min-height: unset !important;
+        resize: none;
+    }
+    table { font-size: 8.5pt; width: 100%; }
+    th { background: #f0f0f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+    @@page { size: A4 portrait; margin: 0 10mm; }
+    .container-fluid { padding-top: 8pt !important; padding-bottom: 8pt !important; }
+}
+</style>
+}
