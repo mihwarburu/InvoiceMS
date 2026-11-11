@@ -1,0 +1,106 @@
+@model InvoiceMS.Application.DTOs.FixedAssets.FixedAssetDto
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "تفاصيل الأصل الثابت" : "Fixed Asset Details";
+    var schedule = ViewBag.Schedule as List<InvoiceMS.Application.DTOs.FixedAssets.DepreciationScheduleRow> ?? new();
+    var today = DateTime.Today;
+}
+
+<div class="d-flex align-items-center gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-@(isAr ? "right" : "left")"></i></a>
+    <h2 class="mb-0"><i class="bi bi-box-seam me-2"></i>@Model.Name</h2>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">@(isAr ? "سعر الشراء" : "Purchase Price")</div>
+                <div class="fs-4 fw-bold">@T.Num(Model.PurchasePrice)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">@(isAr ? "الاستهلاك المتراكم" : "Accumulated Depreciation")</div>
+                <div class="fs-4 fw-bold text-danger">@T.Num(Model.AccumulatedDepreciation)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">@(isAr ? "القيمة الدفترية الحالية" : "Current Book Value")</div>
+                <div class="fs-4 fw-bold text-success">@T.Num(Model.BookValue)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">@(isAr ? "معلومات الأصل" : "Asset Information")</div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@(isAr ? "الفئة" : "Category")</dt>
+            <dd class="col-sm-9">@Model.Category</dd>
+
+            <dt class="col-sm-3">@(isAr ? "تاريخ الشراء" : "Purchase Date")</dt>
+            <dd class="col-sm-9">@Model.PurchaseDate.ToString("yyyy-MM-dd")</dd>
+
+            <dt class="col-sm-3">@(isAr ? "الاستهلاك الشهري" : "Monthly Depreciation")</dt>
+            <dd class="col-sm-9">@T.Num(Model.MonthlyDepreciation)</dd>
+
+            <dt class="col-sm-3">@(isAr ? "الأشهر المنقضية" : "Months Elapsed")</dt>
+            <dd class="col-sm-9">@Model.MonthsElapsed / 60</dd>
+
+            <dt class="col-sm-3">@(isAr ? "الحالة" : "Status")</dt>
+            <dd class="col-sm-9">
+                @if (Model.IsFullyDepreciated)
+                {
+                    <span class="badge bg-secondary">@(isAr ? "مستهلك بالكامل" : "Fully Depreciated")</span>
+                }
+                else
+                {
+                    <span class="badge bg-success">@(isAr ? "نشط" : "Active")</span>
+                }
+            </dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>@(isAr ? "جدول الاستهلاك" : "Depreciation Schedule")</span>
+        <span class="badge bg-secondary">60 @(isAr ? "شهراً" : "months")</span>
+    </div>
+    <div class="card-body p-0" style="max-height:500px;overflow-y:auto">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light sticky-top">
+                <tr>
+                    <th>#</th>
+                    <th>@(isAr ? "الفترة" : "Period")</th>
+                    <th class="text-end">@(isAr ? "قسط الاستهلاك" : "Depreciation")</th>
+                    <th class="text-end">@(isAr ? "الاستهلاك المتراكم" : "Accumulated")</th>
+                    <th class="text-end">@(isAr ? "القيمة الدفترية" : "Book Value")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in schedule)
+                {
+                    var isPast    = row.PeriodDate <= today;
+                    var isCurrent = row.PeriodDate.Year == today.Year && row.PeriodDate.Month == today.Month;
+                    <tr class="@(isCurrent ? "table-warning fw-bold" : isPast ? "text-muted" : "")">
+                        <td>@row.MonthNumber</td>
+                        <td>@row.PeriodDate.ToString("yyyy-MM")</td>
+                        <td class="text-end">@T.Num(row.Depreciation)</td>
+                        <td class="text-end">@T.Num(row.Accumulated)</td>
+                        <td class="text-end">@T.Num(row.BookValue)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -44,6 +44,8 @@ public class AccountingController : Controller
     public async Task<IActionResult> ChartOfAccounts()
     {
         if (!User.HasPermission(Permissions.Accounting.View)) return Forbid();
+        Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+        Response.Headers["Pragma"]        = "no-cache";
         await _accounting.SeedDefaultChartAsync();
         var tree = await _accounting.GetChartOfAccountsAsync();
 
@@ -136,8 +138,11 @@ public class AccountingController : Controller
         dto.Lines = lines;
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
         var id = await _accounting.CreateJournalEntryAsync(dto, userId);
-        TempData["Success"] = "تم حفظ القيد بنجاح";
-        return RedirectToAction(nameof(JournalList));
+        var entry = await _accounting.GetJournalEntryAsync(id);
+        TempData["Success"] = entry != null
+            ? $"تم حفظ القيد {entry.EntryNumber} بنجاح ✓"
+            : "تم حفظ القيد بنجاح";
+        return RedirectToAction(nameof(ChartOfAccounts));
     }
 
     // ── Journal List ──────────────────────────────────────────────────────
@@ -204,21 +209,46 @@ public class AccountingController : Controller
             var account = accounts.FirstOrDefault(a => a.Id == accountId);
             ViewBag.SelectedAccount = account;
 
+            // Opening balance = account's static opening balance + all movements before `from`
+            decimal openingBalance = account?.OpeningBalance ?? 0m;
+            if (from.HasValue)
+            {
+                var preEntries = await _accounting.GetJournalEntriesAsync(null, from.Value.AddDays(-1));
+                openingBalance += preEntries
+                    .SelectMany(e => e.Lines.Where(l => l.AccountNodeId == accountId.Value))
+                    .Sum(l => l.Debit - l.Credit);
+            }
+            ViewBag.OpeningBalance = openingBalance;
+
             var entries = await _accounting.GetJournalEntriesAsync(from, to);
             var ledger  = entries
                 .SelectMany(e => e.Lines
                     .Where(l => l.AccountNodeId == accountId.Value)
-                    .Select(l => new LedgerRowVm
+                    .Select(l =>
                     {
-                        Date          = e.Date,
-                        EntryNumber   = e.EntryNumber,
-                        DescriptionAr = e.DescriptionAr,
-                        DescriptionEn = e.DescriptionEn,
-                        Debit         = l.Debit,
-                        Credit        = l.Credit,
-                        Notes         = l.Notes
+                        // Counter account: first line on the other side; for multi-line JEs pick the largest by amount
+                        var counter = e.Lines
+                            .Where(x => x.AccountNodeId != accountId.Value)
+                            .OrderByDescending(x => x.Debit + x.Credit)
+                            .FirstOrDefault();
+                        return new LedgerRowVm
+                        {
+                            EntryId              = e.Id,
+                            Date                 = e.Date,
+                            EntryNumber          = e.EntryNumber,
+                            Source               = e.Source,
+                            DescriptionAr        = e.DescriptionAr,
+                            DescriptionEn        = e.DescriptionEn,
+                            Debit                = l.Debit,
+                            Credit               = l.Credit,
+                            Notes                = l.Notes,
+                            CounterAccountCode   = counter?.AccountCode   ?? "",
+                            CounterAccountNameAr = counter?.AccountNameAr ?? "",
+                            CounterAccountNameEn = counter?.AccountNameEn ?? "",
+                            PartyName            = l.PartyName
+                        };
                     }))
-                .OrderBy(x => x.Date)
+                .OrderBy(x => x.Date).ThenBy(x => x.EntryNumber)
                 .ToList();
             ViewBag.Ledger = ledger;
         }
@@ -242,11 +272,17 @@ public class AccountingController : Controller
 
 public class LedgerRowVm
 {
-    public DateTime Date          { get; set; }
-    public string   EntryNumber   { get; set; } = "";
-    public string   DescriptionAr { get; set; } = "";
-    public string   DescriptionEn { get; set; } = "";
-    public decimal  Debit         { get; set; }
-    public decimal  Credit        { get; set; }
-    public string?  Notes         { get; set; }
+    public Guid     EntryId              { get; set; }
+    public DateTime Date                 { get; set; }
+    public string   EntryNumber          { get; set; } = "";
+    public string   Source               { get; set; } = "";
+    public string   DescriptionAr        { get; set; } = "";
+    public string   DescriptionEn        { get; set; } = "";
+    public decimal  Debit                { get; set; }
+    public decimal  Credit               { get; set; }
+    public string?  Notes                { get; set; }
+    public string   CounterAccountCode   { get; set; } = "";
+    public string   CounterAccountNameAr { get; set; } = "";
+    public string   CounterAccountNameEn { get; set; } = "";
+    public string?  PartyName            { get; set; }
 }

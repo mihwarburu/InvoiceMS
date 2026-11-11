@@ -5,90 +5,210 @@
     var isAr    = lang.StartsWith("ar");
     var accounts = (List<InvoiceMS.Application.DTOs.Accounting.AccountNodeDto>)ViewBag.Accounts;
     var selAcc   = ViewBag.SelectedAccount as InvoiceMS.Application.DTOs.Accounting.AccountNodeDto;
-    ViewData["Title"] = isAr ? "دفتر الأستاذ" : "Account Ledger";
+    ViewData["Title"] = isAr ? "دفتر الأستاذ العام" : "General Ledger";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2><i class="bi bi-book me-2"></i>@ViewData["Title"]</h2>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2 class="mb-0">
+        <i class="bi bi-book-half me-2" style="color:var(--clr-primary)"></i>
+        @ViewData["Title"]
+    </h2>
+    @if (selAcc != null && ViewBag.Ledger != null)
+    {
+        <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>@(isAr ? "طباعة" : "Print")
+        </button>
+    }
 </div>
 
-<form method="get" class="row g-2 mb-3 align-items-end">
-    <div class="col-md-4">
-        <label class="form-label">@(isAr ? "الحساب" : "Account")</label>
-        <select name="accountId" class="form-select">
-            <option value="">— @(isAr ? "اختر" : "Select") —</option>
-            @foreach (var a in accounts)
-            {
-                @if (a.Id == (Guid?)ViewBag.AccountId)
+<form method="get" class="card card-body mb-4 p-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label fw-semibold">@(isAr ? "الحساب" : "Account")</label>
+            <select name="accountId" class="form-select">
+                <option value="">— @(isAr ? "اختر حساباً" : "Select an account") —</option>
+                @foreach (var a in accounts)
                 {
-                    <option value="@a.Id" selected>@a.Code — @(isAr ? a.NameAr : a.NameEn)</option>
+                    if (a.Id == (Guid?)ViewBag.AccountId)
+                    {
+                        <option value="@a.Id" selected>@a.Code — @(isAr ? a.NameAr : a.NameEn)</option>
+                    }
+                    else
+                    {
+                        <option value="@a.Id">@a.Code — @(isAr ? a.NameAr : a.NameEn)</option>
+                    }
                 }
-                else
-                {
-                    <option value="@a.Id">@a.Code — @(isAr ? a.NameAr : a.NameEn)</option>
-                }
-            }
-        </select>
-    </div>
-    <div class="col-auto">
-        <label class="form-label">@T.Get("Date From", lang)</label>
-        <input type="date" name="from" class="form-control" value="@ViewBag.From?.ToString("yyyy-MM-dd")" />
-    </div>
-    <div class="col-auto">
-        <label class="form-label">@T.Get("Date To", lang)</label>
-        <input type="date" name="to" class="form-control" value="@ViewBag.To?.ToString("yyyy-MM-dd")" />
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-primary">@T.Get("Filter", lang)</button>
+            </select>
+        </div>
+        <div class="col-auto">
+            <label class="form-label fw-semibold">@T.Get("Date From", lang)</label>
+            <input type="date" name="from" class="form-control" value="@ViewBag.From?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-auto">
+            <label class="form-label fw-semibold">@T.Get("Date To", lang)</label>
+            <input type="date" name="to" class="form-control" value="@ViewBag.To?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-funnel me-1"></i>@T.Get("Filter", lang)
+            </button>
+        </div>
     </div>
 </form>
 
 @if (selAcc != null && ViewBag.Ledger != null)
 {
-    var ledger  = (List<LedgerRowVm>)ViewBag.Ledger;
-    decimal runBal  = selAcc.OpeningBalance;
-    <div class="card">
-        <div class="card-header">
-            <strong>@selAcc.Code — @(isAr ? selAcc.NameAr : selAcc.NameEn)</strong>
-            <span class="ms-3 text-muted small">@(isAr ? "الرصيد الافتتاحي:" : "Opening:") @T.Num(selAcc.OpeningBalance)</span>
+    var ledger         = (List<LedgerRowVm>)ViewBag.Ledger;
+    decimal openingBal = (decimal)ViewBag.OpeningBalance;
+    decimal runBal     = openingBal;
+    decimal periodDr   = ledger.Sum(r => r.Debit);
+    decimal periodCr   = ledger.Sum(r => r.Credit);
+    decimal closingBal = openingBal + periodDr - periodCr;
+
+    string SourceLabel(string src) => src switch
+    {
+        "Manual"          => isAr ? "يدوي"       : "Manual",
+        var s when s.StartsWith("CustomerInvoice") => isAr ? "فاتورة عميل"  : "Customer Inv.",
+        var s when s.StartsWith("VendorInvoice")   => isAr ? "فاتورة مورد"  : "Vendor Inv.",
+        var s when s.StartsWith("CashReceipt")     => isAr ? "سند قبض"      : "Cash Receipt",
+        var s when s.StartsWith("VendorPayment")   => isAr ? "دفعة مورد"    : "Vendor Payment",
+        var s when s.StartsWith("CarrierPayment")  => isAr ? "دفعة ناقل"    : "Carrier Payment",
+        _ => src
+    };
+
+    <div class="card shadow-sm" id="ledgerCard">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <span class="fw-bold fs-6">@selAcc.Code — @(isAr ? selAcc.NameAr : selAcc.NameEn)</span>
+                @if (!string.IsNullOrWhiteSpace(isAr ? selAcc.NameEn : selAcc.NameAr))
+                {
+                    <small class="text-muted ms-2">@(isAr ? selAcc.NameEn : selAcc.NameAr)</small>
+                }
+            </div>
+            <div class="d-flex gap-3 small text-muted">
+                @if (ViewBag.From != null || ViewBag.To != null)
+                {
+                    <span><i class="bi bi-calendar3 me-1"></i>@ViewBag.From?.ToString("yyyy-MM-dd") — @ViewBag.To?.ToString("yyyy-MM-dd")</span>
+                }
+                <span>@(isAr ? "عدد الحركات:" : "Movements:") <strong>@ledger.Count</strong></span>
+            </div>
         </div>
+
         <div class="card-body p-0">
-            <table class="table table-sm align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>@T.Get("Date", lang)</th>
-                        <th>@(isAr ? "رقم القيد" : "Entry #")</th>
-                        <th>@(isAr ? "البيان" : "Description")</th>
-                        <th class="text-end">@(isAr ? "مدين" : "Debit")</th>
-                        <th class="text-end">@(isAr ? "دائن" : "Credit")</th>
-                        <th class="text-end">@(isAr ? "الرصيد" : "Balance")</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var row in ledger)
-                    {
-                        runBal += row.Debit - row.Credit;
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0" id="ledgerTable">
+                    <thead class="table-light">
                         <tr>
-                            <td>@row.Date.ToString("yyyy-MM-dd")</td>
-                            <td><code>@row.EntryNumber</code></td>
-                            <td>@(isAr ? row.DescriptionAr : row.DescriptionEn)</td>
-                            <td class="text-end">@(row.Debit > 0 ? T.Num(row.Debit) : "")</td>
-                            <td class="text-end">@(row.Credit > 0 ? T.Num(row.Credit) : "")</td>
-                            <td class="text-end fw-semibold">@T.Num(runBal)</td>
+                            <th style="width:105px">@T.Get("Date", lang)</th>
+                            <th style="width:110px">@(isAr ? "رقم القيد" : "Entry #")</th>
+                            <th style="width:100px">@(isAr ? "نوع السند" : "Doc Type")</th>
+                            <th>@(isAr ? "البيان / الملاحظة" : "Description / Note")</th>
+                            <th>@(isAr ? "الحساب المقابل" : "Counter Account")</th>
+                            <th>@(isAr ? "الطرف" : "Party")</th>
+                            <th class="text-end" style="width:110px">@(isAr ? "مدين" : "Debit")</th>
+                            <th class="text-end" style="width:110px">@(isAr ? "دائن" : "Credit")</th>
+                            <th class="text-end" style="width:120px">@(isAr ? "الرصيد" : "Balance")</th>
                         </tr>
-                    }
-                </tbody>
-                <tfoot class="table-light fw-bold">
-                    <tr>
-                        <td colspan="5">@(isAr ? "الرصيد الختامي" : "Closing Balance")</td>
-                        <td class="text-end">@T.Num(runBal)</td>
-                    </tr>
-                </tfoot>
-            </table>
+                    </thead>
+                    <tbody>
+                        @* ── Opening Balance row ── *@
+                        <tr class="table-secondary fw-semibold">
+                            <td colspan="6" class="text-muted fst-italic">@(isAr ? "الرصيد السابق" : "Opening Balance")</td>
+                            <td class="text-end">@(openingBal > 0 ? T.Num(openingBal) : "")</td>
+                            <td class="text-end">@(openingBal < 0 ? T.Num(Math.Abs(openingBal)) : "")</td>
+                            <td class="text-end">@T.Num(openingBal)</td>
+                        </tr>
+
+                        @foreach (var row in ledger)
+                        {
+                            runBal += row.Debit - row.Credit;
+                            string balClass = runBal > 0 ? "text-success" : runBal < 0 ? "text-danger" : "text-muted";
+                            <tr>
+                                <td class="text-nowrap">@row.Date.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    <a href="/Accounting/JournalDetails/@row.EntryId" class="text-decoration-none">
+                                        <code>@row.EntryNumber</code>
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">@SourceLabel(row.Source)</span>
+                                </td>
+                                <td class="small">
+                                    @{
+                                        var desc = isAr ? row.DescriptionAr : row.DescriptionEn;
+                                        var note = row.Notes;
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(note))
+                                    {
+                                        <span>@note</span>
+                                        @if (!string.IsNullOrWhiteSpace(desc))
+                                        {
+                                            <br /><small class="text-muted">@desc</small>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        @desc
+                                    }
+                                </td>
+                                <td class="small text-muted">
+                                    @if (!string.IsNullOrWhiteSpace(row.CounterAccountCode))
+                                    {
+                                        <code class="me-1">@row.CounterAccountCode</code>
+                                        @(isAr ? row.CounterAccountNameAr : row.CounterAccountNameEn)
+                                    }
+                                </td>
+                                <td class="small text-muted">@row.PartyName</td>
+                                <td class="text-end @(row.Debit > 0 ? "text-primary fw-semibold" : "")">
+                                    @(row.Debit > 0 ? T.Num(row.Debit) : "")
+                                </td>
+                                <td class="text-end @(row.Credit > 0 ? "text-danger fw-semibold" : "")">
+                                    @(row.Credit > 0 ? T.Num(row.Credit) : "")
+                                </td>
+                                <td class="text-end fw-semibold @balClass">@T.Num(runBal)</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        @* ── Period totals ── *@
+                        <tr class="table-light fw-semibold border-top">
+                            <td colspan="6" class="text-muted">@(isAr ? "إجمالي الفترة" : "Period Total")</td>
+                            <td class="text-end text-primary">@T.Num(periodDr)</td>
+                            <td class="text-end text-danger">@T.Num(periodCr)</td>
+                            <td></td>
+                        </tr>
+                        @* ── Closing balance ── *@
+                        <tr class="fw-bold @(closingBal >= 0 ? "table-success" : "table-danger")">
+                            <td colspan="8">@(isAr ? "الرصيد الختامي (الرصيد السابق + إجمالي الفترة)" : "Closing Balance (Opening + Period)")</td>
+                            <td class="text-end fs-6">@T.Num(closingBal)</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
         </div>
     </div>
 }
 else if (ViewBag.AccountId != null)
 {
-    <div class="alert alert-info">@(isAr ? "لا توجد قيود لهذا الحساب في الفترة المحددة" : "No entries for this account in the selected period.")</div>
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-2"></i>
+        @(isAr ? "لا توجد قيود لهذا الحساب في الفترة المحددة." : "No entries for this account in the selected period.")
+    </div>
+}
+else
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-book-half" style="font-size:3rem;opacity:.3"></i>
+        <p class="mt-3">@(isAr ? "اختر حساباً وحدد الفترة الزمنية لعرض الدفتر" : "Select an account and date range to view the ledger")</p>
+    </div>
+}
+
+@section Scripts {
+<style>
+    @@media print {
+        nav, .btn, form, .card-header .d-flex > :last-child { display: none !important; }
+        #ledgerCard { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
+        body { font-size: 12px; }
+    }
+</style>
 }

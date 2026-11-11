@@ -54,6 +54,26 @@
         <div class="card h-100 border-0 shadow-sm">
             <div class="card-body d-flex flex-column gap-3 p-4">
                 <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-book-half text-info fs-1"></i>
+                    <div>
+                        <div class="fw-bold">@(isAr ? "دفتر الأستاذ العام" : "General Ledger")</div>
+                        <div class="text-muted small">@(isAr ? "حركات الحسابات" : "Account movements")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@(isAr ? "عرض حركات أي حساب مع الرصيد الجاري والحساب المقابل." : "View movements per account with running balance and counter account.")</p>
+                <div class="mt-auto">
+                    <a asp-controller="Accounting" asp-action="AccountLedger" class="btn btn-info w-100 text-white">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@(isAr ? "فتح" : "Open")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
                     <i class="bi bi-journal-text text-warning fs-1"></i>
                     <div>
                         <div class="fw-bold">@(isAr ? "القيود اليومية" : "Journal Entries")</div>
@@ -69,5 +89,28 @@
             </div>
         </div>
     </div>
+
+    @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.FixedAssets.View))
+    {
+        <div class="col-12 col-md-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body d-flex flex-column gap-3 p-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <i class="bi bi-box-seam text-secondary fs-1"></i>
+                        <div>
+                            <div class="fw-bold">@(isAr ? "الأصول الثابتة" : "Fixed Assets")</div>
+                            <div class="text-muted small">@(isAr ? "الاستهلاك الشهري" : "Monthly depreciation")</div>
+                        </div>
+                    </div>
+                    <p class="text-muted small mb-0">@(isAr ? "تسجيل الأصول الثابتة وعرض جدول الاستهلاك على 60 شهراً." : "Register fixed assets and view the 60-month depreciation schedule.")</p>
+                    <div class="mt-auto">
+                        <a asp-controller="FixedAssets" asp-action="Index" class="btn btn-secondary w-100">
+                            <i class="bi bi-box-arrow-up-right me-1"></i>@(isAr ? "فتح" : "Open")
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
 
 </div>

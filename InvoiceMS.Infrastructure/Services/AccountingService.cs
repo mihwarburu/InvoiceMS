@@ -496,7 +496,8 @@ public class AccountingService : IAccountingService
                 AccountNameEn = l.AccountNode?.NameEn ?? "",
                 Debit         = l.Debit,
                 Credit        = l.Credit,
-                Notes         = l.Notes
+                Notes         = l.Notes,
+                PartyName     = l.PartyName
             }).ToList()
         };
 }

@@ -43,6 +43,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<AccountNode>              AccountNodes               { get; set; }
     public DbSet<JournalEntry>             JournalEntries             { get; set; }
     public DbSet<JournalEntryLine>         JournalEntryLines          { get; set; }
+    public DbSet<FixedAsset>               FixedAssets                { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -472,6 +473,17 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .WithMany(a => a.Lines)
              .HasForeignKey(l => l.AccountNodeId)
              .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<FixedAsset>(e =>
+        {
+            e.HasKey(f => f.Id);
+            e.Property(f => f.Name).IsRequired().HasMaxLength(200);
+            e.Property(f => f.PurchasePrice).HasColumnType("decimal(18,2)");
+            e.Property(f => f.Category).HasConversion<string>().HasMaxLength(50);
+            e.Property(f => f.CreatedByUserId).HasMaxLength(450);
+            e.HasIndex(f => f.PurchaseDate);
+            e.HasIndex(f => f.Category);
         });
     }
 }

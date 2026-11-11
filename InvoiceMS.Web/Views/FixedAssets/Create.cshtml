@@ -1,0 +1,81 @@
+@model InvoiceMS.Application.DTOs.FixedAssets.SaveFixedAssetDto
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "تسجيل أصل ثابت" : "Register Fixed Asset";
+}
+
+<div class="d-flex align-items-center gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-@(isAr ? "right" : "left")"></i></a>
+    <h2 class="mb-0"><i class="bi bi-box-seam me-2"></i>@ViewData["Title"]</h2>
+</div>
+
+<div class="card" style="max-width:600px">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Name" class="form-label">@(isAr ? "اسم الأصل" : "Asset Name")</label>
+                <input asp-for="Name" class="form-control" placeholder="@(isAr ? "مثال: سيارة تويوتا هايلوكس" : "e.g. Toyota Hilux")" />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Category" class="form-label">@(isAr ? "الفئة" : "Category")</label>
+                <select asp-for="Category" class="form-select">
+                    <option value="">-- @(isAr ? "اختر" : "Select") --</option>
+                    <option value="Equipment">@(isAr ? "معدات" : "Equipment")</option>
+                    <option value="Vehicle">@(isAr ? "مركبات" : "Vehicle")</option>
+                    <option value="Furniture">@(isAr ? "أثاث" : "Furniture")</option>
+                    <option value="Building">@(isAr ? "مباني" : "Building")</option>
+                    <option value="Land">@(isAr ? "أراضي" : "Land")</option>
+                    <option value="Computer">@(isAr ? "أجهزة كمبيوتر" : "Computer")</option>
+                    <option value="Other">@(isAr ? "أخرى" : "Other")</option>
+                </select>
+                <span asp-validation-for="Category" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="PurchasePrice" class="form-label">@(isAr ? "سعر الشراء" : "Purchase Price")</label>
+                <input asp-for="PurchasePrice" class="form-control" type="number" step="0.01" min="0.01" />
+                <span asp-validation-for="PurchasePrice" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="PurchaseDate" class="form-label">@(isAr ? "تاريخ الشراء" : "Purchase Date")</label>
+                <input asp-for="PurchaseDate" class="form-control" type="date" value="@Model.PurchaseDate.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="PurchaseDate" class="text-danger small"></span>
+            </div>
+
+            <div class="alert alert-info small" id="depInfo" style="display:none">
+                <i class="bi bi-info-circle me-1"></i>
+                <span id="depText"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle me-1"></i>@(isAr ? "حفظ" : "Save")
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">@(isAr ? "إلغاء" : "Cancel")</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function updateDepInfo() {
+        const price = parseFloat(document.getElementById('PurchasePrice').value);
+        if (!isNaN(price) && price > 0) {
+            const monthly = (price / 60).toFixed(2);
+            const text = @(isAr ? "\"الاستهلاك الشهري: \" + monthly + \" ريال — مدة الاستهلاك 60 شهراً (5 سنوات)\"" : "\"Monthly depreciation: \" + monthly + \" SAR over 60 months (5 years)\"");
+            document.getElementById('depText').textContent = text;
+            document.getElementById('depInfo').style.display = '';
+        } else {
+            document.getElementById('depInfo').style.display = 'none';
+        }
+    }
+    document.getElementById('PurchasePrice').addEventListener('input', updateDepInfo);
+    updateDepInfo();
+</script>

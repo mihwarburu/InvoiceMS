@@ -148,7 +148,15 @@ public static class Permissions
         public const string Delete = "Accounting.Delete";
     }
 
-    public static readonly string[] Modules    = ["Customers", "Vendors", "Carriers", "Invoices", "Vehicles", "Vouchers", "Reports", "Matching", "LoadingOrders", "BreakEven", "EquipmentCompanies", "Equipments", "EquipmentCards", "Locations", "Employees", "DailyReports", "WeeklyReports", "Accounting"];
+    public static class FixedAssets
+    {
+        public const string View   = "FixedAssets.View";
+        public const string Add    = "FixedAssets.Add";
+        public const string Edit   = "FixedAssets.Edit";
+        public const string Delete = "FixedAssets.Delete";
+    }
+
+    public static readonly string[] Modules    = ["Customers", "Vendors", "Carriers", "Invoices", "Vehicles", "Vouchers", "Reports", "Matching", "LoadingOrders", "BreakEven", "EquipmentCompanies", "Equipments", "EquipmentCards", "Locations", "Employees", "DailyReports", "WeeklyReports", "Accounting", "FixedAssets"];
     public static readonly string[] Operations = ["View", "Add", "Edit", "Delete"];
 
     public static string Build(string module, string operation) => $"{module}.{operation}";
