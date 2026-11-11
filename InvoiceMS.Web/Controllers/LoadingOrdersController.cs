@@ -38,17 +38,24 @@ public class LoadingOrdersController : Controller
 
     private const int PageSize = 15;
 
-    public async Task<IActionResult> Index(string? search, DateTime? dateFrom, DateTime? dateTo, int page = 1)
+    public async Task<IActionResult> Index(string? search, DateTime? dateFrom, DateTime? dateTo, int page = 1, string? tab = null)
     {
         if (!User.HasPermission(Permissions.LoadingOrders.View)) return Forbid();
-        var query = _db.LoadingOrders.AsQueryable();
 
+        var baseQuery = _db.LoadingOrders.AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
-            query = query.Where(o => o.OrderNumber.Contains(search)
-                                  || o.SupplierName.Contains(search)
-                                  || o.ReceiptNumber.Contains(search));
-        if (dateFrom.HasValue) query = query.Where(o => o.Date >= dateFrom.Value);
-        if (dateTo.HasValue)   query = query.Where(o => o.Date <= dateTo.Value);
+            baseQuery = baseQuery.Where(o => o.OrderNumber.Contains(search)
+                                          || o.SupplierName.Contains(search)
+                                          || o.ReceiptNumber.Contains(search));
+        if (dateFrom.HasValue) baseQuery = baseQuery.Where(o => o.Date >= dateFrom.Value);
+        if (dateTo.HasValue)   baseQuery = baseQuery.Where(o => o.Date <= dateTo.Value);
+
+        ViewBag.MatchedCount   = await baseQuery.CountAsync(o => o.IsMatched);
+        ViewBag.UnmatchedCount = await baseQuery.CountAsync(o => !o.IsMatched);
+
+        var query = tab == "matched"   ? baseQuery.Where(o => o.IsMatched)  :
+                    tab == "unmatched" ? baseQuery.Where(o => !o.IsMatched) :
+                    baseQuery;
 
         var totalCount = await query.CountAsync();
         var totalPages = (int)Math.Ceiling(totalCount / (double)PageSize);
@@ -66,6 +73,7 @@ public class LoadingOrdersController : Controller
         ViewBag.Page       = page;
         ViewBag.TotalPages = totalPages;
         ViewBag.TotalCount = totalCount;
+        ViewBag.Tab        = tab ?? "all";
         return View(orders);
     }
 
@@ -88,7 +96,6 @@ public class LoadingOrdersController : Controller
         Guid? vendorId, string? supplierRef,
         string? receiptNumber, string? crusherName, string? screenNumber, string? notes,
         Guid? customerId,
-        // line items posted as arrays
         List<string>?  materialType,
         List<string>?  unit,
         List<decimal>? quantity)
@@ -100,13 +107,17 @@ public class LoadingOrdersController : Controller
         if (await _db.LoadingOrders.AnyAsync(o => o.OrderNumber == orderNumber.Trim()))
             ModelState.AddModelError("orderNumber", "رقم الأمر مستخدم مسبقاً / Order number already exists.");
 
+        if (!string.IsNullOrWhiteSpace(receiptNumber) &&
+            await _db.LoadingOrders.AnyAsync(o => o.ReceiptNumber == receiptNumber.Trim()))
+            ModelState.AddModelError("receiptNumber", "رقم الإيصال مستخدم مسبقاً / Receipt number already exists.");
+
         var vendors      = await _vendorService.GetAllAsync();
         var vendor       = vendorId.HasValue ? vendors.FirstOrDefault(v => v.Id == vendorId.Value) : null;
         var supplierName = vendor?.Name ?? "";
 
-        var customers        = await _customerService.GetAllAsync();
-        var customer         = customerId.HasValue ? customers.FirstOrDefault(c => c.Id == customerId.Value) : null;
-        var destinationName  = customer?.Name ?? "";
+        var customers       = await _customerService.GetAllAsync();
+        var customer        = customerId.HasValue ? customers.FirstOrDefault(c => c.Id == customerId.Value) : null;
+        var destinationName = customer?.Name ?? "";
 
         if (!ModelState.IsValid)
         {
@@ -122,11 +133,11 @@ public class LoadingOrdersController : Controller
             OrderNumber     = orderNumber.Trim(),
             Date            = date,
             SupplierName    = supplierName,
-            SupplierRef     = supplierRef?.Trim()    ?? "",
-            ReceiptNumber   = receiptNumber?.Trim()  ?? "",
-            CrusherName     = crusherName?.Trim()    ?? "",
-            ScreenNumber    = screenNumber?.Trim()   ?? "",
-            Notes           = notes?.Trim()          ?? "",
+            SupplierRef     = supplierRef?.Trim()   ?? "",
+            ReceiptNumber   = receiptNumber?.Trim() ?? "",
+            CrusherName     = crusherName?.Trim()   ?? "",
+            ScreenNumber    = screenNumber?.Trim()  ?? "",
+            Notes           = notes?.Trim()         ?? "",
             CustomerId      = customerId,
             DestinationName = destinationName,
             CreatedAt       = DateTime.UtcNow
@@ -208,6 +219,11 @@ public class LoadingOrdersController : Controller
         else if (await _db.LoadingOrders.AnyAsync(o => o.OrderNumber == trimmedNumber && o.Id != id))
             ModelState.AddModelError("orderNumber", "رقم الأمر مستخدم مسبقاً / Order number already exists.");
 
+        var trimmedReceipt = receiptNumber?.Trim() ?? "";
+        if (!string.IsNullOrWhiteSpace(trimmedReceipt) &&
+            await _db.LoadingOrders.AnyAsync(o => o.ReceiptNumber == trimmedReceipt && o.Id != id))
+            ModelState.AddModelError("receiptNumber", "رقم الإيصال مستخدم مسبقاً / Receipt number already exists.");
+
         if (!DateTime.TryParseExact(date, "yyyy-MM-dd",
                 System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.None, out var parsedDate))
@@ -234,12 +250,29 @@ public class LoadingOrdersController : Controller
         order.Date            = parsedDate;
         order.SupplierName    = supplierName;
         order.SupplierRef     = supplierRef?.Trim()   ?? "";
-        order.ReceiptNumber   = receiptNumber?.Trim() ?? "";
+        var newReceiptNumber  = receiptNumber?.Trim() ?? "";
+        order.ReceiptNumber   = newReceiptNumber;
         order.CrusherName     = crusherName?.Trim()   ?? "";
         order.ScreenNumber    = screenNumber?.Trim()  ?? "";
         order.Notes           = notes?.Trim()         ?? "";
         order.CustomerId      = customerId;
         order.DestinationName = destinationName;
+
+        // Re-evaluate match status when ReceiptNumber changes
+        if (!string.IsNullOrWhiteSpace(newReceiptNumber))
+        {
+            var vendorInvoiceExists = await _db.Invoices
+                .AnyAsync(i => i.InvoiceType == InvoiceMS.Domain.Enums.InvoiceType.Vendor
+                            && i.InvoiceNumber.Trim() == newReceiptNumber
+                            && !i.IsDeleted);
+            order.IsMatched = vendorInvoiceExists;
+            order.MatchedAt = vendorInvoiceExists ? DateTime.UtcNow : null;
+        }
+        else
+        {
+            order.IsMatched = false;
+            order.MatchedAt = null;
+        }
 
         // Replace items — reload from DB then delete, to avoid EF tracking conflicts
         var existingItems = await _db.LoadingOrderItems.Where(i => i.LoadingOrderId == id).ToListAsync();
@@ -371,19 +404,19 @@ public class LoadingOrdersController : Controller
                     col.Item().PaddingBottom(4).Row(row =>
                     {
                         row.RelativeItem().MinHeight(16).CornerRadius(3).Border(1).BorderColor(border)
-                            .PaddingHorizontal(5).PaddingVertical(2).AlignMiddle().Text(value).FontSize(8);
+                            .PaddingHorizontal(5).PaddingVertical(2).AlignCenter().AlignMiddle().Text(value).FontSize(8);
                         row.ConstantItem(4);
                         row.ConstantItem(85).CornerRadius(3).Background(gold).PaddingHorizontal(4).PaddingVertical(3).Column(c =>
                         {
-                            c.Item().AlignCenter().Text(arLabel).Bold().FontSize(7).FontColor(Colors.White).FontFamily("Amiri");
-                            c.Item().AlignCenter().Text(enLabel).FontSize(6).FontColor(Colors.White);
+                            c.Item().AlignCenter().Text(arLabel).Bold().FontSize(7).FontColor(navy).FontFamily("Amiri");
+                            c.Item().AlignCenter().Text(enLabel).FontSize(6).FontColor(navy);
                         });
                     });
                 }
 
                 col.Item().Height(4);
                 FieldRow("اسم العميل",  "Customer Name", order.DestinationName ?? "");
-                FieldRow("اسم السائق",  "Driver Name",   order.CrusherName);
+                FieldRow("اسم الناقل",  "Carrier Name",  order.CrusherName);
                 FieldRow("لوحة السيارة","Car Plate No.",  order.ScreenNumber);
 
                 // ── MATERIALS GRID ──
@@ -396,23 +429,27 @@ public class LoadingOrdersController : Controller
                         {
                             t.ColumnsDefinition(c => { foreach (var _ in items) c.RelativeColumn(); });
 
-                            t.Header(h =>
-                            {
-                                foreach (var item in items)
-                                    h.Cell().CornerRadius(3).Border(1).BorderColor(border).Background("#f0f0f0")
-                                        .PaddingHorizontal(4).PaddingVertical(3).AlignCenter()
-                                        .Text(MaterialLabel(item.MaterialType)).Bold().FontSize(7).FontFamily("Amiri");
-                            });
-
+                            // material type name row
                             foreach (var item in items)
-                                t.Cell().MinHeight(7).CornerRadius(3).Border(1).BorderColor(border)
-                                    .PaddingHorizontal(4).PaddingVertical(2).AlignCenter().AlignMiddle()
-                                    .Text(item.Quantity.ToString("N3")).FontSize(8);
+                                t.Cell().CornerRadius(3).Border(1).BorderColor(border).Background("#f0f0f0")
+                                    .PaddingHorizontal(4).PaddingVertical(3).AlignCenter()
+                                    .Text(MaterialLabel(item.MaterialType)).Bold().FontSize(7).FontFamily("Amiri");
 
+                            // quantity label row (underneath material type)
                             foreach (var item in items)
                                 t.Cell().CornerRadius(3).Border(1).BorderColor(border)
                                     .PaddingHorizontal(4).PaddingVertical(2).AlignCenter()
                                     .Text("الكمية").FontSize(6).FontColor(grey).FontFamily("Amiri");
+
+                            // spacer
+                            foreach (var _ in items)
+                                t.Cell().Height(5);
+
+                            // quantity value row
+                            foreach (var item in items)
+                                t.Cell().MinHeight(18).CornerRadius(3).Border(1).BorderColor(border)
+                                    .PaddingHorizontal(4).PaddingVertical(4).AlignCenter().AlignMiddle()
+                                    .Text(item.Quantity.ToString("N3")).Bold().FontSize(13);
                         });
                     }
                     else
@@ -423,8 +460,8 @@ public class LoadingOrdersController : Controller
                     row.ConstantItem(4);
                     row.ConstantItem(85).CornerRadius(3).Background(gold).PaddingHorizontal(4).PaddingVertical(3).Column(c =>
                     {
-                        c.Item().AlignCenter().Text("نوع المواد").Bold().FontSize(7).FontColor(Colors.White).FontFamily("Amiri");
-                        c.Item().AlignCenter().Text("Material Type").FontSize(6).FontColor(Colors.White);
+                        c.Item().AlignCenter().Text("نوع المواد").Bold().FontSize(7).FontColor(navy).FontFamily("Amiri");
+                        c.Item().AlignCenter().Text("Material Type").FontSize(6).FontColor(navy);
                     });
                 });
 
@@ -443,7 +480,7 @@ public class LoadingOrdersController : Controller
                     r.ConstantItem(60);
                     r.RelativeItem().Column(c =>
                     {
-                        c.Item().AlignRight().Text("توقيع السائق    Driver Sign.").FontSize(9).FontFamily("Amiri");
+                        c.Item().AlignRight().Text("Driver Sign.    توقيع السائق").FontSize(9).FontFamily("Amiri");
                         c.Item().PaddingTop(22).LineHorizontal(0.5f).LineColor(Colors.Grey.Darken1);
                     });
                 });
