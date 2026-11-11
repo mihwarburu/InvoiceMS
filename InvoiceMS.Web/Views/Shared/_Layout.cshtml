@@ -954,6 +954,11 @@
                     <i class="bi bi-diagram-3"></i>
                     @(_isAr ? "شجرة الحسابات" : "Chart of Accounts")
                 </a>
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Banks" ? "active" : "")"
+                   asp-controller="Banks" asp-action="Index">
+                    <i class="bi bi-bank"></i>
+                    @(_isAr ? "إدارة البنوك" : "Manage Banks")
+                </a>
                 @*
                 <a class="sidebar-link @(_acctCtrl && _acctAction == "AccountLedger" ? "active" : "")"
                    asp-controller="Accounting" asp-action="AccountLedger">

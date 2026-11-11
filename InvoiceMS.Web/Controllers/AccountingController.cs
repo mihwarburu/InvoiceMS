@@ -16,19 +16,22 @@ public class AccountingController : Controller
     private readonly IVendorService     _vendors;
     private readonly ICarrierService    _carriers;
     private readonly IEmployeeService   _employees;
+    private readonly IBankService       _bankService;
 
     public AccountingController(
         IAccountingService accounting,
         ICustomerService   customers,
         IVendorService     vendors,
         ICarrierService    carriers,
-        IEmployeeService   employees)
+        IEmployeeService   employees,
+        IBankService       bankService)
     {
-        _accounting = accounting;
-        _customers  = customers;
-        _vendors    = vendors;
-        _carriers   = carriers;
-        _employees  = employees;
+        _accounting  = accounting;
+        _customers   = customers;
+        _vendors     = vendors;
+        _carriers    = carriers;
+        _employees   = employees;
+        _bankService = bankService;
     }
 
     // ── Dashboard ─────────────────────────────────────────────────────────
@@ -91,13 +94,9 @@ public class AccountingController : Controller
         ViewBag.VendorsJson   = System.Text.Json.JsonSerializer.Serialize((await _vendors.GetAllAsync()).Select(v => new { id = v.Id, name = v.Name }));
         ViewBag.CarriersJson  = System.Text.Json.JsonSerializer.Serialize((await _carriers.GetAllAsync()).Select(c => new { id = c.Id, name = c.Name }));
         ViewBag.EmployeesJson = System.Text.Json.JsonSerializer.Serialize((await _employees.GetAllAsync()).Select(e => new { id = e.Id, name = e.Name }));
-        ViewBag.BanksJson     = System.Text.Json.JsonSerializer.Serialize(
-            Enum.GetValues<InvoiceMS.Domain.Enums.BankName>()
-                .Select(b => new { id = "", name = b switch {
-                    InvoiceMS.Domain.Enums.BankName.AlRajhi => "بنك الراجحي",
-                    InvoiceMS.Domain.Enums.BankName.Inma    => "بنك إنماء",
-                    _                                       => b.ToString()
-                }}));
+        var banks = await _bankService.GetAllAsync();
+        ViewBag.BanksJson = System.Text.Json.JsonSerializer.Serialize(
+            banks.Select(b => new { id = b.Id.ToString(), name = b.NameAr + (string.IsNullOrWhiteSpace(b.AccountNumber) ? "" : $" ({b.AccountNumber})") }));
     }
 
     public async Task<IActionResult> ManualEntry()

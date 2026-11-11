@@ -1,0 +1,171 @@
+@model List<InvoiceMS.Application.DTOs.Bank.BankDto>
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "البنوك" : "Banks";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">
+        <i class="bi bi-bank me-2" style="color:var(--clr-primary)"></i>
+        @ViewData["Title"]
+    </h2>
+    <button class="btn btn-primary btn-sm" onclick="openModal(null)">
+        <i class="bi bi-plus-circle me-1"></i>@(isAr ? "إضافة بنك" : "Add Bank")
+    </button>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-2"></i>
+        @(isAr ? "لا توجد بنوك بعد. أضف بنكاً للبدء." : "No banks yet. Add one to get started.")
+    </div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@(isAr ? "الاسم بالعربي" : "Arabic Name")</th>
+                        <th>@(isAr ? "الاسم بالإنجليزي" : "English Name")</th>
+                        <th>@(isAr ? "رقم الحساب" : "Account Number")</th>
+                        <th class="text-center" style="width:120px">@(isAr ? "الإجراءات" : "Actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@b.NameAr</td>
+                            <td class="text-muted">@b.NameEn</td>
+                            <td><code>@(string.IsNullOrWhiteSpace(b.AccountNumber) ? "—" : b.AccountNumber)</code></td>
+                            <td class="text-center">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button class="btn btn-sm btn-outline-secondary"
+                                            onclick="openModal('@b.Id','@b.NameAr.Replace("'","\\'")', '@b.NameEn.Replace("'","\\'")', '@b.AccountNumber.Replace("'","\\'")')">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <form asp-action="Delete" asp-route-id="@b.Id" method="post"
+                                          data-confirm="@(isAr ? $"حذف {b.NameAr}؟" : $"Delete {b.NameEn}?")">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- Add/Edit Modal -->
+<div class="modal fade" id="bankModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">@(isAr ? "بنك جديد" : "New Bank")</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modalError" class="alert alert-danger d-none"></div>
+                <input type="hidden" id="bankId" />
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">@(isAr ? "الاسم بالعربي" : "Arabic Name") <span class="text-danger">*</span></label>
+                        <input type="text" id="bankNameAr" class="form-control" dir="rtl" placeholder="@(isAr ? "مثال: بنك الراجحي" : "e.g. Al Rajhi Bank")" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">@(isAr ? "الاسم بالإنجليزي" : "English Name")</label>
+                        <input type="text" id="bankNameEn" class="form-control" placeholder="@(isAr ? "اختياري" : "Optional")" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">@(isAr ? "رقم الحساب" : "Account Number")</label>
+                        <input type="text" id="bankAccNum" class="form-control" placeholder="@(isAr ? "اختياري - رقم الحساب البنكي" : "Optional - bank account number")" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T.Get("Cancel", lang)</button>
+                <button type="button" class="btn btn-primary" id="btnSaveBank">
+                    <i class="bi bi-check-lg me-1"></i>@T.Get("Save", lang)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const modal = new bootstrap.Modal(document.getElementById('bankModal'));
+
+    window.openModal = function (id, nameAr, nameEn, accNum) {
+        document.getElementById('bankId').value      = id ?? '';
+        document.getElementById('bankNameAr').value  = nameAr ?? '';
+        document.getElementById('bankNameEn').value  = nameEn ?? '';
+        document.getElementById('bankAccNum').value  = accNum ?? '';
+        document.getElementById('modalTitle').textContent = id
+            ? '@Html.Raw(isAr ? "تعديل البنك" : "Edit Bank")'
+            : '@Html.Raw(isAr ? "بنك جديد" : "New Bank")';
+        document.getElementById('modalError').classList.add('d-none');
+        modal.show();
+    };
+
+    document.getElementById('btnSaveBank').addEventListener('click', async () => {
+        const errBox  = document.getElementById('modalError');
+        const nameAr  = document.getElementById('bankNameAr').value.trim();
+        if (!nameAr) {
+            errBox.textContent = '@Html.Raw(isAr ? "الاسم بالعربي مطلوب" : "Arabic name is required.")';
+            errBox.classList.remove('d-none');
+            return;
+        }
+
+        const payload = {
+            id:            document.getElementById('bankId').value || null,
+            nameAr:        nameAr,
+            nameEn:        document.getElementById('bankNameEn').value.trim(),
+            accountNumber: document.getElementById('bankAccNum').value.trim()
+        };
+
+        const btn = document.getElementById('btnSaveBank');
+        btn.disabled = true;
+        try {
+            const res = await fetch('@Url.Action("Save")', {
+                method:  'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? ''
+                },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) { modal.hide(); location.reload(); }
+            else {
+                errBox.textContent = await res.text();
+                errBox.classList.remove('d-none');
+            }
+        } finally { btn.disabled = false; }
+    });
+
+    document.querySelectorAll('form[data-confirm]').forEach(f => {
+        f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
+    });
+}());
+</script>
+@Html.AntiForgeryToken()
+}

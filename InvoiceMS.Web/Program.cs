@@ -131,6 +131,7 @@ builder.Services.AddScoped<IDailyReportService, DailyReportService>();
 builder.Services.AddScoped<IWeeklyReportService, WeeklyReportService>();
 builder.Services.AddScoped<IAccountingService, AccountingService>();
 builder.Services.AddScoped<IFixedAssetService, FixedAssetService>();
+builder.Services.AddScoped<IBankService, BankService>();
 
 var app = builder.Build();
 
