@@ -44,6 +44,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<JournalEntry>             JournalEntries             { get; set; }
     public DbSet<JournalEntryLine>         JournalEntryLines          { get; set; }
     public DbSet<FixedAsset>               FixedAssets                { get; set; }
+    public DbSet<Bank>                     Banks                      { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
