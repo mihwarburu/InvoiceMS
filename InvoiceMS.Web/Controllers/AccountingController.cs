@@ -2,12 +2,13 @@ using System.Security.Claims;
 using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.Accounting;
 using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace InvoiceMS.Web.Controllers;
 
-[Authorize(Roles = "Admin,SuperAdmin")]
+[Authorize]
 public class AccountingController : Controller
 {
     private readonly IAccountingService _accounting;
@@ -32,12 +33,17 @@ public class AccountingController : Controller
 
     // ── Dashboard ─────────────────────────────────────────────────────────
 
-    public IActionResult Dashboard() => View();
+    public IActionResult Dashboard()
+    {
+        if (!User.HasPermission(Permissions.Accounting.View)) return Forbid();
+        return View();
+    }
 
     // ── Chart of Accounts ─────────────────────────────────────────────────
 
     public async Task<IActionResult> ChartOfAccounts()
     {
+        if (!User.HasPermission(Permissions.Accounting.View)) return Forbid();
         await _accounting.SeedDefaultChartAsync();
         var tree = await _accounting.GetChartOfAccountsAsync();
 
@@ -56,6 +62,8 @@ public class AccountingController : Controller
     [HttpPost]
     public async Task<IActionResult> SaveAccount([FromBody] SaveAccountNodeDto dto)
     {
+        if (!User.HasPermission(Permissions.Accounting.Add) && !User.HasPermission(Permissions.Accounting.Edit))
+            return Forbid();
         if (string.IsNullOrWhiteSpace(dto.Code) || string.IsNullOrWhiteSpace(dto.NameAr))
             return BadRequest("Code and Arabic name are required.");
         var id = await _accounting.SaveAccountAsync(dto);
@@ -65,6 +73,7 @@ public class AccountingController : Controller
     [HttpPost]
     public async Task<IActionResult> DeleteAccount(Guid id)
     {
+        if (!User.HasPermission(Permissions.Accounting.Delete)) return Forbid();
         await _accounting.DeleteAccountAsync(id);
         return RedirectToAction(nameof(ChartOfAccounts));
     }
@@ -91,6 +100,7 @@ public class AccountingController : Controller
 
     public async Task<IActionResult> ManualEntry()
     {
+        if (!User.HasPermission(Permissions.Accounting.Add)) return Forbid();
         await PopulateManualEntryViewBag();
         return View();
     }
@@ -99,6 +109,7 @@ public class AccountingController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ManualEntry(SaveJournalEntryDto dto)
     {
+        if (!User.HasPermission(Permissions.Accounting.Add)) return Forbid();
         if (!ModelState.IsValid)
         {
             await PopulateManualEntryViewBag();
@@ -133,6 +144,7 @@ public class AccountingController : Controller
 
     public async Task<IActionResult> JournalList(DateTime? from, DateTime? to)
     {
+        if (!User.HasPermission(Permissions.Accounting.View)) return Forbid();
         var entries = await _accounting.GetJournalEntriesAsync(from, to);
         ViewBag.From = from;
         ViewBag.To   = to;
@@ -141,6 +153,7 @@ public class AccountingController : Controller
 
     public async Task<IActionResult> JournalDetails(Guid id)
     {
+        if (!User.HasPermission(Permissions.Accounting.View)) return Forbid();
         var entry = await _accounting.GetJournalEntryAsync(id);
         if (entry == null) return NotFound();
         return View(entry);
@@ -150,6 +163,7 @@ public class AccountingController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteJournalEntry(Guid id)
     {
+        if (!User.HasPermission(Permissions.Accounting.Delete)) return Forbid();
         await _accounting.DeleteJournalEntryAsync(id);
         TempData["Success"] = "تم حذف القيد";
         return RedirectToAction(nameof(JournalList));
@@ -157,12 +171,17 @@ public class AccountingController : Controller
 
     // ── Backfill ──────────────────────────────────────────────────────────
 
-    public IActionResult Backfill() => View();
+    public IActionResult Backfill()
+    {
+        if (!User.HasPermission(Permissions.Accounting.Edit)) return Forbid();
+        return View();
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Backfill(string confirm)
     {
+        if (!User.HasPermission(Permissions.Accounting.Edit)) return Forbid();
         var userId  = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
         var created = await _accounting.BackfillAsync(userId);
         TempData["Success"] = $"تم ترحيل {created} قيد محاسبي من البيانات الموجودة";
@@ -173,6 +192,7 @@ public class AccountingController : Controller
 
     public async Task<IActionResult> AccountLedger(Guid? accountId, DateTime? from, DateTime? to)
     {
+        if (!User.HasPermission(Permissions.Accounting.View)) return Forbid();
         var accounts = await _accounting.GetFlatAccountsAsync();
         ViewBag.Accounts  = accounts.Where(a => a.IsLeaf).ToList();
         ViewBag.AccountId = accountId;
@@ -210,6 +230,7 @@ public class AccountingController : Controller
 
     public async Task<IActionResult> TrialBalance(DateTime? from, DateTime? to)
     {
+        if (!User.HasPermission(Permissions.Accounting.View)) return Forbid();
         var fromDate = from ?? new DateTime(DateTime.Today.Year, 1, 1);
         var toDate   = to   ?? DateTime.Today;
         var rows     = await _accounting.GetTrialBalanceAsync(fromDate, toDate);
