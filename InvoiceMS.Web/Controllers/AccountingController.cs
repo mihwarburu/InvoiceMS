@@ -30,6 +30,10 @@ public class AccountingController : Controller
         _employees  = employees;
     }
 
+    // ── Dashboard ─────────────────────────────────────────────────────────
+
+    public IActionResult Dashboard() => View();
+
     // ── Chart of Accounts ─────────────────────────────────────────────────
 
     public async Task<IActionResult> ChartOfAccounts()

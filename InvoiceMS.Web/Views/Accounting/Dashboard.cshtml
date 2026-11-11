@@ -1,0 +1,73 @@
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "المحاسبة" : "Accounting";
+}
+
+<div class="mb-4">
+    <h2><i class="bi bi-calculator me-2 text-primary"></i>@(isAr ? "المحاسبة" : "Accounting")</h2>
+</div>
+
+<div class="row g-4">
+
+    <div class="col-12 col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-diagram-3-fill text-primary fs-1"></i>
+                    <div>
+                        <div class="fw-bold">@(isAr ? "شجرة الحسابات" : "Chart of Accounts")</div>
+                        <div class="text-muted small">@(isAr ? "الدليل المحاسبي" : "Account tree")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@(isAr ? "عرض وإدارة شجرة الحسابات المحاسبية بجميع مستوياتها." : "View and manage the full chart of accounts hierarchy.")</p>
+                <div class="mt-auto">
+                    <a asp-controller="Accounting" asp-action="ChartOfAccounts" class="btn btn-primary w-100">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@(isAr ? "فتح" : "Open")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-journal-plus text-success fs-1"></i>
+                    <div>
+                        <div class="fw-bold">@(isAr ? "قيد يدوي" : "Manual Journal Entry")</div>
+                        <div class="text-muted small">@(isAr ? "إنشاء قيد محاسبي" : "Create a journal entry")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@(isAr ? "أدخل قيداً محاسبياً يدوياً مع تحديد الحسابات والأطراف." : "Enter a manual journal entry with accounts and parties.")</p>
+                <div class="mt-auto">
+                    <a asp-controller="Accounting" asp-action="ManualEntry" class="btn btn-success w-100">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@(isAr ? "فتح" : "Open")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body d-flex flex-column gap-3 p-4">
+                <div class="d-flex align-items-center gap-3">
+                    <i class="bi bi-journal-text text-warning fs-1"></i>
+                    <div>
+                        <div class="fw-bold">@(isAr ? "القيود اليومية" : "Journal Entries")</div>
+                        <div class="text-muted small">@(isAr ? "سجل القيود" : "Entry log")</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">@(isAr ? "عرض جميع القيود المحاسبية وتفاصيلها." : "View all journal entries and their details.")</p>
+                <div class="mt-auto">
+                    <a asp-controller="Accounting" asp-action="JournalList" class="btn btn-warning w-100">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>@(isAr ? "فتح" : "Open")
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

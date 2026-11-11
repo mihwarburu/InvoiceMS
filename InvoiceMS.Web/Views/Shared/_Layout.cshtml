@@ -949,27 +949,10 @@
                 var _acctCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Accounting";
                 var _acctAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
                 <div class="sidebar-section-label">@(_isAr ? "المحاسبة" : "Accounting")</div>
-                <a class="sidebar-link @(_acctCtrl && _acctAction == "ChartOfAccounts" ? "active" : "")"
-                   asp-controller="Accounting" asp-action="ChartOfAccounts">
+                <a class="sidebar-link @(_acctCtrl ? "active" : "")"
+                   asp-controller="Accounting" asp-action="Dashboard">
                     <i class="bi bi-diagram-3"></i>
                     @(_isAr ? "شجرة الحسابات" : "Chart of Accounts")
-                </a>
-                <a class="sidebar-link @(_acctCtrl && _acctAction == "ManualEntry" ? "active" : "")"
-                   asp-controller="Accounting" asp-action="ManualEntry">
-                    <i class="bi bi-journal-plus"></i>
-                    @(_isAr ? "قيد يدوي" : "Manual Entry")
-                </a>
-                @*
-                <a class="sidebar-link @(_acctCtrl && _acctAction == "Backfill" ? "active" : "")"
-                   asp-controller="Accounting" asp-action="Backfill">
-                    <i class="bi bi-journal-bookmark-fill"></i>
-                    @(_isAr ? "ترحيل البيانات" : "Data Backfill")
-                </a>
-                *@
-                <a class="sidebar-link @(_acctCtrl && _acctAction == "JournalList" ? "active" : "")"
-                   asp-controller="Accounting" asp-action="JournalList">
-                    <i class="bi bi-journal-text"></i>
-                    @(_isAr ? "القيود اليومية" : "Journal Entries")
                 </a>
                 @*
                 <a class="sidebar-link @(_acctCtrl && _acctAction == "AccountLedger" ? "active" : "")"

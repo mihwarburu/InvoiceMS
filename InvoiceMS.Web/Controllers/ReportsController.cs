@@ -2,10 +2,12 @@ using ClosedXML.Excel;
 using InvoiceMS.Application.Constants;
 using InvoiceMS.Application.DTOs.Reports;
 using InvoiceMS.Application.Interfaces;
+using InvoiceMS.Infrastructure.Data;
 using InvoiceMS.Web.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -20,17 +22,20 @@ public class ReportsController : Controller
     private readonly ICustomerService _customerService;
     private readonly IVendorService _vendorService;
     private readonly ICarrierService _carrierService;
+    private readonly AppDbContext _db;
 
     public ReportsController(
         IReportService reportService,
         ICustomerService customerService,
         IVendorService vendorService,
-        ICarrierService carrierService)
+        ICarrierService carrierService,
+        AppDbContext db)
     {
         _reportService = reportService;
         _customerService = customerService;
         _vendorService = vendorService;
         _carrierService = carrierService;
+        _db = db;
     }
 
     private async Task PopulateMaterialReportDropdownsAsync()
@@ -51,6 +56,12 @@ public class ReportsController : Controller
             new("3/8",  "ThreeEighths"),
             new("3/16", "ThreeSixteenths"),
         };
+    }
+
+    public IActionResult Hub()
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        return View();
     }
 
     public async Task<IActionResult> Index(ReportFilterDto filter)
@@ -666,5 +677,393 @@ public class ReportsController : Controller
         return File(bytes, "application/pdf", fileName);
     }
 
+    public async Task<IActionResult> SandClientReport(Guid? customerId, Guid? destinationId, DateTime? dateFrom, DateTime? dateTo)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
 
+        var customers = await _customerService.GetAllAsync();
+        ViewBag.Customers = customers.Select(c => new SelectListItem(c.Name, c.Id.ToString())).ToList();
+
+        var invoices = new List<InvoiceMS.Domain.Entities.Invoice>();
+        var availableDestinations = new List<InvoiceMS.Domain.Entities.SandDestination>();
+
+        if (customerId.HasValue)
+        {
+            availableDestinations = await _db.SandDestinations
+                .OrderBy(d => d.Name)
+                .ToListAsync();
+
+            var q = _db.Invoices
+                .Include(i => i.Customer)
+                .Include(i => i.Destination)
+                .AsNoTracking()
+                .Where(i => !i.IsDeleted
+                         && i.InvoiceType == InvoiceType.SandCustomer
+                         && i.CustomerId  == customerId.Value);
+
+            if (dateFrom.HasValue)      q = q.Where(i => i.InvoiceDate >= dateFrom.Value);
+            if (dateTo.HasValue)        q = q.Where(i => i.InvoiceDate <= dateTo.Value);
+            if (destinationId.HasValue) q = q.Where(i => i.DestinationId == destinationId.Value);
+
+            invoices = await q.OrderByDescending(i => i.InvoiceDate).ToListAsync();
+        }
+
+        ViewBag.CustomerId            = customerId;
+        ViewBag.SelectedDestinationId = destinationId;
+        ViewBag.DateFrom              = dateFrom;
+        ViewBag.DateTo                = dateTo;
+        ViewBag.Destinations          = new SelectList(availableDestinations, "Id", "Name", destinationId);
+        ViewBag.CustomerName          = customerId.HasValue
+            ? customers.FirstOrDefault(c => c.Id == customerId.Value)?.Name
+            : null;
+
+        return View(invoices);
+    }
+
+    public async Task<IActionResult> ExportSandClientExcel(Guid? customerId, Guid? destinationId, DateTime? dateFrom, DateTime? dateTo)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        if (!customerId.HasValue) return BadRequest();
+
+        var q = _db.Invoices
+            .Include(i => i.Customer)
+            .Include(i => i.Destination)
+            .AsNoTracking()
+            .Where(i => !i.IsDeleted
+                     && i.InvoiceType == InvoiceType.SandCustomer
+                     && i.CustomerId  == customerId.Value);
+
+        if (dateFrom.HasValue)      q = q.Where(i => i.InvoiceDate >= dateFrom.Value);
+        if (dateTo.HasValue)        q = q.Where(i => i.InvoiceDate <= dateTo.Value);
+        if (destinationId.HasValue) q = q.Where(i => i.DestinationId == destinationId.Value);
+
+        var invoices = await q.OrderByDescending(i => i.InvoiceDate).ToListAsync();
+        var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        string L(string en, string ar) => isAr ? ar : en;
+
+        using var workbook = new XLWorkbook();
+        var ws = workbook.Worksheets.Add(L("Sand Client Report", "تقرير عميل الرمل"));
+        if (isAr) ws.RightToLeft = true;
+        ws.Cell(1, 1).Value = L("Invoice #",      "رقم الفاتورة");
+        ws.Cell(1, 2).Value = L("Date",            "التاريخ");
+        ws.Cell(1, 3).Value = L("Plate #",         "رقم اللوحة");
+        ws.Cell(1, 4).Value = L("Destination",     "الوجهة");
+        ws.Cell(1, 5).Value = L("Quantity (m³)",   "الكمية (م³)");
+        ws.Cell(1, 6).Value = L("Unit Price",      "سعر الوحدة");
+        ws.Cell(1, 7).Value = L("Total",           "الإجمالي");
+        ws.Cell(1, 8).Value = L("Tax",             "الضريبة");
+        ws.Cell(1, 9).Value = L("Total After Tax", "الإجمالي بعد الضريبة");
+        ws.Row(1).Style.Font.Bold = true;
+        int row = 2;
+        foreach (var inv in invoices)
+        {
+            ws.Cell(row, 1).Value = inv.InvoiceNumber;
+            ws.Cell(row, 2).Value = inv.InvoiceDate.ToString("yyyy-MM-dd");
+            ws.Cell(row, 3).Value = inv.PlateNumber ?? "";
+            ws.Cell(row, 4).Value = inv.Destination?.Name ?? L("No destination", "بدون وجهة");
+            ws.Cell(row, 5).Value = inv.Weight;
+            ws.Cell(row, 6).Value = inv.UnitPrice;
+            ws.Cell(row, 7).Value = inv.Total;
+            ws.Cell(row, 8).Value = inv.Tax;
+            ws.Cell(row, 9).Value = inv.TotalAfterTax;
+            row++;
+        }
+        ws.Cell(row, 1).Value = L("Total", "الإجمالي");
+        ws.Cell(row, 5).Value = invoices.Sum(i => i.Weight);
+        ws.Cell(row, 7).Value = invoices.Sum(i => i.Total);
+        ws.Cell(row, 8).Value = invoices.Sum(i => i.Tax);
+        ws.Cell(row, 9).Value = invoices.Sum(i => i.TotalAfterTax);
+        ws.Row(row).Style.Font.Bold = true;
+        ws.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
+        ws.Columns().AdjustToContents();
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        var customerName = invoices.FirstOrDefault()?.Customer?.Name ?? "Client";
+        var safeName = string.Concat(customerName.Split(System.IO.Path.GetInvalidFileNameChars()));
+        return File(stream.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"SandClientReport_{safeName}_{DateTime.Today:yyyy-MM-dd}.xlsx");
+    }
+
+    public async Task<IActionResult> SandCarrierReport(Guid? carrierId, Guid? destinationId, DateTime? dateFrom, DateTime? dateTo)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+
+        var carriers = await _carrierService.GetAllAsync();
+        ViewBag.Carriers = carriers.Select(c => new SelectListItem(c.Name, c.Id.ToString())).ToList();
+
+        var invoices = new List<InvoiceMS.Domain.Entities.Invoice>();
+        var availableDestinations = new List<InvoiceMS.Domain.Entities.SandDestination>();
+
+        if (carrierId.HasValue)
+        {
+            availableDestinations = await _db.SandDestinations
+                .OrderBy(d => d.Name)
+                .ToListAsync();
+
+            var q = _db.Invoices
+                .Include(i => i.Carrier)
+                .Include(i => i.Destination)
+                .AsNoTracking()
+                .Where(i => !i.IsDeleted
+                         && i.InvoiceType == InvoiceType.SandCarrier
+                         && i.CarrierId   == carrierId.Value);
+
+            if (dateFrom.HasValue)      q = q.Where(i => i.InvoiceDate >= dateFrom.Value);
+            if (dateTo.HasValue)        q = q.Where(i => i.InvoiceDate <= dateTo.Value);
+            if (destinationId.HasValue) q = q.Where(i => i.DestinationId == destinationId.Value);
+
+            invoices = await q.OrderByDescending(i => i.InvoiceDate).ToListAsync();
+        }
+
+        ViewBag.CarrierId             = carrierId;
+        ViewBag.SelectedDestinationId = destinationId;
+        ViewBag.DateFrom              = dateFrom;
+        ViewBag.DateTo                = dateTo;
+        ViewBag.Destinations          = new SelectList(availableDestinations, "Id", "Name", destinationId);
+        ViewBag.CarrierName           = carrierId.HasValue
+            ? carriers.FirstOrDefault(c => c.Id == carrierId.Value)?.Name
+            : null;
+
+        return View(invoices);
+    }
+
+    public async Task<IActionResult> ExportSandCarrierExcel(Guid? carrierId, Guid? destinationId, DateTime? dateFrom, DateTime? dateTo)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        if (!carrierId.HasValue) return BadRequest();
+
+        var q = _db.Invoices
+            .Include(i => i.Carrier)
+            .Include(i => i.Destination)
+            .AsNoTracking()
+            .Where(i => !i.IsDeleted
+                     && i.InvoiceType == InvoiceType.SandCarrier
+                     && i.CarrierId   == carrierId.Value);
+
+        if (dateFrom.HasValue)      q = q.Where(i => i.InvoiceDate >= dateFrom.Value);
+        if (dateTo.HasValue)        q = q.Where(i => i.InvoiceDate <= dateTo.Value);
+        if (destinationId.HasValue) q = q.Where(i => i.DestinationId == destinationId.Value);
+
+        var invoices = await q.OrderByDescending(i => i.InvoiceDate).ToListAsync();
+        var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        string L(string en, string ar) => isAr ? ar : en;
+
+        using var workbook = new XLWorkbook();
+        var ws = workbook.Worksheets.Add(L("Sand Carrier Report", "تقرير ناقل الرمل"));
+        if (isAr) ws.RightToLeft = true;
+        ws.Cell(1, 1).Value = L("Invoice #",      "رقم الفاتورة");
+        ws.Cell(1, 2).Value = L("Date",            "التاريخ");
+        ws.Cell(1, 3).Value = L("Plate #",         "رقم اللوحة");
+        ws.Cell(1, 4).Value = L("Destination",     "الوجهة");
+        ws.Cell(1, 5).Value = L("Quantity (m³)",   "الكمية (م³)");
+        ws.Cell(1, 6).Value = L("Carry Price",     "سعر النقل");
+        ws.Cell(1, 7).Value = L("Total",           "الإجمالي");
+        ws.Cell(1, 8).Value = L("Tax",             "الضريبة");
+        ws.Cell(1, 9).Value = L("Total After Tax", "الإجمالي بعد الضريبة");
+        ws.Row(1).Style.Font.Bold = true;
+        int row = 2;
+        foreach (var inv in invoices)
+        {
+            ws.Cell(row, 1).Value = inv.InvoiceNumber;
+            ws.Cell(row, 2).Value = inv.InvoiceDate.ToString("yyyy-MM-dd");
+            ws.Cell(row, 3).Value = inv.PlateNumber ?? "";
+            ws.Cell(row, 4).Value = inv.Destination?.Name ?? L("No destination", "بدون وجهة");
+            ws.Cell(row, 5).Value = inv.Weight;
+            ws.Cell(row, 6).Value = inv.UnitPrice;
+            ws.Cell(row, 7).Value = inv.Total;
+            ws.Cell(row, 8).Value = inv.Tax;
+            ws.Cell(row, 9).Value = inv.TotalAfterTax;
+            row++;
+        }
+        ws.Cell(row, 1).Value = L("Total", "الإجمالي");
+        ws.Cell(row, 5).Value = invoices.Sum(i => i.Weight);
+        ws.Cell(row, 7).Value = invoices.Sum(i => i.Total);
+        ws.Cell(row, 8).Value = invoices.Sum(i => i.Tax);
+        ws.Cell(row, 9).Value = invoices.Sum(i => i.TotalAfterTax);
+        ws.Row(row).Style.Font.Bold = true;
+        ws.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
+        ws.Columns().AdjustToContents();
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        var carrierName = invoices.FirstOrDefault()?.Carrier?.Name ?? "Carrier";
+        var safeName = string.Concat(carrierName.Split(System.IO.Path.GetInvalidFileNameChars()));
+        return File(stream.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"SandCarrierReport_{safeName}_{DateTime.Today:yyyy-MM-dd}.xlsx");
+    }
+
+    public async Task<IActionResult> SandReport(DateTime? dateFrom, DateTime? dateTo, Guid? destinationId)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+
+        var query = _db.Invoices
+            .Include(i => i.Customer)
+            .Include(i => i.Carrier)
+            .Include(i => i.Destination)
+            .AsNoTracking()
+            .Where(i => !i.IsDeleted && i.MaterialType == MaterialType.Sand);
+
+        if (dateFrom.HasValue)      query = query.Where(i => i.InvoiceDate >= dateFrom.Value);
+        if (dateTo.HasValue)        query = query.Where(i => i.InvoiceDate <= dateTo.Value);
+        if (destinationId.HasValue) query = query.Where(i => i.DestinationId == destinationId.Value);
+
+        var invoices = await query.OrderByDescending(i => i.InvoiceDate).ToListAsync();
+
+        ViewBag.DateFrom              = dateFrom;
+        ViewBag.DateTo                = dateTo;
+        ViewBag.SelectedDestinationId = destinationId;
+        var destinations = await _db.SandDestinations.OrderBy(d => d.Name).ToListAsync();
+        ViewBag.Destinations = new SelectList(destinations, "Id", "Name", destinationId);
+
+        return View(invoices);
+    }
+
+    public async Task<IActionResult> ExportSandExcel(DateTime? dateFrom, DateTime? dateTo, Guid? destinationId)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+
+        var query = _db.Invoices
+            .Include(i => i.Customer)
+            .Include(i => i.Carrier)
+            .Include(i => i.Destination)
+            .AsNoTracking()
+            .Where(i => !i.IsDeleted && i.MaterialType == MaterialType.Sand);
+
+        if (dateFrom.HasValue)      query = query.Where(i => i.InvoiceDate >= dateFrom.Value);
+        if (dateTo.HasValue)        query = query.Where(i => i.InvoiceDate <= dateTo.Value);
+        if (destinationId.HasValue) query = query.Where(i => i.DestinationId == destinationId.Value);
+
+        var invoices = await query.OrderByDescending(i => i.InvoiceDate).ToListAsync();
+        var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        string L(string en, string ar) => isAr ? ar : en;
+
+        using var workbook = new XLWorkbook();
+        var ws1 = workbook.Worksheets.Add(L("Sand Invoices", "فواتير الرمل"));
+        if (isAr) ws1.RightToLeft = true;
+        ws1.Cell(1, 1).Value  = L("Invoice #",   "رقم الفاتورة");
+        ws1.Cell(1, 2).Value  = L("Date",        "التاريخ");
+        ws1.Cell(1, 3).Value  = L("Type",        "النوع");
+        ws1.Cell(1, 4).Value  = L("Customer",    "العميل");
+        ws1.Cell(1, 5).Value  = L("Carrier",     "الناقل");
+        ws1.Cell(1, 6).Value  = L("Destination", "الوجهة");
+        ws1.Cell(1, 7).Value  = L("Weight",      "الوزن");
+        ws1.Cell(1, 8).Value  = L("Total",       "الإجمالي");
+        ws1.Cell(1, 9).Value  = L("Tax",         "الضريبة");
+        ws1.Cell(1, 10).Value = L("Total+Tax",   "الإجمالي بعد الضريبة");
+        ws1.Row(1).Style.Font.Bold = true;
+        int row = 2;
+        foreach (var inv in invoices)
+        {
+            ws1.Cell(row, 1).Value  = inv.InvoiceNumber;
+            ws1.Cell(row, 2).Value  = inv.InvoiceDate.ToString("yyyy-MM-dd");
+            ws1.Cell(row, 3).Value  = inv.InvoiceType.ToString();
+            ws1.Cell(row, 4).Value  = inv.Customer?.Name ?? "";
+            ws1.Cell(row, 5).Value  = inv.Carrier?.Name  ?? "";
+            ws1.Cell(row, 6).Value  = inv.Destination?.Name ?? L("No destination", "بدون وجهة");
+            ws1.Cell(row, 7).Value  = inv.Weight;
+            ws1.Cell(row, 8).Value  = inv.Total;
+            ws1.Cell(row, 9).Value  = inv.Tax;
+            ws1.Cell(row, 10).Value = inv.TotalAfterTax;
+            row++;
+        }
+        ws1.Cell(row, 1).Value  = L("Total", "الإجمالي");
+        ws1.Cell(row, 7).Value  = invoices.Sum(i => i.Weight);
+        ws1.Cell(row, 8).Value  = invoices.Sum(i => i.Total);
+        ws1.Cell(row, 9).Value  = invoices.Sum(i => i.Tax);
+        ws1.Cell(row, 10).Value = invoices.Sum(i => i.TotalAfterTax);
+        ws1.Row(row).Style.Font.Bold = true;
+        ws1.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
+        ws1.Columns().AdjustToContents();
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        return File(stream.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"SandReport_{DateTime.Today:yyyy-MM-dd}.xlsx");
+    }
+
+    public async Task<IActionResult> ProfitSummary(int? year, int? month)
+    {
+        var now = DateTime.Today;
+        var y   = year  ?? now.Year;
+        var m   = month ?? now.Month;
+
+        var invoices = await _db.Invoices
+            .AsNoTracking()
+            .Where(i => !i.IsDeleted && i.InvoiceDate.Year == y && i.InvoiceDate.Month == m)
+            .Select(i => new { i.InvoiceType, i.Total })
+            .ToListAsync();
+
+        var sales     = invoices.Where(i => i.InvoiceType == InvoiceType.Customer).ToList();
+        var buys      = invoices.Where(i => i.InvoiceType == InvoiceType.Vendor).ToList();
+        var transport = invoices.Where(i => i.InvoiceType == InvoiceType.Carrier).ToList();
+
+        var salesTotal     = sales.Sum(i => i.Total);
+        var buysTotal      = buys.Sum(i => i.Total);
+        var transportTotal = transport.Sum(i => i.Total);
+        var netProfit      = salesTotal - buysTotal - transportTotal;
+
+        ViewBag.Year           = y;
+        ViewBag.Month          = m;
+        ViewBag.SalesTotal     = salesTotal;
+        ViewBag.SalesCount     = sales.Count;
+        ViewBag.BuysTotal      = buysTotal;
+        ViewBag.BuysCount      = buys.Count;
+        ViewBag.TransportTotal = transportTotal;
+        ViewBag.TransportCount = transport.Count;
+        ViewBag.NetProfit      = netProfit;
+        ViewBag.ProfitMargin   = salesTotal > 0 ? Math.Round(netProfit / salesTotal * 100, 1) : 0m;
+        ViewBag.Years          = Enumerable.Range(now.Year - 3, 4).Reverse().ToList();
+
+        return View();
+    }
+
+    public async Task<IActionResult> KpiDashboard(int? year, int? month)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        var now = DateTime.Today;
+        var y   = year  ?? now.Year;
+        var m   = month ?? now.Month;
+        if (m < 1 || m > 12) m = now.Month;
+        if (y < 2000 || y > now.Year + 1) y = now.Year;
+        var dto = await _reportService.GetKpiDashboardAsync(y, m);
+        ViewBag.Years = Enumerable.Range(now.Year - 3, 5).Reverse().ToList();
+        return View(dto);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveKpiTarget(string key, string value)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        decimal? v = string.IsNullOrWhiteSpace(value) ? null
+                   : decimal.TryParse(value, System.Globalization.NumberStyles.Any,
+                                      System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : null;
+        await _reportService.SaveKpiTargetsAsync(new Dictionary<string, decimal?> { [key] = v });
+        return Ok();
+    }
+
+    public async Task<IActionResult> KpiTargets()
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        var items = await _reportService.GetKpiTargetDefinitionsAsync();
+        return View(items);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> KpiTargets(IFormCollection form)
+    {
+        if (!User.HasPermission(Permissions.Reports.View)) return Forbid();
+        var targets = new Dictionary<string, decimal?>();
+        foreach (var key in form.Keys.Where(k => k.StartsWith("t_")))
+        {
+            var kpiKey = key[2..];
+            var raw    = form[key].ToString().Trim();
+            targets[kpiKey] = string.IsNullOrEmpty(raw) ? null : decimal.TryParse(raw, out var v) ? v : null;
+        }
+        await _reportService.SaveKpiTargetsAsync(targets);
+        TempData["Success"] = true;
+        return RedirectToAction(nameof(KpiTargets));
+    }
 }
