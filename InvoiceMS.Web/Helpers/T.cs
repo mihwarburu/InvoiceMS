@@ -216,15 +216,6 @@ public static class T
         ["No customer data"] = new() { ["ar"] = "لا توجد بيانات عملاء", ["en"] = "No customer data" },
         ["No vendor data"] = new() { ["ar"] = "لا توجد بيانات موردين", ["en"] = "No vendor data" },
         ["No carrier data"] = new() { ["ar"] = "لا توجد بيانات ناقلين", ["en"] = "No carrier data" },
-        // Material report summary card
-        ["Summary"] = new() { ["ar"] = "ملخص", ["en"] = "Summary" },
-        ["Amount"] = new() { ["ar"] = "المبلغ", ["en"] = "Amount" },
-        ["Net Amount"] = new() { ["ar"] = "صافي المبلغ", ["en"] = "Net Amount" },
-        ["Net"] = new() { ["ar"] = "الصافي", ["en"] = "Net" },
-        ["Cust"] = new() { ["ar"] = "عملاء", ["en"] = "Cust" },
-        ["Vend"] = new() { ["ar"] = "موردون", ["en"] = "Vend" },
-        ["Carr"] = new() { ["ar"] = "ناقلون", ["en"] = "Carr" },
-        ["Total Weight & Amount by material type"] = new() { ["ar"] = "إجمالي الوزن والمبلغ حسب نوع المادة", ["en"] = "Total weight & amount by material type" },
         ["Export Excel"] = new() { ["ar"] = "تصدير Excel", ["en"] = "Export Excel" },
         ["Jan"] = new() { ["ar"] = "يناير", ["en"] = "January" },
         ["Feb"] = new() { ["ar"] = "فبراير", ["en"] = "February" },
@@ -290,17 +281,8 @@ public static class T
         ["Add"] = new() { ["ar"] = "إضافة", ["en"] = "Add" },
 
         // Permissions — modules
-        ["Vouchers"]           = new() { ["ar"] = "السندات",             ["en"] = "Vouchers" },
-        ["Matching"]           = new() { ["ar"] = "المطابقة",            ["en"] = "Matching" },
-        ["LoadingOrders"]      = new() { ["ar"] = "أوامر التحميل",       ["en"] = "Loading Orders" },
-        ["BreakEven"]          = new() { ["ar"] = "نقطة التعادل",        ["en"] = "Break Even" },
-        ["EquipmentCompanies"] = new() { ["ar"] = "شركات المعدات",       ["en"] = "Equipment Companies" },
-        ["Equipments"]         = new() { ["ar"] = "المعدات",             ["en"] = "Equipments" },
-        ["EquipmentCards"]     = new() { ["ar"] = "بطاقات المعدات",      ["en"] = "Equipment Cards" },
-        ["Locations"]          = new() { ["ar"] = "المواقع",             ["en"] = "Locations" },
-        ["Employees"]          = new() { ["ar"] = "الموظفون",            ["en"] = "Employees" },
-        ["DailyReports"]       = new() { ["ar"] = "التقارير اليومية",    ["en"] = "Daily Reports" },
-        ["WeeklyReports"]      = new() { ["ar"] = "التقارير الأسبوعية", ["en"] = "Weekly Reports" },
+        ["Vouchers"] = new() { ["ar"] = "السندات",  ["en"] = "Vouchers" },
+        ["Matching"] = new() { ["ar"] = "المطابقة", ["en"] = "Matching" },
         ["Dashboard Disabled"] = new() { ["ar"] = "لوحة التحكم غير متاحة حالياً.", ["en"] = "The dashboard is currently unavailable." },
         ["Go to Dashboard"] = new() { ["ar"] = "الذهاب إلى لوحة التحكم", ["en"] = "Go to Dashboard" },
         ["Error"] = new() { ["ar"] = "خطأ", ["en"] = "Error" },
@@ -326,19 +308,7 @@ public static class T
         ["Deleted"] = new() { ["ar"] = "حُذف", ["en"] = "Deleted" },
         ["Vehicle"] = new() { ["ar"] = "مركبة", ["en"] = "Vehicle" },
         ["Invoice"] = new() { ["ar"] = "فاتورة", ["en"] = "Invoice" },
-        ["CashReceipt"] = new() { ["ar"] = "سند قبض", ["en"] = "Cash Receipt" },
-        ["VendorPayment"] = new() { ["ar"] = "سند دفع مورد", ["en"] = "Vendor Payment" },
-        ["CarrierPayment"] = new() { ["ar"] = "سند دفع ناقل", ["en"] = "Carrier Payment" },
     };
-
-    private static readonly System.Globalization.CultureInfo _inv = System.Globalization.CultureInfo.InvariantCulture;
-
-    private const string _sarImg = "<img src=\"/assets/systemaerp/images/saudi/symbol.svg\" alt=\"SAR\" style=\"height:1em;vertical-align:middle;margin-inline-end:3px\">";
-
-    public static Microsoft.AspNetCore.Html.HtmlString Sar(decimal value, string format = "N2")
-        => new($"{_sarImg}{value.ToString(format, _inv)}");
-
-    public static string Num(decimal value, string format = "N2") => value.ToString(format, _inv);
 
     public static string ShortName(string? name)
     {
@@ -353,6 +323,12 @@ public static class T
         if (_translations.TryGetValue(key, out var dict) &&
             dict.TryGetValue(lang, out var val))
             return val;
-        return key; // fallback to key
+        return key;
     }
+
+    public static string Sar(decimal amount)
+        => amount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture) + " ﷼";
+
+    public static string Num(decimal value, string format = "N2")
+        => value.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
 }

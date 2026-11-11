@@ -1,0 +1,473 @@
+@model List<InvoiceMS.Application.DTOs.Accounting.AccountNodeDto>
+@using InvoiceMS.Application.DTOs.Accounting
+@using InvoiceMS.Domain.Enums
+@using InvoiceMS.Web.Helpers
+@{
+    var lang  = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr  = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "شجرة الحسابات" : "Chart of Accounts";
+
+    var flat = (List<(AccountNodeDto node, int depth)>)ViewBag.FlatAccounts;
+
+    string TypeBadge(AccountType t) => t switch
+    {
+        AccountType.Asset     => "bg-info text-dark",
+        AccountType.Liability => "bg-warning text-dark",
+        AccountType.Equity    => "bg-secondary",
+        AccountType.Revenue   => "bg-success",
+        AccountType.Expense   => "bg-danger",
+        _ => "bg-light text-dark"
+    };
+    string TypeLabel(AccountType t) => t switch
+    {
+        AccountType.Asset     => isAr ? "أصول"       : "Asset",
+        AccountType.Liability => isAr ? "خصوم"       : "Liability",
+        AccountType.Equity    => isAr ? "حقوق ملكية" : "Equity",
+        AccountType.Revenue   => isAr ? "إيرادات"    : "Revenue",
+        AccountType.Expense   => isAr ? "مصروفات"    : "Expense",
+        _ => t.ToString()
+    };
+    string BalanceClass(decimal b) => b > 0 ? "text-success" : b < 0 ? "text-danger" : "text-muted";
+    string DrCrLabel(decimal b)   => b >= 0 ? (isAr ? "مد" : "Dr") : (isAr ? "دا" : "Cr");
+    string BalanceFmt(decimal b)  => $"{DrCrLabel(b)} {T.Sar(Math.Abs(b))}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2 class="mb-0">
+        <i class="bi bi-diagram-3 me-2" style="color:var(--clr-primary)"></i>
+        @ViewData["Title"]
+    </h2>
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-secondary btn-sm" id="btnExpandAll">
+            <i class="bi bi-arrows-expand me-1"></i>@(isAr ? "توسيع الكل" : "Expand All")
+        </button>
+        <button class="btn btn-outline-secondary btn-sm" id="btnCollapseAll">
+            <i class="bi bi-arrows-collapse me-1"></i>@(isAr ? "طي الكل" : "Collapse All")
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="openAddModal(null)">
+            <i class="bi bi-plus-circle me-1"></i>@(isAr ? "إضافة حساب" : "Add Account")
+        </button>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (!(bool)ViewBag.HasJournalData)
+{
+    <div class="alert alert-warning d-flex align-items-center gap-3">
+        <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+        <div class="flex-grow-1">
+            @if (isAr)
+            {
+                <span><strong>الأرصدة فارغة</strong> &mdash; لم يتم ترحيل البيانات بعد. توجد <strong>بيانات محاسبية</strong> من فواتير ومدفوعات جاهزة للترحيل إلى دفتر اليومية.</span>
+            }
+            else
+            {
+                <span><strong>Balances are empty</strong> &mdash; no journal entries exist yet. Existing invoices and payments are ready to be backfilled into the journal.</span>
+            }
+        </div>
+        <a href="/Accounting/Backfill" class="btn btn-warning btn-sm text-nowrap">
+            <i class="bi bi-arrow-repeat me-1"></i>
+            @(isAr ? "ترحيل البيانات الآن" : "Run Backfill Now")
+        </a>
+    </div>
+}
+
+@{
+    var assetsFlat  = flat.Where(f => f.node.AccountType == AccountType.Asset).ToList();
+    // var liabFlat    = flat.Where(f => f.node.AccountType == AccountType.Liability).ToList();
+    // var equityFlat  = flat.Where(f => f.node.AccountType == AccountType.Equity).ToList();
+    // var revenueFlat = flat.Where(f => f.node.AccountType == AccountType.Revenue).ToList();
+    // var expenseFlat = flat.Where(f => f.node.AccountType == AccountType.Expense).ToList();
+}
+
+@if (!flat.Any())
+{
+    <div class="alert alert-info">
+        @(isAr ? "لا توجد حسابات بعد." : "No accounts yet.")
+    </div>
+}
+else
+{
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0" id="accountsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:110px">@(isAr ? "الكود" : "Code")</th>
+                        <th>@(isAr ? "اسم الحساب" : "Account Name")</th>
+                        <th style="width:120px">@(isAr ? "النوع" : "Type")</th>
+                        <th class="text-end" style="width:130px">@(isAr ? "الرصيد" : "Balance")</th>
+                        <th class="text-center" style="width:120px">@(isAr ? "الإجراءات" : "Actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @* ── Assets ──────────────────────────────────────────── *@
+                    @foreach (var (node, depth) in assetsFlat)
+                    {
+                        bool hasChildren = node.Children.Any();
+                        string rowId     = node.Id.ToString();
+                        string parentId  = node.ParentId?.ToString() ?? "";
+                        bool   isRoot    = depth == 0;
+                        int    indent    = depth * 22;
+                        bool   startExpanded = Context.Request.Query["expand"] == "1";
+
+                        <tr id="row-@rowId"
+                            data-id="@rowId"
+                            data-parent="@parentId"
+                            data-depth="@depth"
+                            class="acct-row @(!startExpanded && depth > 0 ? "acct-hidden" : "")"
+                            @(startExpanded && hasChildren ? "data-open=true" : "")>
+                            <td>
+                                <code class="@(isRoot ? "fw-bold" : "")">@node.Code</code>
+                            </td>
+                            <td>
+                                <span style="display:inline-flex;align-items:center;padding-@(isAr ? "right" : "left"):@(indent)px">
+                                    @if (hasChildren)
+                                    {
+                                        <button class="btn btn-sm btn-link p-0 me-1 tree-toggle text-muted"
+                                                style="width:20px;line-height:1"
+                                                data-node="@rowId"
+                                                title="@(isAr ? "توسيع / طي" : "Expand / Collapse")">
+                                            <i class="@(startExpanded ? "bi bi-chevron-down" : "bi bi-chevron-right")" style="font-size:.75rem"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span style="display:inline-block;width:24px"></span>
+                                    }
+
+                                    @if (hasChildren)
+                                    {
+                                        <i class="bi bi-folder2 me-1 text-warning"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-file-earmark-text me-1 text-muted"></i>
+                                    }
+
+                                    @if (node.IsLeaf)
+                                    {
+                                        <a href="/Accounting/AccountLedger?accountId=@node.Id"
+                                           class="@(isRoot ? "fw-bold" : depth == 1 ? "fw-semibold" : "") text-decoration-none">
+                                            @(isAr ? node.NameAr : node.NameEn)
+                                            @if (!string.IsNullOrWhiteSpace(isAr ? node.NameEn : node.NameAr))
+                                            {
+                                                <small class="text-muted ms-1" style="font-size:.75em">
+                                                    @(isAr ? node.NameEn : node.NameAr)
+                                                </small>
+                                            }
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="@(isRoot ? "fw-bold" : depth == 1 ? "fw-semibold" : "")">
+                                            @(isAr ? node.NameAr : node.NameEn)
+                                            @if (!string.IsNullOrWhiteSpace(isAr ? node.NameEn : node.NameAr))
+                                            {
+                                                <small class="text-muted ms-1" style="font-size:.75em">
+                                                    @(isAr ? node.NameEn : node.NameAr)
+                                                </small>
+                                            }
+                                        </span>
+                                    }
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge @TypeBadge(node.AccountType)">@TypeLabel(node.AccountType)</span>
+                            </td>
+                            <td class="text-end @BalanceClass(node.Balance)">
+                                @if (node.Balance != 0 || node.IsLeaf)
+                                {
+                                    @BalanceFmt(node.Balance)
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button class="btn btn-sm btn-outline-secondary"
+                                            title="@(isAr ? "تعديل" : "Edit")"
+                                            onclick="openEditModal('@node.Id','@node.Code',
+                                                     '@node.NameAr.Replace("'","\\'")', '@node.NameEn.Replace("'","\\'")',
+                                                     '@((int)node.AccountType)', '@(node.ParentId?.ToString() ?? "")',
+                                                     '@node.OpeningBalance', @(node.IsLeaf ? "true" : "false"))">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-primary"
+                                            title="@(isAr ? "إضافة حساب فرعي" : "Add sub-account")"
+                                            onclick="openAddModal('@rowId')">
+                                        <i class="bi bi-plus"></i>
+                                    </button>
+                                    @if (!hasChildren)
+                                    {
+                                        <form asp-action="DeleteAccount" asp-route-id="@node.Id" method="post"
+                                              class="d-inline"
+                                              data-confirm="@(isAr ? $"حذف الحساب {node.NameAr}؟" : $"Delete account {node.NameEn}?")">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                    title="@(isAr ? "حذف" : "Delete")">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @* ── Liabilities ─────────────────── TODO ──────────── *@
+                    @* @foreach (var (node, depth) in liabFlat) { ... } *@
+
+                    @* ── Equity ──────────────────────── TODO ──────────── *@
+                    @* @foreach (var (node, depth) in equityFlat) { ... } *@
+
+                    @* ── Revenue ─────────────────────── TODO ──────────── *@
+                    @* @foreach (var (node, depth) in revenueFlat) { ... } *@
+
+                    @* ── Expenses ────────────────────── TODO ──────────── *@
+                    @* @foreach (var (node, depth) in expenseFlat) { ... } *@
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+}
+
+<!-- Add/Edit Modal -->
+<div class="modal fade" id="accountModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">@(isAr ? "حساب جديد" : "New Account")</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modalError" class="alert alert-danger d-none"></div>
+                <input type="hidden" id="accId" />
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@(isAr ? "الكود" : "Code") <span class="text-danger">*</span></label>
+                        <input type="text" id="accCode" class="form-control" placeholder="@(isAr ? "مثال: 1101" : "e.g. 1101")" />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">@(isAr ? "الاسم بالعربي" : "Arabic Name") <span class="text-danger">*</span></label>
+                        <input type="text" id="accNameAr" class="form-control" dir="rtl" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">@(isAr ? "الاسم بالإنجليزي" : "English Name")</label>
+                        <input type="text" id="accNameEn" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@(isAr ? "نوع الحساب" : "Account Type") <span class="text-danger">*</span></label>
+                        <select id="accType" class="form-select">
+                            <option value="1">@(isAr ? "أصول" : "Asset")</option>
+                            <option value="2">@(isAr ? "خصوم" : "Liability")</option>
+                            <option value="3">@(isAr ? "حقوق ملكية" : "Equity")</option>
+                            <option value="4">@(isAr ? "إيرادات" : "Revenue")</option>
+                            <option value="5">@(isAr ? "مصروفات" : "Expense")</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">@(isAr ? "الرصيد الافتتاحي" : "Opening Balance")</label>
+                        <input type="number" id="accOpening" class="form-control" step="0.01" value="0" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">@(isAr ? "الحساب الأب" : "Parent Account")</label>
+                        <select id="accParent" class="form-select">
+                            <option value="">— @(isAr ? "لا يوجد (حساب رئيسي)" : "None (root account)") —</option>
+                            @foreach (var (node, depth) in flat)
+                            {
+                                var prefix = new string('　', depth);
+                                <option value="@node.Id">@prefix@node.Code — @(isAr ? node.NameAr : node.NameEn)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="accIsLeaf" checked />
+                            <label class="form-check-label" for="accIsLeaf">
+                                @(isAr ? "حساب ختامي (يقبل القيود)" : "Leaf account (can post entries)")
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T.Get("Cancel", lang)</button>
+                <button type="button" class="btn btn-primary" id="btnSaveAccount">
+                    <i class="bi bi-check-lg me-1"></i>@T.Get("Save", lang)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    // ── Tree expand/collapse ───────────────────────────────────────────────
+
+    function getDirectChildren(nodeId) {
+        return document.querySelectorAll(`tr.acct-row[data-parent="${nodeId}"]`);
+    }
+
+    function collapseNode(nodeId) {
+        getDirectChildren(nodeId).forEach(row => {
+            row.classList.add('acct-hidden');
+            const btn = row.querySelector('.tree-toggle i');
+            if (btn) btn.className = 'bi bi-chevron-right';
+            collapseNode(row.dataset.id);
+        });
+    }
+
+    function toggleNode(nodeId, btn) {
+        const icon    = btn.querySelector('i');
+        const isOpen  = icon.classList.contains('bi-chevron-down');
+
+        if (isOpen) {
+            icon.className = 'bi bi-chevron-right';
+            collapseNode(nodeId);
+            getDirectChildren(nodeId).forEach(r => r.classList.add('acct-hidden'));
+        } else {
+            icon.className = 'bi bi-chevron-down';
+            getDirectChildren(nodeId).forEach(r => r.classList.remove('acct-hidden'));
+        }
+    }
+
+    document.querySelectorAll('.tree-toggle').forEach(btn => {
+        btn.addEventListener('click', () => toggleNode(btn.dataset.node, btn));
+    });
+
+    document.getElementById('btnExpandAll')?.addEventListener('click', () => {
+        document.querySelectorAll('tr.acct-row').forEach(r => r.classList.remove('acct-hidden'));
+        document.querySelectorAll('.tree-toggle i').forEach(i => i.className = 'bi bi-chevron-down');
+    });
+
+    document.getElementById('btnCollapseAll')?.addEventListener('click', () => {
+        document.querySelectorAll('tr.acct-row[data-depth!="0"]').forEach(r => r.classList.add('acct-hidden'));
+        document.querySelectorAll('.tree-toggle i').forEach(i => i.className = 'bi bi-chevron-right');
+    });
+
+    // delete confirm
+    document.querySelectorAll('form[data-confirm]').forEach(form => {
+        form.addEventListener('submit', e => {
+            if (!confirm(form.dataset.confirm)) e.preventDefault();
+        });
+    });
+
+    // ── Add / Edit Modal ──────────────────────────────────────────────────
+
+    const modal = new bootstrap.Modal(document.getElementById('accountModal'));
+
+    window.openAddModal = function (parentId) {
+        document.getElementById('accId').value      = '';
+        document.getElementById('accCode').value    = '';
+        document.getElementById('accNameAr').value  = '';
+        document.getElementById('accNameEn').value  = '';
+        document.getElementById('accType').value    = '1';
+        document.getElementById('accParent').value  = parentId ?? '';
+        document.getElementById('accOpening').value = '0';
+        document.getElementById('accIsLeaf').checked = true;
+        document.getElementById('modalTitle').innerHTML = '@Html.Raw(isAr ? "حساب جديد" : "New Account")';
+        document.getElementById('modalError').classList.add('d-none');
+        modal.show();
+    };
+
+    window.openEditModal = function (id, code, nameAr, nameEn, type, parentId, opening, isLeaf) {
+        document.getElementById('accId').value      = id;
+        document.getElementById('accCode').value    = code;
+        document.getElementById('accNameAr').value  = nameAr;
+        document.getElementById('accNameEn').value  = nameEn;
+        document.getElementById('accType').value    = type;
+        document.getElementById('accParent').value  = parentId;
+        document.getElementById('accOpening').value = opening;
+        document.getElementById('accIsLeaf').checked = isLeaf;
+        document.getElementById('modalTitle').innerHTML = '@Html.Raw(isAr ? "تعديل الحساب" : "Edit Account")';
+        document.getElementById('modalError').classList.add('d-none');
+        modal.show();
+    };
+
+    document.getElementById('btnSaveAccount').addEventListener('click', async () => {
+        const errBox = document.getElementById('modalError');
+        errBox.classList.add('d-none');
+
+        const id    = document.getElementById('accId').value;
+        const code  = document.getElementById('accCode').value.trim();
+        const nameAr = document.getElementById('accNameAr').value.trim();
+
+        if (!code || !nameAr) {
+            errBox.textContent = '@(isAr ? "الكود والاسم بالعربي مطلوبان" : "Code and Arabic name are required.")';
+            errBox.classList.remove('d-none');
+            return;
+        }
+
+        const payload = {
+            id:             id || null,
+            code:           code,
+            nameAr:         nameAr,
+            nameEn:         document.getElementById('accNameEn').value.trim(),
+            accountType:    parseInt(document.getElementById('accType').value),
+            parentId:       document.getElementById('accParent').value || null,
+            openingBalance: parseFloat(document.getElementById('accOpening').value) || 0,
+            isLeaf:         document.getElementById('accIsLeaf').checked
+        };
+
+        const btn = document.getElementById('btnSaveAccount');
+        btn.disabled = true;
+        try {
+            const res = await fetch('@Url.Action("SaveAccount")', {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body:    JSON.stringify(payload)
+            });
+            if (res.ok) {
+                const data = await res.json();
+                modal.hide();
+                location.href = '/Accounting/ChartOfAccounts?expand=1&highlight=' + data.id;
+            }
+            else {
+                const msg = await res.text();
+                errBox.textContent = msg || '@(isAr ? "حدث خطأ أثناء الحفظ" : "Save failed.")';
+                errBox.classList.remove('d-none');
+            }
+        } finally {
+            btn.disabled = false;
+        }
+    });
+}());
+
+// Highlight & scroll to newly saved account
+(function () {
+    const params  = new URLSearchParams(location.search);
+    const hlId    = params.get('highlight');
+    if (!hlId) return;
+    const row = document.getElementById('row-' + hlId);
+    if (!row) return;
+    row.classList.add('acct-highlight');
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Clean URL without reloading
+    history.replaceState(null, '', '/Accounting/ChartOfAccounts?expand=1');
+}());
+</script>
+<style>
+    .acct-hidden { display: none !important; }
+    .tree-toggle { border: none; background: none; }
+    .tree-toggle:hover { color: var(--clr-primary) !important; }
+    .acct-row td { vertical-align: middle; }
+    @@keyframes rowFlash {
+        0%   { background-color: #fff9c4; }
+        60%  { background-color: #fff9c4; }
+        100% { background-color: transparent; }
+    }
+    .acct-highlight { animation: rowFlash 2s ease forwards; }
+</style>
+}

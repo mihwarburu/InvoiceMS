@@ -1,10 +1,8 @@
 using System.Security.Claims;
 using InvoiceMS.Application.Interfaces;
-using InvoiceMS.Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace InvoiceMS.Web.Controllers;
@@ -17,22 +15,19 @@ public class ProfileController : Controller
     private readonly IStorageService            _storage;
     private readonly IEmailOtpService           _emailOtp;
     private readonly IMemoryCache               _cache;
-    private readonly AppDbContext               _db;
 
     public ProfileController(
         UserManager<IdentityUser>  userManager,
         SignInManager<IdentityUser> signInManager,
         IStorageService            storage,
         IEmailOtpService           emailOtp,
-        IMemoryCache               cache,
-        AppDbContext               db)
+        IMemoryCache               cache)
     {
         _userManager   = userManager;
         _signInManager = signInManager;
         _storage       = storage;
         _emailOtp      = emailOtp;
         _cache         = cache;
-        _db            = db;
     }
 
     [HttpGet]
@@ -124,16 +119,14 @@ public class ProfileController : Controller
                 return View(model);
             }
 
-            var avatarUrl = await _storage.UploadAvatarAsync(user.Id, ext, avatarFile.OpenReadStream());
-
-            var dbClaim = await _db.UserClaims
-                .FirstOrDefaultAsync(c => c.UserId == user.Id && c.ClaimType == "avatar");
-            if (dbClaim != null)
-                dbClaim.ClaimValue = avatarUrl;
+            var freshForAvatar  = await _userManager.FindByIdAsync(user.Id) ?? user;
+            var avatarUrl       = await _storage.UploadAvatarAsync(user.Id, ext, avatarFile.OpenReadStream());
+            var freshClaims     = await _userManager.GetClaimsAsync(freshForAvatar);
+            var avatarClaim     = freshClaims.FirstOrDefault(c => c.Type == "avatar");
+            if (avatarClaim != null)
+                await _userManager.ReplaceClaimAsync(freshForAvatar, avatarClaim, new Claim("avatar", avatarUrl));
             else
-                _db.UserClaims.Add(new IdentityUserClaim<string>
-                    { UserId = user.Id, ClaimType = "avatar", ClaimValue = avatarUrl });
-            await _db.SaveChangesAsync();
+                await _userManager.AddClaimAsync(freshForAvatar, new Claim("avatar", avatarUrl));
 
             model.AvatarPath = avatarUrl;
         }

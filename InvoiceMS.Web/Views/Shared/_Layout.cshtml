@@ -946,6 +946,63 @@
             </a> *@
             @if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
             {
+                var _acctCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Accounting";
+                var _acctAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+                <div class="sidebar-section-label">@(_isAr ? "المحاسبة" : "Accounting")</div>
+                <a class="sidebar-link @(_acctCtrl && _acctAction == "ChartOfAccounts" ? "active" : "")"
+                   asp-controller="Accounting" asp-action="ChartOfAccounts">
+                    <i class="bi bi-diagram-3"></i>
+                    @(_isAr ? "شجرة الحسابات" : "Chart of Accounts")
+                </a>
+                <a class="sidebar-link @(_acctCtrl && _acctAction == "ManualEntry" ? "active" : "")"
+                   asp-controller="Accounting" asp-action="ManualEntry">
+                    <i class="bi bi-journal-plus"></i>
+                    @(_isAr ? "قيد يدوي" : "Manual Entry")
+                </a>
+                @*
+                <a class="sidebar-link @(_acctCtrl && _acctAction == "Backfill" ? "active" : "")"
+                   asp-controller="Accounting" asp-action="Backfill">
+                    <i class="bi bi-journal-bookmark-fill"></i>
+                    @(_isAr ? "ترحيل البيانات" : "Data Backfill")
+                </a>
+                *@
+                <a class="sidebar-link @(_acctCtrl && _acctAction == "JournalList" ? "active" : "")"
+                   asp-controller="Accounting" asp-action="JournalList">
+                    <i class="bi bi-journal-text"></i>
+                    @(_isAr ? "القيود اليومية" : "Journal Entries")
+                </a>
+                @*
+                <a class="sidebar-link @(_acctCtrl && _acctAction == "AccountLedger" ? "active" : "")"
+                   asp-controller="Accounting" asp-action="AccountLedger">
+                    <i class="bi bi-book"></i>
+                    @(_isAr ? "دفتر الأستاذ" : "Account Ledger")
+                </a>
+                <a class="sidebar-link @(_acctCtrl && _acctAction == "TrialBalance" ? "active" : "")"
+                   asp-controller="Accounting" asp-action="TrialBalance">
+                    <i class="bi bi-table"></i>
+                    @(_isAr ? "ميزان المراجعة" : "Trial Balance")
+                </a>
+                *@
+                @*
+                <a class="sidebar-link @(_acctCtrl ? "active" : "")"
+                   asp-controller="Accounting" asp-action="IncomeStatement">
+                    <i class="bi bi-bar-chart-line"></i>
+                    @(_isAr ? "قائمة الدخل" : "Income Statement")
+                </a>
+                <a class="sidebar-link @(_acctCtrl ? "active" : "")"
+                   asp-controller="Accounting" asp-action="BalanceSheet">
+                    <i class="bi bi-layout-split"></i>
+                    @(_isAr ? "الميزانية العمومية" : "Balance Sheet")
+                </a>
+                <a class="sidebar-link @(_acctCtrl ? "active" : "")"
+                   asp-controller="Accounting" asp-action="Reconcile">
+                    <i class="bi bi-clipboard2-check"></i>
+                    @(_isAr ? "مطابقة الأرصدة" : "Reconciliation")
+                </a>
+                *@
+            }
+            @if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
+            {
                 var _adminCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Admin";
                 var _adminAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
                 var _adminOpen   = _adminCtrl;

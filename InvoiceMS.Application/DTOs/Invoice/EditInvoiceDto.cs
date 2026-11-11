@@ -30,6 +30,7 @@ public class EditInvoiceDto
     public decimal Total { get; set; }
     public decimal Tax { get; set; }
     public decimal TotalAfterTax { get; set; }
+    public decimal TotalAmount { get => TotalAfterTax; set => TotalAfterTax = value; }
     public decimal TransportPrice { get; set; }
 
     public string? Description { get; set; }

@@ -1,0 +1,218 @@
+@model InvoiceMS.Application.DTOs.Accounting.SaveJournalEntryDto
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "قيد يدوي" : "Manual Journal Entry";
+    var accounts = (List<InvoiceMS.Application.DTOs.Accounting.AccountNodeDto>)ViewBag.Accounts;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-journal-plus me-2"></i>@ViewData["Title"]</h2>
+    <a asp-action="JournalList" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@T.Get("Back", lang)
+    </a>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger">
+        @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        { <div>@err.ErrorMessage</div> }
+    </div>
+}
+
+<form asp-action="ManualEntry" method="post">
+    @Html.AntiForgeryToken()
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">@(isAr ? "التاريخ" : "Date") <span class="text-danger">*</span></label>
+                    <input type="date" name="Date" class="form-control"
+                           value="@(Model?.Date.ToString("yyyy-MM-dd") ?? DateTime.Today.ToString("yyyy-MM-dd"))" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@(isAr ? "البيان (عربي)" : "Description (Arabic)")</label>
+                    <input type="text" name="DescriptionAr" class="form-control" dir="rtl"
+                           value="@Model?.DescriptionAr" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">@(isAr ? "البيان (إنجليزي)" : "Description (English)")</label>
+                    <input type="text" name="DescriptionEn" class="form-control"
+                           value="@Model?.DescriptionEn" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>@(isAr ? "سطور القيد" : "Journal Lines")</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="addLine()">
+                <i class="bi bi-plus"></i> @(isAr ? "إضافة سطر" : "Add Line")
+            </button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" id="linesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:220px">@(isAr ? "الحساب" : "Account")</th>
+                            <th style="width:200px">@(isAr ? "الطرف المعني" : "Party")</th>
+                            <th class="text-end" style="width:130px">@(isAr ? "مدين" : "Debit")</th>
+                            <th class="text-end" style="width:130px">@(isAr ? "دائن" : "Credit")</th>
+                            <th style="width:180px">@(isAr ? "بيان" : "Notes")</th>
+                            <th style="width:40px"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="linesBody">
+                    </tbody>
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td>@(isAr ? "الإجمالي" : "Total")</td>
+                            <td class="text-end" id="totalDebit">0.00</td>
+                            <td class="text-end" id="totalCredit">0.00</td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="balanceAlert" class="alert alert-danger d-none">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        @(isAr ? "مجموع المدين يجب أن يساوي مجموع الدائن" : "Debits must equal Credits")
+        — <span id="balanceDiff"></span>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-success" id="saveBtn" onclick="return beforeSave()">
+            <i class="bi bi-save me-1"></i>@T.Get("Save", lang)
+        </button>
+        <a asp-action="JournalList" class="btn btn-outline-secondary">@T.Get("Cancel", lang)</a>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+var lineIndex = 0;
+var accountOptions = `@foreach (var a in accounts) {<text><option value="@a.Id" data-code="@a.Code">@a.Code — @(isAr ? a.NameAr : a.NameEn)</option></text>}`;
+
+var partyLists = {
+    "1102": { type: 0, label: "@(isAr ? "البنك" : "Bank")",     options: @Html.Raw(ViewBag.BanksJson)     },
+    "1103": { type: 1, label: "@(isAr ? "عميل" : "Customer")",  options: @Html.Raw(ViewBag.CustomersJson) },
+    "2101": { type: 2, label: "@(isAr ? "مورد" : "Vendor")",    options: @Html.Raw(ViewBag.VendorsJson)   },
+    "2102": { type: 3, label: "@(isAr ? "ناقل" : "Carrier")",   options: @Html.Raw(ViewBag.CarriersJson)  },
+    "1105": { type: 4, label: "@(isAr ? "موظف" : "Employee")",  options: @Html.Raw(ViewBag.EmployeesJson) }
+};
+
+function addLine() {
+    var i = lineIndex++;
+    var row = `<tr id="line_${i}">
+        <td>
+            <select name="Lines[${i}].AccountNodeId" class="form-select form-select-sm acct-select" data-idx="${i}" onchange="onAccountChange(this)" required>
+                <option value="">— @(isAr ? "اختر" : "Select") —</option>
+                ${accountOptions}
+            </select>
+        </td>
+        <td id="party_cell_${i}">
+            <input type="hidden" name="Lines[${i}].PartyType" value="0" />
+            <input type="hidden" name="Lines[${i}].PartyId"   value="" />
+            <input type="hidden" name="Lines[${i}].PartyName" value="" />
+            <span class="text-muted small">—</span>
+        </td>
+        <td><input type="number" name="Lines[${i}].Debit"  class="form-control form-control-sm text-end" step="0.01" min="0" value="0" oninput="updateTotals()" /></td>
+        <td><input type="number" name="Lines[${i}].Credit" class="form-control form-control-sm text-end" step="0.01" min="0" value="0" oninput="updateTotals()" /></td>
+        <td><input type="text"   name="Lines[${i}].Notes"  class="form-control form-control-sm" /></td>
+        <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeLine(${i})"><i class="bi bi-x"></i></button></td>
+    </tr>`;
+    document.getElementById('linesBody').insertAdjacentHTML('beforeend', row);
+    updateTotals();
+}
+
+function onAccountChange(sel) {
+    var i    = sel.dataset.idx;
+    var code = sel.options[sel.selectedIndex]?.dataset.code || '';
+    var cell = document.getElementById('party_cell_' + i);
+    var pl   = partyLists[code];
+
+    if (pl) {
+        var opts = pl.options.map(o => `<option value="${o.id}">${o.name}</option>`).join('');
+        cell.innerHTML = `
+            <input type="hidden" name="Lines[${i}].PartyType" value="${pl.type}" />
+            <input type="hidden" name="Lines[${i}].PartyId"   value="" id="pid_${i}" />
+            <input type="hidden" name="Lines[${i}].PartyName" value="" id="pname_${i}" />
+            <select class="form-select form-select-sm" onchange="onPartyChange(this,${i})" >
+                <option value="">— ${pl.label} —</option>
+                ${opts}
+            </select>`;
+    } else {
+        cell.innerHTML = `
+            <input type="hidden" name="Lines[${i}].PartyType" value="0" />
+            <input type="hidden" name="Lines[${i}].PartyId"   value="" />
+            <input type="hidden" name="Lines[${i}].PartyName" value="" />
+            <span class="text-muted small">—</span>`;
+    }
+}
+
+function onPartyChange(sel, i) {
+    var opt = sel.options[sel.selectedIndex];
+    document.getElementById('pid_'   + i).value = opt.value;
+    document.getElementById('pname_' + i).value = opt.text;
+}
+
+function removeLine(i) {
+    var row = document.getElementById('line_' + i);
+    if (row) row.remove();
+    updateTotals();
+}
+
+function updateTotals() {
+    var debits  = document.querySelectorAll('[name$=".Debit"]');
+    var credits = document.querySelectorAll('[name$=".Credit"]');
+    var td = 0, tc = 0;
+    debits.forEach(el  => td += parseFloat(el.value) || 0);
+    credits.forEach(el => tc += parseFloat(el.value) || 0);
+    document.getElementById('totalDebit').textContent  = td.toFixed(2);
+    document.getElementById('totalCredit').textContent = tc.toFixed(2);
+    var diff = Math.abs(td - tc);
+    var balanced = diff <= 0.01;
+    document.getElementById('totalDebit').className  = balanced ? 'text-end text-success fw-bold' : 'text-end text-danger fw-bold';
+    document.getElementById('totalCredit').className = balanced ? 'text-end text-success fw-bold' : 'text-end text-danger fw-bold';
+    var alert = document.getElementById('balanceAlert');
+    if (balanced) {
+        alert.classList.add('d-none');
+    } else {
+        alert.classList.remove('d-none');
+        document.getElementById('balanceDiff').textContent = 'الفرق: ' + diff.toFixed(2) + ' ﷼';
+    }
+}
+
+function beforeSave() {
+    // Re-index all lines sequentially before submit to fix sparse index issue
+    var rows = document.querySelectorAll('#linesBody tr');
+    rows.forEach((row, idx) => {
+        row.querySelectorAll('[name]').forEach(el => {
+            el.name = el.name.replace(/Lines\[\d+\]/, 'Lines[' + idx + ']');
+        });
+    });
+    // Block if not balanced
+    var debits  = document.querySelectorAll('[name$=".Debit"]');
+    var credits = document.querySelectorAll('[name$=".Credit"]');
+    var td = 0, tc = 0;
+    debits.forEach(el  => td += parseFloat(el.value) || 0);
+    credits.forEach(el => tc += parseFloat(el.value) || 0);
+    if (Math.abs(td - tc) > 0.01) {
+        document.getElementById('balanceAlert').classList.remove('d-none');
+        document.getElementById('balanceDiff').textContent = 'الفرق: ' + Math.abs(td - tc).toFixed(2) + ' ﷼';
+        return false;
+    }
+    return true;
+}
+
+// Start with 2 lines
+addLine(); addLine();
+</script>
+}

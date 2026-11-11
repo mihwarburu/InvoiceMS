@@ -1,0 +1,227 @@
+using System.Security.Claims;
+using InvoiceMS.Application.Constants;
+using InvoiceMS.Application.DTOs.Accounting;
+using InvoiceMS.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace InvoiceMS.Web.Controllers;
+
+[Authorize(Roles = "Admin,SuperAdmin")]
+public class AccountingController : Controller
+{
+    private readonly IAccountingService _accounting;
+    private readonly ICustomerService   _customers;
+    private readonly IVendorService     _vendors;
+    private readonly ICarrierService    _carriers;
+    private readonly IEmployeeService   _employees;
+
+    public AccountingController(
+        IAccountingService accounting,
+        ICustomerService   customers,
+        IVendorService     vendors,
+        ICarrierService    carriers,
+        IEmployeeService   employees)
+    {
+        _accounting = accounting;
+        _customers  = customers;
+        _vendors    = vendors;
+        _carriers   = carriers;
+        _employees  = employees;
+    }
+
+    // ── Chart of Accounts ─────────────────────────────────────────────────
+
+    public async Task<IActionResult> ChartOfAccounts()
+    {
+        await _accounting.SeedDefaultChartAsync();
+        var tree = await _accounting.GetChartOfAccountsAsync();
+
+        var flat = new List<(AccountNodeDto node, int depth)>();
+        void Flatten(IEnumerable<AccountNodeDto> nodes, int d = 0)
+        {
+            foreach (var n in nodes) { flat.Add((n, d)); Flatten(n.Children, d + 1); }
+        }
+        Flatten(tree);
+        ViewBag.FlatAccounts    = flat;
+        ViewBag.HasJournalData  = await _accounting.HasJournalEntriesAsync();
+
+        return View(tree);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SaveAccount([FromBody] SaveAccountNodeDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Code) || string.IsNullOrWhiteSpace(dto.NameAr))
+            return BadRequest("Code and Arabic name are required.");
+        var id = await _accounting.SaveAccountAsync(dto);
+        return Ok(new { id });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> DeleteAccount(Guid id)
+    {
+        await _accounting.DeleteAccountAsync(id);
+        return RedirectToAction(nameof(ChartOfAccounts));
+    }
+
+    // ── Manual Journal Entry ──────────────────────────────────────────────
+
+    private async Task PopulateManualEntryViewBag()
+    {
+        await _accounting.SeedDefaultChartAsync();
+        var accounts = await _accounting.GetFlatAccountsAsync();
+        ViewBag.Accounts      = accounts.Where(a => a.IsLeaf).ToList();
+        ViewBag.CustomersJson = System.Text.Json.JsonSerializer.Serialize((await _customers.GetAllAsync()).Select(c => new { id = c.Id, name = c.Name }));
+        ViewBag.VendorsJson   = System.Text.Json.JsonSerializer.Serialize((await _vendors.GetAllAsync()).Select(v => new { id = v.Id, name = v.Name }));
+        ViewBag.CarriersJson  = System.Text.Json.JsonSerializer.Serialize((await _carriers.GetAllAsync()).Select(c => new { id = c.Id, name = c.Name }));
+        ViewBag.EmployeesJson = System.Text.Json.JsonSerializer.Serialize((await _employees.GetAllAsync()).Select(e => new { id = e.Id, name = e.Name }));
+        ViewBag.BanksJson     = System.Text.Json.JsonSerializer.Serialize(
+            Enum.GetValues<InvoiceMS.Domain.Enums.BankName>()
+                .Select(b => new { id = "", name = b switch {
+                    InvoiceMS.Domain.Enums.BankName.AlRajhi => "بنك الراجحي",
+                    InvoiceMS.Domain.Enums.BankName.Inma    => "بنك إنماء",
+                    _                                       => b.ToString()
+                }}));
+    }
+
+    public async Task<IActionResult> ManualEntry()
+    {
+        await PopulateManualEntryViewBag();
+        return View();
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ManualEntry(SaveJournalEntryDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            await PopulateManualEntryViewBag();
+            return View(dto);
+        }
+
+        var lines = dto.Lines.Where(l => l.Debit > 0 || l.Credit > 0).ToList();
+        if (lines.Count < 2)
+        {
+            ModelState.AddModelError("", "يجب إدخال سطرين على الأقل / At least 2 lines required.");
+            await PopulateManualEntryViewBag();
+            return View(dto);
+        }
+
+        var totalDebit  = lines.Sum(l => l.Debit);
+        var totalCredit = lines.Sum(l => l.Credit);
+        if (Math.Abs(totalDebit - totalCredit) > 0.01m)
+        {
+            ModelState.AddModelError("", "مجموع المدين يجب أن يساوي مجموع الدائن / Debits must equal credits.");
+            await PopulateManualEntryViewBag();
+            return View(dto);
+        }
+
+        dto.Lines = lines;
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        var id = await _accounting.CreateJournalEntryAsync(dto, userId);
+        TempData["Success"] = "تم حفظ القيد بنجاح";
+        return RedirectToAction(nameof(JournalList));
+    }
+
+    // ── Journal List ──────────────────────────────────────────────────────
+
+    public async Task<IActionResult> JournalList(DateTime? from, DateTime? to)
+    {
+        var entries = await _accounting.GetJournalEntriesAsync(from, to);
+        ViewBag.From = from;
+        ViewBag.To   = to;
+        return View(entries);
+    }
+
+    public async Task<IActionResult> JournalDetails(Guid id)
+    {
+        var entry = await _accounting.GetJournalEntryAsync(id);
+        if (entry == null) return NotFound();
+        return View(entry);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteJournalEntry(Guid id)
+    {
+        await _accounting.DeleteJournalEntryAsync(id);
+        TempData["Success"] = "تم حذف القيد";
+        return RedirectToAction(nameof(JournalList));
+    }
+
+    // ── Backfill ──────────────────────────────────────────────────────────
+
+    public IActionResult Backfill() => View();
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Backfill(string confirm)
+    {
+        var userId  = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        var created = await _accounting.BackfillAsync(userId);
+        TempData["Success"] = $"تم ترحيل {created} قيد محاسبي من البيانات الموجودة";
+        return RedirectToAction(nameof(JournalList));
+    }
+
+    // ── Account Ledger ────────────────────────────────────────────────────
+
+    public async Task<IActionResult> AccountLedger(Guid? accountId, DateTime? from, DateTime? to)
+    {
+        var accounts = await _accounting.GetFlatAccountsAsync();
+        ViewBag.Accounts  = accounts.Where(a => a.IsLeaf).ToList();
+        ViewBag.AccountId = accountId;
+        ViewBag.From      = from;
+        ViewBag.To        = to;
+
+        if (accountId.HasValue)
+        {
+            var account = accounts.FirstOrDefault(a => a.Id == accountId);
+            ViewBag.SelectedAccount = account;
+
+            var entries = await _accounting.GetJournalEntriesAsync(from, to);
+            var ledger  = entries
+                .SelectMany(e => e.Lines
+                    .Where(l => l.AccountNodeId == accountId.Value)
+                    .Select(l => new LedgerRowVm
+                    {
+                        Date          = e.Date,
+                        EntryNumber   = e.EntryNumber,
+                        DescriptionAr = e.DescriptionAr,
+                        DescriptionEn = e.DescriptionEn,
+                        Debit         = l.Debit,
+                        Credit        = l.Credit,
+                        Notes         = l.Notes
+                    }))
+                .OrderBy(x => x.Date)
+                .ToList();
+            ViewBag.Ledger = ledger;
+        }
+
+        return View();
+    }
+
+    // ── Trial Balance ──────────────────────────────────────────────────────
+
+    public async Task<IActionResult> TrialBalance(DateTime? from, DateTime? to)
+    {
+        var fromDate = from ?? new DateTime(DateTime.Today.Year, 1, 1);
+        var toDate   = to   ?? DateTime.Today;
+        var rows     = await _accounting.GetTrialBalanceAsync(fromDate, toDate);
+        ViewBag.From = fromDate;
+        ViewBag.To   = toDate;
+        return View(rows);
+    }
+}
+
+public class LedgerRowVm
+{
+    public DateTime Date          { get; set; }
+    public string   EntryNumber   { get; set; } = "";
+    public string   DescriptionAr { get; set; } = "";
+    public string   DescriptionEn { get; set; } = "";
+    public decimal  Debit         { get; set; }
+    public decimal  Credit        { get; set; }
+    public string?  Notes         { get; set; }
+}

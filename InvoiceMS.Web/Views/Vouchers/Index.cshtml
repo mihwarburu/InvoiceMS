@@ -9,28 +9,14 @@
     var selCustomerId   = ViewBag.SelectedCustomerId as Guid?;
     var selCustomer     = ViewBag.SelectedCustomer as CustomerDto;
     var customerTotal   = ViewBag.CustomerTotal as decimal? ?? 0m;
-    var totalWeight     = ViewBag.TotalWeight    as decimal? ?? 0m;
-    var totalBeforeTax  = ViewBag.TotalBeforeTax as decimal? ?? 0m;
-    var totalVat        = ViewBag.TotalVat       as decimal? ?? 0m;
     var dateFrom        = ViewBag.DateFrom as DateTime?;
     var dateTo          = ViewBag.DateTo as DateTime?;
-    var page            = (int)(ViewBag.Page      ?? 1);
-    var pageCount       = (int)(ViewBag.PageCount ?? 1);
-    var totalCount      = (int)(ViewBag.TotalCount ?? 0);
-    ViewBag.PaginationController = "Vouchers";
-    ViewBag.PaginationAction     = "Index";
-    ViewBag.PaginationRoute      = new Dictionary<string, string?>
-    {
-        ["customerId"] = (ViewBag.SelectedCustomerId as Guid?)?.ToString(),
-        ["dateFrom"]   = (ViewBag.DateFrom as DateTime?)?.ToString("yyyy-MM-dd"),
-        ["dateTo"]     = (ViewBag.DateTo   as DateTime?)?.ToString("yyyy-MM-dd")
-    };
 }
 
 <div class="d-flex align-items-center mb-4 gap-3">
     <h2 class="mb-0">
         <i class="bi bi-receipt text-primary me-2"></i>
-        @(isAr  ? "سندات القبض" : "Cash Receipt Vouchers")
+        @(isAr ? "سندات القبض" : "Cash Receipt Vouchers")
     </h2>
 </div>
 
@@ -39,9 +25,9 @@
     <div class="card-body">
         <form method="get" class="row g-3 align-items-end">
             <div class="col-md-4">
-                <label class="form-label fw-semibold">@(isAr  ? "العميل" : "Customer")</label>
+                <label class="form-label fw-semibold">@(isAr ? "العميل" : "Customer")</label>
                 <select name="customerId" class="form-select">
-                    <option value="">— @(isAr  ? "اختر العميل" : "Select a customer") —</option>
+                    <option value="">— @(isAr ? "اختر العميل" : "Select a customer") —</option>
                     @foreach (var c in customers)
                     {
                         if (c.Id == selCustomerId)
@@ -56,20 +42,24 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">@(isAr  ? "من" : "Date From")</label>
+                <label class="form-label fw-semibold">@(isAr ? "من" : "Date From")</label>
                 <input type="date" name="dateFrom" class="form-control"
                        value="@(dateFrom?.ToString("yyyy-MM-dd") ?? "")" />
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">@(isAr  ? "إلى" : "Date To")</label>
+                <label class="form-label fw-semibold">@(isAr ? "إلى" : "Date To")</label>
                 <input type="date" name="dateTo" class="form-control"
                        value="@(dateTo?.ToString("yyyy-MM-dd") ?? "")" />
             </div>
             <div class="col-md-2">
                 <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-search me-1"></i>@(isAr  ? "بحث" : "Search")
+                    <i class="bi bi-search me-1"></i>@(isAr ? "بحث" : "Search")
                 </button>
             </div>
+            @if (selCustomerId.HasValue)
+            {
+                <input type="hidden" name="customerId" value="@selCustomerId" />
+            }
         </form>
     </div>
 </div>
@@ -80,100 +70,97 @@
     <div class="card mb-4 border-primary">
         <div class="card-body d-flex align-items-center justify-content-between flex-wrap gap-3">
             <div>
-                <div class="text-muted small mb-1">@(isAr  ? "العميل المحدد" : "Selected Customer")</div>
+                <div class="text-muted small mb-1">@(isAr ? "العميل المحدد" : "Selected Customer")</div>
                 <div class="fw-bold fs-5">@selCustomer.Name</div>
                 @if (!string.IsNullOrEmpty(selCustomer.TaxId))
                 {
-                    <div class="text-muted small">@(isAr  ? "الرقم الضريبي:" : "Tax ID:") @selCustomer.TaxId</div>
+                    <div class="text-muted small">@(isAr ? "الرقم الضريبي:" : "Tax ID:") @selCustomer.TaxId</div>
                 }
             </div>
             <div class="text-end">
-                <div class="text-muted small mb-1">@(isAr  ? "إجمالي الفواتير" : "Total Invoices")</div>
-                <div class="fw-bold fs-5 text-primary">@T.Sar(customerTotal)</div>
-                <div class="text-muted small">@totalCount @(isAr  ? "فاتورة" : "invoice(s)")</div>
+                <div class="text-muted small mb-1">@(isAr ? "إجمالي الفواتير" : "Total Invoices")</div>
+                <div class="fw-bold fs-5 text-primary">@customerTotal.ToString("N2") @(isAr ? "ريال" : "SAR")</div>
+                <div class="text-muted small">@Model.Count @(isAr ? "فاتورة" : "invoice(s)")</div>
             </div>
         </div>
     </div>
-}
 
-@if (Model.Count == 0)
-{
-    <div class="card">
-        <div class="card-body text-center text-muted py-5">
-            <i class="bi bi-inbox display-4 d-block mb-2"></i>
-            @(isAr  ? "لا توجد فواتير" : "No invoices found")
+    @if (Model.Count == 0)
+    {
+        <div class="card">
+            <div class="card-body text-center text-muted py-5">
+                <i class="bi bi-inbox display-4 d-block mb-2"></i>
+                @(isAr ? "لا توجد فواتير لهذا العميل" : "No invoices found for this customer")
+            </div>
         </div>
-    </div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-header">
+                <strong>@(isAr ? "فواتير العميل" : "Customer Invoices")</strong>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@(isAr ? "رقم الفاتورة" : "Invoice #")</th>
+                            <th>@(isAr ? "التاريخ" : "Date")</th>
+                            <th>@(isAr ? "الناقل" : "Carrier")</th>
+                            <th>@(isAr ? "رقم اللوحة" : "Plate #")</th>
+                            <th>@(isAr ? "المادة" : "Material")</th>
+                            <th class="text-end">@(isAr ? "الوزن" : "Weight")</th>
+                            <th class="text-end">@(isAr ? "قبل الضريبة" : "Before Tax")</th>
+                            <th class="text-end">@(isAr ? "الضريبة" : "VAT")</th>
+                            <th class="text-end">@(isAr ? "بعد الضريبة" : "After Tax")</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var inv in Model)
+                        {
+                            <tr>
+                                <td><span class="fw-semibold">@inv.InvoiceNumber</span></td>
+                                <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                                <td>@inv.CarrierName</td>
+                                <td><span class="badge bg-secondary">@inv.CarrierVehicleNumber</span></td>
+                                <td>@inv.MaterialTypeDisplay</td>
+                                <td class="text-end">@inv.Weight.ToString("N3")</td>
+                                <td class="text-end">@inv.Total.ToString("N2")</td>
+                                <td class="text-end text-muted">@inv.Tax.ToString("N2")</td>
+                                <td class="text-end fw-semibold">@inv.TotalAfterTax.ToString("N2")</td>
+                                <td>
+                                    <a asp-controller="Vouchers" asp-action="Generate"
+                                       asp-route-id="@inv.Id"
+                                       class="btn btn-sm btn-outline-primary"
+                                       target="_blank">
+                                        <i class="bi bi-printer me-1"></i>@(isAr ? "إشعار تسليم" : "Delivery Note")
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td colspan="5">@(isAr ? "الإجمالي" : "Total")</td>
+                            <td class="text-end">@Model.Sum(i => i.Weight).ToString("N3")</td>
+                            <td class="text-end">@Model.Sum(i => i.Total).ToString("N2")</td>
+                            <td class="text-end">@Model.Sum(i => i.Tax).ToString("N2")</td>
+                            <td class="text-end text-primary">@customerTotal.ToString("N2")</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    }
 }
 else
 {
     <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>
-                <strong>@(isAr ? "فواتير العميل" : "Customer Invoices")</strong>
-                <span class="text-muted small ms-2">(@totalCount @(isAr ? "سجل" : "records"))</span>
-            </span>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>@(isAr  ? "رقم الفاتورة" : "Invoice #")</th>
-                        <th>@(isAr  ? "التاريخ" : "Date")</th>
-                        @if (selCustomer == null)
-                        {
-                            <th>@(isAr  ? "العميل" : "Customer")</th>
-                        }
-                        <th>@(isAr  ? "الناقل" : "Carrier")</th>
-                        <th>@(isAr  ? "رقم اللوحة" : "Plate #")</th>
-                        <th>@(isAr  ? "المادة" : "Material")</th>
-                        <th class="text-end">@(isAr  ? "الوزن" : "Weight")</th>
-                        <th class="text-end">@(isAr  ? "قبل الضريبة" : "Before Tax")</th>
-                        <th class="text-end">@(isAr  ? "الضريبة" : "VAT")</th>
-                        <th class="text-end">@(isAr  ? "بعد الضريبة" : "After Tax")</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var inv in Model)
-                    {
-                        <tr>
-                            <td><span class="fw-semibold">@inv.InvoiceNumber</span></td>
-                            <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
-                            @if (selCustomer == null)
-                            {
-                                <td>@inv.CustomerName</td>
-                            }
-                            <td>@inv.CarrierName</td>
-                            <td><span class="badge bg-secondary">@inv.CarrierVehicleNumber</span></td>
-                            <td>@inv.MaterialTypeDisplay</td>
-                            <td class="text-end">@inv.Weight.ToString("N3")</td>
-                            <td class="text-end">@T.Sar(inv.Total)</td>
-                            <td class="text-end text-muted">@T.Sar(inv.Tax)</td>
-                            <td class="text-end fw-semibold">@T.Sar(inv.TotalAfterTax)</td>
-                            <td>
-                                <a asp-controller="Vouchers" asp-action="Generate"
-                                   asp-route-id="@inv.Id"
-                                   class="btn btn-sm btn-outline-primary"
-                                   target="_blank">
-                                    <i class="bi bi-printer me-1"></i>@(isAr  ? "إشعار تسليم" : "Delivery Note")
-                                </a>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-                <tfoot class="table-light fw-bold">
-                    <tr>
-                        <td colspan="@(selCustomer == null  ? 6 : 5)">@(isAr  ? "الإجمالي الكلي" : "Grand Total")</td>
-                        <td class="text-end">@totalWeight.ToString("N2")</td>
-                        <td class="text-end">@T.Sar(totalBeforeTax)</td>
-                        <td class="text-end">@T.Sar(totalVat)</td>
-                        <td class="text-end text-primary">@T.Sar(customerTotal)</td>
-                        <td></td>
-                    </tr>
-                </tfoot>
-            </table>
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-person-lines-fill display-4 d-block mb-2"></i>
+            @(isAr ? "اختر عميلاً لعرض فواتيره" : "Select a customer to view their invoices")
         </div>
     </div>
-@await Html.PartialAsync("_Pagination")
 }

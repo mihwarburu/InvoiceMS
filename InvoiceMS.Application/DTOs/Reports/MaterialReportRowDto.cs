@@ -16,11 +16,19 @@ public class MaterialReportRowDto
     public decimal ThreeSixteenthsWeight { get; set; }
     public decimal ThreeSixteenthsTotal  { get; set; }
 
+    public int     FourEighthsCount  { get; set; }
+    public decimal FourEighthsWeight { get; set; }
+    public decimal FourEighthsTotal  { get; set; }
+
+    public int     OneEighthCount  { get; set; }
+    public decimal OneEighthWeight { get; set; }
+    public decimal OneEighthTotal  { get; set; }
+
     public int     SandCount  { get; set; }
     public decimal SandWeight { get; set; }
     public decimal SandTotal  { get; set; }
 
-    public int     TotalCount  => ThreeFourthsCount  + ThreeEighthsCount  + ThreeSixteenthsCount  + SandCount;
-    public decimal TotalWeight => ThreeFourthsWeight + ThreeEighthsWeight + ThreeSixteenthsWeight + SandWeight;
-    public decimal TotalAmount => ThreeFourthsTotal  + ThreeEighthsTotal  + ThreeSixteenthsTotal  + SandTotal;
+    public int     TotalCount  => ThreeFourthsCount  + ThreeEighthsCount  + ThreeSixteenthsCount  + FourEighthsCount  + OneEighthCount  + SandCount;
+    public decimal TotalWeight => ThreeFourthsWeight + ThreeEighthsWeight + ThreeSixteenthsWeight + FourEighthsWeight + OneEighthWeight + SandWeight;
+    public decimal TotalAmount => ThreeFourthsTotal  + ThreeEighthsTotal  + ThreeSixteenthsTotal  + FourEighthsTotal  + OneEighthTotal  + SandTotal;
 }

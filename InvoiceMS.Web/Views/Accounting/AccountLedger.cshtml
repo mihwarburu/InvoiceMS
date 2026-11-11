@@ -1,0 +1,94 @@
+@using InvoiceMS.Web.Helpers
+@using InvoiceMS.Web.Controllers
+@{
+    var lang    = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr    = lang.StartsWith("ar");
+    var accounts = (List<InvoiceMS.Application.DTOs.Accounting.AccountNodeDto>)ViewBag.Accounts;
+    var selAcc   = ViewBag.SelectedAccount as InvoiceMS.Application.DTOs.Accounting.AccountNodeDto;
+    ViewData["Title"] = isAr ? "دفتر الأستاذ" : "Account Ledger";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-book me-2"></i>@ViewData["Title"]</h2>
+</div>
+
+<form method="get" class="row g-2 mb-3 align-items-end">
+    <div class="col-md-4">
+        <label class="form-label">@(isAr ? "الحساب" : "Account")</label>
+        <select name="accountId" class="form-select">
+            <option value="">— @(isAr ? "اختر" : "Select") —</option>
+            @foreach (var a in accounts)
+            {
+                @if (a.Id == (Guid?)ViewBag.AccountId)
+                {
+                    <option value="@a.Id" selected>@a.Code — @(isAr ? a.NameAr : a.NameEn)</option>
+                }
+                else
+                {
+                    <option value="@a.Id">@a.Code — @(isAr ? a.NameAr : a.NameEn)</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <label class="form-label">@T.Get("Date From", lang)</label>
+        <input type="date" name="from" class="form-control" value="@ViewBag.From?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label">@T.Get("Date To", lang)</label>
+        <input type="date" name="to" class="form-control" value="@ViewBag.To?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">@T.Get("Filter", lang)</button>
+    </div>
+</form>
+
+@if (selAcc != null && ViewBag.Ledger != null)
+{
+    var ledger  = (List<LedgerRowVm>)ViewBag.Ledger;
+    decimal runBal  = selAcc.OpeningBalance;
+    <div class="card">
+        <div class="card-header">
+            <strong>@selAcc.Code — @(isAr ? selAcc.NameAr : selAcc.NameEn)</strong>
+            <span class="ms-3 text-muted small">@(isAr ? "الرصيد الافتتاحي:" : "Opening:") @T.Num(selAcc.OpeningBalance)</span>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@T.Get("Date", lang)</th>
+                        <th>@(isAr ? "رقم القيد" : "Entry #")</th>
+                        <th>@(isAr ? "البيان" : "Description")</th>
+                        <th class="text-end">@(isAr ? "مدين" : "Debit")</th>
+                        <th class="text-end">@(isAr ? "دائن" : "Credit")</th>
+                        <th class="text-end">@(isAr ? "الرصيد" : "Balance")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in ledger)
+                    {
+                        runBal += row.Debit - row.Credit;
+                        <tr>
+                            <td>@row.Date.ToString("yyyy-MM-dd")</td>
+                            <td><code>@row.EntryNumber</code></td>
+                            <td>@(isAr ? row.DescriptionAr : row.DescriptionEn)</td>
+                            <td class="text-end">@(row.Debit > 0 ? T.Num(row.Debit) : "")</td>
+                            <td class="text-end">@(row.Credit > 0 ? T.Num(row.Credit) : "")</td>
+                            <td class="text-end fw-semibold">@T.Num(runBal)</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td colspan="5">@(isAr ? "الرصيد الختامي" : "Closing Balance")</td>
+                        <td class="text-end">@T.Num(runBal)</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+}
+else if (ViewBag.AccountId != null)
+{
+    <div class="alert alert-info">@(isAr ? "لا توجد قيود لهذا الحساب في الفترة المحددة" : "No entries for this account in the selected period.")</div>
+}

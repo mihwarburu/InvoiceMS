@@ -40,6 +40,9 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<DailyReport>              DailyReports               { get; set; }
     public DbSet<DailyReportTask>          DailyReportTasks           { get; set; }
     public DbSet<WeeklyReport>             WeeklyReports              { get; set; }
+    public DbSet<AccountNode>              AccountNodes               { get; set; }
+    public DbSet<JournalEntry>             JournalEntries             { get; set; }
+    public DbSet<JournalEntryLine>         JournalEntryLines          { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -424,6 +427,51 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.HasIndex(x => x.CreatedByUserId);
             e.HasIndex(x => x.PeriodFrom);
             e.HasIndex(x => x.Status);
+        });
+
+        modelBuilder.Entity<AccountNode>(e =>
+        {
+            e.HasKey(a => a.Id);
+            e.Property(a => a.Code).IsRequired().HasMaxLength(20);
+            e.Property(a => a.NameAr).IsRequired().HasMaxLength(200);
+            e.Property(a => a.NameEn).IsRequired().HasMaxLength(200);
+            e.Property(a => a.AccountType).HasConversion<int>();
+            e.Property(a => a.OpeningBalance).HasColumnType("decimal(18,2)");
+            e.HasIndex(a => a.Code).IsUnique();
+            e.HasOne(a => a.Parent)
+             .WithMany(a => a.Children)
+             .HasForeignKey(a => a.ParentId)
+             .IsRequired(false)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<JournalEntry>(e =>
+        {
+            e.HasKey(j => j.Id);
+            e.Property(j => j.EntryNumber).IsRequired().HasMaxLength(50);
+            e.Property(j => j.DescriptionAr).HasMaxLength(500);
+            e.Property(j => j.DescriptionEn).HasMaxLength(500);
+            e.Property(j => j.Source).HasMaxLength(200);
+            e.Property(j => j.CreatedByUserId).HasMaxLength(450);
+            e.HasIndex(j => j.EntryNumber).IsUnique();
+            e.HasIndex(j => j.Date);
+            e.HasIndex(j => j.Source);
+        });
+
+        modelBuilder.Entity<JournalEntryLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.Debit).HasColumnType("decimal(18,2)");
+            e.Property(l => l.Credit).HasColumnType("decimal(18,2)");
+            e.Property(l => l.Notes).HasMaxLength(500);
+            e.HasOne(l => l.JournalEntry)
+             .WithMany(j => j.Lines)
+             .HasForeignKey(l => l.JournalEntryId)
+             .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(l => l.AccountNode)
+             .WithMany(a => a.Lines)
+             .HasForeignKey(l => l.AccountNodeId)
+             .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

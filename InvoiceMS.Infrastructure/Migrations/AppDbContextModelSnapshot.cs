@@ -19,6 +19,49 @@ namespace InvoiceMS.Infrastructure.Migrations
                 .HasAnnotation("ProductVersion", "8.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.AccountNode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("AccountType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<bool>("IsLeaf")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<decimal>("OpeningBalance")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("ParentId");
+
+                    b.ToTable("AccountNodes");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -917,6 +960,96 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.ToTable("Invoices");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.JournalEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("varchar(450)");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DescriptionAr")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("DescriptionEn")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("EntryNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("EntryNumber")
+                        .IsUnique();
+
+                    b.HasIndex("Source");
+
+                    b.ToTable("JournalEntries");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.JournalEntryLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("AccountNodeId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("Credit")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Debit")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("JournalEntryId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<Guid?>("PartyId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("PartyName")
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("PartyType")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountNodeId");
+
+                    b.HasIndex("JournalEntryId");
+
+                    b.ToTable("JournalEntryLines");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.KpiTarget", b =>
                 {
                     b.Property<string>("Key")
@@ -1649,6 +1782,16 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.AccountNode", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.AccountNode", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Parent");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.BreakEvenConfig", b =>
                 {
                     b.HasOne("InvoiceMS.Domain.Entities.Customer", "Customer")
@@ -1835,6 +1978,25 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Navigation("Vendor");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.JournalEntryLine", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.AccountNode", "AccountNode")
+                        .WithMany("Lines")
+                        .HasForeignKey("AccountNodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("InvoiceMS.Domain.Entities.JournalEntry", "JournalEntry")
+                        .WithMany("Lines")
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AccountNode");
+
+                    b.Navigation("JournalEntry");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.LoadingOrderItem", b =>
                 {
                     b.HasOne("InvoiceMS.Domain.Entities.LoadingOrder", "LoadingOrder")
@@ -1930,6 +2092,13 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.AccountNode", b =>
+                {
+                    b.Navigation("Children");
+
+                    b.Navigation("Lines");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Carrier", b =>
                 {
                     b.Navigation("Invoices");
@@ -1962,6 +2131,11 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Navigation("CarrierInvoice");
 
                     b.Navigation("MatchingLog");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.JournalEntry", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.LoadingOrder", b =>

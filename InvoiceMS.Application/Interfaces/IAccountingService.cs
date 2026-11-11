@@ -1,0 +1,27 @@
+using InvoiceMS.Application.DTOs.Accounting;
+
+namespace InvoiceMS.Application.Interfaces;
+
+public interface IAccountingService
+{
+    // Chart of Accounts
+    Task<List<AccountNodeDto>> GetChartOfAccountsAsync();
+    Task<List<AccountNodeDto>> GetFlatAccountsAsync();
+    Task<AccountNodeDto?>      GetAccountAsync(Guid id);
+    Task<Guid>                 SaveAccountAsync(SaveAccountNodeDto dto);
+    Task                       DeleteAccountAsync(Guid id);
+    Task                       SeedDefaultChartAsync();
+
+    // Journal Entries
+    Task<List<JournalEntryDto>> GetJournalEntriesAsync(DateTime? from, DateTime? to);
+    Task<JournalEntryDto?>      GetJournalEntryAsync(Guid id);
+    Task<Guid>                  CreateJournalEntryAsync(SaveJournalEntryDto dto, string userId);
+    Task                        DeleteJournalEntryAsync(Guid id);
+
+    // Reports
+    Task<List<TrialBalanceRowDto>> GetTrialBalanceAsync(DateTime from, DateTime to);
+
+    // Backfill
+    Task<int>  BackfillAsync(string userId);
+    Task<bool> HasJournalEntriesAsync();
+}

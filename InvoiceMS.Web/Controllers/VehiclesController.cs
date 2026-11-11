@@ -23,20 +23,12 @@ public class VehiclesController : Controller
         _audit = audit;
     }
 
-    public async Task<IActionResult> Index(string? search, string? sort, int page = 1)
+    public async Task<IActionResult> Index(string? search, string? sort)
     {
         if (!User.HasPermission(Permissions.Vehicles.View)) return Forbid();
-        var all = await _vehicleService.GetAllAsync(search, sort);
-        const int pageSize = 20;
-        var totalCount = all.Count;
-        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
-        page = Math.Max(1, Math.Min(page, Math.Max(1, totalPages)));
-        var vehicles = all.Skip((page - 1) * pageSize).Take(pageSize).ToList();
-        ViewBag.Search     = search;
-        ViewBag.Sort       = sort;
-        ViewBag.Page       = page;
-        ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = totalCount;
+        var vehicles = await _vehicleService.GetAllAsync(search, sort);
+        ViewBag.Search = search;
+        ViewBag.Sort = sort;
         return View(vehicles);
     }
 
@@ -86,26 +78,9 @@ public class VehiclesController : Controller
         return View(dto);
     }
     [HttpGet]
-    public async Task<IActionResult> GetCarriers()
-    {
-        if (!User.HasPermission(Permissions.Vehicles.View) &&
-            !User.HasPermission(Permissions.LoadingOrders.Add) &&
-            !User.HasPermission(Permissions.LoadingOrders.Edit))
-            return Forbid();
-
-        var carriers = await _carrierService.GetAllAsync();
-        return Json(carriers.Select(c => new { id = c.Id, name = c.Name }));
-    }
-
-    [HttpGet]
     public async Task<IActionResult> SearchPlate(string term)
     {
-        if (!User.HasPermission(Permissions.Vehicles.View) &&
-            !User.HasPermission(Permissions.Invoices.View) &&
-            !User.HasPermission(Permissions.Invoices.Edit) &&
-            !User.HasPermission(Permissions.LoadingOrders.Add) &&
-            !User.HasPermission(Permissions.LoadingOrders.Edit))
-            return Forbid();
+        if (!User.HasPermission(Permissions.Vehicles.View)) return Forbid();
         var vehicles = await _vehicleService.GetAllAsync(term);
         return Json(vehicles.Select(v => new
         {
@@ -172,15 +147,10 @@ public class VehiclesController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> CheckPlate(string plate, Guid? carrierId = null, Guid? excludeId = null)
+    public async Task<IActionResult> CheckPlate(string plate, Guid? excludeId = null)
     {
         if (string.IsNullOrWhiteSpace(plate)) return Json(new { exists = false });
-
-        // Without a carrier selected there is nothing to check — same plate is allowed for different carriers
-        if (!carrierId.HasValue || carrierId.Value == Guid.Empty)
-            return Json(new { exists = false });
-
-        var existing = await _vehicleService.GetByPlateAndCarrierAsync(plate.Trim(), carrierId.Value);
+        var existing = await _vehicleService.GetByPlateAsync(plate.Trim());
         var exists = existing != null && (!excludeId.HasValue || existing.Id != excludeId.Value);
         return Json(new { exists });
     }
@@ -216,71 +186,6 @@ public class VehiclesController : Controller
             plateNumber = v.PlateNumber,
             carrierName = v.CarrierName
         }));
-    }
-
-    // Quick-create carrier + vehicle from invoice form (returns JSON).
-    // Pass carrierId to use an existing carrier, or carrierName to create a new one.
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> QuickCreate(string plateNumber, Guid? carrierId, string? carrierName)
-    {
-        if (string.IsNullOrWhiteSpace(plateNumber))
-            return Json(new { success = false, error = "رقم اللوحة مطلوب." });
-
-        // Check if exact plate+carrier combo already exists
-        Guid? preCheckCarrierId = carrierId.HasValue && carrierId.Value != Guid.Empty ? carrierId : null;
-        if (preCheckCarrierId.HasValue)
-        {
-            var existing = await _vehicleService.GetByPlateAndCarrierAsync(plateNumber.Trim(), preCheckCarrierId.Value);
-            if (existing != null)
-                return Json(new
-                {
-                    success = true,
-                    vehicleId = existing.Id,
-                    carrierId = existing.CarrierId,
-                    carrierName = existing.CarrierName,
-                    plateNumber = existing.PlateNumber
-                });
-        }
-
-        Guid resolvedCarrierId;
-        string resolvedCarrierName;
-
-        if (carrierId.HasValue && carrierId.Value != Guid.Empty)
-        {
-            var carrier = await _carrierService.GetByIdAsync(carrierId.Value);
-            if (carrier == null)
-                return Json(new { success = false, error = "الناقل المحدد غير موجود." });
-            resolvedCarrierId   = carrierId.Value;
-            resolvedCarrierName = carrier.Name;
-        }
-        else
-        {
-            if (string.IsNullOrWhiteSpace(carrierName))
-                return Json(new { success = false, error = "يرجى اختيار ناقل أو إدخال اسم ناقل جديد." });
-            resolvedCarrierId = await _carrierService.CreateAsync(new InvoiceMS.Application.DTOs.Carrier.CreateCarrierDto
-            {
-                Name = carrierName.Trim()
-            });
-            resolvedCarrierName = carrierName.Trim();
-        }
-
-        await _vehicleService.CreateAsync(new CreateVehicleDto
-        {
-            PlateNumber = plateNumber.Trim(),
-            CarrierId   = resolvedCarrierId,
-            Notes       = string.Empty
-        });
-        var vehicle = await _vehicleService.GetByPlateAndCarrierAsync(plateNumber.Trim(), resolvedCarrierId);
-
-        return Json(new
-        {
-            success     = true,
-            vehicleId   = vehicle!.Id,
-            carrierId   = resolvedCarrierId,
-            carrierName = resolvedCarrierName,
-            plateNumber = plateNumber.Trim()
-        });
     }
 
     private async Task PopulateCarriersAsync()

@@ -27,4 +27,5 @@ public class EditCarrierDto
     public string? ShippingPostalCode { get; set; }
 
     public string? AttachmentPath { get; set; }
+    public string? VehicleNumber { get; set; }
 }

@@ -22,21 +22,12 @@ public class CarriersController : Controller
         _env = env;
     }
 
-    public async Task<IActionResult> Index(string? search, int page = 1)
+    public async Task<IActionResult> Index(string? search)
     {
         if (!User.HasPermission(Permissions.Carriers.View)) return Forbid();
-        var all = await _carrierService.GetAllAsync(search);
+        var carriers = await _carrierService.GetAllAsync(search);
         ViewBag.Search = search;
-
-        const int PageSize = 25;
-        int totalCount = all.Count;
-        int pageCount  = (int)Math.Ceiling(totalCount / (double)PageSize);
-        page = Math.Clamp(page, 1, Math.Max(1, pageCount));
-        ViewBag.Page       = page;
-        ViewBag.PageCount  = pageCount;
-        ViewBag.TotalCount = totalCount;
-
-        return View(all.Skip((page - 1) * PageSize).Take(PageSize).ToList());
+        return View(carriers);
     }
 
     public async Task<IActionResult> Details(Guid id)
