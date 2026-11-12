@@ -12,7 +12,7 @@ public class VendorPaymentService : IVendorPaymentService
 
     public VendorPaymentService(AppDbContext db) => _db = db;
 
-    private const int PageSize = 20;
+    private const int PageSize = 15;
 
     private IQueryable<VendorPayment> FilteredQuery(Guid? vendorId) =>
         vendorId.HasValue

@@ -72,13 +72,24 @@ public class SandInvoicesController : Controller
             Page     = page
         };
 
-        var invoices = await _invoiceService.GetAllAsync(filter);
-        var total    = await _invoiceService.GetTotalAsync(filter);
+        var invoices   = await _invoiceService.GetAllAsync(filter);
+        var total      = await _invoiceService.GetTotalAsync(filter);
+        var totalCount = await _invoiceService.CountAsync(new InvoiceMS.Application.DTOs.Invoice.InvoiceFilterDto
+        {
+            InvoiceType   = InvoiceMS.Domain.Enums.InvoiceType.SandCustomer,
+            InvoiceNumber = search,
+            DateFrom = from,
+            DateTo   = to
+        });
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / 15.0));
+        page = Math.Clamp(page, 1, totalPages);
 
-        ViewBag.Search = search;
-        ViewBag.From   = from?.ToString("yyyy-MM-dd");
-        ViewBag.To     = to?.ToString("yyyy-MM-dd");
-        ViewBag.Page   = page;
+        ViewBag.Search     = search;
+        ViewBag.From       = from?.ToString("yyyy-MM-dd");
+        ViewBag.To         = to?.ToString("yyyy-MM-dd");
+        ViewBag.Page       = page;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalCount = totalCount;
         ViewBag.GrandTotal = total;
 
         return View(invoices);

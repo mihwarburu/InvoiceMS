@@ -141,12 +141,20 @@ public class AccountingController : Controller
 
     // ── Journal List ──────────────────────────────────────────────────────
 
-    public async Task<IActionResult> JournalList(DateTime? from, DateTime? to)
+    private const int JournalPageSize = 50;
+
+    public async Task<IActionResult> JournalList(DateTime? from, DateTime? to, int page = 1)
     {
         if (!User.HasPermission(Permissions.Accounting.View)) return Forbid();
-        var entries = await _accounting.GetJournalEntriesAsync(from, to);
-        ViewBag.From = from;
-        ViewBag.To   = to;
+        var total      = await _accounting.CountJournalEntriesAsync(from, to);
+        var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)JournalPageSize));
+        page           = Math.Clamp(page, 1, totalPages);
+        var entries    = await _accounting.GetJournalEntriesPagedAsync(from, to, page, JournalPageSize);
+        ViewBag.From       = from;
+        ViewBag.To         = to;
+        ViewBag.Page       = page;
+        ViewBag.TotalPages = totalPages;
+        ViewBag.TotalRows  = total;
         return View(entries);
     }
 
@@ -189,7 +197,9 @@ public class AccountingController : Controller
 
     // ── Account Ledger ────────────────────────────────────────────────────
 
-    public async Task<IActionResult> AccountLedger(Guid? accountId, DateTime? from, DateTime? to, string? party)
+    private const int LedgerPageSize = 50;
+
+    public async Task<IActionResult> AccountLedger(Guid? accountId, DateTime? from, DateTime? to, string? party, int page = 1)
     {
         if (!User.HasPermission(Permissions.Accounting.View)) return Forbid();
         var accounts = await _accounting.GetFlatAccountsAsync();
@@ -217,16 +227,14 @@ public class AccountingController : Controller
                                                      && (string.IsNullOrEmpty(party) || l.PartyName == party)))
                     .Sum(l => l.Debit - l.Credit);
             }
-            ViewBag.OpeningBalance = openingBalance;
 
             var entries = await _accounting.GetJournalEntriesAsync(from, to);
-            var ledger  = entries
+            var allRows = entries
                 .SelectMany(e => e.Lines
                     .Where(l => l.AccountNodeId == accountId.Value
                              && (string.IsNullOrEmpty(party) || l.PartyName == party))
                     .Select(l =>
                     {
-                        // Counter account: first line on the other side; for multi-line JEs pick the largest by amount
                         var counter = e.Lines
                             .Where(x => x.AccountNodeId != accountId.Value)
                             .OrderByDescending(x => x.Debit + x.Credit)
@@ -250,7 +258,23 @@ public class AccountingController : Controller
                     }))
                 .OrderBy(x => x.Date).ThenBy(x => x.EntryNumber)
                 .ToList();
-            ViewBag.Ledger = ledger;
+
+            int totalRows  = allRows.Count;
+            int totalPages = Math.Max(1, (int)Math.Ceiling(totalRows / (double)LedgerPageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            // Opening balance for this page = global opening + all rows before this page
+            decimal pageOpeningBalance = openingBalance
+                + allRows.Take((page - 1) * LedgerPageSize).Sum(r => r.Debit - r.Credit);
+
+            ViewBag.OpeningBalance = pageOpeningBalance;
+            ViewBag.PeriodDebit    = allRows.Sum(r => r.Debit);
+            ViewBag.PeriodCredit   = allRows.Sum(r => r.Credit);
+            ViewBag.ClosingBalance = openingBalance + allRows.Sum(r => r.Debit - r.Credit);
+            ViewBag.TotalRows      = totalRows;
+            ViewBag.Page           = page;
+            ViewBag.TotalPages     = totalPages;
+            ViewBag.Ledger         = allRows.Skip((page - 1) * LedgerPageSize).Take(LedgerPageSize).ToList();
         }
 
         return View();

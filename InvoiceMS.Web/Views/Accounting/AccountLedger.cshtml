@@ -83,9 +83,12 @@
     var ledger         = (List<LedgerRowVm>)ViewBag.Ledger;
     decimal openingBal = (decimal)ViewBag.OpeningBalance;
     decimal runBal     = openingBal;
-    decimal periodDr   = ledger.Sum(r => r.Debit);
-    decimal periodCr   = ledger.Sum(r => r.Credit);
-    decimal closingBal = openingBal + periodDr - periodCr;
+    decimal periodDr   = (decimal)ViewBag.PeriodDebit;
+    decimal periodCr   = (decimal)ViewBag.PeriodCredit;
+    decimal closingBal = (decimal)ViewBag.ClosingBalance;
+    int     totalRows  = (int)ViewBag.TotalRows;
+    int     page       = (int)ViewBag.Page;
+    int     totalPages = (int)ViewBag.TotalPages;
 
     string SourceLabel(string src) => src switch
     {
@@ -112,7 +115,11 @@
                 {
                     <span><i class="bi bi-calendar3 me-1"></i>@ViewBag.From?.ToString("yyyy-MM-dd") — @ViewBag.To?.ToString("yyyy-MM-dd")</span>
                 }
-                <span>@(isAr ? "عدد الحركات:" : "Movements:") <strong>@ledger.Count</strong></span>
+                <span>@(isAr ? "عدد الحركات:" : "Movements:") <strong>@totalRows</strong></span>
+                @if (totalPages > 1)
+                {
+                    <span>@(isAr ? "الصفحة" : "Page") <strong>@(page) / @totalPages</strong></span>
+                }
             </div>
         </div>
 
@@ -192,16 +199,22 @@
                         }
                     </tbody>
                     <tfoot>
-                        @* ── Period totals ── *@
+                        @* ── Period totals (full period, not just this page) ── *@
                         <tr class="table-light fw-semibold border-top">
-                            <td colspan="6" class="text-muted">@(isAr ? "إجمالي الفترة" : "Period Total")</td>
+                            <td colspan="6" class="text-muted">
+                                @(isAr ? "إجمالي الفترة الكاملة" : "Full Period Total")
+                                @if (totalPages > 1)
+                                {
+                                    <small class="text-secondary ms-1">(@(isAr ? "جميع الصفحات" : "all pages"))</small>
+                                }
+                            </td>
                             <td class="text-end text-primary">@T.Num(periodDr)</td>
                             <td class="text-end text-danger">@T.Num(periodCr)</td>
                             <td></td>
                         </tr>
                         @* ── Closing balance ── *@
                         <tr class="fw-bold @(closingBal >= 0 ? "table-success" : "table-danger")">
-                            <td colspan="8">@(isAr ? "الرصيد الختامي (الرصيد السابق + إجمالي الفترة)" : "Closing Balance (Opening + Period)")</td>
+                            <td colspan="8">@(isAr ? "الرصيد الختامي" : "Closing Balance")</td>
                             <td class="text-end fs-6">@T.Num(closingBal)</td>
                         </tr>
                     </tfoot>
@@ -209,6 +222,48 @@
             </div>
         </div>
     </div>
+
+    @* ── Pagination ── *@
+    @if (totalPages > 1)
+    {
+        var qFrom   = ViewBag.From  != null ? $"&from={((DateTime)ViewBag.From).ToString("yyyy-MM-dd")}" : "";
+        var qTo     = ViewBag.To    != null ? $"&to={((DateTime)ViewBag.To).ToString("yyyy-MM-dd")}"     : "";
+        var qParty  = !string.IsNullOrEmpty(selParty) ? $"&party={Uri.EscapeDataString(selParty)}"       : "";
+        var qAcct   = $"accountId={selAcc.Id}";
+        string PageUrl(int p) => $"?{qAcct}{qFrom}{qTo}{qParty}&page={p}";
+
+        <nav class="mt-3 d-print-none">
+            <ul class="pagination justify-content-center flex-wrap">
+                <li class="page-item @(page == 1 ? "disabled" : "")">
+                    <a class="page-link" href="@PageUrl(1)">«</a>
+                </li>
+                <li class="page-item @(page == 1 ? "disabled" : "")">
+                    <a class="page-link" href="@PageUrl(page - 1)">‹</a>
+                </li>
+                @{
+                    int pStart = Math.Max(1, page - 3);
+                    int pEnd   = Math.Min(totalPages, page + 3);
+                }
+                @for (int p = pStart; p <= pEnd; p++)
+                {
+                    <li class="page-item @(p == page ? "active" : "")">
+                        <a class="page-link" href="@PageUrl(p)">@p</a>
+                    </li>
+                }
+                <li class="page-item @(page == totalPages ? "disabled" : "")">
+                    <a class="page-link" href="@PageUrl(page + 1)">›</a>
+                </li>
+                <li class="page-item @(page == totalPages ? "disabled" : "")">
+                    <a class="page-link" href="@PageUrl(totalPages)">»</a>
+                </li>
+            </ul>
+            <p class="text-center text-muted small">
+                @(isAr
+                    ? $"عرض {((page-1)*50)+1}–{Math.Min(page*50, totalRows)} من {totalRows} حركة"
+                    : $"Showing {((page-1)*50)+1}–{Math.Min(page*50, totalRows)} of {totalRows} movements")
+            </p>
+        </nav>
+    }
 }
 else if (ViewBag.AccountId != null)
 {

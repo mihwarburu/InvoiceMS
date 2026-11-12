@@ -14,6 +14,8 @@ public interface IAccountingService
 
     // Journal Entries
     Task<List<JournalEntryDto>> GetJournalEntriesAsync(DateTime? from, DateTime? to);
+    Task<int>                   CountJournalEntriesAsync(DateTime? from, DateTime? to);
+    Task<List<JournalEntryDto>> GetJournalEntriesPagedAsync(DateTime? from, DateTime? to, int page, int pageSize);
     Task<JournalEntryDto?>      GetJournalEntryAsync(Guid id);
     Task<Guid>                  CreateJournalEntryAsync(SaveJournalEntryDto dto, string userId);
     Task                        DeleteJournalEntryAsync(Guid id);

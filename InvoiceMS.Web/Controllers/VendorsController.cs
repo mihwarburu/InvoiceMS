@@ -22,12 +22,20 @@ public class VendorsController : Controller
         _env = env;
     }
 
-    public async Task<IActionResult> Index(string? search)
+    private const int VendorPageSize = 15;
+
+    public async Task<IActionResult> Index(string? search, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vendors.View)) return Forbid();
-        var vendors = await _vendorService.GetAllAsync(search);
-        ViewBag.Search = search;
-        return View(vendors);
+        var all        = await _vendorService.GetAllAsync(search);
+        int totalCount = all.Count;
+        int pageCount  = (int)Math.Ceiling(totalCount / (double)VendorPageSize);
+        page = Math.Clamp(page, 1, Math.Max(1, pageCount));
+        ViewBag.Search     = search;
+        ViewBag.Page       = page;
+        ViewBag.PageCount  = pageCount;
+        ViewBag.TotalCount = totalCount;
+        return View(all.Skip((page - 1) * VendorPageSize).Take(VendorPageSize).ToList());
     }
 
     public async Task<IActionResult> Details(Guid id)

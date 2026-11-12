@@ -17,7 +17,7 @@ public class InvoiceService : IInvoiceService
         _db = db;
     }
 
-    private const int InvoicePageSize = 20;
+    private const int InvoicePageSize = 15;
 
     private IQueryable<Invoice> BuildFilteredQuery(InvoiceFilterDto filter)
     {

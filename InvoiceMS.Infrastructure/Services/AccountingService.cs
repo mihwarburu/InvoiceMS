@@ -190,6 +190,30 @@ public class AccountingService : IAccountingService
         return list.Select(MapEntryDto).ToList();
     }
 
+    public async Task<int> CountJournalEntriesAsync(DateTime? from, DateTime? to)
+    {
+        var query = _db.JournalEntries.AsQueryable();
+        if (from.HasValue) query = query.Where(e => e.Date >= from.Value);
+        if (to.HasValue)   query = query.Where(e => e.Date <= to.Value);
+        return await query.CountAsync();
+    }
+
+    public async Task<List<JournalEntryDto>> GetJournalEntriesPagedAsync(DateTime? from, DateTime? to, int page, int pageSize)
+    {
+        var query = _db.JournalEntries
+            .Include(e => e.Lines).ThenInclude(l => l.AccountNode)
+            .AsQueryable();
+
+        if (from.HasValue) query = query.Where(e => e.Date >= from.Value);
+        if (to.HasValue)   query = query.Where(e => e.Date <= to.Value);
+
+        var list = await query
+            .OrderByDescending(e => e.Date).ThenByDescending(e => e.EntryNumber)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .ToListAsync();
+        return list.Select(MapEntryDto).ToList();
+    }
+
     public async Task<JournalEntryDto?> GetJournalEntryAsync(Guid id)
     {
         var entry = await _db.JournalEntries

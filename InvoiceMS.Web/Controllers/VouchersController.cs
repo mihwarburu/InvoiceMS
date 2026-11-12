@@ -135,7 +135,7 @@ public class VouchersController : Controller
 
     // ── Cash Receipt Vouchers ──────────────────────────────────────────────────
 
-    private const int ReceiptPageSize = 20;
+    private const int ReceiptPageSize = 15;
 
     public async Task<IActionResult> Receipts(Guid? customerId, int page = 1)
     {
@@ -525,7 +525,7 @@ public class VouchersController : Controller
 
     // ── Vendor Payment Vouchers ────────────────────────────────────────────────
 
-    private const int VendorPaymentPageSize = 20;
+    private const int VendorPaymentPageSize = 15;
 
     public async Task<IActionResult> VendorPayments(Guid? vendorId, Guid? ecCompanyId, int page = 1)
     {
@@ -1133,7 +1133,7 @@ public class VouchersController : Controller
 
     // ── Carrier Payment Vouchers ───────────────────────────────────────────────
 
-    private const int CarrierPaymentPageSize = 20;
+    private const int CarrierPaymentPageSize = 15;
 
     public async Task<IActionResult> CarrierPayments(Guid? carrierId, int page = 1)
     {

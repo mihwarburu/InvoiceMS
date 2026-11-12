@@ -28,7 +28,7 @@ public class CarriersController : Controller
         var all = await _carrierService.GetAllAsync(search);
         ViewBag.Search = search;
 
-        const int PageSize = 25;
+        const int PageSize = 15;
         int totalCount = all.Count;
         int pageCount  = (int)Math.Ceiling(totalCount / (double)PageSize);
         page = Math.Clamp(page, 1, Math.Max(1, pageCount));

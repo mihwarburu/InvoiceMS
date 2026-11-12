@@ -212,9 +212,9 @@ else
         <div class="d-flex flex-column align-items-center gap-2 mt-4">
             <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
                 @if (isAr)
-                { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
+                { @($"عرض {Math.Min((page - 1) * 15 + 1, totalCount)}–{Math.Min(page * 15, totalCount)} من {totalCount}") }
                 else
-                { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} of {totalCount}") }
+                { @($"Showing {Math.Min((page - 1) * 15 + 1, totalCount)}–{Math.Min(page * 15, totalCount)} of {totalCount}") }
             </span>
             <nav>
                 <ul class="pagination mb-0" style="gap:4px;">
