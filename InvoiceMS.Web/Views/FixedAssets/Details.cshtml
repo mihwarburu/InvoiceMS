@@ -1,17 +1,23 @@
 @model InvoiceMS.Application.DTOs.FixedAssets.FixedAssetDto
 @using InvoiceMS.Web.Helpers
 @{
-    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
-    var isAr = lang.StartsWith("ar");
+    var lang     = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr     = lang.StartsWith("ar");
     ViewData["Title"] = isAr ? "تفاصيل الأصل الثابت" : "Fixed Asset Details";
     var schedule = ViewBag.Schedule as List<InvoiceMS.Application.DTOs.FixedAssets.DepreciationScheduleRow> ?? new();
-    var today = DateTime.Today;
+    var today    = DateTime.Today;
+    var canEdit  = User.HasPermission(InvoiceMS.Application.Constants.Permissions.FixedAssets.Edit);
 }
 
 <div class="d-flex align-items-center gap-2 mb-3">
     <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-@(isAr ? "right" : "left")"></i></a>
     <h2 class="mb-0"><i class="bi bi-box-seam me-2"></i>@Model.Name</h2>
 </div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+}
 
 <div class="row g-3 mb-4">
     <div class="col-md-4">
@@ -46,26 +52,18 @@
         <dl class="row mb-0">
             <dt class="col-sm-3">@(isAr ? "الفئة" : "Category")</dt>
             <dd class="col-sm-9">@Model.Category</dd>
-
             <dt class="col-sm-3">@(isAr ? "تاريخ الشراء" : "Purchase Date")</dt>
             <dd class="col-sm-9">@Model.PurchaseDate.ToString("yyyy-MM-dd")</dd>
-
             <dt class="col-sm-3">@(isAr ? "الاستهلاك الشهري" : "Monthly Depreciation")</dt>
             <dd class="col-sm-9">@T.Num(Model.MonthlyDepreciation)</dd>
-
             <dt class="col-sm-3">@(isAr ? "الأشهر المنقضية" : "Months Elapsed")</dt>
             <dd class="col-sm-9">@Model.MonthsElapsed / 60</dd>
-
             <dt class="col-sm-3">@(isAr ? "الحالة" : "Status")</dt>
             <dd class="col-sm-9">
                 @if (Model.IsFullyDepreciated)
-                {
-                    <span class="badge bg-secondary">@(isAr ? "مستهلك بالكامل" : "Fully Depreciated")</span>
-                }
+                { <span class="badge bg-secondary">@(isAr ? "مستهلك بالكامل" : "Fully Depreciated")</span> }
                 else
-                {
-                    <span class="badge bg-success">@(isAr ? "نشط" : "Active")</span>
-                }
+                { <span class="badge bg-success">@(isAr ? "نشط" : "Active")</span> }
             </dd>
         </dl>
     </div>
@@ -74,7 +72,16 @@
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>@(isAr ? "جدول الاستهلاك" : "Depreciation Schedule")</span>
-        <span class="badge bg-secondary">60 @(isAr ? "شهراً" : "months")</span>
+        <div class="d-flex gap-2 align-items-center">
+            @{
+                var unpostedPast = schedule.Where(r => r.PeriodDate <= today && !r.IsPosted).ToList();
+            }
+            @if (canEdit && unpostedPast.Any())
+            {
+                <span class="badge bg-warning text-dark">@unpostedPast.Count @(isAr ? "شهر غير مرحّل" : "unposted")</span>
+            }
+            <span class="badge bg-secondary">60 @(isAr ? "شهراً" : "months")</span>
+        </div>
     </div>
     <div class="card-body p-0" style="max-height:500px;overflow-y:auto">
         <table class="table table-sm table-hover align-middle mb-0">
@@ -85,19 +92,42 @@
                     <th class="text-end">@(isAr ? "قسط الاستهلاك" : "Depreciation")</th>
                     <th class="text-end">@(isAr ? "الاستهلاك المتراكم" : "Accumulated")</th>
                     <th class="text-end">@(isAr ? "القيمة الدفترية" : "Book Value")</th>
+                    <th class="text-center">@(isAr ? "القيد" : "Entry")</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var row in schedule)
                 {
-                    var isPast    = row.PeriodDate <= today;
+                    var isFuture  = row.PeriodDate > today;
                     var isCurrent = row.PeriodDate.Year == today.Year && row.PeriodDate.Month == today.Month;
-                    <tr class="@(isCurrent ? "table-warning fw-bold" : isPast ? "text-muted" : "")">
+                    <tr class="@(isCurrent ? "table-warning fw-bold" : isFuture ? "text-muted" : "")">
                         <td>@row.MonthNumber</td>
                         <td>@row.PeriodDate.ToString("yyyy-MM")</td>
                         <td class="text-end">@T.Num(row.Depreciation)</td>
                         <td class="text-end">@T.Num(row.Accumulated)</td>
                         <td class="text-end">@T.Num(row.BookValue)</td>
+                        <td class="text-center">
+                            @if (row.IsPosted)
+                            {
+                                <span class="badge bg-success"><i class="bi bi-check2"></i> @(isAr ? "مرحّل" : "Posted")</span>
+                            }
+                            else if (!isFuture && canEdit)
+                            {
+                                <form asp-action="PostDepreciation" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id"    value="@Model.Id" />
+                                    <input type="hidden" name="year"  value="@row.PeriodDate.Year" />
+                                    <input type="hidden" name="month" value="@row.PeriodDate.Month" />
+                                    <button type="submit" class="btn btn-xs btn-outline-primary" style="font-size:11px;padding:2px 7px">
+                                        <i class="bi bi-journal-plus"></i> @(isAr ? "ترحيل" : "Post")
+                                    </button>
+                                </form>
+                            }
+                            else if (!isFuture)
+                            {
+                                <span class="text-muted small">—</span>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>

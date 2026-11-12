@@ -141,14 +141,19 @@ function onAccountChange(sel) {
 
     if (pl) {
         var opts = pl.options.map(o => `<option value="${o.id}">${o.name}</option>`).join('');
+        var branchField = pl.type === 0
+            ? `<input type="text" class="form-control form-control-sm mt-1" id="pbranch_${i}"
+                      placeholder="@(isAr ? "الفرع" : "Branch")" dir="rtl"
+                      oninput="onBranchChange(${i})" />`
+            : '';
         cell.innerHTML = `
             <input type="hidden" name="Lines[${i}].PartyType" value="${pl.type}" />
             <input type="hidden" name="Lines[${i}].PartyId"   value="" id="pid_${i}" />
             <input type="hidden" name="Lines[${i}].PartyName" value="" id="pname_${i}" />
-            <select class="form-select form-select-sm" onchange="onPartyChange(this,${i})" >
+            <select class="form-select form-select-sm" data-bank-sel="${i}" onchange="onPartyChange(this,${i})">
                 <option value="">— ${pl.label} —</option>
                 ${opts}
-            </select>`;
+            </select>${branchField}`;
     } else {
         cell.innerHTML = `
             <input type="hidden" name="Lines[${i}].PartyType" value="0" />
@@ -160,8 +165,20 @@ function onAccountChange(sel) {
 
 function onPartyChange(sel, i) {
     var opt = sel.options[sel.selectedIndex];
-    document.getElementById('pid_'   + i).value = opt.value;
-    document.getElementById('pname_' + i).value = opt.text;
+    document.getElementById('pid_' + i).value = opt.value;
+    updateBankName(i, opt.text);
+}
+
+function onBranchChange(i) {
+    var sel = document.querySelector(`select[data-bank-sel="${i}"]`);
+    var txt = sel && sel.selectedIndex > 0 ? sel.options[sel.selectedIndex].text : '';
+    updateBankName(i, txt);
+}
+
+function updateBankName(i, bankText) {
+    var branch = (document.getElementById('pbranch_' + i)?.value || '').trim();
+    document.getElementById('pname_' + i).value =
+        bankText + (branch ? ' - ' + branch : '');
 }
 
 function removeLine(i) {

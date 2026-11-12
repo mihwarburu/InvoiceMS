@@ -18,6 +18,8 @@ public interface IAccountingService
     Task<Guid>                  CreateJournalEntryAsync(SaveJournalEntryDto dto, string userId);
     Task                        DeleteJournalEntryAsync(Guid id);
 
+    Task<List<string>> GetDistinctPartiesForAccountAsync(Guid accountId);
+
     // Reports
     Task<List<TrialBalanceRowDto>> GetTrialBalanceAsync(DateTime from, DateTime to);
 

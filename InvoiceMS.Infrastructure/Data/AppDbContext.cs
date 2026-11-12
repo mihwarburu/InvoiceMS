@@ -44,6 +44,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<JournalEntry>             JournalEntries             { get; set; }
     public DbSet<JournalEntryLine>         JournalEntryLines          { get; set; }
     public DbSet<FixedAsset>               FixedAssets                { get; set; }
+    public DbSet<FixedAssetDepreciation>   FixedAssetDepreciations    { get; set; }
     public DbSet<Bank>                     Banks                      { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -485,6 +486,17 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.Property(f => f.CreatedByUserId).HasMaxLength(450);
             e.HasIndex(f => f.PurchaseDate);
             e.HasIndex(f => f.Category);
+        });
+
+        modelBuilder.Entity<FixedAssetDepreciation>(e =>
+        {
+            e.HasKey(d => d.Id);
+            e.Property(d => d.Amount).HasColumnType("decimal(18,2)");
+            e.HasIndex(d => new { d.FixedAssetId, d.PeriodYear, d.PeriodMonth }).IsUnique();
+            e.HasOne(d => d.FixedAsset)
+             .WithMany(f => f.Depreciations)
+             .HasForeignKey(d => d.FixedAssetId)
+             .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

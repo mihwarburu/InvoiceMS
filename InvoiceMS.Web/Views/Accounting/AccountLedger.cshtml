@@ -1,10 +1,12 @@
 @using InvoiceMS.Web.Helpers
 @using InvoiceMS.Web.Controllers
 @{
-    var lang    = System.Globalization.CultureInfo.CurrentCulture.Name;
-    var isAr    = lang.StartsWith("ar");
+    var lang     = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr     = lang.StartsWith("ar");
     var accounts = (List<InvoiceMS.Application.DTOs.Accounting.AccountNodeDto>)ViewBag.Accounts;
     var selAcc   = ViewBag.SelectedAccount as InvoiceMS.Application.DTOs.Accounting.AccountNodeDto;
+    var parties  = ViewBag.Parties as List<string> ?? new List<string>();
+    var selParty = ViewBag.Party as string;
     ViewData["Title"] = isAr ? "دفتر الأستاذ العام" : "General Ledger";
 }
 
@@ -40,6 +42,26 @@
                 }
             </select>
         </div>
+        @if (parties.Any())
+        {
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">@(isAr ? "الطرف / البنك" : "Party / Bank")</label>
+                <select name="party" class="form-select">
+                    <option value="">— @(isAr ? "الكل" : "All") —</option>
+                    @foreach (var p in parties)
+                    {
+                        if (p == selParty)
+                        {
+                            <option value="@p" selected>@p</option>
+                        }
+                        else
+                        {
+                            <option value="@p">@p</option>
+                        }
+                    }
+                </select>
+            </div>
+        }
         <div class="col-auto">
             <label class="form-label fw-semibold">@T.Get("Date From", lang)</label>
             <input type="date" name="from" class="form-control" value="@ViewBag.From?.ToString("yyyy-MM-dd")" />

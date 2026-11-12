@@ -16,22 +16,19 @@ public class AccountingController : Controller
     private readonly IVendorService     _vendors;
     private readonly ICarrierService    _carriers;
     private readonly IEmployeeService   _employees;
-    private readonly IBankService       _bankService;
 
     public AccountingController(
         IAccountingService accounting,
         ICustomerService   customers,
         IVendorService     vendors,
         ICarrierService    carriers,
-        IEmployeeService   employees,
-        IBankService       bankService)
+        IEmployeeService   employees)
     {
         _accounting  = accounting;
         _customers   = customers;
         _vendors     = vendors;
         _carriers    = carriers;
         _employees   = employees;
-        _bankService = bankService;
     }
 
     // ── Dashboard ─────────────────────────────────────────────────────────
@@ -94,9 +91,7 @@ public class AccountingController : Controller
         ViewBag.VendorsJson   = System.Text.Json.JsonSerializer.Serialize((await _vendors.GetAllAsync()).Select(v => new { id = v.Id, name = v.Name }));
         ViewBag.CarriersJson  = System.Text.Json.JsonSerializer.Serialize((await _carriers.GetAllAsync()).Select(c => new { id = c.Id, name = c.Name }));
         ViewBag.EmployeesJson = System.Text.Json.JsonSerializer.Serialize((await _employees.GetAllAsync()).Select(e => new { id = e.Id, name = e.Name }));
-        var banks = await _bankService.GetAllAsync();
-        ViewBag.BanksJson = System.Text.Json.JsonSerializer.Serialize(
-            banks.Select(b => new { id = b.Id.ToString(), name = b.NameAr + (string.IsNullOrWhiteSpace(b.AccountNumber) ? "" : $" ({b.AccountNumber})") }));
+        ViewBag.BanksJson     = "[{\"id\":\"\",\"name\":\"بنك الراجحي\"},{\"id\":\"\",\"name\":\"بنك إنما\"}]";
     }
 
     public async Task<IActionResult> ManualEntry()
@@ -194,7 +189,7 @@ public class AccountingController : Controller
 
     // ── Account Ledger ────────────────────────────────────────────────────
 
-    public async Task<IActionResult> AccountLedger(Guid? accountId, DateTime? from, DateTime? to)
+    public async Task<IActionResult> AccountLedger(Guid? accountId, DateTime? from, DateTime? to, string? party)
     {
         if (!User.HasPermission(Permissions.Accounting.View)) return Forbid();
         var accounts = await _accounting.GetFlatAccountsAsync();
@@ -202,11 +197,15 @@ public class AccountingController : Controller
         ViewBag.AccountId = accountId;
         ViewBag.From      = from;
         ViewBag.To        = to;
+        ViewBag.Party     = party;
 
         if (accountId.HasValue)
         {
             var account = accounts.FirstOrDefault(a => a.Id == accountId);
             ViewBag.SelectedAccount = account;
+
+            var parties = await _accounting.GetDistinctPartiesForAccountAsync(accountId.Value);
+            ViewBag.Parties = parties;
 
             // Opening balance = account's static opening balance + all movements before `from`
             decimal openingBalance = account?.OpeningBalance ?? 0m;
@@ -214,7 +213,8 @@ public class AccountingController : Controller
             {
                 var preEntries = await _accounting.GetJournalEntriesAsync(null, from.Value.AddDays(-1));
                 openingBalance += preEntries
-                    .SelectMany(e => e.Lines.Where(l => l.AccountNodeId == accountId.Value))
+                    .SelectMany(e => e.Lines.Where(l => l.AccountNodeId == accountId.Value
+                                                     && (string.IsNullOrEmpty(party) || l.PartyName == party)))
                     .Sum(l => l.Debit - l.Credit);
             }
             ViewBag.OpeningBalance = openingBalance;
@@ -222,7 +222,8 @@ public class AccountingController : Controller
             var entries = await _accounting.GetJournalEntriesAsync(from, to);
             var ledger  = entries
                 .SelectMany(e => e.Lines
-                    .Where(l => l.AccountNodeId == accountId.Value)
+                    .Where(l => l.AccountNodeId == accountId.Value
+                             && (string.IsNullOrEmpty(party) || l.PartyName == party))
                     .Select(l =>
                     {
                         // Counter account: first line on the other side; for multi-line JEs pick the largest by amount

@@ -1,6 +1,7 @@
 using InvoiceMS.Application.DTOs.FixedAssets;
 using InvoiceMS.Application.Interfaces;
 using InvoiceMS.Domain.Entities;
+using InvoiceMS.Domain.Enums;
 using InvoiceMS.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,9 +15,26 @@ public class FixedAssetService : IFixedAssetService
 
     public FixedAssetService(AppDbContext db) => _db = db;
 
+    // ── Category → account code mapping ─────────────────────────────────────
+
+    private static string CategoryAccountCode(FixedAssetCategory cat) => cat switch
+    {
+        FixedAssetCategory.Furniture => "1201",
+        FixedAssetCategory.Vehicle   => "1202",
+        FixedAssetCategory.Equipment => "1206",
+        FixedAssetCategory.Building  => "1207",
+        FixedAssetCategory.Land      => "1208",
+        FixedAssetCategory.Computer  => "1205",
+        _                            => "1206"
+    };
+
+    // ── Public API ────────────────────────────────────────────────────────────
+
     public async Task<List<FixedAssetDto>> GetAllAsync()
     {
-        var assets = await _db.FixedAssets.OrderByDescending(a => a.PurchaseDate).ToListAsync();
+        var assets = await _db.FixedAssets
+            .OrderByDescending(a => a.PurchaseDate)
+            .ToListAsync();
         return assets.Select(Map).ToList();
     }
 
@@ -31,21 +49,31 @@ public class FixedAssetService : IFixedAssetService
         var asset = await _db.FixedAssets.FindAsync(id);
         if (asset == null) return [];
 
-        var monthly    = Math.Round(asset.PurchasePrice / DepreciationMonths, 2);
-        var schedule   = new List<DepreciationScheduleRow>();
+        var posted = await _db.FixedAssetDepreciations
+            .Where(d => d.FixedAssetId == id)
+            .ToDictionaryAsync(d => (d.PeriodYear, d.PeriodMonth));
+
+        var monthly  = Math.Round(asset.PurchasePrice / DepreciationMonths, 2);
+        var schedule = new List<DepreciationScheduleRow>();
         decimal accumulated = 0;
 
         for (int i = 1; i <= DepreciationMonths; i++)
         {
-            var dep    = i < DepreciationMonths ? monthly : asset.PurchasePrice - accumulated;
-            accumulated += dep;
+            var periodDate = asset.PurchaseDate.AddMonths(i);
+            var dep        = i < DepreciationMonths ? monthly : asset.PurchasePrice - accumulated;
+            accumulated   += dep;
+
+            posted.TryGetValue((periodDate.Year, periodDate.Month), out var entry);
+
             schedule.Add(new DepreciationScheduleRow
             {
-                MonthNumber  = i,
-                PeriodDate   = asset.PurchaseDate.AddMonths(i),
-                Depreciation = dep,
-                Accumulated  = accumulated,
-                BookValue    = asset.PurchasePrice - accumulated
+                MonthNumber    = i,
+                PeriodDate     = periodDate,
+                Depreciation   = dep,
+                Accumulated    = accumulated,
+                BookValue      = asset.PurchasePrice - accumulated,
+                IsPosted       = entry != null,
+                JournalEntryId = entry?.JournalEntryId
             });
         }
 
@@ -54,6 +82,10 @@ public class FixedAssetService : IFixedAssetService
 
     public async Task<Guid> CreateAsync(SaveFixedAssetDto dto, string userId)
     {
+        // Resolve the fixed asset account from category
+        var assetAccountCode = CategoryAccountCode(dto.Category);
+        var assetAccount     = await _db.AccountNodes.FirstOrDefaultAsync(a => a.Code == assetAccountCode);
+
         var asset = new FixedAsset
         {
             Id              = Guid.NewGuid(),
@@ -61,34 +93,125 @@ public class FixedAssetService : IFixedAssetService
             PurchasePrice   = dto.PurchasePrice,
             PurchaseDate    = dto.PurchaseDate.Date,
             Category        = dto.Category,
+            AssetAccountId  = assetAccount?.Id,
+            CreditAccountId = dto.CreditAccountId,
             CreatedByUserId = userId,
             CreatedAt       = DateTime.UtcNow
         };
+
         _db.FixedAssets.Add(asset);
+
+        // Post registration journal entry if both accounts are known
+        if (assetAccount != null && dto.CreditAccountId.HasValue)
+        {
+            var entryNumber = await NextEntryNumberAsync();
+            var entry = new JournalEntry
+            {
+                Id              = Guid.NewGuid(),
+                EntryNumber     = entryNumber,
+                Date            = asset.PurchaseDate,
+                DescriptionAr   = $"تسجيل أصل ثابت: {asset.Name}",
+                DescriptionEn   = $"Fixed Asset Registration: {asset.Name}",
+                Source          = "FixedAsset",
+                CreatedByUserId = userId,
+                CreatedAt       = DateTime.UtcNow,
+                Lines           =
+                [
+                    new JournalEntryLine { Id = Guid.NewGuid(), AccountNodeId = assetAccount.Id,         Debit = dto.PurchasePrice, Credit = 0 },
+                    new JournalEntryLine { Id = Guid.NewGuid(), AccountNodeId = dto.CreditAccountId.Value, Debit = 0, Credit = dto.PurchasePrice }
+                ]
+            };
+            _db.JournalEntries.Add(entry);
+            asset.RegistrationJournalEntryId = entry.Id;
+        }
+
         await _db.SaveChangesAsync();
         return asset.Id;
+    }
+
+    public async Task PostDepreciationAsync(Guid assetId, int year, int month, string userId)
+    {
+        var asset = await _db.FixedAssets.FindAsync(assetId)
+            ?? throw new InvalidOperationException("Asset not found");
+
+        var alreadyPosted = await _db.FixedAssetDepreciations
+            .AnyAsync(d => d.FixedAssetId == assetId && d.PeriodYear == year && d.PeriodMonth == month);
+        if (alreadyPosted) return;
+
+        // Find depreciation expense (5006) and accumulated depreciation (1290) accounts
+        var expenseAccount = await _db.AccountNodes.FirstOrDefaultAsync(a => a.Code == "5006")
+            ?? throw new InvalidOperationException("Depreciation expense account (5006) not found — run Chart of Accounts seeding first.");
+        var accumAccount   = await _db.AccountNodes.FirstOrDefaultAsync(a => a.Code == "1290")
+            ?? throw new InvalidOperationException("Accumulated depreciation account (1290) not found — run Chart of Accounts seeding first.");
+
+        // Calculate the amount for this specific month
+        var monthly     = Math.Round(asset.PurchasePrice / DepreciationMonths, 2);
+        var monthNumber = ((year - asset.PurchaseDate.Year) * 12) + (month - asset.PurchaseDate.Month);
+        if (monthNumber < 1 || monthNumber > DepreciationMonths) return;
+
+        var amount = monthNumber < DepreciationMonths
+            ? monthly
+            : asset.PurchasePrice - (monthly * (DepreciationMonths - 1));
+
+        var periodDate  = new DateTime(year, month, DateTime.DaysInMonth(year, month));
+        var entryNumber = await NextEntryNumberAsync();
+
+        var entry = new JournalEntry
+        {
+            Id              = Guid.NewGuid(),
+            EntryNumber     = entryNumber,
+            Date            = periodDate,
+            DescriptionAr   = $"استهلاك أصل ثابت: {asset.Name} - {year}/{month:D2}",
+            DescriptionEn   = $"Fixed Asset Depreciation: {asset.Name} - {year}/{month:D2}",
+            Source          = "FixedAssetDepreciation",
+            CreatedByUserId = userId,
+            CreatedAt       = DateTime.UtcNow,
+            Lines           =
+            [
+                new JournalEntryLine { Id = Guid.NewGuid(), AccountNodeId = expenseAccount.Id, Debit = amount, Credit = 0 },
+                new JournalEntryLine { Id = Guid.NewGuid(), AccountNodeId = accumAccount.Id,   Debit = 0,      Credit = amount }
+            ]
+        };
+
+        _db.JournalEntries.Add(entry);
+        _db.FixedAssetDepreciations.Add(new FixedAssetDepreciation
+        {
+            Id             = Guid.NewGuid(),
+            FixedAssetId   = assetId,
+            PeriodYear     = year,
+            PeriodMonth    = month,
+            Amount         = amount,
+            JournalEntryId = entry.Id
+        });
+
+        await _db.SaveChangesAsync();
     }
 
     public async Task DeleteAsync(Guid id)
     {
         var asset = await _db.FixedAssets.FindAsync(id);
-        if (asset != null)
-        {
-            _db.FixedAssets.Remove(asset);
-            await _db.SaveChangesAsync();
-        }
+        if (asset == null) return;
+        _db.FixedAssets.Remove(asset);
+        await _db.SaveChangesAsync();
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private async Task<string> NextEntryNumberAsync()
+    {
+        var count = await _db.JournalEntries.CountAsync();
+        return $"JE-{(count + 1):D5}";
     }
 
     private static FixedAssetDto Map(FixedAsset a)
     {
-        var monthly      = Math.Round(a.PurchasePrice / DepreciationMonths, 2);
-        var today        = DateTime.Today;
-        var months       = Math.Min(
+        var monthly     = Math.Round(a.PurchasePrice / DepreciationMonths, 2);
+        var today       = DateTime.Today;
+        var months      = Math.Min(
             ((today.Year - a.PurchaseDate.Year) * 12) + (today.Month - a.PurchaseDate.Month),
             DepreciationMonths);
-        months           = Math.Max(months, 0);
-        var accumulated  = Math.Min(monthly * months, a.PurchasePrice);
-        var bookValue    = a.PurchasePrice - accumulated;
+        months          = Math.Max(months, 0);
+        var accumulated = Math.Min(monthly * months, a.PurchasePrice);
 
         return new FixedAssetDto
         {
@@ -99,7 +222,7 @@ public class FixedAssetService : IFixedAssetService
             Category                = a.Category,
             MonthlyDepreciation     = monthly,
             AccumulatedDepreciation = accumulated,
-            BookValue               = bookValue,
+            BookValue               = a.PurchasePrice - accumulated,
             MonthsElapsed           = months,
             IsFullyDepreciated      = months >= DepreciationMonths
         };

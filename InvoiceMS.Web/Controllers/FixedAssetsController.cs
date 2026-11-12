@@ -11,20 +11,26 @@ namespace InvoiceMS.Web.Controllers;
 [Authorize]
 public class FixedAssetsController : Controller
 {
-    private readonly IFixedAssetService _service;
+    private readonly IFixedAssetService  _service;
+    private readonly IAccountingService  _accounting;
 
-    public FixedAssetsController(IFixedAssetService service) => _service = service;
+    public FixedAssetsController(IFixedAssetService service, IAccountingService accounting)
+    {
+        _service    = service;
+        _accounting = accounting;
+    }
 
     public async Task<IActionResult> Index()
     {
         if (!User.HasPermission(Permissions.FixedAssets.View)) return Forbid();
-        var assets = await _service.GetAllAsync();
-        return View(assets);
+        return View(await _service.GetAllAsync());
     }
 
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
         if (!User.HasPermission(Permissions.FixedAssets.Add)) return Forbid();
+        await _accounting.SeedDefaultChartAsync();
+        ViewBag.Accounts = (await _accounting.GetFlatAccountsAsync()).Where(a => a.IsLeaf).ToList();
         return View(new SaveFixedAssetDto { PurchaseDate = DateTime.Today });
     }
 
@@ -33,7 +39,12 @@ public class FixedAssetsController : Controller
     public async Task<IActionResult> Create(SaveFixedAssetDto dto)
     {
         if (!User.HasPermission(Permissions.FixedAssets.Add)) return Forbid();
-        if (!ModelState.IsValid) return View(dto);
+        if (!ModelState.IsValid)
+        {
+            await _accounting.SeedDefaultChartAsync();
+            ViewBag.Accounts = (await _accounting.GetFlatAccountsAsync()).Where(a => a.IsLeaf).ToList();
+            return View(dto);
+        }
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
         await _service.CreateAsync(dto, userId);
@@ -46,10 +57,19 @@ public class FixedAssetsController : Controller
         if (!User.HasPermission(Permissions.FixedAssets.View)) return Forbid();
         var asset = await _service.GetAsync(id);
         if (asset == null) return NotFound();
-
-        var schedule = await _service.GetScheduleAsync(id);
-        ViewBag.Schedule = schedule;
+        ViewBag.Schedule = await _service.GetScheduleAsync(id);
         return View(asset);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PostDepreciation(Guid id, int year, int month)
+    {
+        if (!User.HasPermission(Permissions.FixedAssets.Edit)) return Forbid();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        await _service.PostDepreciationAsync(id, year, month, userId);
+        TempData["Success"] = $"تم ترحيل استهلاك {year}/{month:D2}";
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost]

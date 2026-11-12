@@ -18,4 +18,6 @@ public class SaveFixedAssetDto
 
     [Required]
     public FixedAssetCategory Category { get; set; }
+
+    public Guid? CreditAccountId { get; set; }
 }

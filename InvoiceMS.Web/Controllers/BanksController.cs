@@ -8,13 +8,21 @@ namespace InvoiceMS.Web.Controllers;
 [Authorize]
 public class BanksController : Controller
 {
-    private readonly IBankService _banks;
-    public BanksController(IBankService banks) => _banks = banks;
+    private readonly IBankService       _banks;
+    private readonly IAccountingService _accounting;
+
+    public BanksController(IBankService banks, IAccountingService accounting)
+    {
+        _banks      = banks;
+        _accounting = accounting;
+    }
 
     public async Task<IActionResult> Index()
     {
         Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
-        var list = await _banks.GetAllAsync();
+        var list     = await _banks.GetAllAsync();
+        var accounts = await _accounting.GetFlatAccountsAsync();
+        ViewBag.LeafAccounts = accounts.Where(a => a.IsLeaf).OrderBy(a => a.Code).ToList();
         return View(list);
     }
 

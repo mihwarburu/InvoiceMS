@@ -9,6 +9,7 @@ namespace InvoiceMS.Infrastructure.Services;
 public class BankService : IBankService
 {
     private readonly AppDbContext _db;
+
     public BankService(AppDbContext db) => _db = db;
 
     public async Task<List<BankDto>> GetAllAsync()
@@ -30,6 +31,8 @@ public class BankService : IBankService
                 b.NameAr        = dto.NameAr;
                 b.NameEn        = dto.NameEn;
                 b.AccountNumber = dto.AccountNumber;
+                b.BranchName    = dto.BranchName;
+                b.AccountNodeId = dto.AccountNodeId;
                 await _db.SaveChangesAsync();
                 return b.Id;
             }
@@ -40,7 +43,9 @@ public class BankService : IBankService
             Id            = Guid.NewGuid(),
             NameAr        = dto.NameAr,
             NameEn        = dto.NameEn,
-            AccountNumber = dto.AccountNumber
+            AccountNumber = dto.AccountNumber,
+            BranchName    = dto.BranchName,
+            AccountNodeId = dto.AccountNodeId
         };
         _db.Banks.Add(bank);
         await _db.SaveChangesAsync();
@@ -51,15 +56,23 @@ public class BankService : IBankService
     {
         var b = await _db.Banks.FindAsync(id);
         if (b == null) return;
+        // Never delete the account node — it has balances that belong to the chart of accounts.
         _db.Banks.Remove(b);
         await _db.SaveChangesAsync();
     }
+
+    public Task SyncAccountNodesAsync() => Task.CompletedTask;
 
     private static BankDto Map(Bank b) => new()
     {
         Id            = b.Id,
         NameAr        = b.NameAr,
         NameEn        = b.NameEn,
-        AccountNumber = b.AccountNumber
+        AccountNumber = b.AccountNumber,
+        BranchName    = b.BranchName,
+        AccountNodeId = b.AccountNodeId
     };
+
+    private static string DisplayName(string name, string? branch)
+        => string.IsNullOrWhiteSpace(branch) ? name : $"{name} - {branch}";
 }

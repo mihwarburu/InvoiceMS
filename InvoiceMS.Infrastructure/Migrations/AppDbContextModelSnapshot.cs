@@ -121,8 +121,14 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
+                    b.Property<Guid?>("AccountNodeId")
+                        .HasColumnType("char(36)");
+
                     b.Property<string>("AccountNumber")
                         .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("BranchName")
                         .HasColumnType("longtext");
 
                     b.Property<string>("NameAr")
@@ -856,6 +862,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
+                    b.Property<Guid?>("AssetAccountId")
+                        .HasColumnType("char(36)");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -869,6 +878,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("varchar(450)");
 
+                    b.Property<Guid?>("CreditAccountId")
+                        .HasColumnType("char(36)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -880,6 +892,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<decimal>("PurchasePrice")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<Guid?>("RegistrationJournalEntryId")
+                        .HasColumnType("char(36)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Category");
@@ -887,6 +902,35 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.HasIndex("PurchaseDate");
 
                     b.ToTable("FixedAssets");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.FixedAssetDepreciation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("FixedAssetId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("JournalEntryId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("PeriodMonth")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PeriodYear")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FixedAssetId", "PeriodYear", "PeriodMonth")
+                        .IsUnique();
+
+                    b.ToTable("FixedAssetDepreciations");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Invoice", b =>
@@ -1981,6 +2025,17 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Navigation("EquipmentCompany");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.FixedAssetDepreciation", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.FixedAsset", "FixedAsset")
+                        .WithMany("Depreciations")
+                        .HasForeignKey("FixedAssetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FixedAsset");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Invoice", b =>
                 {
                     b.HasOne("InvoiceMS.Domain.Entities.Customer", "BuyFromCustomer")
@@ -2186,6 +2241,11 @@ namespace InvoiceMS.Infrastructure.Migrations
             modelBuilder.Entity("InvoiceMS.Domain.Entities.EquipmentCard", b =>
                 {
                     b.Navigation("Days");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.FixedAsset", b =>
+                {
+                    b.Navigation("Depreciations");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Invoice", b =>

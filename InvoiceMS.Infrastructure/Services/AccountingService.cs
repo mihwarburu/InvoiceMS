@@ -126,7 +126,7 @@ public class AccountingService : IAccountingService
         var assets      = P("1",    "الأصول",               "Assets",             AccountType.Asset);
         var curAssets   = P("11",   "الأصول المتداولة",     "Current Assets",     AccountType.Asset, assets);
         L("1101", "الصندوق",                  "Cash",                   AccountType.Asset, curAssets);
-        L("1102", "البنك",                    "Bank",                   AccountType.Asset, curAssets);
+        P("1102", "البنوك",                   "Banks",                  AccountType.Asset, curAssets);
         L("1103", "ذمم مدينة - عملاء",        "Accounts Receivable",    AccountType.Asset, curAssets);
         L("1104", "مصروفات مدفوعة مقدماً",    "Prepaid Expenses",       AccountType.Asset, curAssets);
         L("1105", "عهد وسلف العاملين",        "Employee Advances",      AccountType.Asset, curAssets);
@@ -139,6 +139,9 @@ public class AccountingService : IAccountingService
         L("1204", "أجهزة كهربائية",           "Electrical Equipment",   AccountType.Asset, fixedAssets);
         L("1205", "أجهزة حاسب ألي",           "Computers",              AccountType.Asset, fixedAssets);
         L("1206", "أدوات و معدات",            "Tools & Equipment",      AccountType.Asset, fixedAssets);
+        L("1207", "مباني",                    "Buildings",              AccountType.Asset, fixedAssets);
+        L("1208", "أراضي",                    "Land",                   AccountType.Asset, fixedAssets);
+        L("1290", "مجمع الاستهلاك",           "Accumulated Depreciation", AccountType.Asset, fixedAssets);
 
         // 2 - Liabilities
         var liab    = P("2",  "الخصوم",             "Liabilities",           AccountType.Liability);
@@ -166,6 +169,7 @@ public class AccountingService : IAccountingService
         L("5003", "الرواتب والأجور", "Salaries & Wages",       AccountType.Expense, exp);
         L("5004", "الإيجار",         "Rent",                   AccountType.Expense, exp);
         L("5005", "مصروفات متنوعة",  "Miscellaneous Expenses", AccountType.Expense, exp);
+        L("5006", "مصروف الاستهلاك", "Depreciation Expense",   AccountType.Expense, exp);
 
         if (toAdd.Count > 0) _db.AccountNodes.AddRange(toAdd);
         await _db.SaveChangesAsync();
@@ -309,6 +313,14 @@ public class AccountingService : IAccountingService
 
     public async Task<bool> HasJournalEntriesAsync()
         => await _db.JournalEntries.AnyAsync();
+
+    public async Task<List<string>> GetDistinctPartiesForAccountAsync(Guid accountId)
+        => await _db.JournalEntryLines
+            .Where(l => l.AccountNodeId == accountId && l.PartyName != null && l.PartyName != "")
+            .Select(l => l.PartyName!)
+            .Distinct()
+            .OrderBy(p => p)
+            .ToListAsync();
 
     public async Task<int> BackfillAsync(string userId)
     {

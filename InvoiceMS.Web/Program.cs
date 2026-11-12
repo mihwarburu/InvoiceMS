@@ -381,6 +381,9 @@ using (var scope = app.Services.CreateScope())
         else if (!shouldMatch && o.IsMatched) { o.IsMatched = false; o.MatchedAt = null; }
     }
     await db.SaveChangesAsync();
+
+    var bankService = scope.ServiceProvider.GetRequiredService<IBankService>();
+    await bankService.SyncAccountNodesAsync();
 }
 
 app.Run();

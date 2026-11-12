@@ -8,4 +8,5 @@ public interface IBankService
     Task<BankDto?>      GetAsync(Guid id);
     Task<Guid>          SaveAsync(SaveBankDto dto);
     Task                DeleteAsync(Guid id);
+    Task                SyncAccountNodesAsync();
 }

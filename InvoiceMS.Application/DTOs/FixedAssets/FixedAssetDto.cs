@@ -18,9 +18,11 @@ public class FixedAssetDto
 
 public class DepreciationScheduleRow
 {
-    public int      MonthNumber  { get; set; }
-    public DateTime PeriodDate   { get; set; }
-    public decimal  Depreciation { get; set; }
-    public decimal  Accumulated  { get; set; }
-    public decimal  BookValue    { get; set; }
+    public int      MonthNumber    { get; set; }
+    public DateTime PeriodDate     { get; set; }
+    public decimal  Depreciation   { get; set; }
+    public decimal  Accumulated    { get; set; }
+    public decimal  BookValue      { get; set; }
+    public bool     IsPosted       { get; set; }
+    public Guid?    JournalEntryId { get; set; }
 }

@@ -1,8 +1,10 @@
 @model InvoiceMS.Application.DTOs.FixedAssets.SaveFixedAssetDto
+@using InvoiceMS.Application.DTOs.Accounting
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr = lang.StartsWith("ar");
     ViewData["Title"] = isAr ? "تسجيل أصل ثابت" : "Register Fixed Asset";
+    var accounts = ViewBag.Accounts as List<AccountNodeDto> ?? new();
 }
 
 <div class="d-flex align-items-center gap-2 mb-3">
@@ -10,7 +12,7 @@
     <h2 class="mb-0"><i class="bi bi-box-seam me-2"></i>@ViewData["Title"]</h2>
 </div>
 
-<div class="card" style="max-width:600px">
+<div class="card" style="max-width:620px">
     <div class="card-body">
         <form asp-action="Create" method="post">
             @Html.AntiForgeryToken()
@@ -18,7 +20,7 @@
 
             <div class="mb-3">
                 <label asp-for="Name" class="form-label">@(isAr ? "اسم الأصل" : "Asset Name")</label>
-                <input asp-for="Name" class="form-control" placeholder="@(isAr ? "مثال: سيارة تويوتا هايلوكس" : "e.g. Toyota Hilux")" />
+                <input asp-for="Name" class="form-control" />
                 <span asp-validation-for="Name" class="text-danger small"></span>
             </div>
 
@@ -45,13 +47,26 @@
 
             <div class="mb-3">
                 <label asp-for="PurchaseDate" class="form-label">@(isAr ? "تاريخ الشراء" : "Purchase Date")</label>
-                <input asp-for="PurchaseDate" class="form-control" type="date" value="@Model.PurchaseDate.ToString("yyyy-MM-dd")" />
+                <input asp-for="PurchaseDate" class="form-control" type="date" />
                 <span asp-validation-for="PurchaseDate" class="text-danger small"></span>
             </div>
 
+            <div class="mb-3">
+                <label asp-for="CreditAccountId" class="form-label">
+                    @(isAr ? "الحساب الدائن (مصدر التمويل)" : "Credit Account (Payment Source)")
+                    <span class="text-muted small">@(isAr ? "— اختياري، يُنشئ قيداً محاسبياً" : "— optional, posts a journal entry")</span>
+                </label>
+                <select asp-for="CreditAccountId" class="form-select">
+                    <option value="">-- @(isAr ? "بدون قيد محاسبي" : "No journal entry") --</option>
+                    @foreach (var a in accounts)
+                    {
+                        <option value="@a.Id">@a.Code — @(isAr ? a.NameAr : a.NameEn)</option>
+                    }
+                </select>
+            </div>
+
             <div class="alert alert-info small" id="depInfo" style="display:none">
-                <i class="bi bi-info-circle me-1"></i>
-                <span id="depText"></span>
+                <i class="bi bi-info-circle me-1"></i><span id="depText"></span>
             </div>
 
             <div class="d-flex gap-2">
@@ -69,8 +84,10 @@
         const price = parseFloat(document.getElementById('PurchasePrice').value);
         if (!isNaN(price) && price > 0) {
             const monthly = (price / 60).toFixed(2);
-            const text = @(isAr ? "\"الاستهلاك الشهري: \" + monthly + \" ريال — مدة الاستهلاك 60 شهراً (5 سنوات)\"" : "\"Monthly depreciation: \" + monthly + \" SAR over 60 months (5 years)\"");
-            document.getElementById('depText').textContent = text;
+            const isAr = @(isAr ? "true" : "false");
+            document.getElementById('depText').textContent = isAr
+                ? `الاستهلاك الشهري: ${monthly} ريال — مدة الاستهلاك 60 شهراً (5 سنوات)`
+                : `Monthly depreciation: ${monthly} SAR over 60 months (5 years)`;
             document.getElementById('depInfo').style.display = '';
         } else {
             document.getElementById('depInfo').style.display = 'none';
