@@ -400,10 +400,11 @@ public class AccountingService : IAccountingService
             var bank = FindAccount("1102");
             var ar   = FindAccount("1103");
             if (bank == null || ar == null) continue;
-            var cName = r.Customer?.Name;
+            var cName    = r.Customer?.Name;
+            var bankName = BankDisplayName(r.BankName);
             Enqueue(BuildEntry(NextNum(), r.Date, userId, src,
                 $"سند قبض {r.ReferenceNumber}", $"Cash Receipt {r.ReferenceNumber}",
-                new[] { (bank.Value, r.Amount, 0m, (string?)null), (ar.Value, 0m, r.Amount, cName) }), src);
+                new[] { (bank.Value, r.Amount, 0m, bankName), (ar.Value, 0m, r.Amount, cName) }), src);
             if (batch.Count >= 200) await FlushAsync();
         }
 
@@ -416,10 +417,11 @@ public class AccountingService : IAccountingService
             var ap   = FindAccount("2101");
             var bank = FindAccount("1102");
             if (ap == null || bank == null) continue;
-            var vName = p.Vendor?.Name;
+            var vName    = p.Vendor?.Name;
+            var bankName = BankDisplayName(p.BankName);
             Enqueue(BuildEntry(NextNum(), p.Date, userId, src,
                 $"سند دفع مورد {p.ReferenceNumber}", $"Vendor Payment {p.ReferenceNumber}",
-                new[] { (ap.Value, p.Amount, 0m, vName), (bank.Value, 0m, p.Amount, (string?)null) }), src);
+                new[] { (ap.Value, p.Amount, 0m, vName), (bank.Value, 0m, p.Amount, bankName) }), src);
             if (batch.Count >= 200) await FlushAsync();
         }
 
@@ -432,10 +434,11 @@ public class AccountingService : IAccountingService
             var ap   = FindAccount("2102");
             var bank = FindAccount("1102");
             if (ap == null || bank == null) continue;
-            var caName = p.Carrier?.Name;
+            var caName   = p.Carrier?.Name;
+            var bankName = BankDisplayName(p.BankName);
             Enqueue(BuildEntry(NextNum(), p.Date, userId, src,
                 $"سند دفع ناقل {p.ReferenceNumber}", $"Carrier Payment {p.ReferenceNumber}",
-                new[] { (ap.Value, p.Amount, 0m, caName), (bank.Value, 0m, p.Amount, (string?)null) }), src);
+                new[] { (ap.Value, p.Amount, 0m, caName), (bank.Value, 0m, p.Amount, bankName) }), src);
             if (batch.Count >= 200) await FlushAsync();
         }
 
@@ -450,6 +453,13 @@ public class AccountingService : IAccountingService
         var count = await _db.JournalEntries.CountAsync();
         return $"JE-{(count + 1):D5}";
     }
+
+    private static string? BankDisplayName(BankName? bank) => bank switch
+    {
+        BankName.AlRajhi => "بنك الراجحي",
+        BankName.Inma    => "بنك إنما",
+        _                => null
+    };
 
     private static JournalEntry BuildEntry(string number, DateTime date, string userId, string source,
         string descAr, string descEn, IEnumerable<(Guid accountId, decimal debit, decimal credit, string? partyName)> lines)
