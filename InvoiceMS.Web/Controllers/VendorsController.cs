@@ -22,7 +22,7 @@ public class VendorsController : Controller
         _env = env;
     }
 
-    private const int VendorPageSize = 15;
+    private const int VendorPageSize = 20;
 
     public async Task<IActionResult> Index(string? search, int page = 1)
     {

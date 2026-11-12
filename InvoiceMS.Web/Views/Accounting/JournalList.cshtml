@@ -131,8 +131,8 @@
         </ul>
         <p class="text-center text-muted small">
             @(isAr
-                ? $"عرض {((page-1)*50)+1}–{Math.Min(page*50, totalRows)} من {totalRows} قيد"
-                : $"Showing {((page-1)*50)+1}–{Math.Min(page*50, totalRows)} of {totalRows} entries")
+                ? $"عرض {((page-1)*20)+1}–{Math.Min(page*20, totalRows)} من {totalRows} قيد"
+                : $"Showing {((page-1)*20)+1}–{Math.Min(page*20, totalRows)} of {totalRows} entries")
         </p>
     </nav>
 }

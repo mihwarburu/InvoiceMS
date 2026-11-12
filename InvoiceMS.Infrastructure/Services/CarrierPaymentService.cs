@@ -12,7 +12,7 @@ public class CarrierPaymentService : ICarrierPaymentService
 
     public CarrierPaymentService(AppDbContext db) => _db = db;
 
-    private const int PageSize = 15;
+    private const int PageSize = 20;
 
     private IQueryable<CarrierPayment> FilteredQuery(Guid? carrierId) =>
         carrierId.HasValue

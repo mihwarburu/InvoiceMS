@@ -12,7 +12,7 @@ public class EquipmentCompanyPaymentService : IEquipmentCompanyPaymentService
 
     public EquipmentCompanyPaymentService(AppDbContext db) => _db = db;
 
-    private const int PageSize = 15;
+    private const int PageSize = 20;
 
     private IQueryable<EquipmentCompanyPayment> FilteredQuery(Guid? companyId) =>
         companyId.HasValue

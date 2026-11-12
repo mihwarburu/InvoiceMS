@@ -141,7 +141,7 @@ public class AccountingController : Controller
 
     // ── Journal List ──────────────────────────────────────────────────────
 
-    private const int JournalPageSize = 50;
+    private const int JournalPageSize = 20;
 
     public async Task<IActionResult> JournalList(DateTime? from, DateTime? to, int page = 1)
     {
@@ -197,7 +197,7 @@ public class AccountingController : Controller
 
     // ── Account Ledger ────────────────────────────────────────────────────
 
-    private const int LedgerPageSize = 50;
+    private const int LedgerPageSize = 20;
 
     public async Task<IActionResult> AccountLedger(Guid? accountId, DateTime? from, DateTime? to, string? party, int page = 1)
     {

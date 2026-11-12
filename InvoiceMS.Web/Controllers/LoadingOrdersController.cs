@@ -36,7 +36,7 @@ public class LoadingOrdersController : Controller
 
     // ── Index ──────────────────────────────────────────────────────────────
 
-    private const int PageSize = 15;
+    private const int PageSize = 20;
 
     public async Task<IActionResult> Index(string? search, DateTime? dateFrom, DateTime? dateTo, int page = 1, string? tab = null)
     {

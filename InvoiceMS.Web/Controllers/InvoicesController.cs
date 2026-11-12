@@ -52,7 +52,7 @@ public class InvoicesController : Controller
         _config = config;
     }
 
-    private const int InvoicePageSize = 15;
+    private const int InvoicePageSize = 20;
 
     public async Task<IActionResult> Index(InvoiceFilterDto filter)
     {

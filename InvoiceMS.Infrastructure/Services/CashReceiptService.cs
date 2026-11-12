@@ -12,7 +12,7 @@ public class CashReceiptService : ICashReceiptService
 
     public CashReceiptService(AppDbContext db) => _db = db;
 
-    private const int ReceiptPageSize = 15;
+    private const int ReceiptPageSize = 20;
 
     private IQueryable<CashReceipt> FilteredQuery(Guid? customerId) =>
         customerId.HasValue
