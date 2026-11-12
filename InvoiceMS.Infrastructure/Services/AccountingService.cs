@@ -354,6 +354,7 @@ public class AccountingService : IAccountingService
 
         // Customer invoices → Dr Accounts Receivable / Cr Sales Revenue + VAT
         var custInvoices = await _db.Invoices
+            .Include(i => i.Customer)
             .Where(i => i.InvoiceType == InvoiceType.Customer && !i.IsDeleted)
             .ToListAsync();
         foreach (var inv in custInvoices)
@@ -364,14 +365,16 @@ public class AccountingService : IAccountingService
             var rev = FindAccount("4001");
             var vat = FindAccount("2103");
             if (ar == null || rev == null || vat == null) continue;
+            var cName = inv.Customer?.Name;
             Enqueue(BuildEntry(NextNum(), inv.InvoiceDate, userId, src,
                 $"فاتورة عميل {inv.InvoiceNumber}", $"Customer Invoice {inv.InvoiceNumber}",
-                new[] { (ar.Value, inv.TotalAfterTax, 0m), (rev.Value, 0m, inv.Total), (vat.Value, 0m, inv.Tax) }), src);
+                new[] { (ar.Value, inv.TotalAfterTax, 0m, cName), (rev.Value, 0m, inv.Total, cName), (vat.Value, 0m, inv.Tax, (string?)null) }), src);
             if (batch.Count >= 200) await FlushAsync();
         }
 
         // Vendor invoices → Dr Purchases Cost / Cr Accounts Payable - Vendors
         var vendInvoices = await _db.Invoices
+            .Include(i => i.Vendor)
             .Where(i => i.InvoiceType == InvoiceType.Vendor && !i.IsDeleted)
             .ToListAsync();
         foreach (var inv in vendInvoices)
@@ -381,14 +384,15 @@ public class AccountingService : IAccountingService
             var ap  = FindAccount("2101");
             var cst = FindAccount("5001");
             if (ap == null || cst == null) continue;
+            var vName = inv.Vendor?.Name;
             Enqueue(BuildEntry(NextNum(), inv.InvoiceDate, userId, src,
                 $"فاتورة مورد {inv.InvoiceNumber}", $"Vendor Invoice {inv.InvoiceNumber}",
-                new[] { (cst.Value, inv.Total, 0m), (ap.Value, 0m, inv.Total) }), src);
+                new[] { (cst.Value, inv.Total, 0m, vName), (ap.Value, 0m, inv.Total, vName) }), src);
             if (batch.Count >= 200) await FlushAsync();
         }
 
         // Cash receipts → Dr Bank / Cr Accounts Receivable
-        var receipts = await _db.CashReceipts.ToListAsync();
+        var receipts = await _db.CashReceipts.Include(r => r.Customer).ToListAsync();
         foreach (var r in receipts)
         {
             var src = $"CashReceipt:{r.Id}";
@@ -396,14 +400,15 @@ public class AccountingService : IAccountingService
             var bank = FindAccount("1102");
             var ar   = FindAccount("1103");
             if (bank == null || ar == null) continue;
+            var cName = r.Customer?.Name;
             Enqueue(BuildEntry(NextNum(), r.Date, userId, src,
                 $"سند قبض {r.ReferenceNumber}", $"Cash Receipt {r.ReferenceNumber}",
-                new[] { (bank.Value, r.Amount, 0m), (ar.Value, 0m, r.Amount) }), src);
+                new[] { (bank.Value, r.Amount, 0m, (string?)null), (ar.Value, 0m, r.Amount, cName) }), src);
             if (batch.Count >= 200) await FlushAsync();
         }
 
         // Vendor payments → Dr Accounts Payable - Vendors / Cr Bank
-        var vendPayments = await _db.VendorPayments.ToListAsync();
+        var vendPayments = await _db.VendorPayments.Include(p => p.Vendor).ToListAsync();
         foreach (var p in vendPayments)
         {
             var src = $"VendorPayment:{p.Id}";
@@ -411,14 +416,15 @@ public class AccountingService : IAccountingService
             var ap   = FindAccount("2101");
             var bank = FindAccount("1102");
             if (ap == null || bank == null) continue;
+            var vName = p.Vendor?.Name;
             Enqueue(BuildEntry(NextNum(), p.Date, userId, src,
                 $"سند دفع مورد {p.ReferenceNumber}", $"Vendor Payment {p.ReferenceNumber}",
-                new[] { (ap.Value, p.Amount, 0m), (bank.Value, 0m, p.Amount) }), src);
+                new[] { (ap.Value, p.Amount, 0m, vName), (bank.Value, 0m, p.Amount, (string?)null) }), src);
             if (batch.Count >= 200) await FlushAsync();
         }
 
         // Carrier payments → Dr Accounts Payable - Carriers / Cr Bank
-        var carrierPayments = await _db.CarrierPayments.ToListAsync();
+        var carrierPayments = await _db.CarrierPayments.Include(p => p.Carrier).ToListAsync();
         foreach (var p in carrierPayments)
         {
             var src = $"CarrierPayment:{p.Id}";
@@ -426,9 +432,10 @@ public class AccountingService : IAccountingService
             var ap   = FindAccount("2102");
             var bank = FindAccount("1102");
             if (ap == null || bank == null) continue;
+            var caName = p.Carrier?.Name;
             Enqueue(BuildEntry(NextNum(), p.Date, userId, src,
                 $"سند دفع ناقل {p.ReferenceNumber}", $"Carrier Payment {p.ReferenceNumber}",
-                new[] { (ap.Value, p.Amount, 0m), (bank.Value, 0m, p.Amount) }), src);
+                new[] { (ap.Value, p.Amount, 0m, caName), (bank.Value, 0m, p.Amount, (string?)null) }), src);
             if (batch.Count >= 200) await FlushAsync();
         }
 
@@ -445,7 +452,7 @@ public class AccountingService : IAccountingService
     }
 
     private static JournalEntry BuildEntry(string number, DateTime date, string userId, string source,
-        string descAr, string descEn, IEnumerable<(Guid accountId, decimal debit, decimal credit)> lines)
+        string descAr, string descEn, IEnumerable<(Guid accountId, decimal debit, decimal credit, string? partyName)> lines)
         => new()
         {
             Id              = Guid.NewGuid(),
@@ -461,7 +468,8 @@ public class AccountingService : IAccountingService
                 Id            = Guid.NewGuid(),
                 AccountNodeId = l.accountId,
                 Debit         = l.debit,
-                Credit        = l.credit
+                Credit        = l.credit,
+                PartyName     = l.partyName
             }).ToList()
         };
 
