@@ -14,6 +14,9 @@ public class JournalEntryLine
     public Guid?      PartyId        { get; set; }
     public string?    PartyName      { get; set; }
 
+    public Guid?         CostCenterId  { get; set; }
+
     public JournalEntry  JournalEntry  { get; set; } = null!;
     public AccountNode   AccountNode   { get; set; } = null!;
+    public CostCenter?   CostCenter    { get; set; }
 }

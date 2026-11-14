@@ -1,0 +1,49 @@
+@model InvoiceMS.Application.DTOs.CostCenter.SaveCostCenterDto
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "تعديل مركز التكلفة" : "Edit Cost Center";
+    string L(string en, string ar) => isAr ? ar : en;
+}
+
+<div class="d-flex align-items-center mb-4 gap-3">
+    <h2 class="mb-0"><i class="bi bi-diagram-3 text-warning me-2"></i>@L("Edit Cost Center", "تعديل مركز التكلفة")</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm ms-auto">
+        <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@L("Cancel", "إلغاء")
+    </a>
+</div>
+
+<div class="card" style="max-width:520px">
+    <div class="card-body">
+        <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <input asp-for="Id" type="hidden" />
+            <div asp-validation-summary="All" class="alert alert-danger mb-3"></div>
+            <div class="mb-3">
+                <label asp-for="Code" class="form-label">@L("Code", "الرمز") <span class="text-danger">*</span></label>
+                <input asp-for="Code" class="form-control" autofocus />
+                <span asp-validation-for="Code" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="NameAr" class="form-label">@L("Arabic Name", "الاسم بالعربي") <span class="text-danger">*</span></label>
+                <input asp-for="NameAr" class="form-control" dir="rtl" />
+                <span asp-validation-for="NameAr" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="NameEn" class="form-label">@L("English Name", "الاسم بالإنجليزي") <span class="text-danger">*</span></label>
+                <input asp-for="NameEn" class="form-control" />
+                <span asp-validation-for="NameEn" class="text-danger small"></span>
+            </div>
+            <div class="mb-4 form-check">
+                <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                <label asp-for="IsActive" class="form-check-label">@L("Active", "نشط")</label>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-warning">
+                    <i class="bi bi-floppy me-1"></i>@L("Save Changes", "حفظ التعديلات")
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">@L("Cancel", "إلغاء")</a>
+            </div>
+        </form>
+    </div>
+</div>

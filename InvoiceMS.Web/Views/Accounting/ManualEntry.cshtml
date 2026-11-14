@@ -62,7 +62,8 @@
                             <th style="width:200px">@(isAr ? "الطرف المعني" : "Party")</th>
                             <th class="text-end" style="width:130px">@(isAr ? "مدين" : "Debit")</th>
                             <th class="text-end" style="width:130px">@(isAr ? "دائن" : "Credit")</th>
-                            <th style="width:180px">@(isAr ? "بيان" : "Notes")</th>
+                            <th style="width:160px">@(isAr ? "مركز التكلفة" : "Cost Center")</th>
+                            <th style="width:160px">@(isAr ? "بيان" : "Notes")</th>
                             <th style="width:40px"></th>
                         </tr>
                     </thead>
@@ -74,7 +75,7 @@
                             <td></td>
                             <td class="text-end" id="totalDebit">0.00</td>
                             <td class="text-end" id="totalCredit">0.00</td>
-                            <td colspan="2"></td>
+                            <td colspan="3"></td>
                         </tr>
                     </tfoot>
                 </table>
@@ -100,6 +101,8 @@
 <script>
 var lineIndex = 0;
 var accountOptions = `@foreach (var a in accounts) {<text><option value="@a.Id" data-code="@a.Code">@a.Code — @(isAr ? a.NameAr : a.NameEn)</option></text>}`;
+@{ var costCenters = ViewBag.CostCenters as List<InvoiceMS.Application.DTOs.CostCenter.CostCenterDto> ?? new List<InvoiceMS.Application.DTOs.CostCenter.CostCenterDto>(); }
+var costCenterOptions = `<option value="">—</option>@foreach (var cc in costCenters) {<text><option value="@cc.Id">@cc.Code — @(isAr ? cc.NameAr : cc.NameEn)</option></text>}`;
 
 var partyLists = {
     "1102": { type: 0, label: "@(isAr ? "البنك" : "Bank")",     options: @Html.Raw(ViewBag.BanksJson)     },
@@ -126,6 +129,11 @@ function addLine() {
         </td>
         <td><input type="number" name="Lines[${i}].Debit"  class="form-control form-control-sm text-end" step="0.01" min="0" value="0" oninput="updateTotals()" /></td>
         <td><input type="number" name="Lines[${i}].Credit" class="form-control form-control-sm text-end" step="0.01" min="0" value="0" oninput="updateTotals()" /></td>
+        <td>
+            <select name="Lines[${i}].CostCenterId" class="form-select form-select-sm">
+                ${costCenterOptions}
+            </select>
+        </td>
         <td><input type="text"   name="Lines[${i}].Notes"  class="form-control form-control-sm" /></td>
         <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeLine(${i})"><i class="bi bi-x"></i></button></td>
     </tr>`;

@@ -21,10 +21,12 @@ public class AdminController : Controller
     private readonly IPricingService            _pricing;
     private readonly ICustomerService           _customers;
     private readonly AppDbContext               _db;
+    private readonly ISystemSettingsService     _sysSettings;
 
     public AdminController(UserManager<IdentityUser> userManager, RoleManager<IdentityRole> roleManager,
         SignInManager<IdentityUser> signInManager, IStorageService storage, IAuditService audit,
-        IPricingService pricing, ICustomerService customers, AppDbContext db)
+        IPricingService pricing, ICustomerService customers, AppDbContext db,
+        ISystemSettingsService sysSettings)
     {
         _userManager   = userManager;
         _roleManager   = roleManager;
@@ -34,6 +36,7 @@ public class AdminController : Controller
         _pricing       = pricing;
         _customers     = customers;
         _db            = db;
+        _sysSettings   = sysSettings;
     }
 
     public async Task<IActionResult> Users()
@@ -432,6 +435,22 @@ public class AdminController : Controller
             lockService.Lock();
 
         return RedirectToAction("Users");
+    }
+
+    public async Task<IActionResult> SystemSettings()
+    {
+        var dto = await _sysSettings.GetAsync();
+        return View(dto);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SystemSettings(InvoiceMS.Application.DTOs.SystemSettingsDto dto)
+    {
+        if (!ModelState.IsValid) return View(dto);
+        await _sysSettings.SaveAsync(dto);
+        TempData["Success"] = "Settings saved.";
+        return RedirectToAction(nameof(SystemSettings));
     }
 
 }

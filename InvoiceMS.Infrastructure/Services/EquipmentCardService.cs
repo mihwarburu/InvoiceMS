@@ -8,8 +8,14 @@ namespace InvoiceMS.Infrastructure.Services;
 
 public class EquipmentCardService : IEquipmentCardService
 {
-    private readonly AppDbContext _db;
-    public EquipmentCardService(AppDbContext db) => _db = db;
+    private readonly AppDbContext          _db;
+    private readonly ISystemSettingsService _settings;
+
+    public EquipmentCardService(AppDbContext db, ISystemSettingsService settings)
+    {
+        _db      = db;
+        _settings = settings;
+    }
 
     public async Task<List<EquipmentCardDto>> GetAllAsync(Guid? equipmentId = null)
     {
@@ -50,10 +56,11 @@ public class EquipmentCardService : IEquipmentCardService
                                             .FirstOrDefaultAsync(e => e.Id == dto.EquipmentId)
                         ?? throw new InvalidOperationException("Equipment not found");
 
+        var taxRate    = (await _settings.GetAsync()).VatRate / 100m;
         var hourPrice  = equipment.HourlyRate;
         var totalHours = dto.Days.Sum(d => d.WorkingHours);
         var net        = Math.Round(dto.Days.Sum(d => d.WorkingHours * (d.HourPrice ?? hourPrice)), 2);
-        var tax        = Math.Round(net * 0.15m, 2);
+        var tax        = Math.Round(net * taxRate, 2);
 
         var id   = Guid.NewGuid();
         var card = new EquipmentCard
@@ -114,9 +121,10 @@ public class EquipmentCardService : IEquipmentCardService
             HourPrice       = d.HourPrice,
         }));
 
+        var taxRate    = (await _settings.GetAsync()).VatRate / 100m;
         var totalHours = dto.Days.Sum(d => d.WorkingHours);
         var net        = Math.Round(dto.Days.Sum(d => d.WorkingHours * (d.HourPrice ?? card.HourPrice)), 2);
-        var tax        = Math.Round(net * 0.15m, 2);
+        var tax        = Math.Round(net * taxRate, 2);
         card.TotalHours = totalHours;
         card.NetAmount  = net;
         card.TaxAmount  = tax;
@@ -145,10 +153,11 @@ public class EquipmentCardService : IEquipmentCardService
 
         _db.EquipmentCardDays.Remove(day);
 
+        var taxRate    = (await _settings.GetAsync()).VatRate / 100m;
         var remaining  = card.Days.Where(d => d.Id != dayId).ToList();
         var totalHours = remaining.Sum(d => d.WorkingHours);
         var net        = Math.Round(remaining.Sum(d => d.WorkingHours * (d.HourPrice ?? card.HourPrice)), 2);
-        var tax        = Math.Round(net * 0.15m, 2);
+        var tax        = Math.Round(net * taxRate, 2);
         card.TotalHours = totalHours;
         card.NetAmount  = net;
         card.TaxAmount  = tax;
@@ -168,9 +177,10 @@ public class EquipmentCardService : IEquipmentCardService
 
         day.WorkingHours = workingHours;
 
+        var taxRate    = (await _settings.GetAsync()).VatRate / 100m;
         var totalHours = card.Days.Sum(d => d.WorkingHours);
         var net        = Math.Round(card.Days.Sum(d => d.WorkingHours * (d.HourPrice ?? card.HourPrice)), 2);
-        var tax        = Math.Round(net * 0.15m, 2);
+        var tax        = Math.Round(net * taxRate, 2);
         card.TotalHours = totalHours;
         card.NetAmount  = net;
         card.TaxAmount  = tax;
@@ -190,9 +200,10 @@ public class EquipmentCardService : IEquipmentCardService
 
         day.HourPrice = hourPrice;
 
+        var taxRate    = (await _settings.GetAsync()).VatRate / 100m;
         var totalHours = card.Days.Sum(d => d.WorkingHours);
         var net        = Math.Round(card.Days.Sum(d => d.WorkingHours * (d.HourPrice ?? card.HourPrice)), 2);
-        var tax        = Math.Round(net * 0.15m, 2);
+        var tax        = Math.Round(net * taxRate, 2);
         card.TotalHours = totalHours;
         card.NetAmount  = net;
         card.TaxAmount  = tax;

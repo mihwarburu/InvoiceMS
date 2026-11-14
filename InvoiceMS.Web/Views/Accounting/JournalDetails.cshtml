@@ -33,6 +33,7 @@
                     <th>@(isAr ? "الحساب" : "Account")</th>
                     <th class="text-end">@(isAr ? "مدين" : "Debit")</th>
                     <th class="text-end">@(isAr ? "دائن" : "Credit")</th>
+                    <th>@(isAr ? "مركز التكلفة" : "Cost Center")</th>
                     <th>@T.Get("Notes", lang)</th>
                 </tr>
             </thead>
@@ -44,6 +45,13 @@
                         <td>@(isAr ? l.AccountNameAr : l.AccountNameEn)</td>
                         <td class="text-end">@(l.Debit > 0 ? T.Num(l.Debit) : "")</td>
                         <td class="text-end">@(l.Credit > 0 ? T.Num(l.Credit) : "")</td>
+                        <td class="small">
+                            @if (!string.IsNullOrEmpty(l.CostCenterCode))
+                            {
+                                <code class="me-1 text-primary">@l.CostCenterCode</code>
+                                <span class="text-muted">@(isAr ? l.CostCenterNameAr : l.CostCenterNameEn)</span>
+                            }
+                        </td>
                         <td>@l.Notes</td>
                     </tr>
                 }
@@ -53,7 +61,7 @@
                     <td colspan="2">@(isAr ? "الإجمالي" : "Total")</td>
                     <td class="text-end">@T.Num(Model.TotalDebit)</td>
                     <td class="text-end">@T.Num(Model.TotalCredit)</td>
-                    <td></td>
+                    <td colspan="2"></td>
                 </tr>
             </tfoot>
         </table>

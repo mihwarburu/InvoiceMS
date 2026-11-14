@@ -18,4 +18,5 @@ public class SaveJournalEntryLineDto
     public int     PartyType     { get; set; } = 0;
     public Guid?   PartyId       { get; set; }
     public string? PartyName     { get; set; }
+    public Guid?   CostCenterId  { get; set; }
 }

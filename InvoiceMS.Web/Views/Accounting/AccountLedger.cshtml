@@ -134,6 +134,7 @@
                             <th>@(isAr ? "البيان / الملاحظة" : "Description / Note")</th>
                             <th>@(isAr ? "الحساب المقابل" : "Counter Account")</th>
                             <th>@(isAr ? "الطرف" : "Party")</th>
+                            <th>@(isAr ? "مركز التكلفة" : "Cost Center")</th>
                             <th class="text-end" style="width:110px">@(isAr ? "مدين" : "Debit")</th>
                             <th class="text-end" style="width:110px">@(isAr ? "دائن" : "Credit")</th>
                             <th class="text-end" style="width:120px">@(isAr ? "الرصيد" : "Balance")</th>
@@ -142,7 +143,7 @@
                     <tbody>
                         @* ── Opening Balance row ── *@
                         <tr class="table-secondary fw-semibold">
-                            <td colspan="6" class="text-muted fst-italic">@(isAr ? "الرصيد السابق" : "Opening Balance")</td>
+                            <td colspan="7" class="text-muted fst-italic">@(isAr ? "الرصيد السابق" : "Opening Balance")</td>
                             <td class="text-end">@(openingBal > 0 ? T.Num(openingBal) : "")</td>
                             <td class="text-end">@(openingBal < 0 ? T.Num(Math.Abs(openingBal)) : "")</td>
                             <td class="text-end">@T.Num(openingBal)</td>
@@ -188,6 +189,12 @@
                                     }
                                 </td>
                                 <td class="small text-muted">@row.PartyName</td>
+                                <td class="small text-muted">
+                                    @if (!string.IsNullOrEmpty(row.CostCenterCode))
+                                    {
+                                        <code class="me-1 text-primary">@row.CostCenterCode</code>@(isAr ? row.CostCenterNameAr : row.CostCenterNameEn)
+                                    }
+                                </td>
                                 <td class="text-end @(row.Debit > 0 ? "text-primary fw-semibold" : "")">
                                     @(row.Debit > 0 ? T.Num(row.Debit) : "")
                                 </td>
@@ -201,7 +208,7 @@
                     <tfoot>
                         @* ── Period totals (full period, not just this page) ── *@
                         <tr class="table-light fw-semibold border-top">
-                            <td colspan="6" class="text-muted">
+                            <td colspan="7" class="text-muted">
                                 @(isAr ? "إجمالي الفترة الكاملة" : "Full Period Total")
                                 @if (totalPages > 1)
                                 {
@@ -214,7 +221,7 @@
                         </tr>
                         @* ── Closing balance ── *@
                         <tr class="fw-bold @(closingBal >= 0 ? "table-success" : "table-danger")">
-                            <td colspan="8">@(isAr ? "الرصيد الختامي" : "Closing Balance")</td>
+                            <td colspan="9">@(isAr ? "الرصيد الختامي" : "Closing Balance")</td>
                             <td class="text-end fs-6">@T.Num(closingBal)</td>
                         </tr>
                     </tfoot>

@@ -9,12 +9,13 @@ namespace InvoiceMS.Infrastructure.Services;
 
 public class SandInvoiceService : ISandInvoiceService
 {
-    private readonly AppDbContext _db;
-    private const decimal TaxRate = 0.15m;
+    private readonly AppDbContext          _db;
+    private readonly ISystemSettingsService _settings;
 
-    public SandInvoiceService(AppDbContext db)
+    public SandInvoiceService(AppDbContext db, ISystemSettingsService settings)
     {
-        _db = db;
+        _db      = db;
+        _settings = settings;
     }
 
     public async Task<Guid> CreateAsync(CreateSandInvoiceDto dto)
@@ -25,11 +26,12 @@ public class SandInvoiceService : ISandInvoiceService
             throw new InvalidOperationException(
                 $"Invoice number '{dto.InvoiceNumber}' already exists.");
 
-        var clientTotal = dto.SalePrice * dto.Quantity;
-        var clientTax   = Math.Round(clientTotal * TaxRate, 2);
+        var taxRate      = (await _settings.GetAsync()).VatRate / 100m;
+        var clientTotal  = dto.SalePrice * dto.Quantity;
+        var clientTax    = Math.Round(clientTotal * taxRate, 2);
 
         var carrierTotal = dto.CarryPrice * dto.Quantity;
-        var carrierTax   = dto.CarrierTaxIncluded ? Math.Round(carrierTotal * TaxRate, 2) : 0m;
+        var carrierTax   = dto.CarrierTaxIncluded ? Math.Round(carrierTotal * taxRate, 2) : 0m;
 
         var clientId = Guid.NewGuid();
 

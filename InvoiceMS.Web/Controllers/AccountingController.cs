@@ -11,24 +11,27 @@ namespace InvoiceMS.Web.Controllers;
 [Authorize]
 public class AccountingController : Controller
 {
-    private readonly IAccountingService _accounting;
-    private readonly ICustomerService   _customers;
-    private readonly IVendorService     _vendors;
-    private readonly ICarrierService    _carriers;
-    private readonly IEmployeeService   _employees;
+    private readonly IAccountingService  _accounting;
+    private readonly ICustomerService    _customers;
+    private readonly IVendorService      _vendors;
+    private readonly ICarrierService     _carriers;
+    private readonly IEmployeeService    _employees;
+    private readonly ICostCenterService  _costCenters;
 
     public AccountingController(
-        IAccountingService accounting,
-        ICustomerService   customers,
-        IVendorService     vendors,
-        ICarrierService    carriers,
-        IEmployeeService   employees)
+        IAccountingService  accounting,
+        ICustomerService    customers,
+        IVendorService      vendors,
+        ICarrierService     carriers,
+        IEmployeeService    employees,
+        ICostCenterService  costCenters)
     {
-        _accounting  = accounting;
-        _customers   = customers;
-        _vendors     = vendors;
-        _carriers    = carriers;
-        _employees   = employees;
+        _accounting   = accounting;
+        _customers    = customers;
+        _vendors      = vendors;
+        _carriers     = carriers;
+        _employees    = employees;
+        _costCenters  = costCenters;
     }
 
     // ── Dashboard ─────────────────────────────────────────────────────────
@@ -91,7 +94,8 @@ public class AccountingController : Controller
         ViewBag.VendorsJson   = System.Text.Json.JsonSerializer.Serialize((await _vendors.GetAllAsync()).Select(v => new { id = v.Id, name = v.Name }));
         ViewBag.CarriersJson  = System.Text.Json.JsonSerializer.Serialize((await _carriers.GetAllAsync()).Select(c => new { id = c.Id, name = c.Name }));
         ViewBag.EmployeesJson = System.Text.Json.JsonSerializer.Serialize((await _employees.GetAllAsync()).Select(e => new { id = e.Id, name = e.Name }));
-        ViewBag.BanksJson     = "[{\"id\":\"\",\"name\":\"بنك الراجحي\"},{\"id\":\"\",\"name\":\"بنك إنما\"}]";
+        ViewBag.BanksJson    = "[{\"id\":\"\",\"name\":\"بنك الراجحي\"},{\"id\":\"\",\"name\":\"بنك إنما\"}]";
+        ViewBag.CostCenters  = (await _costCenters.GetAllAsync()).Where(c => c.IsActive).ToList();
     }
 
     public async Task<IActionResult> ManualEntry()
@@ -253,7 +257,10 @@ public class AccountingController : Controller
                             CounterAccountCode   = counter?.AccountCode   ?? "",
                             CounterAccountNameAr = counter?.AccountNameAr ?? "",
                             CounterAccountNameEn = counter?.AccountNameEn ?? "",
-                            PartyName            = l.PartyName
+                            PartyName            = l.PartyName,
+                            CostCenterCode       = l.CostCenterCode,
+                            CostCenterNameAr     = l.CostCenterNameAr,
+                            CostCenterNameEn     = l.CostCenterNameEn
                         };
                     }))
                 .OrderBy(x => x.Date).ThenBy(x => x.EntryNumber)
@@ -309,4 +316,7 @@ public class LedgerRowVm
     public string   CounterAccountNameAr { get; set; } = "";
     public string   CounterAccountNameEn { get; set; } = "";
     public string?  PartyName            { get; set; }
+    public string?  CostCenterCode       { get; set; }
+    public string?  CostCenterNameAr     { get; set; }
+    public string?  CostCenterNameEn     { get; set; }
 }

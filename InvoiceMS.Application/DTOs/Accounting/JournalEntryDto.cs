@@ -25,5 +25,8 @@ public class JournalEntryLineDto
     public decimal Debit         { get; set; }
     public decimal Credit        { get; set; }
     public string  Notes         { get; set; } = string.Empty;
-    public string? PartyName     { get; set; }
+    public string? PartyName        { get; set; }
+    public string? CostCenterCode   { get; set; }
+    public string? CostCenterNameAr { get; set; }
+    public string? CostCenterNameEn { get; set; }
 }

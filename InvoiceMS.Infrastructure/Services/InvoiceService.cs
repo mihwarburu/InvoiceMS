@@ -9,12 +9,13 @@ namespace InvoiceMS.Infrastructure.Services;
 
 public class InvoiceService : IInvoiceService
 {
-    private readonly AppDbContext _db;
-    private const decimal TaxRate = 0.15m;
+    private readonly AppDbContext          _db;
+    private readonly ISystemSettingsService _settings;
 
-    public InvoiceService(AppDbContext db)
+    public InvoiceService(AppDbContext db, ISystemSettingsService settings)
     {
-        _db = db;
+        _db      = db;
+        _settings = settings;
     }
 
     private const int InvoicePageSize = 20;
@@ -198,13 +199,15 @@ public class InvoiceService : IInvoiceService
                 $"Invoice number '{dto.InvoiceNumber}' already exists.");
 
         // Calculate prices server-side
+        var cfg     = await _settings.GetAsync();
+        var taxRate = cfg.VatRate / 100m;
         var isBlock = dto.MaterialType == MaterialType.Block;
         var isFood  = dto.MaterialType == MaterialType.Food;
 
         var total = isFood
             ? (dto.UnitPrice * dto.Weight) + dto.FoodAdditionsPrice
             : dto.UnitPrice * dto.Weight;
-        var tax           = (isBlock || isFood) ? 0m : Math.Round(total * TaxRate, 2);
+        var tax           = (isBlock || isFood) ? 0m : Math.Round(total * taxRate, 2);
         var totalAfterTax = total + tax;
 
         var invoice = new Invoice
@@ -261,7 +264,7 @@ public class InvoiceService : IInvoiceService
             if (invoice.SellToCustomerId.HasValue && dto.SalePrice > 0)
             {
                 var sellTotal        = dto.Weight * dto.SalePrice;
-                var sellTax          = Math.Round(sellTotal * TaxRate, 2);
+                var sellTax          = Math.Round(sellTotal * taxRate, 2);
                 var sellTotalAfterTax = sellTotal + sellTax;
                 _db.Invoices.Add(new Invoice
                 {
@@ -288,7 +291,7 @@ public class InvoiceService : IInvoiceService
         {
             // Auto-create carrier invoice for normal customer invoices
             var carrierTotal = dto.TransportPrice * dto.Weight;
-            var carrierTax = Math.Round(carrierTotal * TaxRate, 2);
+            var carrierTax = Math.Round(carrierTotal * taxRate, 2);
             _db.Invoices.Add(new Invoice
             {
                 Id            = Guid.NewGuid(),
@@ -323,12 +326,14 @@ public class InvoiceService : IInvoiceService
         var invoice = await _db.Invoices.FindAsync(dto.Id);
         if (invoice == null) return;
 
+        var cfg     = await _settings.GetAsync();
+        var taxRate = cfg.VatRate / 100m;
         var isBlock = dto.MaterialType == MaterialType.Block;
 
         // For Block: total is based on SalePrice (the sell side); buy side is tracked via CashReceipt.
         var effectiveUnitPrice = isBlock ? dto.SalePrice : dto.UnitPrice;
         var total = effectiveUnitPrice * dto.Weight;
-        var tax = isBlock ? 0 : Math.Round(total * TaxRate, 2);
+        var tax = isBlock ? 0 : Math.Round(total * taxRate, 2);
         var totalAfterTax = total + tax;
 
         invoice.InvoiceNumber = dto.InvoiceNumber;
@@ -371,7 +376,7 @@ public class InvoiceService : IInvoiceService
             if (carrierInvoice != null)
             {
                 var carrierTotal = dto.TransportPrice * dto.Weight;
-                var carrierTax = Math.Round(carrierTotal * TaxRate, 2);
+                var carrierTax = Math.Round(carrierTotal * taxRate, 2);
 
                 carrierInvoice.InvoiceNumber  = dto.InvoiceNumber + "-T";
                 carrierInvoice.InvoiceDate    = dto.InvoiceDate;
@@ -440,7 +445,7 @@ public class InvoiceService : IInvoiceService
             if (sellInvoice != null && invoice.SellToCustomerId.HasValue && dto.SalePrice > 0)
             {
                 var sellTotal = dto.Weight * dto.SalePrice;
-                var sellTax   = Math.Round(sellTotal * TaxRate, 2);
+                var sellTax   = Math.Round(sellTotal * taxRate, 2);
                 sellInvoice.InvoiceDate   = invoice.InvoiceDate;
                 sellInvoice.Weight        = invoice.Weight;
                 sellInvoice.UnitPrice     = dto.SalePrice;

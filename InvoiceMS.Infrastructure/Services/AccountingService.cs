@@ -199,6 +199,7 @@ public class AccountingService : IAccountingService
     {
         var query = _db.JournalEntries
             .Include(e => e.Lines).ThenInclude(l => l.AccountNode)
+            .Include(e => e.Lines).ThenInclude(l => l.CostCenter)
             .AsQueryable();
 
         if (from.HasValue) query = query.Where(e => e.Date >= from.Value);
@@ -236,6 +237,7 @@ public class AccountingService : IAccountingService
     {
         var entry = await _db.JournalEntries
             .Include(e => e.Lines).ThenInclude(l => l.AccountNode)
+            .Include(e => e.Lines).ThenInclude(l => l.CostCenter)
             .FirstOrDefaultAsync(e => e.Id == id);
         return entry == null ? null : MapEntryDto(entry);
     }
@@ -262,7 +264,8 @@ public class AccountingService : IAccountingService
                 Notes         = l.Notes,
                 PartyType     = (InvoiceMS.Domain.Enums.PartyType)l.PartyType,
                 PartyId       = l.PartyId,
-                PartyName     = l.PartyName
+                PartyName     = l.PartyName,
+                CostCenterId  = l.CostCenterId
             }).ToList()
         };
 
@@ -568,8 +571,11 @@ public class AccountingService : IAccountingService
                 AccountNameEn = l.AccountNode?.NameEn ?? "",
                 Debit         = l.Debit,
                 Credit        = l.Credit,
-                Notes         = l.Notes,
-                PartyName     = l.PartyName
+                Notes           = l.Notes,
+                PartyName       = l.PartyName,
+                CostCenterCode   = l.CostCenter?.Code,
+                CostCenterNameAr = l.CostCenter?.NameAr,
+                CostCenterNameEn = l.CostCenter?.NameEn
             }).ToList()
         };
 }

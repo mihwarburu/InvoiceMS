@@ -46,6 +46,8 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<FixedAsset>               FixedAssets                { get; set; }
     public DbSet<FixedAssetDepreciation>   FixedAssetDepreciations    { get; set; }
     public DbSet<Bank>                     Banks                      { get; set; }
+    public DbSet<CostCenter>               CostCenters                { get; set; }
+    public DbSet<SystemSettings>           SystemSettings             { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -497,6 +499,31 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
              .WithMany(f => f.Depreciations)
              .HasForeignKey(d => d.FixedAssetId)
              .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CostCenter>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Code).IsRequired().HasMaxLength(20);
+            e.Property(c => c.NameAr).IsRequired().HasMaxLength(200);
+            e.Property(c => c.NameEn).IsRequired().HasMaxLength(200);
+            e.HasIndex(c => c.Code).IsUnique();
+        });
+
+        modelBuilder.Entity<JournalEntryLine>(e =>
+        {
+            e.HasOne(l => l.CostCenter)
+             .WithMany()
+             .HasForeignKey(l => l.CostCenterId)
+             .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<SystemSettings>(e =>
+        {
+            e.HasKey(s => s.Id);
+            e.Property(s => s.VatRate).HasColumnType("decimal(5,2)");
+            e.Property(s => s.TruckCapacity).HasColumnType("decimal(10,2)");
+            e.Property(s => s.TotalFixedCost).HasColumnType("decimal(18,2)");
         });
     }
 }

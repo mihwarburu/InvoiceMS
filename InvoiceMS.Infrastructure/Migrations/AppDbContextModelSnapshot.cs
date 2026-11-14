@@ -361,6 +361,38 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.ToTable("CashReceipts");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.CostCenter", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("CostCenters");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Customer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1124,6 +1156,9 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<Guid>("AccountNodeId")
                         .HasColumnType("char(36)");
 
+                    b.Property<Guid?>("CostCenterId")
+                        .HasColumnType("char(36)");
+
                     b.Property<decimal>("Credit")
                         .HasColumnType("decimal(18,2)");
 
@@ -1150,6 +1185,8 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AccountNodeId");
+
+                    b.HasIndex("CostCenterId");
 
                     b.HasIndex("JournalEntryId");
 
@@ -1343,6 +1380,35 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("SandDestinations");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.SystemSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("DepreciationDayOfMonth")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DepreciationMonths")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalFixedCost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TruckCapacity")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("VatRate")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("WorkingDaysPerMonth")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SystemSettings");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.Vehicle", b =>
@@ -2103,6 +2169,11 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("InvoiceMS.Domain.Entities.CostCenter", "CostCenter")
+                        .WithMany()
+                        .HasForeignKey("CostCenterId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("InvoiceMS.Domain.Entities.JournalEntry", "JournalEntry")
                         .WithMany("Lines")
                         .HasForeignKey("JournalEntryId")
@@ -2110,6 +2181,8 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("AccountNode");
+
+                    b.Navigation("CostCenter");
 
                     b.Navigation("JournalEntry");
                 });

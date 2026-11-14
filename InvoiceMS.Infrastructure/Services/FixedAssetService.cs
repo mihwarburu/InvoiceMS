@@ -9,11 +9,14 @@ namespace InvoiceMS.Infrastructure.Services;
 
 public class FixedAssetService : IFixedAssetService
 {
-    private const int DepreciationMonths = 60;
+    private readonly AppDbContext          _db;
+    private readonly ISystemSettingsService _settings;
 
-    private readonly AppDbContext _db;
-
-    public FixedAssetService(AppDbContext db) => _db = db;
+    public FixedAssetService(AppDbContext db, ISystemSettingsService settings)
+    {
+        _db       = db;
+        _settings = settings;
+    }
 
     // ── Category → account code mapping ─────────────────────────────────────
 
@@ -32,16 +35,18 @@ public class FixedAssetService : IFixedAssetService
 
     public async Task<List<FixedAssetDto>> GetAllAsync()
     {
+        var cfg    = await _settings.GetAsync();
         var assets = await _db.FixedAssets
             .OrderByDescending(a => a.PurchaseDate)
             .ToListAsync();
-        return assets.Select(Map).ToList();
+        return assets.Select(a => Map(a, cfg.DepreciationMonths)).ToList();
     }
 
     public async Task<FixedAssetDto?> GetAsync(Guid id)
     {
+        var cfg   = await _settings.GetAsync();
         var asset = await _db.FixedAssets.FindAsync(id);
-        return asset == null ? null : Map(asset);
+        return asset == null ? null : Map(asset, cfg.DepreciationMonths);
     }
 
     public async Task<List<DepreciationScheduleRow>> GetScheduleAsync(Guid id)
@@ -53,14 +58,16 @@ public class FixedAssetService : IFixedAssetService
             .Where(d => d.FixedAssetId == id)
             .ToDictionaryAsync(d => (d.PeriodYear, d.PeriodMonth));
 
-        var monthly  = Math.Round(asset.PurchasePrice / DepreciationMonths, 2);
+        var cfg      = await _settings.GetAsync();
+        var totalMonths = cfg.DepreciationMonths;
+        var monthly  = Math.Round(asset.PurchasePrice / totalMonths, 2);
         var schedule = new List<DepreciationScheduleRow>();
         decimal accumulated = 0;
 
-        for (int i = 1; i <= DepreciationMonths; i++)
+        for (int i = 1; i <= totalMonths; i++)
         {
             var periodDate = asset.PurchaseDate.AddMonths(i);
-            var dep        = i < DepreciationMonths ? monthly : asset.PurchasePrice - accumulated;
+            var dep        = i < totalMonths ? monthly : asset.PurchasePrice - accumulated;
             accumulated   += dep;
 
             posted.TryGetValue((periodDate.Year, periodDate.Month), out var entry);
@@ -145,15 +152,18 @@ public class FixedAssetService : IFixedAssetService
             ?? throw new InvalidOperationException("Accumulated depreciation account (1290) not found — run Chart of Accounts seeding first.");
 
         // Calculate the amount for this specific month
-        var monthly     = Math.Round(asset.PurchasePrice / DepreciationMonths, 2);
+        var cfg         = await _settings.GetAsync();
+        var totalMonths = cfg.DepreciationMonths;
+        var monthly     = Math.Round(asset.PurchasePrice / totalMonths, 2);
         var monthNumber = ((year - asset.PurchaseDate.Year) * 12) + (month - asset.PurchaseDate.Month);
-        if (monthNumber < 1 || monthNumber > DepreciationMonths) return;
+        if (monthNumber < 1 || monthNumber > totalMonths) return;
 
-        var amount = monthNumber < DepreciationMonths
+        var amount = monthNumber < totalMonths
             ? monthly
-            : asset.PurchasePrice - (monthly * (DepreciationMonths - 1));
+            : asset.PurchasePrice - (monthly * (totalMonths - 1));
 
-        var periodDate  = new DateTime(year, month, DateTime.DaysInMonth(year, month));
+        var day        = Math.Min(cfg.DepreciationDayOfMonth, DateTime.DaysInMonth(year, month));
+        var periodDate = new DateTime(year, month, day);
         var entryNumber = await NextEntryNumberAsync();
 
         var entry = new JournalEntry
@@ -203,13 +213,13 @@ public class FixedAssetService : IFixedAssetService
         return $"JE-{(count + 1):D5}";
     }
 
-    private static FixedAssetDto Map(FixedAsset a)
+    private static FixedAssetDto Map(FixedAsset a, int totalMonths = 60)
     {
-        var monthly     = Math.Round(a.PurchasePrice / DepreciationMonths, 2);
+        var monthly     = Math.Round(a.PurchasePrice / totalMonths, 2);
         var today       = DateTime.Today;
         var months      = Math.Min(
             ((today.Year - a.PurchaseDate.Year) * 12) + (today.Month - a.PurchaseDate.Month),
-            DepreciationMonths);
+            totalMonths);
         months          = Math.Max(months, 0);
         var accumulated = Math.Min(monthly * months, a.PurchasePrice);
 
@@ -224,7 +234,7 @@ public class FixedAssetService : IFixedAssetService
             AccumulatedDepreciation = accumulated,
             BookValue               = a.PurchasePrice - accumulated,
             MonthsElapsed           = months,
-            IsFullyDepreciated      = months >= DepreciationMonths
+            IsFullyDepreciated      = months >= totalMonths
         };
     }
 }
