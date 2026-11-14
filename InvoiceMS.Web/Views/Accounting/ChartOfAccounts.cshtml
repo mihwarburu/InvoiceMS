@@ -84,7 +84,7 @@
 
 @{
     var assetsFlat  = flat.Where(f => f.node.AccountType == AccountType.Asset).ToList();
-    // var liabFlat    = flat.Where(f => f.node.AccountType == AccountType.Liability).ToList();
+    var liabFlat    = flat.Where(f => f.node.AccountType == AccountType.Liability).ToList();
     // var equityFlat  = flat.Where(f => f.node.AccountType == AccountType.Equity).ToList();
     // var revenueFlat = flat.Where(f => f.node.AccountType == AccountType.Revenue).ToList();
     // var expenseFlat = flat.Where(f => f.node.AccountType == AccountType.Expense).ToList();
@@ -227,8 +227,127 @@ else
                             </td>
                         </tr>
                     }
-                    @* ── Liabilities ─────────────────── TODO ──────────── *@
-                    @* @foreach (var (node, depth) in liabFlat) { ... } *@
+                    @* ── Liabilities ──────────────────────────────────── *@
+                    @if (liabFlat.Any())
+                    {
+                        <tr><td colspan="5" class="py-1 px-3" style="background:var(--bg-surface-muted);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted-c)">
+                            @(isAr ? "الخصوم" : "Liabilities")
+                        </td></tr>
+                    }
+                    @foreach (var (node, depth) in liabFlat)
+                    {
+                        bool hasChildren = node.Children.Any();
+                        string rowId     = node.Id.ToString();
+                        string parentId  = node.ParentId?.ToString() ?? "";
+                        bool   isRoot    = depth == 0;
+                        int    indent    = depth * 22;
+                        bool   startExpanded = Context.Request.Query["expand"] == "1";
+
+                        <tr id="row-@rowId"
+                            data-id="@rowId"
+                            data-parent="@parentId"
+                            data-depth="@depth"
+                            class="acct-row @(!startExpanded && depth > 0 ? "acct-hidden" : "")"
+                            @(startExpanded && hasChildren ? "data-open=true" : "")>
+                            <td>
+                                <code class="@(isRoot ? "fw-bold" : "")">@node.Code</code>
+                            </td>
+                            <td>
+                                <span style="display:inline-flex;align-items:center;padding-@(isAr ? "right" : "left"):@(indent)px">
+                                    @if (hasChildren)
+                                    {
+                                        <button class="btn btn-sm btn-link p-0 me-1 tree-toggle text-muted"
+                                                style="width:20px;line-height:1"
+                                                data-node="@rowId"
+                                                title="@(isAr ? "توسيع / طي" : "Expand / Collapse")">
+                                            <i class="@(startExpanded ? "bi bi-chevron-down" : "bi bi-chevron-right")" style="font-size:.75rem"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span style="display:inline-block;width:24px"></span>
+                                    }
+
+                                    @if (hasChildren)
+                                    {
+                                        <i class="bi bi-folder2 me-1 text-warning"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-file-earmark-text me-1 text-muted"></i>
+                                    }
+
+                                    @if (node.IsLeaf)
+                                    {
+                                        <a href="/Accounting/AccountLedger?accountId=@node.Id"
+                                           class="@(isRoot ? "fw-bold" : depth == 1 ? "fw-semibold" : "") text-decoration-none">
+                                            @(isAr ? node.NameAr : node.NameEn)
+                                            @if (!string.IsNullOrWhiteSpace(isAr ? node.NameEn : node.NameAr))
+                                            {
+                                                <small class="text-muted ms-1" style="font-size:.75em">
+                                                    @(isAr ? node.NameEn : node.NameAr)
+                                                </small>
+                                            }
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="@(isRoot ? "fw-bold" : depth == 1 ? "fw-semibold" : "")">
+                                            @(isAr ? node.NameAr : node.NameEn)
+                                            @if (!string.IsNullOrWhiteSpace(isAr ? node.NameEn : node.NameAr))
+                                            {
+                                                <small class="text-muted ms-1" style="font-size:.75em">
+                                                    @(isAr ? node.NameEn : node.NameAr)
+                                                </small>
+                                            }
+                                        </span>
+                                    }
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge @TypeBadge(node.AccountType)">@TypeLabel(node.AccountType)</span>
+                            </td>
+                            <td class="text-end @BalanceClass(node.Balance)">
+                                @if (node.Balance != 0 || node.IsLeaf)
+                                {
+                                    @BalanceFmt(node.Balance)
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button class="btn btn-sm btn-outline-secondary"
+                                            title="@(isAr ? "تعديل" : "Edit")"
+                                            onclick="openEditModal('@node.Id','@node.Code',
+                                                     '@node.NameAr.Replace("'","\\'")', '@node.NameEn.Replace("'","\\'")',
+                                                     '@((int)node.AccountType)', '@(node.ParentId?.ToString() ?? "")',
+                                                     '@node.OpeningBalance', @(node.IsLeaf ? "true" : "false"))">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-primary"
+                                            title="@(isAr ? "إضافة حساب فرعي" : "Add sub-account")"
+                                            onclick="openAddModal('@rowId')">
+                                        <i class="bi bi-plus"></i>
+                                    </button>
+                                    @if (!hasChildren)
+                                    {
+                                        <form asp-action="DeleteAccount" asp-route-id="@node.Id" method="post"
+                                              class="d-inline"
+                                              data-confirm="@(isAr ? $"حذف الحساب {node.NameAr}؟" : $"Delete account {node.NameEn}?")">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                    title="@(isAr ? "حذف" : "Delete")">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
 
                     @* ── Equity ──────────────────────── TODO ──────────── *@
                     @* @foreach (var (node, depth) in equityFlat) { ... } *@

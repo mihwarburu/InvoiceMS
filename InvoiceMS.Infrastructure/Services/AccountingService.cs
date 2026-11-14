@@ -144,12 +144,30 @@ public class AccountingService : IAccountingService
         L("1290", "مجمع الاستهلاك",           "Accumulated Depreciation", AccountType.Asset, fixedAssets);
 
         // 2 - Liabilities
-        var liab    = P("2",  "الخصوم",             "Liabilities",           AccountType.Liability);
-        var curLiab = P("21", "الخصوم المتداولة",   "Current Liabilities",   AccountType.Liability, liab);
-        L("2101", "ذمم دائنة - موردون",          "Accounts Payable - Vendors",  AccountType.Liability, curLiab);
-        L("2102", "ذمم دائنة - ناقلون",          "Accounts Payable - Carriers", AccountType.Liability, curLiab);
-        L("2103", "ضريبة القيمة المضافة (مستحقة)", "VAT Payable",             AccountType.Liability, curLiab);
-        L("2104", "مصروفات مستحقة",              "Accrued Expenses",           AccountType.Liability, curLiab);
+        var liab       = P("2",  "الخصوم",                   "Liabilities",              AccountType.Liability);
+        var curLiab    = P("21", "الخصوم المتداولة",          "Current Liabilities",      AccountType.Liability, liab);
+        L("2101", "ذمم دائنة - موردون",               "Accounts Payable - Vendors",         AccountType.Liability, curLiab);
+        L("2102", "ذمم دائنة - ناقلون",               "Accounts Payable - Carriers",        AccountType.Liability, curLiab);
+        L("2103", "ضريبة القيمة المضافة (مستحقة)",    "VAT Payable",                        AccountType.Liability, curLiab);
+        L("2104", "مصروفات مستحقة",                   "Accrued Expenses",                   AccountType.Liability, curLiab);
+        var prov    = P("2105", "المخصصات",                   "Provisions",                         AccountType.Liability, curLiab);
+        L("21051", "مخصص مكافأة نهاية الخدمة",        "End of Service Provision",           AccountType.Liability, prov);
+        L("21052", "مخصص ديون مشكوك في تحصيلها",      "Doubtful Debts Provision",           AccountType.Liability, prov);
+        L("21053", "مخصص إدارة سنوية",                "Annual Management Provision",         AccountType.Liability, prov);
+        L("21054", "مخصص تذاكر سنوية",                "Annual Ticket Provision",             AccountType.Liability, prov);
+        var stLoans = P("2106", "الفروض قصيرة الأجل",        "Short-Term Loans",                   AccountType.Liability, curLiab);
+        L("21061", "فروض بضمانات",                    "Secured Loans",                      AccountType.Liability, stLoans);
+        L("21062", "فروض بدون ضمانات",                "Unsecured Loans",                    AccountType.Liability, stLoans);
+        L("21063", "بنوك دائنة - سحب على المكشوف",    "Bank Overdraft",                     AccountType.Liability, stLoans);
+        L("21064", "الجزء المتداول من القروض طويلة الأجل", "Current Portion of LT Loans",   AccountType.Liability, stLoans);
+        var taxes   = P("2107", "الرسوم والضرائب والتأمينات", "Taxes & Social Insurance",           AccountType.Liability, curLiab);
+        L("21071", "زكاة وضريبة مستحقة",              "Zakat & Tax Payable",                AccountType.Liability, taxes);
+        L("21072", "التأمينات الاجتماعية المستحقة",   "Accrued GOSI",                       AccountType.Liability, taxes);
+        L("2108", "دفعات مقدمة من العملاء",           "Advances from Customers",            AccountType.Liability, curLiab);
+        var ncLiab     = P("22", "الخصوم غير المتداولة",     "Non-Current Liabilities",  AccountType.Liability, liab);
+        L("2201", "مكافأة نهاية الخدمة",              "End of Service Benefits",            AccountType.Liability, ncLiab);
+        L("2202", "قروض طويلة الأجل",                 "Long-Term Loans",                    AccountType.Liability, ncLiab);
+        L("2203", "التزامات ضريبية مؤجلة",            "Deferred Tax Liabilities",           AccountType.Liability, ncLiab);
 
         // 3 - Equity
         var equity = P("3", "حقوق الملكية", "Equity", AccountType.Equity);
