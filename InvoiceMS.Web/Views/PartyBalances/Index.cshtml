@@ -1,0 +1,301 @@
+@using InvoiceMS.Web.Controllers
+@model PartyBalancesVm
+@{
+    var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    string L(string en, string ar) => isAr ? ar : en;
+    ViewData["Title"] = L("Party Balances Import", "استيراد أرصدة الأطراف");
+    var isSupplier = Model.PartyType == "Supplier";
+    var partyLabel = isSupplier ? L("Suppliers", "الموردون") : L("Clients", "العملاء");
+}
+
+@* <div class="d-flex align-items-center mb-4 gap-3">
+    <h2 class="mb-0">
+        <i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>
+        @L("Party Balances Import", "استيراد أرصدة الأطراف")
+    </h2>
+</div> *@
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show mb-3">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger alert-dismissible fade show mb-3">
+        @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        {
+            <div><i class="bi bi-exclamation-triangle me-1"></i>@e.ErrorMessage</div>
+        }
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@* ── Tab nav ─────────────────────────────────────────────────────── *@
+<ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+        <a class="nav-link @(Model.Rows.Count == 0 ? "active" : "")"
+           asp-action="Index">
+            <i class="bi bi-upload me-1"></i>@L("Upload", "رفع ملف")
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(Model.SavedAt.HasValue ? "active" : "")"
+           asp-action="Saved" asp-route-partyType="Supplier">
+            <i class="bi bi-shop me-1"></i>@L("Saved — Suppliers", "المحفوظ — موردون")
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link"
+           asp-action="Saved" asp-route-partyType="Client">
+            <i class="bi bi-person-lines-fill me-1"></i>@L("Saved — Clients", "المحفوظ — عملاء")
+        </a>
+    </li>
+</ul>
+
+@if (Model.SavedAt.HasValue)
+{
+    @* ── Saved data view ─────────────────────────────────── *@
+    <div class="d-flex align-items-center gap-3 mb-3">
+        <span class="badge @(isSupplier ? "bg-secondary" : "bg-info") fs-6">@partyLabel</span>
+        <span class="text-muted small">
+            <i class="bi bi-clock me-1"></i>@L("Last import", "آخر استيراد"):
+            @Model.SavedAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+            &nbsp;|&nbsp; @Model.FileName
+        </span>
+        <a asp-action="Index" class="btn btn-sm btn-outline-primary ms-auto">
+            <i class="bi bi-upload me-1"></i>@L("Import New File", "استيراد ملف جديد")
+        </a>
+    </div>
+    @if (!Model.Rows.Any())
+    {
+        <div class="alert alert-secondary">@L("No saved data for this party type yet.", "لا توجد بيانات محفوظة لهذا النوع بعد.")</div>
+    }
+    else
+    {
+        @if (isSupplier)
+        {
+            var debtRows  = Model.Rows.Where(r => r.Amount > 0).ToList();
+            var totalDebt = debtRows.Sum(r => r.Amount);
+
+            @* ── Control bar above both tables ── *@
+            <div class="d-flex align-items-center gap-3 mb-3 p-3 rounded flex-wrap"
+                 style="background:var(--bg-surface-alt);border:1px solid var(--border-color)">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">@L("Total:", "الإجمالي:") <strong>@totalDebt.ToString("N2") ر.س</strong></span>
+                    <div class="input-group" style="width:220px">
+                        <span class="input-group-text small">@L("Available", "المتاح")</span>
+                        <input type="number" id="availableAmount" class="form-control"
+                               placeholder="0.00" min="0" step="0.01" oninput="recalc()" />
+                        <span class="input-group-text">ر.س</span>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 me-auto">
+                    <i class="bi bi-pie-chart-fill text-warning"></i>
+                    <span class="fw-semibold">@L("Proportional Distribution", "التوزيع النسبي")</span>
+                    <span class="badge bg-danger">@debtRows.Count @L("suppliers", "مورد")</span>
+                </div>
+                <div class="btn-group ms-auto">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="sortTable('desc')" id="btnDesc" title="@L("Highest first","الأعلى أولاً")">
+                        <i class="bi bi-sort-down"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="sortTable('asc')" id="btnAsc" title="@L("Lowest first","الأدنى أولاً")">
+                        <i class="bi bi-sort-up"></i>
+                    </button>
+                </div>
+            </div>
+
+            @if (!debtRows.Any())
+            {
+                <div class="alert alert-secondary">@L("No positive balances found.", "لا توجد أرصدة موجبة.")</div>
+            }
+            else
+            {
+            <div class="row g-3 align-items-start">
+
+                @* ── Right: distribution table ── *@
+                <div class="col-lg-7 col-12">
+                    <div style="max-height:68vh; overflow-y:auto;">
+                        <table class="table table-sm table-hover table-bordered align-middle mb-0" id="distTable">
+                            <thead class="table-warning" style="position:sticky;top:0;z-index:1">
+                                <tr>
+                                    <th style="width:36px">#</th>
+                                    <th>@L("Supplier", "المورد")</th>
+                                    <th class="text-end" style="width:120px">@L("Payable", "المستحق")</th>
+                                    <th class="text-end" style="width:90px">%</th>
+                                    <th class="text-end" style="width:120px">@L("Share", "الحصة")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{ int dn = 0; }
+                                @foreach (var r in debtRows)
+                                {
+                                    dn++;
+                                    var ratio = totalDebt > 0 ? (r.Amount / totalDebt * 100m) : 0m;
+                                    <tr data-ratio="@((totalDebt > 0 ? r.Amount / totalDebt : 0m).ToString("F10", System.Globalization.CultureInfo.InvariantCulture))">
+                                        <td class="text-muted small">@dn</td>
+                                        <td>@r.Party</td>
+                                        <td class="text-end fw-semibold">@r.Amount.ToString("N2")</td>
+                                        <td class="text-end fw-semibold" style="color:tan">@ratio.ToString("N2")%</td>
+                                        <td class="text-end fw-bold share-cell">—</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-secondary fw-bold" style="position:sticky;bottom:0">
+                                <tr>
+                                    <td colspan="2" class="text-end">@L("Total", "الإجمالي")</td>
+                                    <td class="text-end">@totalDebt.ToString("N2")</td>
+                                    <td class="text-end">100%</td>
+                                    <td class="text-end" id="distTotal">—</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                @* ── Left: full balance table ── *@
+                <div class="col-lg-5 col-12">
+                    <div style="max-height:68vh; overflow-y:auto;">
+                        <partial name="_BalancesTable" model="Model" />
+                    </div>
+                </div>
+
+            </div>
+            }
+
+            <script>
+            function recalc() {
+                var avail = parseFloat(document.getElementById('availableAmount').value) || 0;
+                var rows  = document.querySelectorAll('#distTable tbody tr');
+                var sum   = 0;
+                rows.forEach(function(tr) {
+                    var ratio = parseFloat(tr.dataset.ratio) || 0;
+                    var share = avail * ratio;
+                    sum += share;
+                    tr.querySelector('.share-cell').textContent =
+                        share > 0 ? share.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) : '—';
+                });
+                document.getElementById('distTotal').textContent =
+                    sum > 0 ? sum.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) : '—';
+            }
+
+            function sortTable(dir) {
+                var tbody = document.querySelector('#distTable tbody');
+                var rows  = Array.from(tbody.querySelectorAll('tr'));
+                rows.sort(function(a, b) {
+                    var av = parseFloat(a.dataset.ratio) || 0;
+                    var bv = parseFloat(b.dataset.ratio) || 0;
+                    return dir === 'desc' ? bv - av : av - bv;
+                });
+                rows.forEach(function(tr, i) {
+                    tr.cells[0].textContent = i + 1;
+                    tbody.appendChild(tr);
+                });
+                document.querySelectorAll('#btnAsc, #btnDesc').forEach(function(b) {
+                    b.classList.remove('btn-secondary', 'btn-outline-secondary');
+                    b.classList.add('btn-outline-secondary');
+                });
+                var active = dir === 'desc' ? document.getElementById('btnDesc') : document.getElementById('btnAsc');
+                active.classList.remove('btn-outline-secondary');
+                active.classList.add('btn-secondary');
+            }
+            </script>
+        }
+        else
+        {
+            <partial name="_BalancesTable" model="Model" />
+        }
+    }
+}
+else
+{
+    @* ── Upload form ──────────────────────────────────────── *@
+    <div class="card mb-4" style="max-width:600px">
+        <div class="card-header fw-semibold">
+            <i class="bi bi-upload me-2 text-primary"></i>@L("Upload Excel File", "رفع ملف Excel")
+        </div>
+        <div class="card-body">
+            <form asp-action="Upload" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">@L("Party Type", "نوع الطرف")</label>
+                    <div class="d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="partyType" id="typeSupplier"
+                                   value="Supplier" @(isSupplier ? "checked" : "") />
+                            <label class="form-check-label" for="typeSupplier">
+                                <i class="bi bi-shop me-1"></i>@L("Suppliers", "الموردون")
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="partyType" id="typeClient"
+                                   value="Client" @(!isSupplier ? "checked" : "") />
+                            <label class="form-check-label" for="typeClient">
+                                <i class="bi bi-person-lines-fill me-1"></i>@L("Clients", "العملاء")
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">@L("Excel File (.xlsx)", "ملف Excel (.xlsx)")</label>
+                    <input type="file" name="file" accept=".xlsx,.xls" class="form-control" required />
+                    <div class="form-text">
+                        @L("Required columns: الطرف المعني, المبلغ المستحق", "الأعمدة المطلوبة: الطرف المعني، المبلغ المستحق")
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-table me-1"></i>@L("Read & Preview", "قراءة ومعاينة")
+                </button>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.FileName != null)
+    {
+        @* Results preview + save form *@
+        <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+            <h5 class="mb-0">
+                <span class="badge @(isSupplier ? "bg-secondary" : "bg-info")">@partyLabel</span>
+                &nbsp;@L("Preview", "معاينة")
+            </h5>
+            <span class="text-muted small">@Model.FileName — @Model.Rows.Count @L("rows", "صف")</span>
+        </div>
+
+        @if (!Model.Rows.Any())
+        {
+            <div class="alert alert-warning">@L("No data rows found in the file.", "لم يتم العثور على بيانات في الملف.")</div>
+        }
+        else
+        {
+            <partial name="_BalancesTable" model="Model" />
+
+            @* Save form — hidden inputs carry the previewed rows *@
+            <form asp-action="Save" method="post" class="mt-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="partyType" value="@Model.PartyType" />
+                <input type="hidden" name="fileName"  value="@Model.FileName" />
+                @for (int i = 0; i < Model.Rows.Count; i++)
+                {
+                    <input type="hidden" name="rows[@i].Party"  value="@Model.Rows[i].Party" />
+                    <input type="hidden" name="rows[@i].Amount" value="@Model.Rows[i].Amount" />
+                }
+                <div class="alert alert-warning d-inline-flex align-items-center gap-2 py-2 px-3 mb-3">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    @L("Saving will replace all previously saved data for this party type.",
+                       "الحفظ سيستبدل جميع البيانات المحفوظة مسبقاً لهذا النوع.")
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-success px-4">
+                        <i class="bi bi-floppy me-1"></i>@L("Save to Database", "حفظ في قاعدة البيانات")
+                    </button>
+                </div>
+            </form>
+        }
+    }
+}

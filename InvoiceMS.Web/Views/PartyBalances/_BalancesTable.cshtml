@@ -1,0 +1,39 @@
+@using InvoiceMS.Web.Controllers
+@model PartyBalancesVm
+@{
+    var isAr   = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    string L(string en, string ar) => isAr ? ar : en;
+    var absMode = ViewData["AbsAmounts"] as bool? == true;
+    decimal Display(decimal v) => absMode ? Math.Abs(v) : v;
+    var total = absMode ? Model.Rows.Sum(r => Math.Abs(r.Amount)) : Model.Total;
+}
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover table-bordered align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th style="width:50px">#</th>
+                <th>@L("Party / الطرف المعني", "الطرف المعني")</th>
+                <th class="text-end" style="width:160px">@L("Amount / المبلغ المستحق", "المبلغ المستحق")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{ int rowNum = 0; }
+            @foreach (var row in Model.Rows)
+            {
+                rowNum++;
+                <tr @(row.Amount < 0 ? "class=\"table-warning\"" : "")>
+                    <td class="text-muted small">@rowNum</td>
+                    <td>@row.Party</td>
+                    <td class="text-end @(row.Amount < 0 ? "fw-semibold" : "")">@Display(row.Amount).ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot class="table-secondary fw-bold">
+            <tr>
+                <td colspan="2" class="text-end">@L("Total", "الإجمالي")</td>
+                <td class="text-end">@total.ToString("N2")</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>

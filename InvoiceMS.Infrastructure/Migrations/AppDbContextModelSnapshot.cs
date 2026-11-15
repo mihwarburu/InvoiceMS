@@ -1363,6 +1363,40 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.ToTable("MatchingLogs");
                 });
 
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.PartyImportedBalance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<DateTime>("ImportedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("PartyName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<string>("PartyType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartyType");
+
+                    b.ToTable("PartyImportedBalances");
+                });
+
             modelBuilder.Entity("InvoiceMS.Domain.Entities.SandDestination", b =>
                 {
                     b.Property<Guid>("Id")

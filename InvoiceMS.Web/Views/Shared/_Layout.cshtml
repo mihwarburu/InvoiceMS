@@ -1079,6 +1079,10 @@
                 <i class="bi bi-car-front"></i> @(_isAr  ? "السيارات" : "Vehicles")
             </a>
             }
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PartyBalances" ? "active" : "")"
+               asp-controller="PartyBalances" asp-action="Index">
+                <i class="bi bi-file-earmark-spreadsheet"></i> @(_isAr ? "أرصدة الأطراف" : "Party Balances")
+            </a>
             } @* end Master Data *@
             @if (User.HasPermission(Permissions.EquipmentCompanies.View) || User.HasPermission(Permissions.Equipments.View) || User.HasPermission(Permissions.EquipmentCards.View) || User.HasPermission(Permissions.Locations.View))
             {

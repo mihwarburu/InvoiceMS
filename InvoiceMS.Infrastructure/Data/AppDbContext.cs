@@ -48,6 +48,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
     public DbSet<Bank>                     Banks                      { get; set; }
     public DbSet<CostCenter>               CostCenters                { get; set; }
     public DbSet<SystemSettings>           SystemSettings             { get; set; }
+    public DbSet<PartyImportedBalance>     PartyImportedBalances      { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -524,6 +525,16 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.Property(s => s.VatRate).HasColumnType("decimal(5,2)");
             e.Property(s => s.TruckCapacity).HasColumnType("decimal(10,2)");
             e.Property(s => s.TotalFixedCost).HasColumnType("decimal(18,2)");
+        });
+
+        modelBuilder.Entity<PartyImportedBalance>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.Property(p => p.PartyType).IsRequired().HasMaxLength(20);
+            e.Property(p => p.PartyName).IsRequired().HasMaxLength(300);
+            e.Property(p => p.Amount).HasColumnType("decimal(18,2)");
+            e.Property(p => p.FileName).HasMaxLength(300);
+            e.HasIndex(p => p.PartyType);
         });
     }
 }
