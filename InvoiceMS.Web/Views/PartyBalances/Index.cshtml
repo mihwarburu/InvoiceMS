@@ -78,8 +78,8 @@
     {
         @if (isSupplier)
         {
-            var debtRows  = Model.Rows.Where(r => r.Amount > 0).ToList();
-            var totalDebt = debtRows.Sum(r => r.Amount);
+            var debtRows  = Model.Rows.Where(r => r.Amount < 0).ToList();
+            var totalDebt = debtRows.Sum(r => Math.Abs(r.Amount));
 
             @* ── Control bar above both tables ── *@
             <div class="d-flex align-items-center gap-3 mb-3 p-3 rounded flex-wrap"
@@ -134,11 +134,14 @@
                                 @foreach (var r in debtRows)
                                 {
                                     dn++;
-                                    <tr data-ratio="@((totalDebt > 0 ? r.Amount / totalDebt : 0m).ToString("F10", System.Globalization.CultureInfo.InvariantCulture))">
+                                    var abs      = Math.Abs(r.Amount);
+                                    var absRatio = totalDebt > 0 ? abs / totalDebt : 0m;
+                                    var absPct   = (absRatio * 100m).ToString("N2");
+                                    <tr data-ratio="@absRatio.ToString("F10", System.Globalization.CultureInfo.InvariantCulture)">
                                         <td class="text-muted small">@dn</td>
                                         <td>@r.Party</td>
-                                        <td class="text-end fw-semibold">@r.Amount.ToString("N2")</td>
-                                        <td class="text-end fw-semibold" style="color:tan">@((totalDebt > 0 ? r.Amount / totalDebt * 100m : 0m).ToString("N2"))%</td>
+                                        <td class="text-end fw-semibold">@abs.ToString("N2")</td>
+                                        <td class="text-end fw-semibold" style="color:tan">@absPct%</td>
                                         <td class="text-end fw-bold share-cell">—</td>
                                     </tr>
                                 }
@@ -167,7 +170,7 @@
 
             <script>
             function recalc() {
-                var avail = parseFloat(document.getElementById('availableAmount').value) || 0;
+                var avail = parseFloat(document.getElementById('availableAmount').value.replace(/,/g, '')) || 0;
                 var rows  = document.querySelectorAll('#distTable tbody tr');
                 var sum   = 0;
                 rows.forEach(function(tr) {
