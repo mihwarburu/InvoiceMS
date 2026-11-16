@@ -37,31 +37,52 @@ public class AccountController : Controller
 
     // ── Helpers ────────────────────────────────────────────────────────────
 
-    private void WritePendingCookie(string userId, string phone, string returnUrl)
+    // Cookie payload: "{userId}|{phone}|{returnUrl}|{otpCode}|{expiryUtcTicks}"
+    // The OTP code is embedded in the encrypted cookie so it survives app restarts
+    // and works correctly when the app runs on multiple instances.
+    private void WritePendingCookie(string userId, string phone, string returnUrl, string otpCode)
     {
-        var value = _dp.CreateProtector(ProtectorName).Protect($"{userId}|{phone}|{returnUrl}");
+        var expiresAt = DateTimeOffset.UtcNow.AddMinutes(10);
+        var payload   = $"{userId}|{phone}|{returnUrl}|{otpCode}|{expiresAt.UtcTicks}";
+        var value     = _dp.CreateProtector(ProtectorName).Protect(payload);
         Response.Cookies.Append(CookieName, value, new CookieOptions
         {
             HttpOnly  = true,
             Secure    = Request.IsHttps,
             SameSite  = SameSiteMode.Lax,
-            Expires   = DateTimeOffset.UtcNow.AddMinutes(15)
+            Expires   = expiresAt
         });
     }
 
-    private bool TryReadPendingCookie(out string userId, out string phone, out string returnUrl)
+    private bool TryReadPendingCookie(
+        out string userId, out string phone, out string returnUrl,
+        out string otpCode, out DateTimeOffset codeExpiry)
     {
-        userId = phone = returnUrl = "";
+        userId = phone = returnUrl = otpCode = "";
+        codeExpiry = DateTimeOffset.MinValue;
         var raw = Request.Cookies[CookieName];
         if (string.IsNullOrEmpty(raw)) return false;
         try
         {
-            var parts = _dp.CreateProtector(ProtectorName).Unprotect(raw).Split('|', 3);
+            var parts = _dp.CreateProtector(ProtectorName).Unprotect(raw).Split('|');
             if (parts.Length < 3) return false;
-            userId = parts[0]; phone = parts[1]; returnUrl = parts[2];
+            userId    = parts[0];
+            phone     = parts[1];
+            returnUrl = parts[2];
+            otpCode   = parts.Length >= 4 ? parts[3] : "";
+            codeExpiry = parts.Length >= 5 && long.TryParse(parts[4], out var ticks)
+                ? new DateTimeOffset(ticks, TimeSpan.Zero)
+                : DateTimeOffset.UtcNow.AddMinutes(15); // legacy cookie: treat as still valid
             return true;
         }
         catch { return false; }
+    }
+
+    // Overload used by GET/ResendOtp where we only need to know a valid session exists
+    private bool TryReadPendingCookie(out string userId, out string phone, out string returnUrl)
+    {
+        var ok = TryReadPendingCookie(out userId, out phone, out returnUrl, out _, out _);
+        return ok;
     }
 
     // ── Login ──────────────────────────────────────────────────────────────
@@ -125,18 +146,16 @@ public class AccountController : Controller
             return View();
         }
 
-        // Write session into an encrypted cookie (survives server restarts)
-        WritePendingCookie(user.Id, user.PhoneNumber!, returnUrl ?? "/");
-
         // Only send a new OTP if the 60-second rate-limit window has passed
         var rateLimitKey = $"otp_ratelimit:{user.PhoneNumber}";
-        if (!_cache.TryGetValue(rateLimitKey, out _))
+        string otpCode   = "";
+        if (!_cache.TryGetValue(rateLimitKey, out string? cachedCode) || string.IsNullOrEmpty(cachedCode))
         {
-            _cache.Set(rateLimitKey, true,
-                new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60) });
             try
             {
-                await _otp.GenerateAndSendAsync(user.PhoneNumber!);
+                otpCode = await _otp.GenerateAndSendAsync(user.PhoneNumber!);
+                _cache.Set(rateLimitKey, otpCode,
+                    new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60) });
             }
             catch (Exception ex)
             {
@@ -145,6 +164,15 @@ public class AccountController : Controller
                 TempData["Error"] = "Could not send SMS. Please use the resend button on the next page.";
             }
         }
+        else
+        {
+            // Within the 60-second window: reuse the existing code so the user's SMS is still valid
+            otpCode = cachedCode;
+        }
+
+        // Store the OTP code inside the encrypted cookie — this way verification works
+        // even if the app restarts or requests hit a different instance.
+        WritePendingCookie(user.Id, user.PhoneNumber!, returnUrl ?? "/", otpCode);
 
         return RedirectToAction(nameof(VerifyOtp));
     }
@@ -175,16 +203,43 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> VerifyOtp(string code)
     {
-        if (!TryReadPendingCookie(out var userId, out var phone, out var returnUrl))
+        if (!TryReadPendingCookie(out var userId, out var phone, out var returnUrl,
+                                  out var storedCode, out var codeExpiry))
         {
             TempData["Error"] = "Session expired. Please log in again.";
             return RedirectToAction(nameof(Login));
         }
 
-        if (string.IsNullOrWhiteSpace(code) || !_otp.Verify(phone, code))
+        var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+
+        if (DateTimeOffset.UtcNow > codeExpiry)
         {
-            ViewBag.Error = "Invalid or expired code. Please try again.";
-            return View();
+            Response.Cookies.Delete(CookieName);
+            TempData["Error"] = isAr
+                ? "انتهت صلاحية الرمز. يرجى تسجيل الدخول مجدداً."
+                : "Code expired. Please log in again.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        var enteredCode = code?.Trim() ?? "";
+        bool codeMatch;
+        if (!string.IsNullOrEmpty(storedCode))
+        {
+            // New flow: verify directly against the code stored in the encrypted cookie
+            codeMatch = !string.IsNullOrWhiteSpace(enteredCode) && enteredCode == storedCode;
+        }
+        else
+        {
+            // Legacy fallback: cookie predates this change — can't verify, force a fresh login
+            codeMatch = false;
+        }
+
+        if (!codeMatch)
+        {
+            TempData["Error"] = isAr
+                ? "الرمز غير صحيح أو منتهي الصلاحية. يرجى المحاولة مجدداً."
+                : "Invalid or expired code. Please try again.";
+            return RedirectToAction(nameof(VerifyOtp));
         }
 
         // Clear session cookie
@@ -212,7 +267,7 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResendOtp()
     {
-        if (!TryReadPendingCookie(out _, out var phone, out _))
+        if (!TryReadPendingCookie(out var userId, out var phone, out var returnUrl))
             return RedirectToAction(nameof(Login));
 
         var isAr         = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
@@ -224,12 +279,15 @@ public class AccountController : Controller
             return RedirectToAction(nameof(VerifyOtp));
         }
 
-        _cache.Set(rateLimitKey, true,
-            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60) });
-
         try
         {
-            await _otp.GenerateAndSendAsync(phone);
+            var newCode = await _otp.GenerateAndSendAsync(phone);
+            _cache.Set(rateLimitKey, newCode,
+                new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60) });
+
+            // Rewrite the cookie with the new code so verification works across restarts
+            WritePendingCookie(userId, phone, returnUrl, newCode);
+
             TempData["Success"] = isAr ? "تم إرسال رمز جديد." : "A new code has been sent.";
         }
         catch

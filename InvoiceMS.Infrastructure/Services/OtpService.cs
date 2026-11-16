@@ -1,20 +1,15 @@
 using InvoiceMS.Application.Interfaces;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 
 namespace InvoiceMS.Infrastructure.Services;
 
 public class OtpService : IOtpService
 {
-    private readonly IMemoryCache _cache;
-    private readonly ISmsService  _sms;
+    private readonly ISmsService         _sms;
     private readonly ILogger<OtpService> _logger;
 
-    private sealed record OtpEntry(string Code, int Attempts);
-
-    public OtpService(IMemoryCache cache, ISmsService sms, ILogger<OtpService> logger)
+    public OtpService(ISmsService sms, ILogger<OtpService> logger)
     {
-        _cache  = cache;
         _sms    = sms;
         _logger = logger;
     }
@@ -29,49 +24,16 @@ public class OtpService : IOtpService
         return phone;
     }
 
-    public async Task GenerateAndSendAsync(string phone)
+    public async Task<string> GenerateAndSendAsync(string phone)
     {
         var normalized = NormalizePhone(phone);
         var code       = GenerateCode();
 
-        _cache.Set($"otp:{normalized}", new OtpEntry(code, 0),
-            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15) });
-
         _logger.LogInformation("OTP generated for {Phone}", normalized);
 
         await _sms.SendAsync(normalized, $"رمز التحقق: {code}\nInvoiceMS");
-    }
 
-    public bool Verify(string phone, string code)
-    {
-        var normalized = NormalizePhone(phone);
-        var key        = $"otp:{normalized}";
-
-        if (!_cache.TryGetValue(key, out OtpEntry? entry) || entry is null)
-            return false;
-
-        // Too many wrong attempts — invalidate
-        if (entry.Attempts >= 5)
-        {
-            _cache.Remove(key);
-            return false;
-        }
-
-        if (entry.Code != code.Trim())
-        {
-            _cache.Set(key, entry with { Attempts = entry.Attempts + 1 },
-                new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15) });
-            return false;
-        }
-
-        _cache.Remove(key);
-        return true;
-    }
-
-    public void Clear(string phone)
-    {
-        var normalized = NormalizePhone(phone);
-        _cache.Remove($"otp:{normalized}");
+        return code;
     }
 
     private static string GenerateCode() =>

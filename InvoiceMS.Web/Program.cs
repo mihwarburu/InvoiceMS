@@ -84,7 +84,7 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
 
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {
-    options.ValidationInterval = TimeSpan.Zero; // Check stamp on every request → permission changes apply immediately
+    options.ValidationInterval = TimeSpan.FromMinutes(30);
 });
 
 builder.Services.ConfigureApplicationCookie(options =>
