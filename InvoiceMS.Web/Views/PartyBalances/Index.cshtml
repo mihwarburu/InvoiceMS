@@ -78,8 +78,8 @@
     {
         @if (isSupplier)
         {
-            var debtRows  = Model.Rows.Where(r => r.Amount < 0).ToList();
-            var totalDebt = debtRows.Sum(r => Math.Abs(r.Amount));
+            var debtRows  = Model.Rows.Where(r => r.Amount >= 100).ToList();
+            var totalDebt = debtRows.Sum(r => r.Amount);
 
             @* ── Control bar above both tables ── *@
             <div class="d-flex align-items-center gap-3 mb-3 p-3 rounded flex-wrap"
@@ -134,14 +134,13 @@
                                 @foreach (var r in debtRows)
                                 {
                                     dn++;
-                                    var abs      = Math.Abs(r.Amount);
-                                    var absRatio = totalDebt > 0 ? abs / totalDebt : 0m;
-                                    var absPct   = (absRatio * 100m).ToString("N2");
-                                    <tr data-ratio="@absRatio.ToString("F10", System.Globalization.CultureInfo.InvariantCulture)">
+                                    var propRatio = totalDebt > 0 ? r.Amount / totalDebt : 0m;
+                                    var propPct   = (propRatio * 100m).ToString("N2");
+                                    <tr data-ratio="@propRatio.ToString("F10", System.Globalization.CultureInfo.InvariantCulture)">
                                         <td class="text-muted small">@dn</td>
                                         <td>@r.Party</td>
-                                        <td class="text-end fw-semibold">@abs.ToString("N2")</td>
-                                        <td class="text-end fw-semibold" style="color:tan">@absPct%</td>
+                                        <td class="text-end fw-semibold">@r.Amount.ToString("N2")</td>
+                                        <td class="text-end fw-semibold" style="color:tan">@propPct%</td>
                                         <td class="text-end fw-bold share-cell">—</td>
                                     </tr>
                                 }
