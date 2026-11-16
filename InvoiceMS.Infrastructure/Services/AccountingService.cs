@@ -35,6 +35,18 @@ public class AccountingService : IAccountingService
                 roots.Add(dto);
         }
 
+        // Roll up children balances into parent nodes (bottom-up)
+        static void RollUp(AccountNodeDto node)
+        {
+            foreach (var child in node.Children)
+            {
+                RollUp(child);
+                node.Balance += child.Balance;
+            }
+        }
+        foreach (var root in roots)
+            RollUp(root);
+
         return roots;
     }
 
@@ -98,7 +110,10 @@ public class AccountingService : IAccountingService
 
     public async Task SeedDefaultChartAsync()
     {
-        var existing = await _db.AccountNodes.ToDictionaryAsync(a => a.Code);
+        var allNodes = await _db.AccountNodes.ToListAsync();
+        var existing = new Dictionary<string, AccountNode>(StringComparer.Ordinal);
+        foreach (var n in allNodes)
+            existing.TryAdd(n.Code, n);
 
         var toAdd = new List<AccountNode>();
 
@@ -179,6 +194,18 @@ public class AccountingService : IAccountingService
         L("4001", "إيرادات المبيعات", "Sales Revenue",     AccountType.Revenue, rev);
         L("4002", "إيرادات النقل",    "Transport Revenue", AccountType.Revenue, rev);
         L("4003", "إيرادات أخرى",     "Other Revenue",     AccountType.Revenue, rev);
+
+        var rev41 = P("41", "إيرادات النشاط الرئيسي", "Main Activity Revenue",   AccountType.Revenue, rev);
+        L("411", "إيرادات المبيعات", "Sales Revenue",    AccountType.Revenue, rev41);
+        L("412", "إيرادات الخدمات",  "Services Revenue", AccountType.Revenue, rev41);
+
+        var rev42 = P("42", "إيرادات أخرى",  "Other Revenue",   AccountType.Revenue, rev);
+        L("421", "أرباح بيع أصول", "Asset Sale Gains", AccountType.Revenue, rev42);
+        L("422", "إيرادات إيجار",   "Rental Revenue",   AccountType.Revenue, rev42);
+
+        var rev43 = P("43", "مردودات وخصومات المبيعات", "Sales Returns & Discounts", AccountType.Revenue, rev);
+        L("431", "مردودات المبيعات",      "Sales Returns",    AccountType.Revenue, rev43);
+        L("432", "خصومات المبيعات الممنوحة", "Sales Discounts", AccountType.Revenue, rev43);
 
         // 5 - Expenses
         var exp = P("5", "المصروفات", "Expenses", AccountType.Expense);
@@ -407,7 +434,7 @@ public class AccountingService : IAccountingService
             var src = $"CustomerInvoice:{inv.Id}";
             if (existingSources.Contains(src)) continue;
             var ar  = FindAccount("1103");
-            var rev = FindAccount("4001");
+            var rev = FindAccount("411");
             var vat = FindAccount("2103");
             if (ar == null || rev == null || vat == null) continue;
             var cName = inv.Customer?.Name;

@@ -1206,6 +1206,28 @@
                     </button>
                 </form>
 
+                @if (User.Identity?.IsAuthenticated == true && (User.IsInRole("Admin") || User.IsInRole("SuperAdmin")))
+                {
+                    var _pendingUsers = await _layoutUserManager.GetUsersForClaimAsync(
+                        new System.Security.Claims.Claim("registration_pending", "true"));
+                    int _pendingCount = _pendingUsers.Count;
+                    if (_pendingCount > 0)
+                    {
+                        <a href="/Admin/Users" title="@(isArabic ? $"{_pendingCount} مستخدم بانتظار الموافقة" : $"{_pendingCount} pending registration(s)")"
+                           style="position:relative;display:inline-flex;align-items:center;justify-content:center;
+                                  width:34px;height:34px;border-radius:50%;color:rgb(10,41,71);text-decoration:none;
+                                  margin-inline-end:4px"
+                           class="me-1">
+                            <i class="bi bi-person-fill-exclamation" style="font-size:20px"></i>
+                            <span style="position:absolute;top:0;inset-inline-end:0;
+                                         min-width:17px;height:17px;padding:0 4px;
+                                         background:#dc2626;color:#fff;border-radius:9px;
+                                         font-size:10px;font-weight:700;line-height:17px;text-align:center;
+                                         border:2px solid var(--topbar-bg,#fff)">@_pendingCount</span>
+                        </a>
+                    }
+                }
+
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     var _displayName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value
