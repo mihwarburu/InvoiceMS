@@ -10,6 +10,7 @@ namespace InvoiceMS.Infrastructure.Services;
 public class AccountingService : IAccountingService
 {
     private readonly AppDbContext _db;
+    private static volatile bool _seeded = false;
 
     public AccountingService(AppDbContext db) => _db = db;
 
@@ -110,6 +111,8 @@ public class AccountingService : IAccountingService
 
     public async Task SeedDefaultChartAsync()
     {
+        if (_seeded) return;
+
         var allNodes = await _db.AccountNodes.ToListAsync();
         var existing = new Dictionary<string, AccountNode>(StringComparer.Ordinal);
         foreach (var n in allNodes)
@@ -121,11 +124,11 @@ public class AccountingService : IAccountingService
         {
             if (existing.TryGetValue(code, out var node))
             {
-                if (node.NameAr != nameAr || node.NameEn != nameEn)
-                {
-                    node.NameAr = nameAr;
-                    node.NameEn = nameEn;
-                }
+                if (node.NameAr     != nameAr)    node.NameAr     = nameAr;
+                if (node.NameEn     != nameEn)    node.NameEn     = nameEn;
+                if (node.AccountType != type)     node.AccountType = type;
+                if (node.IsLeaf     != isLeaf)    node.IsLeaf     = isLeaf;
+                if (node.ParentId   != parentId)  node.ParentId   = parentId;
                 return node.Id;
             }
             var id = Guid.NewGuid();
@@ -141,7 +144,7 @@ public class AccountingService : IAccountingService
         var assets      = P("1",    "الأصول",               "Assets",             AccountType.Asset);
         var curAssets   = P("11",   "الأصول المتداولة",     "Current Assets",     AccountType.Asset, assets);
         L("1101", "الصندوق",                  "Cash",                   AccountType.Asset, curAssets);
-        P("1102", "البنوك",                   "Banks",                  AccountType.Asset, curAssets);
+        L("1102", "البنوك",                   "Banks",                  AccountType.Asset, curAssets);
         L("1103", "ذمم مدينة - عملاء",        "Accounts Receivable",    AccountType.Asset, curAssets);
         L("1104", "مصروفات مدفوعة مقدماً",    "Prepaid Expenses",       AccountType.Asset, curAssets);
         L("1105", "عهد وسلف العاملين",        "Employee Advances",      AccountType.Asset, curAssets);
@@ -191,9 +194,9 @@ public class AccountingService : IAccountingService
 
         // 4 - Revenue
         var rev = P("4", "الإيرادات", "Revenue", AccountType.Revenue);
-        L("4001", "إيرادات المبيعات", "Sales Revenue",     AccountType.Revenue, rev);
-        L("4002", "إيرادات النقل",    "Transport Revenue", AccountType.Revenue, rev);
-        L("4003", "إيرادات أخرى",     "Other Revenue",     AccountType.Revenue, rev);
+        L("4001", "إيرادات المبيعات (قديم)", "Sales Revenue (Legacy)",     AccountType.Revenue, rev);
+        L("4002", "إيرادات النقل (قديم)",    "Transport Revenue (Legacy)", AccountType.Revenue, rev);
+        L("4003", "إيرادات أخرى (قديم)",     "Other Revenue (Legacy)",     AccountType.Revenue, rev);
 
         var rev41 = P("41", "إيرادات النشاط الرئيسي", "Main Activity Revenue",   AccountType.Revenue, rev);
         L("411", "إيرادات المبيعات", "Sales Revenue",    AccountType.Revenue, rev41);
@@ -218,6 +221,7 @@ public class AccountingService : IAccountingService
 
         if (toAdd.Count > 0) _db.AccountNodes.AddRange(toAdd);
         await _db.SaveChangesAsync();
+        _seeded = true;
     }
 
     // ── Journal Entries ───────────────────────────────────────────────────
