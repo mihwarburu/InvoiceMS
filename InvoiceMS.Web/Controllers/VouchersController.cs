@@ -244,12 +244,12 @@ public class VouchersController : Controller
         decimal autoOb = 0m;
         if (dateFrom.HasValue)
         {
-            var preInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+            var preInvoices = (await _invoiceService.GetAllAsync(new InvoiceFilterDto
             {
                 CustomerId  = customerId,
                 InvoiceType = InvoiceType.Customer,
                 DateTo      = dateFrom.Value.AddDays(-1)
-            });
+            })).Where(i => i.InvoiceType == InvoiceType.Customer).ToList();
             var allReceipts = await _receiptService.GetByCustomerAsync(customerId.Value);
             var preReceipts = allReceipts.Where(r => r.Date < dateFrom.Value);
             autoOb = preInvoices.Sum(i => i.TotalAfterTax) - preReceipts.Sum(r => r.Amount);
@@ -260,13 +260,13 @@ public class VouchersController : Controller
         ViewBag.EffectiveOpeningBalance = effectiveOb;
 
         // ── Period transactions ──────────────────────────────────────────────────
-        var invoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+        var invoices = (await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
             CustomerId  = customerId,
             InvoiceType = InvoiceType.Customer,
             DateFrom    = dateFrom,
             DateTo      = dateTo
-        });
+        })).Where(i => i.InvoiceType == InvoiceType.Customer).ToList();
 
         var receipts = await _receiptService.GetByCustomerAsync(customerId.Value);
         if (dateFrom.HasValue) receipts = receipts.Where(r => r.Date >= dateFrom).ToList();
@@ -2571,7 +2571,8 @@ public class VouchersController : Controller
 
         // ── Receivables: customers with positive balance ─────────────────
         var customers        = await _customerService.GetAllAsync();
-        var custInvoices     = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Customer });
+        var custInvoices     = (await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Customer }))
+            .Where(i => i.InvoiceType == InvoiceType.Customer).ToList();
         var sandCustInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.SandCustomer });
         var custReceipts     = await _receiptService.GetAllAsync();
 
@@ -2721,7 +2722,8 @@ public class VouchersController : Controller
     private async Task<(List<LiabilityReceivableRow> Receivables, List<LiabilityReceivableRow> Liabilities)> GetLRDataAsync()
     {
         var customers        = await _customerService.GetAllAsync();
-        var custInvoices     = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Customer });
+        var custInvoices     = (await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Customer }))
+            .Where(i => i.InvoiceType == InvoiceType.Customer).ToList();
         var sandCustInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.SandCustomer });
         var custReceipts     = await _receiptService.GetAllAsync();
 
