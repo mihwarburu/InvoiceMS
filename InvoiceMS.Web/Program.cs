@@ -146,6 +146,17 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Security headers
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.Headers["X-Frame-Options"]        = "SAMEORIGIN";
+    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    ctx.Response.Headers["Referrer-Policy"]        = "strict-origin-when-cross-origin";
+    ctx.Response.Headers["Permissions-Policy"]     = "geolocation=(), microphone=(), camera=()";
+    await next();
+});
+
 app.UseStaticFiles();
 app.UseRequestLocalization();
 

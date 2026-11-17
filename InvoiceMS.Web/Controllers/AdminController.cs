@@ -427,6 +427,7 @@ public class AdminController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult ToggleLock([FromServices] InvoiceMS.Web.Services.SystemLockService lockService)
     {
         if (lockService.IsLocked)

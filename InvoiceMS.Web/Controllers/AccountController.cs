@@ -37,29 +37,31 @@ public class AccountController : Controller
 
     // ── Helpers ────────────────────────────────────────────────────────────
 
-    // Cookie payload: "{userId}|{phone}|{returnUrl}|{otpCode}|{expiryUtcTicks}"
-    // The OTP code is embedded in the encrypted cookie so it survives app restarts
-    // and works correctly when the app runs on multiple instances.
-    private void WritePendingCookie(string userId, string phone, string returnUrl, string otpCode)
+    // Cookie payload: "{userId}|{phone}|{returnUrl}|{otpCode}|{expiryUtcTicks}|{failedAttempts}"
+    // The OTP code is embedded in the encrypted cookie so it survives app restarts.
+    // failedAttempts is incremented on each wrong guess; login is cancelled after 5.
+    private void WritePendingCookie(string userId, string phone, string returnUrl, string otpCode,
+        DateTimeOffset? expiresAt = null, int failedAttempts = 0)
     {
-        var expiresAt = DateTimeOffset.UtcNow.AddMinutes(10);
-        var payload   = $"{userId}|{phone}|{returnUrl}|{otpCode}|{expiresAt.UtcTicks}";
-        var value     = _dp.CreateProtector(ProtectorName).Protect(payload);
+        var exp     = expiresAt ?? DateTimeOffset.UtcNow.AddMinutes(10);
+        var payload = $"{userId}|{phone}|{returnUrl}|{otpCode}|{exp.UtcTicks}|{failedAttempts}";
+        var value   = _dp.CreateProtector(ProtectorName).Protect(payload);
         Response.Cookies.Append(CookieName, value, new CookieOptions
         {
             HttpOnly  = true,
             Secure    = Request.IsHttps,
             SameSite  = SameSiteMode.Lax,
-            Expires   = expiresAt
+            Expires   = exp
         });
     }
 
     private bool TryReadPendingCookie(
         out string userId, out string phone, out string returnUrl,
-        out string otpCode, out DateTimeOffset codeExpiry)
+        out string otpCode, out DateTimeOffset codeExpiry, out int failedAttempts)
     {
         userId = phone = returnUrl = otpCode = "";
-        codeExpiry = DateTimeOffset.MinValue;
+        codeExpiry     = DateTimeOffset.MinValue;
+        failedAttempts = 0;
         var raw = Request.Cookies[CookieName];
         if (string.IsNullOrEmpty(raw)) return false;
         try
@@ -72,7 +74,8 @@ public class AccountController : Controller
             otpCode   = parts.Length >= 4 ? parts[3] : "";
             codeExpiry = parts.Length >= 5 && long.TryParse(parts[4], out var ticks)
                 ? new DateTimeOffset(ticks, TimeSpan.Zero)
-                : DateTimeOffset.UtcNow.AddMinutes(15); // legacy cookie: treat as still valid
+                : DateTimeOffset.UtcNow.AddMinutes(15);
+            failedAttempts = parts.Length >= 6 && int.TryParse(parts[5], out var fa) ? fa : 0;
             return true;
         }
         catch { return false; }
@@ -81,7 +84,7 @@ public class AccountController : Controller
     // Overload used by GET/ResendOtp where we only need to know a valid session exists
     private bool TryReadPendingCookie(out string userId, out string phone, out string returnUrl)
     {
-        var ok = TryReadPendingCookie(out userId, out phone, out returnUrl, out _, out _);
+        var ok = TryReadPendingCookie(out userId, out phone, out returnUrl, out _, out _, out _);
         return ok;
     }
 
@@ -129,7 +132,10 @@ public class AccountController : Controller
 
         if (user == null)
         {
-            ViewBag.Error     = "No account found with this phone number.";
+            // Generic message — avoids confirming whether a phone number is registered
+            ViewBag.Error     = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar")
+                ? "إذا كان الرقم مسجلاً، سيتم إرسال رمز التحقق."
+                : "If this number is registered, a verification code will be sent.";
             ViewBag.ReturnUrl = returnUrl;
             return View();
         }
@@ -199,12 +205,14 @@ public class AccountController : Controller
         return View();
     }
 
+    private const int MaxOtpAttempts = 5;
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> VerifyOtp(string code)
     {
         if (!TryReadPendingCookie(out var userId, out var phone, out var returnUrl,
-                                  out var storedCode, out var codeExpiry))
+                                  out var storedCode, out var codeExpiry, out var failedAttempts))
         {
             TempData["Error"] = "Session expired. Please log in again.";
             return RedirectToAction(nameof(Login));
@@ -222,23 +230,27 @@ public class AccountController : Controller
         }
 
         var enteredCode = code?.Trim() ?? "";
-        bool codeMatch;
-        if (!string.IsNullOrEmpty(storedCode))
-        {
-            // New flow: verify directly against the code stored in the encrypted cookie
-            codeMatch = !string.IsNullOrWhiteSpace(enteredCode) && enteredCode == storedCode;
-        }
-        else
-        {
-            // Legacy fallback: cookie predates this change — can't verify, force a fresh login
-            codeMatch = false;
-        }
+        var codeMatch   = !string.IsNullOrEmpty(storedCode)
+                       && !string.IsNullOrWhiteSpace(enteredCode)
+                       && enteredCode == storedCode;
 
         if (!codeMatch)
         {
+            failedAttempts++;
+            if (failedAttempts >= MaxOtpAttempts)
+            {
+                Response.Cookies.Delete(CookieName);
+                TempData["Error"] = isAr
+                    ? "تم تجاوز الحد الأقصى للمحاولات. يرجى تسجيل الدخول مجدداً."
+                    : "Too many failed attempts. Please log in again.";
+                return RedirectToAction(nameof(Login));
+            }
+            // Rewrite cookie with incremented counter, preserving the original expiry
+            WritePendingCookie(userId, phone, returnUrl, storedCode, codeExpiry, failedAttempts);
+            var remaining = MaxOtpAttempts - failedAttempts;
             TempData["Error"] = isAr
-                ? "الرمز غير صحيح أو منتهي الصلاحية. يرجى المحاولة مجدداً."
-                : "Invalid or expired code. Please try again.";
+                ? $"الرمز غير صحيح. {remaining} محاولات متبقية."
+                : $"Invalid code. {remaining} attempt(s) remaining.";
             return RedirectToAction(nameof(VerifyOtp));
         }
 
@@ -359,7 +371,13 @@ public class AccountController : Controller
             return View("PendingApproval");
         }
 
-        ViewBag.Error = string.Join(" ", result.Errors.Select(e => e.Description));
+        // Log details server-side; show only a generic message to prevent email/phone enumeration
+        var logger2 = HttpContext.RequestServices.GetRequiredService<ILogger<AccountController>>();
+        logger2.LogWarning("Registration failed for {Email}: {Errors}", email,
+            string.Join("; ", result.Errors.Select(e => e.Description)));
+        ViewBag.Error = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar")
+            ? "لم يتمكن النظام من إتمام التسجيل. يرجى مراجعة البيانات والمحاولة مجدداً."
+            : "Registration could not be completed. Please check your details and try again.";
         return View();
     }
 

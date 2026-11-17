@@ -394,7 +394,7 @@ public class InvoiceService : IInvoiceService
                 carrierInvoice.TotalAfterTax  = carrierTotal + carrierTax;
                 carrierInvoice.TransportPrice = dto.TransportPrice;
                 carrierInvoice.Description    = dto.Description ?? string.Empty;
-                carrierInvoice.VendorId       = dto.VendorId;
+                carrierInvoice.VendorId       = dto.VendorId == Guid.Empty ? null : dto.VendorId;
                 carrierInvoice.CarrierId      = dto.CarrierId;
                 carrierInvoice.VehicleId      = dto.VehicleId;
                 carrierInvoice.CustomerId     = dto.CustomerId == Guid.Empty ? null : dto.CustomerId;

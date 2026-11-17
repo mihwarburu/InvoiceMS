@@ -157,9 +157,12 @@ public class CustomersController : Controller
     private async Task<string> SaveAttachmentAsync(IFormFile? file, string folder)
     {
         if (file == null || file.Length == 0) return string.Empty;
+        var allowed = new[] { ".pdf", ".jpg", ".jpeg", ".png", ".docx", ".xlsx" };
+        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!allowed.Contains(ext)) return string.Empty;
         var dir = Path.Combine(_env.WebRootPath, "uploads", "attachments", folder);
         Directory.CreateDirectory(dir);
-        var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+        var fileName = $"{Guid.NewGuid()}{ext}";
         var path = Path.Combine(dir, fileName);
         await using var stream = new FileStream(path, FileMode.Create);
         await file.CopyToAsync(stream);

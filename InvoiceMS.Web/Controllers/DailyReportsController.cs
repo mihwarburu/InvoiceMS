@@ -239,6 +239,8 @@ public class DailyReportsController : Controller
         if (!isAdmin && report.UserId != CurrentUserId()) return Forbid();
 
         var fullPath = Path.Combine(_env.WebRootPath, report.AttachmentPath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        var root     = Path.GetFullPath(_env.WebRootPath);
+        if (!Path.GetFullPath(fullPath).StartsWith(root + Path.DirectorySeparatorChar)) return BadRequest();
         if (!System.IO.File.Exists(fullPath)) return NotFound();
 
         var ext      = Path.GetExtension(fullPath).ToLowerInvariant();
