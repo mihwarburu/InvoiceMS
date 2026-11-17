@@ -127,8 +127,8 @@ function addLine() {
             <input type="hidden" name="Lines[${i}].PartyName" value="" />
             <span class="text-muted small">—</span>
         </td>
-        <td><input type="number" name="Lines[${i}].Debit"  class="form-control form-control-sm text-end" step="0.01" min="0" value="0" oninput="updateTotals()" /></td>
-        <td><input type="number" name="Lines[${i}].Credit" class="form-control form-control-sm text-end" step="0.01" min="0" value="0" oninput="updateTotals()" /></td>
+        <td><input type="number" name="Lines[${i}].Debit"  class="form-control form-control-sm text-end" step="0.01" min="0" placeholder="0.00" oninput="updateTotals()" /></td>
+        <td><input type="number" name="Lines[${i}].Credit" class="form-control form-control-sm text-end" step="0.01" min="0" placeholder="0.00" oninput="updateTotals()" /></td>
         <td>
             <select name="Lines[${i}].CostCenterId" class="form-select form-select-sm">
                 ${costCenterOptions}

@@ -524,7 +524,7 @@ else
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">@(isAr ? "الرصيد الافتتاحي" : "Opening Balance")</label>
-                        <input type="number" id="accOpening" class="form-control" step="0.01" value="0" />
+                        <input type="number" id="accOpening" class="form-control" step="0.01" placeholder="0.00" />
                     </div>
                     <div class="col-12">
                         <label class="form-label fw-semibold">@(isAr ? "الحساب الأب" : "Parent Account")</label>
@@ -621,7 +621,7 @@ else
         document.getElementById('accNameEn').value  = '';
         document.getElementById('accType').value    = '1';
         document.getElementById('accParent').value  = parentId ?? '';
-        document.getElementById('accOpening').value = '0';
+        document.getElementById('accOpening').value = '';
         document.getElementById('accIsLeaf').checked = true;
         document.getElementById('modalTitle').innerHTML = '@Html.Raw(isAr ? "حساب جديد" : "New Account")';
         document.getElementById('modalError').classList.add('d-none');

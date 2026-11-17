@@ -436,7 +436,9 @@
 
         // Weight label
         document.getElementById('weightLabel').textContent =
-            isBlock ? (isAr ? 'الكمية' : 'Quantity') : @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Get("Weight", lang)));
+            isBlock ? (isAr ? 'الكمية' : 'Quantity')
+          : isSand  ? (isAr ? 'الحجم (م³)' : 'Volume (m³)')
+          :            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Get("Weight", lang)));
 
         if (isBlock) calcBlockTotals();
         else         calcTotal();

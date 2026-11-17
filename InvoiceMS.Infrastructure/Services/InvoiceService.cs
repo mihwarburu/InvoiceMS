@@ -44,7 +44,13 @@ public class InvoiceService : IInvoiceService
         if (filter.Status.HasValue)
             query = query.Where(i => i.Status == filter.Status);
         if (filter.InvoiceType.HasValue)
-            query = query.Where(i => i.InvoiceType == filter.InvoiceType);
+        {
+            query = filter.InvoiceType == InvoiceType.Customer
+                ? query.Where(i => i.InvoiceType == InvoiceType.Customer || i.InvoiceType == InvoiceType.SandCustomer)
+                : filter.InvoiceType == InvoiceType.Vendor
+                    ? query.Where(i => i.InvoiceType == InvoiceType.Vendor || i.InvoiceType == InvoiceType.SandCarrier)
+                    : query.Where(i => i.InvoiceType == filter.InvoiceType);
+        }
         if (filter.MaterialType.HasValue)
             query = query.Where(i => i.MaterialType == filter.MaterialType);
         if (filter.DateFrom.HasValue)

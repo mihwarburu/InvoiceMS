@@ -404,7 +404,9 @@
 
         // Weight label
         document.getElementById('weightLabel').textContent =
-            isBlock ? (isAr ? 'الكمية' : 'Quantity') : (isAr ? 'الوزن (طن)' : 'Weight (ton)');
+            isBlock ? (isAr ? 'الكمية' : 'Quantity')
+          : isSand  ? (isAr ? 'الحجم (م³)' : 'Volume (m³)')
+          :            (isAr ? 'الوزن (طن)' : 'Weight (ton)');
 
         // Transport: always show for Block (and Customer); hide only for non-Block/non-Food Vendor invoices
         const isVendorType = @(Model.InvoiceType == InvoiceType.Vendor ? "true" : "false");
