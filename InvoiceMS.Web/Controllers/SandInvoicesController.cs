@@ -152,7 +152,9 @@ public class SandInvoicesController : Controller
         string entityType = "Customer",
         Guid? entityId = null,
         DateTime? dateFrom = null,
-        DateTime? dateTo = null)
+        DateTime? dateTo = null,
+        bool useAfterTax = true,
+        decimal? manualOb = null)
     {
         if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
 
@@ -165,6 +167,8 @@ public class SandInvoicesController : Controller
         ViewBag.EntityId    = entityId;
         ViewBag.DateFrom    = dateFrom;
         ViewBag.DateTo      = dateTo;
+        ViewBag.UseAfterTax = useAfterTax;
+        ViewBag.ManualOb    = manualOb;
 
         if (!entityId.HasValue)
             return View(new List<SandStatementRow>());
@@ -172,8 +176,6 @@ public class SandInvoicesController : Controller
         bool isCustomer = entityType == "Customer";
         var invoiceType = isCustomer ? InvoiceType.SandCustomer : InvoiceType.SandCarrier;
 
-        // Base opening balance = closing balance of the regular (non-sand) account for this entity.
-        // This mirrors what VouchersController.Account / CarrierAccount computes all-time.
         decimal baseOb = 0m;
         if (isCustomer)
         {
@@ -190,12 +192,10 @@ public class SandInvoicesController : Controller
             var regularOb       = c?.OpeningBalance ?? 0m;
             var regularInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { CarrierId = entityId, InvoiceType = InvoiceType.Carrier });
             var allPayments     = await _carrierPaymentService.GetByCarrierAsync(entityId.Value);
-            // Carrier ledger: negate storedOb (credit-positive), invoices add, payments subtract
-            baseOb = -regularOb + regularInvoices.Sum(i => i.TotalAfterTax) - allPayments.Sum(p => p.Amount);
+            baseOb = -regularOb + regularInvoices.Sum(i => useAfterTax ? i.TotalAfterTax : i.Total) - allPayments.Sum(p => p.Amount);
             ViewBag.EntityName = c?.Name ?? "";
         }
 
-        // If a date filter is active, add pre-period sand invoices on top of the base
         decimal autoOb = 0m;
         if (dateFrom.HasValue)
         {
@@ -206,10 +206,10 @@ public class SandInvoicesController : Controller
                 CarrierId   = !isCustomer ? entityId : null,
                 DateTo      = dateFrom.Value.AddDays(-1)
             });
-            autoOb = preInvoices.Sum(i => i.TotalAfterTax);
+            autoOb = preInvoices.Sum(i => useAfterTax ? i.TotalAfterTax : i.Total);
         }
 
-        decimal effectiveOb = baseOb + autoOb;
+        decimal effectiveOb = (!isCustomer && manualOb.HasValue) ? manualOb.Value : baseOb + autoOb;
         ViewBag.OpeningBalance          = effectiveOb;
         ViewBag.EffectiveOpeningBalance = effectiveOb;
 
@@ -229,7 +229,8 @@ public class SandInvoicesController : Controller
             .ThenBy(i => i.InvoiceNumber)
             .Select(i =>
             {
-                running += i.TotalAfterTax;
+                var amt = useAfterTax ? i.TotalAfterTax : i.Total;
+                running += amt;
                 return new SandStatementRow
                 {
                     Date            = i.InvoiceDate,
@@ -240,7 +241,7 @@ public class SandInvoicesController : Controller
                     UnitPrice       = i.UnitPrice,
                     BeforeTax       = i.Total,
                     Tax             = i.Tax,
-                    Amount          = i.TotalAfterTax,
+                    Amount          = amt,
                     Balance         = running,
                     InvoiceId       = i.Id
                 };

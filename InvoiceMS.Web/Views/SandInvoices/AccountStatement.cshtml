@@ -17,6 +17,8 @@
     var effectiveOb   = ViewBag.EffectiveOpeningBalance as decimal? ?? 0m;
     var totalAmount   = ViewBag.TotalAmount     as decimal? ?? 0m;
     var closingBal    = ViewBag.ClosingBalance  as decimal? ?? 0m;
+    var useAfterTax   = ViewBag.UseAfterTax  as bool?    ?? true;
+    var manualOb      = ViewBag.ManualOb     as decimal?;
 
     bool isCustomer   = entityType == "Customer";
 
@@ -108,6 +110,31 @@
                 <button type="submit" class="btn btn-primary w-100">
                     <i class="bi bi-search me-1"></i>
                 </button>
+            </div>
+
+            <!-- Carrier-only options -->
+            <div id="carrierOptionsWrap" class="col-12" style="display:@(!isCustomer ? "block" : "none")">
+                <div class="row g-3 align-items-end pt-2 border-top mt-1">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">@(isAr ? "الرصيد الافتتاحي (يدوي)" : "Opening Balance (manual)")</label>
+                        <input type="number" name="manualOb" class="form-control" step="0.01"
+                               value="@(manualOb?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")"
+                               placeholder="@(isAr ? "اتركه فارغاً للحساب التلقائي" : "Leave empty for auto")" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">@(isAr ? "الضريبة" : "Tax")</label>
+                        <div class="d-flex gap-4 mt-1">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="useAfterTax" id="taxInclude" value="true" @(useAfterTax ? "checked" : "") />
+                                <label class="form-check-label" for="taxInclude">@(isAr ? "شامل الضريبة" : "Include Tax")</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="useAfterTax" id="taxExclude" value="false" @(!useAfterTax ? "checked" : "") />
+                                <label class="form-check-label" for="taxExclude">@(isAr ? "بدون ضريبة" : "Exclude Tax")</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </form>
     </div>
@@ -353,8 +380,9 @@ else
 function onTypeChange() {
     var t = document.getElementById('entityTypeSelect').value;
     var isCustomer = t === 'Customer';
-    document.getElementById('customerWrap').style.display = isCustomer ? 'block' : 'none';
-    document.getElementById('carrierWrap').style.display  = isCustomer ? 'none'  : 'block';
+    document.getElementById('customerWrap').style.display      = isCustomer ? 'block' : 'none';
+    document.getElementById('carrierWrap').style.display       = isCustomer ? 'none'  : 'block';
+    document.getElementById('carrierOptionsWrap').style.display = isCustomer ? 'none' : 'block';
     document.getElementById('customerSelect').disabled = !isCustomer;
     document.getElementById('carrierSelect').disabled  = isCustomer;
     document.getElementById('customerSelect').value = '';
