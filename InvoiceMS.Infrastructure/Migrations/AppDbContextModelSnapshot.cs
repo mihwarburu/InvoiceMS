@@ -46,6 +46,10 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
 
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<decimal>("OpeningBalance")
                         .HasColumnType("decimal(18,2)");
 
