@@ -146,7 +146,7 @@
                 {
                     rowNum++;
                     var locName = string.IsNullOrEmpty(day.LocationName) ? "—" : day.LocationName;
-                    <tr data-location="@locName" data-hours="@day.WorkingHours.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-date="@day.Date.ToString("yyyy-MM-dd")">
+                    <tr data-location="@locName" data-hours="@day.WorkingHours.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-date="@day.Date.ToString("yyyy-MM-dd")" data-price="@((day.HourPrice ?? Model.HourPrice).ToString(System.Globalization.CultureInfo.InvariantCulture))">
                         <td class="text-muted small row-num">@rowNum</td>
                         <td>@day.Date.ToString("yyyy-MM-dd")</td>
                         <td><span class="badge bg-light text-dark border">@day.DayName</span></td>
@@ -289,7 +289,9 @@
 
         // update totals over ALL filtered rows (not just current page)
         var totalHours = rows.reduce(function (s, tr) { return s + parseFloat(tr.dataset.hours || '0'); }, 0);
-        var net = Math.round(totalHours * hourPrice * 100) / 100;
+        var net = Math.round(rows.reduce(function (s, tr) {
+            return s + parseFloat(tr.dataset.hours || '0') * parseFloat(tr.dataset.price || hourPrice);
+        }, 0) * 100) / 100;
         var tax = Math.round(net * 0.15 * 100) / 100;
         if (totHoursEl) {
             totHoursEl.textContent = fmt(totalHours);

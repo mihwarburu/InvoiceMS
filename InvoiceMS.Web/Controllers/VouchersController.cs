@@ -305,18 +305,19 @@ public class VouchersController : Controller
         .ThenBy(e => e.SourceType)
         .ToList();
 
-        // Running balance starts from effective opening balance
-        decimal running = effectiveOb;
-        foreach (var e in entries)
-        {
-            running += e.Debit - e.Credit;
-            e.Balance = running;
-        }
-
+        // Sort newest-first for display, then compute running balance bottom-up
+        // so each row shows the cumulative balance after that transaction in time.
         entries = entries
-            .OrderByDescending(e => int.TryParse(e.Reference, out var n) ? n : -1)
-            .ThenByDescending(e => e.Reference)
+            .OrderByDescending(e => e.Date)
+            .ThenByDescending(e => e.SourceType)
             .ToList();
+
+        decimal running = effectiveOb + entries.Sum(e => e.Debit - e.Credit);
+        for (int i = 0; i < entries.Count; i++)
+        {
+            entries[i].Balance = running;
+            running -= entries[i].Debit - entries[i].Credit;
+        }
 
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
         ViewBag.TotalCredit = entries.Sum(e => e.Credit);
@@ -2394,9 +2395,8 @@ public class VouchersController : Controller
             {
                 var preDays = card.Days.Where(d => d.Date.Date < dateFrom.Value.Date).ToList();
                 if (!preDays.Any()) continue;
-                var preHours = preDays.Sum(d => d.WorkingHours);
-                var preNet   = Math.Round(preHours * card.HourPrice, 2);
-                var preTax   = Math.Round(preNet * 0.15m, 2);
+                var preNet = Math.Round(preDays.Sum(d => d.WorkingHours * (d.HourPrice ?? card.HourPrice)), 2);
+                var preTax = Math.Round(preNet * 0.15m, 2);
                 autoOb += useAfterTax ? preNet + preTax : preNet;
             }
             var allPayments = await _eqCompanyPaymentService.GetByCompanyAsync(companyId.Value);
@@ -2418,23 +2418,11 @@ public class VouchersController : Controller
             if (dateTo.HasValue)   periodDays = periodDays.Where(d => d.Date.Date <= dateTo.Value.Date);
             var daysList = periodDays.OrderBy(d => d.Date).ToList();
 
-            decimal periodHours, periodNet, periodTax, periodCredit;
-            if (!dateFrom.HasValue && !dateTo.HasValue)
-            {
-                // No date filter: use stored totals to avoid rounding drift across many days.
-                periodHours  = card.TotalHours;
-                periodNet    = card.NetAmount;
-                periodTax    = card.TaxAmount;
-                periodCredit = useAfterTax ? card.TotalDue : card.NetAmount;
-            }
-            else
-            {
-                if (!daysList.Any()) continue;
-                periodHours  = daysList.Sum(d => d.WorkingHours);
-                periodNet    = Math.Round(periodHours * card.HourPrice, 2);
-                periodTax    = Math.Round(periodNet * 0.15m, 2);
-                periodCredit = useAfterTax ? periodNet + periodTax : periodNet;
-            }
+            if (!daysList.Any()) continue;
+            decimal periodHours  = daysList.Sum(d => d.WorkingHours);
+            decimal periodNet    = Math.Round(daysList.Sum(d => d.WorkingHours * (d.HourPrice ?? card.HourPrice)), 2);
+            decimal periodTax    = Math.Round(periodNet * 0.15m, 2);
+            decimal periodCredit = useAfterTax ? periodNet + periodTax : periodNet;
 
             cardEntries.Add(new AccountEntryVm
             {

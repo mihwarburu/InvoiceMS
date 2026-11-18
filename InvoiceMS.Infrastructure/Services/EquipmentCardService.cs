@@ -37,6 +37,15 @@ public class EquipmentCardService : IEquipmentCardService
             .FirstOrDefaultAsync(c => c.Id == id);
         if (card == null) return null;
         var dto = MapHeader(card);
+        // Recalculate from actual days so the summary is never stale.
+        if (card.Days.Any())
+        {
+            var taxRate    = (await _settings.GetAsync()).VatRate / 100m;
+            dto.TotalHours = card.Days.Sum(d => d.WorkingHours);
+            dto.NetAmount  = Math.Round(card.Days.Sum(d => d.WorkingHours * (d.HourPrice ?? card.HourPrice)), 2);
+            dto.TaxAmount  = Math.Round(dto.NetAmount * taxRate, 2);
+            dto.TotalDue   = dto.NetAmount + dto.TaxAmount;
+        }
         dto.Days = card.Days.OrderBy(d => d.Date).Select(d => new EquipmentCardDayDto
         {
             Id           = d.Id,
