@@ -125,11 +125,11 @@
                         <label class="form-label fw-semibold">@(isAr ? "الضريبة" : "Tax")</label>
                         <div class="d-flex gap-4 mt-1">
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="useAfterTax" id="taxInclude" value="true" @(useAfterTax ? "checked" : "") />
+                                <input class="form-check-input" type="radio" name="useAfterTax" id="taxInclude" value="true" @(useAfterTax ? "checked" : "") onchange="this.form.submit()" />
                                 <label class="form-check-label" for="taxInclude">@(isAr ? "شامل الضريبة" : "Include Tax")</label>
                             </div>
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="useAfterTax" id="taxExclude" value="false" @(!useAfterTax ? "checked" : "") />
+                                <input class="form-check-input" type="radio" name="useAfterTax" id="taxExclude" value="false" @(!useAfterTax ? "checked" : "") onchange="this.form.submit()" />
                                 <label class="form-check-label" for="taxExclude">@(isAr ? "بدون ضريبة" : "Exclude Tax")</label>
                             </div>
                         </div>
