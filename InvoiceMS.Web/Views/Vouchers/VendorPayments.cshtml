@@ -44,6 +44,41 @@ function onPartyChange(sel) {
     document.getElementById('hidEcCompanyId').value = type === 'ec' ? val.substring(3) : '';
     sel.form.submit();
 }
+
+var editModal = new bootstrap.Modal(document.getElementById('editPaymentModal'));
+
+function openEditModal(id, entityId, rowType, date, method, bank, amount, notes) {
+    document.getElementById('editId').value       = id;
+    document.getElementById('editRowType').value  = rowType;
+    document.getElementById('editDate').value     = date;
+    document.getElementById('editPaymentMethod').value = method;
+    document.getElementById('editBankName').value = bank >= 0 ? bank : 0;
+    document.getElementById('editAmount').value   = amount;
+    document.getElementById('editNotes').value    = notes;
+
+    var form = document.getElementById('editPaymentForm');
+    if (rowType === 'Equipment') {
+        form.action = '/Vouchers/EditEquipmentCompanyPayment';
+        document.getElementById('editEntityId').name = 'companyId';
+    } else {
+        form.action = '/Vouchers/EditVendorPayment';
+        document.getElementById('editEntityId').name = 'vendorId';
+    }
+    document.getElementById('editEntityId').value = entityId;
+
+    toggleEditBank(method);
+    editModal.show();
+}
+
+function toggleEditBank(method) {
+    document.getElementById('editBankRow').style.display = (method == 1 || method === '1') ? '' : 'none';
+}
+
+document.querySelectorAll('form[data-confirm]').forEach(function(f) {
+    f.addEventListener('submit', function(e) {
+        if (!confirm(f.dataset.confirm)) e.preventDefault();
+    });
+});
 </script>
 }
 
@@ -445,43 +480,3 @@ else
     </div>
 </div>
 
-@section Scripts {
-<script>
-var editModal = new bootstrap.Modal(document.getElementById('editPaymentModal'));
-
-function openEditModal(id, entityId, rowType, date, method, bank, amount, notes) {
-    document.getElementById('editId').value       = id;
-    document.getElementById('editRowType').value  = rowType;
-    document.getElementById('editDate').value     = date;
-    document.getElementById('editPaymentMethod').value = method;
-    document.getElementById('editBankName').value = bank >= 0 ? bank : 0;
-    document.getElementById('editAmount').value   = amount;
-    document.getElementById('editNotes').value    = notes;
-
-    // Set form action based on row type
-    var form = document.getElementById('editPaymentForm');
-    if (rowType === 'Equipment') {
-        form.action = '/Vouchers/EditEquipmentCompanyPayment';
-        document.getElementById('editEntityId').name = 'companyId';
-    } else {
-        form.action = '/Vouchers/EditVendorPayment';
-        document.getElementById('editEntityId').name = 'vendorId';
-    }
-    document.getElementById('editEntityId').value = entityId;
-
-    toggleEditBank(method);
-    editModal.show();
-}
-
-function toggleEditBank(method) {
-    document.getElementById('editBankRow').style.display = (method == 1 || method === '1') ? '' : 'none';
-}
-
-// delete confirm
-document.querySelectorAll('form[data-confirm]').forEach(function(f) {
-    f.addEventListener('submit', function(e) {
-        if (!confirm(f.dataset.confirm)) e.preventDefault();
-    });
-});
-</script>
-}
