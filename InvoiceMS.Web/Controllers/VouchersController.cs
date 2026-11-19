@@ -729,7 +729,8 @@ public class VouchersController : Controller
             });
             var allPayments = await _vendorPaymentService.GetByVendorAsync(vendorId.Value);
             var prePayments = allPayments.Where(p => p.Date.Date < dateFrom.Value.Date);
-            autoOb = preInvoices.Sum(i => i.TotalAfterTax) - prePayments.Sum(p => p.Amount);
+            autoOb = preInvoices.Sum(i => i.TotalAfterTax + (i.MaterialType == MaterialType.Diesel ? i.TransportPrice : 0))
+                   - prePayments.Sum(p => p.Amount);
         }
 
         // Vendor ledger: positive = we owe them. storedOb is Debit-positive (entity owes us),
@@ -757,7 +758,7 @@ public class VouchersController : Controller
             Description  = $"Receipt Voucher — {i.InvoiceNumber}",
             Reference    = i.InvoiceNumber,
             Debit        = 0,
-            Credit       = i.TotalAfterTax,
+            Credit       = i.TotalAfterTax + (i.MaterialType == MaterialType.Diesel ? i.TransportPrice : 0),
             SourceType   = "VendorReceipt",
             SourceId     = i.Id,
             CarrierName  = i.CarrierName,
@@ -2282,7 +2283,8 @@ public class VouchersController : Controller
         var entries = invoices.Select(i => new AccountEntryVm
         {
             Date = i.InvoiceDate, Description = $"RV — {i.InvoiceNumber}", Reference = i.InvoiceNumber,
-            Debit = 0, Credit = i.TotalAfterTax, SourceType = "VendorReceipt", SourceId = i.Id,
+            Debit = 0, Credit = i.TotalAfterTax + (i.MaterialType == MaterialType.Diesel ? i.TransportPrice : 0),
+            SourceType = "VendorReceipt", SourceId = i.Id,
             CarrierName = i.CarrierName, VehiclePlate = i.CarrierVehicleNumber,
             MaterialType = i.MaterialTypeDisplay, Weight = i.Weight,
             UnitPrice = i.UnitPrice, BeforeTax = i.Total, Vat = i.Tax,
