@@ -7,5 +7,6 @@ public enum MaterialType
     ThreeSixteenths,   // 3/16
     Sand,              // رمل
     Block,             // بلوك
-    Food               // طعام / مطعم
+    Food,              // طعام / مطعم
+    Diesel             // ديزل / وقود
 }

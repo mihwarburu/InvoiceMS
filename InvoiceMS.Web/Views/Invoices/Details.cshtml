@@ -8,6 +8,7 @@
     var carrierInvoice = ViewBag.CarrierInvoice as InvoiceMS.Application.DTOs.Invoice.InvoiceDto;
     var sellInvoice    = ViewBag.SellInvoice    as InvoiceMS.Application.DTOs.Invoice.InvoiceDto;
     var isBlock        = Model.MaterialType == MaterialType.Block;
+    var isDiesel       = Model.MaterialType == MaterialType.Diesel;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -103,8 +104,11 @@
                     @if (!isBlock)
                     {
                         <tr><th>@T.Get("Vendor", lang)</th><td>@(string.IsNullOrEmpty(Model.VendorName) ? Model.CarrierName : Model.VendorName)</td></tr>
+                        @if (!isDiesel)
+                        {
                         <tr><th>@T.Get("Carrier", lang)</th><td>@Model.CarrierName</td></tr>
                         <tr><th>@T.Get("Plate Number", lang)</th><td>@Model.CarrierVehicleNumber</td></tr>
+                        }
                     }
                     @if (!isBlock && (Model.InvoiceType == InvoiceType.Customer || Model.InvoiceType == InvoiceType.Carrier))
                     {
@@ -113,6 +117,10 @@
                     @if (Model.InvoiceType == InvoiceType.SandCustomer || Model.InvoiceType == InvoiceType.SandCarrier)
                     {
                         <tr><th>@(isAr ? "الوجهة" : "Destination")</th><td>@(Model.DestinationName ?? "—")</td></tr>
+                    }
+                    @if (isDiesel)
+                    {
+                        <tr><th>@(isAr ? "الموقع" : "Location")</th><td>@(Model.DestinationName ?? "—")</td></tr>
                     }
                     @if (isBlock)
                     {
@@ -135,13 +143,22 @@
                 <h6 class="text-muted">@T.Get("Pricing", lang)</h6>
                 <table class="table table-kv mb-0">
                     <tr>
-                        <th>@(Model.InvoiceType == InvoiceType.SandCustomer || Model.InvoiceType == InvoiceType.SandCarrier ? (lang.StartsWith("ar") ? "الكمية (م³)" : "Quantity (m³)") : T.Get("Weight", lang))</th>
+                        <th>
+                            @if (isDiesel) { @(isAr ? "الكمية (لتر)" : "Liters") }
+                            else if (Model.InvoiceType == InvoiceType.SandCustomer || Model.InvoiceType == InvoiceType.SandCarrier) { @(isAr ? "الكمية (م³)" : "Quantity (m³)") }
+                            else { @T.Get("Weight", lang) }
+                        </th>
                         <td>@T.Num(Model.Weight, "N3")</td>
                     </tr>
                     @if (isBlock)
                     {
                         <tr><th>@(isAr ? "سعر الشراء" : "Buy Price")</th><td>@T.Num(Model.BuyPrice)</td></tr>
                         <tr><th>@(isAr ? "سعر البيع" : "Sale Price")</th><td>@T.Num(Model.SalePrice)</td></tr>
+                    }
+                    else if (isDiesel)
+                    {
+                        <tr><th>@(isAr ? "سعر اللتر" : "Liter Price")</th><td>@T.Num(Model.UnitPrice)</td></tr>
+                        <tr><th>@(isAr ? "مصاريف الرحلة" : "Trip Expenses")</th><td>@T.Num(Model.TransportPrice)</td></tr>
                     }
                     else if (Model.InvoiceType == InvoiceType.Vendor)
                     { <tr><th>@T.Get("Buying Price", lang)</th><td>@T.Num(Model.UnitPrice)</td></tr> }
@@ -156,12 +173,19 @@
                     { <tr><th>@(isAr ? "سعر النقل" : "Carry Price")</th><td>@T.Num(Model.UnitPrice)</td></tr> }
                     else
                     { <tr><th>@T.Get("Transport Price", lang)</th><td>@T.Num(Model.TransportPrice)</td></tr> }
-                    <tr><th>@T.Get("Price x Weight", lang)</th><td>@T.Num(Model.Total)</td></tr>
+                    <tr><th>@(isDiesel ? (isAr ? "الإجمالي قبل الضريبة" : "Total Before Tax") : T.Get("Price x Weight", lang))</th><td>@T.Num(Model.Total)</td></tr>
                     <tr><th>@T.Get("Tax", lang)</th><td>@T.Num(Model.Tax)</td></tr>
                     <tr class="row-total">
                         <th>@T.Get("Total After Tax", lang)</th>
                         <td><strong>@T.Num(Model.TotalAfterTax)</strong></td>
                     </tr>
+                    @if (isDiesel)
+                    {
+                    <tr class="row-total table-success">
+                        <th>@(isAr ? "الرصيد النهائي" : "Final Balance")</th>
+                        <td><strong>@T.Num(Model.TotalAfterTax + Model.TransportPrice)</strong></td>
+                    </tr>
+                    }
                 </table>
             </div>
         </div>

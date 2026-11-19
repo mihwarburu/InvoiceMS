@@ -239,9 +239,21 @@
             </div>
 
             <div class="mb-3" id="transportRow" style="@(Model.InvoiceType == InvoiceType.Vendor ? "display:none" : "")">
-                <label asp-for="TransportPrice" class="form-label">@T.Get("Transport Price", lang)</label>
+                <label asp-for="TransportPrice" class="form-label" id="transportLabel">@T.Get("Transport Price", lang)</label>
                 <input asp-for="TransportPrice" type="number" step="0.01" min="0"
-                       class="form-control" id="transportPrice" placeholder="0.00" />
+                       class="form-control" id="transportPrice" placeholder="0.00"
+                       oninput="calcDieselFinalBalance()" />
+            </div>
+
+            @* ── Diesel section ── *@
+            <div id="dieselSection" style="display:none">
+                <div class="mb-3 p-3 bg-light rounded border">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">@(isAr ? "الرصيد النهائي" : "Final Balance")</span>
+                        <span id="dieselFinalBalanceDisp" class="fw-bold text-success fs-6">0.00</span>
+                    </div>
+                    <div class="text-muted small mt-1">@(isAr ? "إجمالي بعد الضريبة + مصاريف الرحلة" : "Total after tax + trip expenses")</div>
+                </div>
             </div>
 
             <div id="standardTotalsArea">
@@ -370,58 +382,84 @@
 
     // ── Material type toggle ─────────────────────────────────────────────────
     function onMaterialChange(val) {
-        const isBlock = val === 'Block';
-        const isSand  = val === 'Sand';
-        const isFood  = val === 'Food';
+        const isBlock  = val === 'Block';
+        const isSand   = val === 'Sand';
+        const isFood   = val === 'Food';
+        const isDiesel = val === 'Diesel';
 
-        // Sand destination
-        document.getElementById('destinationRow').style.display = isSand ? '' : 'none';
-        if (!isSand) document.getElementById('destinationSel').value = '';
+        // Destination row: show for Sand and Diesel (Diesel = Location)
+        document.getElementById('destinationRow').style.display = (isSand || isDiesel) ? '' : 'none';
+        if (!isSand && !isDiesel) document.getElementById('destinationSel').value = '';
+        const destLabel = document.querySelector('#destinationRow label');
+        if (destLabel) destLabel.textContent = isDiesel
+            ? (isAr ? 'الموقع' : 'Location')
+            : (isAr ? 'الوجهة' : 'Destination');
 
-        // Vendor: hidden for Block only; Food keeps vendor visible
+        // Vendor: hidden for Block only
         document.getElementById('vendorRow').style.display = isBlock ? 'none' : '';
-        // Update vendor placeholder text based on material
         const vendorBlank = document.querySelector('#vendorRow select option[value=""]');
         if (vendorBlank) {
-            vendorBlank.textContent = isFood
+            vendorBlank.textContent = (isFood || isDiesel)
                 ? (isAr ? '— اختر موردًا —' : '— Select Vendor —')
                 : (isAr ? '— الناقل هو المورد —' : '— Carrier is the Vendor —');
         }
-        // Plate: hidden for Block and Food
-        document.getElementById('plateRow').style.display  = (isBlock || isFood) ? 'none' : '';
+
+        // Plate: hidden for Block, Food, Diesel
+        document.getElementById('plateRow').style.display  = (isBlock || isFood || isDiesel) ? 'none' : '';
         const custRow = document.getElementById('customerRow');
-        if (custRow) custRow.style.display = (isBlock || isFood) ? 'none' : '';
+        if (custRow) custRow.style.display = (isBlock || isFood || isDiesel) ? 'none' : '';
 
-        // Block accounting section
-        document.getElementById('blockSection').style.display = isBlock ? '' : 'none';
+        // Block / Food / Diesel sections
+        document.getElementById('blockSection').style.display  = isBlock  ? '' : 'none';
+        document.getElementById('foodSection').style.display   = isFood   ? '' : 'none';
+        document.getElementById('dieselSection').style.display = isDiesel ? '' : 'none';
 
-        // Food section
-        document.getElementById('foodSection').style.display = isFood ? '' : 'none';
-
-        // Standard pricing section: hidden for Food
+        // Standard pricing: hidden for Food
         document.getElementById('pricingHeader').style.display = isFood ? 'none' : '';
         document.getElementById('weightRow').style.display     = isFood ? 'none' : '';
 
-        // Weight label
+        // Weight/quantity label
         document.getElementById('weightLabel').textContent =
-            isBlock ? (isAr ? 'الكمية' : 'Quantity')
-          : isSand  ? (isAr ? 'الحجم (م³)' : 'Volume (m³)')
-          :            (isAr ? 'الوزن (طن)' : 'Weight (ton)');
+            isBlock  ? (isAr ? 'الكمية'       : 'Quantity')
+          : isSand   ? (isAr ? 'الحجم (م³)'   : 'Volume (m³)')
+          : isDiesel ? (isAr ? 'الكمية (لتر)'  : 'Liters')
+          :             (isAr ? 'الوزن (طن)'   : 'Weight (ton)');
 
-        // Transport: always show for Block (and Customer); hide only for non-Block/non-Food Vendor invoices
+        // Unit price label
+        const upLabel = document.querySelector('#unitPriceRow label');
+        if (upLabel) upLabel.textContent = isDiesel
+            ? (isAr ? 'سعر اللتر' : 'Liter Price')
+            : upLabel.dataset.orig || upLabel.textContent;
+        if (upLabel && !upLabel.dataset.orig) upLabel.dataset.orig = upLabel.textContent;
+
+        // Transport / Trip row
         const isVendorType = @(Model.InvoiceType == InvoiceType.Vendor ? "true" : "false");
         document.getElementById('unitPriceRow').style.display  = (isBlock || isFood) ? 'none' : '';
-        document.getElementById('transportRow').style.display  = (isBlock || isFood || isVendorType) ? 'none' : '';
+        document.getElementById('transportRow').style.display  = (isBlock || isFood || (isVendorType && !isDiesel)) ? 'none' : '';
+        const tLabel = document.getElementById('transportLabel');
+        if (tLabel) tLabel.textContent = isDiesel
+            ? (isAr ? 'مصاريف الرحلة' : 'Trip Expenses')
+            : (isAr ? 'سعر النقل'      : 'Transport Price');
 
-        // Standard totals area: hidden for Food (Food has its own summary)
+        // Standard totals area
         const totalsArea = document.getElementById('standardTotalsArea');
         if (totalsArea) totalsArea.style.display = isFood ? 'none' : '';
 
-        if (isBlock) calcBlockTotals();
-        else if (isFood) calcFoodTotal();
-        else         calcTotal();
+        if (isBlock)       calcBlockTotals();
+        else if (isFood)   calcFoodTotal();
+        else             { calcTotal(); calcDieselFinalBalance(); }
 
-        fetchAndSetPrice();
+        if (!isDiesel) fetchAndSetPrice();
+    }
+
+    function calcDieselFinalBalance() {
+        const isDiesel = document.getElementById('materialTypeSel').value === 'Diesel';
+        if (!isDiesel) return;
+        const totalAfterTax = parseFloat(document.getElementById('totalAfterTaxDisplay')?.value) || 0;
+        const trip          = parseFloat(document.getElementById('transportPrice')?.value) || 0;
+        const final         = totalAfterTax + trip;
+        const el = document.getElementById('dieselFinalBalanceDisp');
+        if (el) el.textContent = final.toFixed(2);
     }
 
     // ── Block calculations ───────────────────────────────────────────────────
@@ -482,6 +520,7 @@
         document.getElementById('totalDisplay').value         = total.toFixed(2);
         document.getElementById('taxDisplay').value           = tax.toFixed(2);
         document.getElementById('totalAfterTaxDisplay').value = (total + tax).toFixed(2);
+        calcDieselFinalBalance();
     }
     document.getElementById('weight')?.addEventListener('input', function() {
         const isBlock = document.getElementById('materialTypeSel').value === 'Block';

@@ -96,12 +96,13 @@ public class InvoicesController : Controller
         _logger.LogInformation("Invoice Create POST: InvoiceNumber={Number}, VendorId={VendorId}, VehicleId={VehicleId}, CarrierId={CarrierId}, Type={Type}",
             dto.InvoiceNumber, dto.VendorId, dto.VehicleId, dto.CarrierId, dto.InvoiceType);
 
-        var isBlockInvoice = dto.MaterialType == MaterialType.Block;
-        var isFoodInvoice  = dto.MaterialType == MaterialType.Food;
+        var isBlockInvoice  = dto.MaterialType == MaterialType.Block;
+        var isFoodInvoice   = dto.MaterialType == MaterialType.Food;
+        var isDieselInvoice = dto.MaterialType == MaterialType.Diesel;
 
-        // Vendor is always optional; VehicleId/CarrierId not required for Block or Food.
+        // Vendor is always optional; VehicleId/CarrierId not required for Block, Food, or Diesel.
         ModelState.Remove("VendorId");
-        if (isBlockInvoice || isFoodInvoice)
+        if (isBlockInvoice || isFoodInvoice || isDieselInvoice)
         {
             ModelState.Remove("VehicleId");
             ModelState.Remove("CarrierId");
@@ -463,6 +464,7 @@ public class InvoicesController : Controller
             MaterialType.Sand            => isAr ? "رمل" : "Sand",
             MaterialType.Block           => isAr ? "بلوك" : "Block",
             MaterialType.Food            => isAr ? "طعام" : "Food",
+            MaterialType.Diesel          => isAr ? "ديزل" : "Diesel",
             _                            => isAr ? "الكل" : "All"
         };
 
@@ -552,6 +554,7 @@ public class InvoicesController : Controller
                         MaterialType.Sand            => isAr ? "رمل" : "Sand",
                         MaterialType.Block           => isAr ? "بلوك" : "Block",
                         MaterialType.Food            => isAr ? "طعام" : "Food",
+                        MaterialType.Diesel          => isAr ? "ديزل" : "Diesel",
                         _                            => inv.MaterialType.ToString()
                     };
 
@@ -616,7 +619,8 @@ public class InvoicesController : Controller
             new { Value = "ThreeSixteenths", Text = "3/16" },
             new { Value = "Sand",            Text = _isAr ? "رمل" : "Sand" },
             new { Value = "Block",           Text = _isAr ? "بلوك" : "Block" },
-            new { Value = "Food",            Text = _isAr ? "طعام (مطعم)" : "Food (Restaurant)" }
+            new { Value = "Food",            Text = _isAr ? "طعام (مطعم)" : "Food (Restaurant)" },
+            new { Value = "Diesel",          Text = _isAr ? "ديزل" : "Diesel" }
         }, "Value", "Text");
 
         var allCustomers = await _customerService.GetAllAsync();
