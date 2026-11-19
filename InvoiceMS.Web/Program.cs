@@ -346,6 +346,28 @@ using (var scope = app.Services.CreateScope())
         }
     }
 
+    // Ensure agelan27@gmail.com always has DailyReports permissions
+    var agelanUser = await userManager.FindByEmailAsync("agelan27@gmail.com");
+    if (agelanUser != null)
+    {
+        var agelanClaims = await userManager.GetClaimsAsync(agelanUser);
+        var agelanPerms  = agelanClaims.Where(c => c.Type == InvoiceMS.Application.Constants.Permissions.ClaimType).Select(c => c.Value).ToHashSet();
+        var dailyReportPerms = new[]
+        {
+            InvoiceMS.Application.Constants.Permissions.DailyReports.View,
+            InvoiceMS.Application.Constants.Permissions.DailyReports.Add,
+            InvoiceMS.Application.Constants.Permissions.DailyReports.Edit,
+            InvoiceMS.Application.Constants.Permissions.DailyReports.Delete,
+        };
+        var missing = dailyReportPerms.Where(p => !agelanPerms.Contains(p)).ToList();
+        if (missing.Count > 0)
+        {
+            foreach (var perm in missing)
+                await userManager.AddClaimAsync(agelanUser, new System.Security.Claims.Claim(InvoiceMS.Application.Constants.Permissions.ClaimType, perm));
+            await userManager.UpdateSecurityStampAsync(agelanUser);
+        }
+    }
+
     // Ensure all Admin (non-SuperAdmin) users have all permission claims assigned.
     // This runs once per admin on first deploy; UpdateSecurityStamp forces a re-login
     // so the new claims are picked up immediately.
