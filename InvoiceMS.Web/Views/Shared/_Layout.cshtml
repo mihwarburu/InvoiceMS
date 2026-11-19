@@ -902,11 +902,14 @@
                     <i class="bi bi-clipboard-check"></i> @(_isAr  ? "أوامر التحميل" : "Loading Orders")
                 </a>
             }
+            @if (User.HasPermission(Permissions.DailyReports.View))
+            {
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DailyReports" ? "active" : "")"
                asp-controller="DailyReports" asp-action="Index">
                 <i class="bi bi-calendar-week"></i>
                 <span>@(_isAr ? "تقارير الموظفين" : "Employees Reports")</span>
             </a>
+            }
             @{
                 var _wrCurrentUser = await _layoutUserManager.GetUserAsync(User);
                 var _wrPhone = _wrCurrentUser?.PhoneNumber ?? "";

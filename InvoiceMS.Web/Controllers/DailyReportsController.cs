@@ -30,6 +30,7 @@ public class DailyReportsController : Controller
 
     public async Task<IActionResult> Index(DateTime? dateFrom, DateTime? dateTo, int page = 1)
     {
+        if (!User.HasPermission(Permissions.DailyReports.View)) return Forbid();
         if (!dateFrom.HasValue && !dateTo.HasValue)
         {
             dateFrom = DateTime.Today;
@@ -60,6 +61,7 @@ public class DailyReportsController : Controller
 
     public IActionResult Create()
     {
+        if (!User.HasPermission(Permissions.DailyReports.Add)) return Forbid();
         ViewBag.UserName = CurrentUserName();
         return View(new CreateDailyReportDto
         {
@@ -71,6 +73,7 @@ public class DailyReportsController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreateDailyReportDto dto)
     {
+        if (!User.HasPermission(Permissions.DailyReports.Add)) return Forbid();
         dto.UserId          = CurrentUserId();
         dto.UserDisplayName = CurrentUserName();
 
