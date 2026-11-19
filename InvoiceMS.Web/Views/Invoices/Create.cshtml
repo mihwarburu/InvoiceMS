@@ -591,7 +591,9 @@
             var val = this.value.trim();
             if (!val) return;
             timer = setTimeout(async function () {
-                var res = await fetch('/Invoices/CheckNumber?number=' + encodeURIComponent(val));
+                var mat = document.getElementById('materialTypeSel')?.value ?? '';
+                var url = '/Invoices/CheckNumber?number=' + encodeURIComponent(val) + '&materialType=' + encodeURIComponent(mat);
+                var res = await fetch(url);
                 if (!res.ok) return;
                 var data = await res.json();
                 warning.style.display = data.exists ? '' : 'none';

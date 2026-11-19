@@ -641,11 +641,12 @@ public class InvoicesController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> CheckNumber(string number, Guid? excludeId = null)
+    public async Task<IActionResult> CheckNumber(string number, Guid? excludeId = null, string? materialType = null)
     {
         if (string.IsNullOrWhiteSpace(number))
             return Json(new { exists = false });
-        var exists = await _invoiceService.NumberExistsAsync(number.Trim(), excludeId);
+        MaterialType? mt = Enum.TryParse<MaterialType>(materialType, out var parsed) ? parsed : null;
+        var exists = await _invoiceService.NumberExistsAsync(number.Trim(), excludeId, mt);
         return Json(new { exists });
     }
 

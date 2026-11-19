@@ -169,11 +169,13 @@ public class InvoiceService : IInvoiceService
         };
     }
 
-    public async Task<bool> NumberExistsAsync(string number, Guid? excludeId = null)
+    public async Task<bool> NumberExistsAsync(string number, Guid? excludeId = null, MaterialType? materialType = null)
     {
         var q = _db.Invoices.Where(i => i.InvoiceNumber == number && !i.IsDeleted);
         if (excludeId.HasValue)
             q = q.Where(i => i.Id != excludeId.Value);
+        if (materialType.HasValue)
+            q = q.Where(i => i.MaterialType == materialType.Value);
         return await q.AnyAsync();
     }
 
@@ -199,10 +201,12 @@ public class InvoiceService : IInvoiceService
     public async Task<Guid> CreateAsync(CreateInvoiceDto dto)
     {
         var exists = await _db.Invoices
-            .AnyAsync(i => i.InvoiceNumber == dto.InvoiceNumber && !i.IsDeleted);
+            .AnyAsync(i => i.InvoiceNumber == dto.InvoiceNumber
+                        && i.MaterialType  == dto.MaterialType
+                        && !i.IsDeleted);
         if (exists)
             throw new InvalidOperationException(
-                $"Invoice number '{dto.InvoiceNumber}' already exists.");
+                $"Invoice number '{dto.InvoiceNumber}' already exists for this material type.");
 
         // Calculate prices server-side
         var cfg     = await _settings.GetAsync();
