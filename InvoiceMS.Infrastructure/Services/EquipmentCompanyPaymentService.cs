@@ -101,6 +101,18 @@ public class EquipmentCompanyPaymentService : IEquipmentCompanyPaymentService
         };
     }
 
+    public async Task UpdateAsync(Guid id, CreateEquipmentCompanyPaymentDto dto)
+    {
+        var p = await _db.EquipmentCompanyPayments.FindAsync(id);
+        if (p == null) return;
+        p.Date          = dto.Date;
+        p.PaymentMethod = dto.PaymentMethod;
+        p.BankName      = dto.PaymentMethod == Domain.Enums.PaymentMethod.BankTransfer ? dto.BankName : null;
+        p.Amount        = dto.Amount;
+        p.Notes         = dto.Notes;
+        await _db.SaveChangesAsync();
+    }
+
     public async Task DeleteAsync(Guid id)
     {
         var p = await _db.EquipmentCompanyPayments.FindAsync(id);

@@ -25,6 +25,31 @@ function toggleBankField(rowId, method) {
     var sel = row.querySelector('select');
     if (sel) sel.required = method === 'BankTransfer';
 }
+
+function openEditReceiptModal(id, customerId, date, paymentMethod, bankName, amount, notes) {
+    document.getElementById('editReceiptId').value = id;
+    document.getElementById('editReceiptCustomerId').value = customerId;
+    document.getElementById('editReceiptDate').value = date;
+    document.getElementById('editReceiptAmount').value = amount;
+    document.getElementById('editReceiptNotes').value = notes;
+
+    var pmSelect = document.getElementById('editReceiptPaymentMethod');
+    pmSelect.value = paymentMethod == 1 ? '1' : '0';
+
+    var bankRow = document.getElementById('editReceiptBankRow');
+    bankRow.style.display = paymentMethod == 1 ? '' : 'none';
+    var bankSel = document.getElementById('editReceiptBankName');
+    if (bankName >= 0) bankSel.value = bankName;
+
+    var modal = new bootstrap.Modal(document.getElementById('editReceiptModal'));
+    modal.show();
+}
+
+function toggleEditReceiptBank() {
+    var pm = document.getElementById('editReceiptPaymentMethod').value;
+    var bankRow = document.getElementById('editReceiptBankRow');
+    bankRow.style.display = pm == '1' ? '' : 'none';
+}
 </script>
 }
 
@@ -176,6 +201,10 @@ else
                             <td class="text-muted small">@r.Notes</td>
                             <td class="text-end">
                                 <div class="d-flex gap-1 justify-content-end">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                                            onclick="openEditReceiptModal('@r.Id','@r.CustomerId','@r.Date.ToString("yyyy-MM-dd")','@((int)r.PaymentMethod)','@((int?)r.BankName ?? -1)','@r.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)','@r.Notes.Replace("'","\\'")')">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
                                     <a asp-action="PrintReceipt" asp-route-id="@r.Id"
                                        class="btn btn-sm btn-outline-primary" target="_blank">
                                         <i class="bi bi-printer"></i>
@@ -249,3 +278,52 @@ else
         </div>
     }
 }
+
+@* Edit Receipt Modal *@
+<div class="modal fade" id="editReceiptModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@(isAr ? "تعديل سند القبض" : "Edit Receipt Voucher")</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="EditReceipt" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="editReceiptId" name="id" />
+                <input type="hidden" id="editReceiptCustomerId" name="customerId" />
+                <div class="modal-body row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">@(isAr ? "التاريخ" : "Date")</label>
+                        <input type="date" id="editReceiptDate" name="Date" class="form-control" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">@(isAr ? "المبلغ" : "Amount")</label>
+                        <input type="number" id="editReceiptAmount" name="Amount" class="form-control" step="0.01" min="0.01" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">@(isAr ? "طريقة الدفع" : "Payment Method")</label>
+                        <select id="editReceiptPaymentMethod" name="PaymentMethod" class="form-select" onchange="toggleEditReceiptBank()">
+                            <option value="0">@(isAr ? "نقدي" : "Cash")</option>
+                            <option value="1">@(isAr ? "تحويل بنكي" : "Bank Transfer")</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6" id="editReceiptBankRow" style="display:none">
+                        <label class="form-label">@(isAr ? "البنك" : "Bank")</label>
+                        <select id="editReceiptBankName" name="BankName" class="form-select">
+                            <option value="0">@(isAr ? "بنك الراجحي" : "Al Rajhi")</option>
+                            <option value="1">@(isAr ? "بنك الإنماء" : "Inma")</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">@(isAr ? "ملاحظات" : "Notes")</label>
+                        <input type="text" id="editReceiptNotes" name="Notes" class="form-control" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@(isAr ? "إلغاء" : "Cancel")</button>
+                    <button type="submit" class="btn btn-primary">@(isAr ? "حفظ" : "Save")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

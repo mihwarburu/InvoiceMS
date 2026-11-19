@@ -10,5 +10,6 @@ public interface ICashReceiptService
     Task<decimal> SumAmountAsync(Guid? customerId = null);
     Task<CashReceiptDto?> GetByIdAsync(Guid id);
     Task<CashReceiptDto> CreateAsync(CreateCashReceiptDto dto);
+    Task UpdateAsync(Guid id, CreateCashReceiptDto dto);
     Task DeleteAsync(Guid id);
 }

@@ -292,6 +292,10 @@ else
                                 <div class="d-flex gap-1 justify-content-end">
                                     @if (isEq)
                                     {
+                                        <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                onclick="openEditModal('@p.Id','@p.EntityId','Equipment','@p.Date.ToString("yyyy-MM-dd")','@((int)p.PaymentMethod)','@((int?)p.BankName ?? -1)','@p.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)','@p.Notes.Replace("'","\\'")')">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
                                         <a asp-action="PrintEquipmentCompanyPayment" asp-route-id="@p.Id"
                                            class="btn btn-sm btn-outline-warning" target="_blank">
                                             <i class="bi bi-printer"></i>
@@ -308,6 +312,10 @@ else
                                     }
                                     else
                                     {
+                                        <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                onclick="openEditModal('@p.Id','@p.EntityId','Vendor','@p.Date.ToString("yyyy-MM-dd")','@((int)p.PaymentMethod)','@((int?)p.BankName ?? -1)','@p.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)','@p.Notes.Replace("'","\\'")')">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
                                         <a asp-action="PrintVendorPayment" asp-route-id="@p.Id"
                                            class="btn btn-sm btn-outline-danger" target="_blank">
                                             <i class="bi bi-printer"></i>
@@ -378,4 +386,102 @@ else
             </nav>
         </div>
     }
+}
+
+<!-- Edit Payment Modal -->
+<div class="modal fade" id="editPaymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>@(isAr ? "تعديل سند الصرف" : "Edit Payment Voucher")</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editPaymentForm" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="editId"        name="id" />
+                <input type="hidden" id="editEntityId"  name="vendorId" />
+                <input type="hidden" id="editRowType" />
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">@(isAr ? "التاريخ" : "Date")</label>
+                            <input type="date" id="editDate" name="Date" class="form-control"
+                                   max="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">@(isAr ? "المبلغ" : "Amount")</label>
+                            <input type="number" id="editAmount" name="Amount" class="form-control"
+                                   step="0.01" min="0.01" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">@(isAr ? "طريقة الدفع" : "Payment Method")</label>
+                            <select id="editPaymentMethod" name="PaymentMethod" class="form-select"
+                                    onchange="toggleEditBank(this.value)">
+                                <option value="0">@(isAr ? "نقدي" : "Cash")</option>
+                                <option value="1">@(isAr ? "تحويل بنكي" : "Bank Transfer")</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6" id="editBankRow">
+                            <label class="form-label fw-semibold">@(isAr ? "البنك" : "Bank")</label>
+                            <select id="editBankName" name="BankName" class="form-select">
+                                <option value="0">@(isAr ? "بنك الراجحي" : "Al-Rajhi Bank")</option>
+                                <option value="1">@(isAr ? "بنك الإنماء" : "Inma Bank")</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">@(isAr ? "ملاحظات" : "Notes")</label>
+                            <input type="text" id="editNotes" name="Notes" class="form-control" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@(isAr ? "إلغاء" : "Cancel")</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>@(isAr ? "حفظ" : "Save")
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+var editModal = new bootstrap.Modal(document.getElementById('editPaymentModal'));
+
+function openEditModal(id, entityId, rowType, date, method, bank, amount, notes) {
+    document.getElementById('editId').value       = id;
+    document.getElementById('editRowType').value  = rowType;
+    document.getElementById('editDate').value     = date;
+    document.getElementById('editPaymentMethod').value = method;
+    document.getElementById('editBankName').value = bank >= 0 ? bank : 0;
+    document.getElementById('editAmount').value   = amount;
+    document.getElementById('editNotes').value    = notes;
+
+    // Set form action based on row type
+    var form = document.getElementById('editPaymentForm');
+    if (rowType === 'Equipment') {
+        form.action = '/Vouchers/EditEquipmentCompanyPayment';
+        document.getElementById('editEntityId').name = 'companyId';
+    } else {
+        form.action = '/Vouchers/EditVendorPayment';
+        document.getElementById('editEntityId').name = 'vendorId';
+    }
+    document.getElementById('editEntityId').value = entityId;
+
+    toggleEditBank(method);
+    editModal.show();
+}
+
+function toggleEditBank(method) {
+    document.getElementById('editBankRow').style.display = (method == 1 || method === '1') ? '' : 'none';
+}
+
+// delete confirm
+document.querySelectorAll('form[data-confirm]').forEach(function(f) {
+    f.addEventListener('submit', function(e) {
+        if (!confirm(f.dataset.confirm)) e.preventDefault();
+    });
+});
+</script>
 }

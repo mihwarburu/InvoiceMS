@@ -197,6 +197,17 @@ public class VouchersController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditReceipt(Guid id, Guid customerId, CreateCashReceiptDto dto)
+    {
+        if (!User.HasPermission(Permissions.Vouchers.Edit)) return Forbid();
+        dto.CustomerId = customerId;
+        await _receiptService.UpdateAsync(id, dto);
+        TempData["Success"] = "Receipt voucher updated.";
+        return RedirectToAction(nameof(Receipts), new { customerId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteReceipt(Guid id, Guid customerId)
     {
         if (!User.HasPermission(Permissions.Vouchers.Delete)) return Forbid();
@@ -637,6 +648,28 @@ public class VouchersController : Controller
             $"{vpmt.ReferenceNumber} — {vpmt.VendorName} — {vpmt.Amount:N2} SAR");
         TempData["Success"] = "Payment voucher saved.";
         return RedirectToAction(nameof(VendorPayments), new { vendorId = dto.VendorId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditVendorPayment(Guid id, Guid vendorId, CreateVendorPaymentDto dto)
+    {
+        if (!User.HasPermission(Permissions.Vouchers.Edit)) return Forbid();
+        dto.VendorId = vendorId;
+        await _vendorPaymentService.UpdateAsync(id, dto);
+        TempData["Success"] = "Payment voucher updated.";
+        return RedirectToAction(nameof(VendorPayments), new { vendorId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditEquipmentCompanyPayment(Guid id, Guid companyId, CreateEquipmentCompanyPaymentDto dto)
+    {
+        if (!User.HasPermission(Permissions.Vouchers.Edit)) return Forbid();
+        dto.EquipmentCompanyId = companyId;
+        await _eqCompanyPaymentService.UpdateAsync(id, dto);
+        TempData["Success"] = "Payment voucher updated.";
+        return RedirectToAction(nameof(VendorPayments), new { ecCompanyId = companyId });
     }
 
     [HttpPost]

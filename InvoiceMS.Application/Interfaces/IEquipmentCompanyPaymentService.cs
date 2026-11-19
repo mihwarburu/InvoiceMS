@@ -10,5 +10,6 @@ public interface IEquipmentCompanyPaymentService
     Task<decimal> SumAmountAsync(Guid? companyId = null);
     Task<EquipmentCompanyPaymentDto?> GetByIdAsync(Guid id);
     Task<EquipmentCompanyPaymentDto> CreateAsync(CreateEquipmentCompanyPaymentDto dto);
+    Task UpdateAsync(Guid id, CreateEquipmentCompanyPaymentDto dto);
     Task DeleteAsync(Guid id);
 }

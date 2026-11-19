@@ -10,5 +10,6 @@ public interface IVendorPaymentService
     Task<decimal> SumAmountAsync(Guid? vendorId = null);
     Task<VendorPaymentDto?> GetByIdAsync(Guid id);
     Task<VendorPaymentDto> CreateAsync(CreateVendorPaymentDto dto);
+    Task UpdateAsync(Guid id, CreateVendorPaymentDto dto);
     Task DeleteAsync(Guid id);
 }

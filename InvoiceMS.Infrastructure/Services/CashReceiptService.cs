@@ -101,6 +101,18 @@ public class CashReceiptService : ICashReceiptService
         };
     }
 
+    public async Task UpdateAsync(Guid id, CreateCashReceiptDto dto)
+    {
+        var r = await _db.CashReceipts.FindAsync(id);
+        if (r == null) return;
+        r.Date          = dto.Date;
+        r.PaymentMethod = dto.PaymentMethod;
+        r.BankName      = dto.PaymentMethod == Domain.Enums.PaymentMethod.BankTransfer ? dto.BankName : null;
+        r.Amount        = dto.Amount;
+        r.Notes         = dto.Notes;
+        await _db.SaveChangesAsync();
+    }
+
     public async Task DeleteAsync(Guid id)
     {
         var r = await _db.CashReceipts.FindAsync(id);
