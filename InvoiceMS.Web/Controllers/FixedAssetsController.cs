@@ -39,6 +39,8 @@ public class FixedAssetsController : Controller
     public async Task<IActionResult> Create(SaveFixedAssetDto dto)
     {
         if (!User.HasPermission(Permissions.FixedAssets.Add)) return Forbid();
+        if (!dto.CreditAccountId.HasValue)
+            ModelState.AddModelError(nameof(dto.CreditAccountId), "يجب اختيار حساب دائن / Credit account is required");
         if (!ModelState.IsValid)
         {
             await _accounting.SeedDefaultChartAsync();
@@ -66,6 +68,9 @@ public class FixedAssetsController : Controller
         if (!User.HasPermission(Permissions.FixedAssets.Edit)) return Forbid();
         var asset = await _service.GetAsync(id);
         if (asset == null) return NotFound();
+        await _accounting.SeedDefaultChartAsync();
+        ViewBag.Accounts = (await _accounting.GetFlatAccountsAsync()).Where(a => a.IsLeaf).ToList();
+        ViewBag.HasRegistrationEntry = await _service.HasRegistrationEntryAsync(id);
         return View(new SaveFixedAssetDto
         {
             Name          = asset.Name,
@@ -81,8 +86,14 @@ public class FixedAssetsController : Controller
     {
         if (!User.HasPermission(Permissions.FixedAssets.Edit)) return Forbid();
         ModelState.Remove(nameof(dto.CreditAccountId));
-        if (!ModelState.IsValid) return View(dto);
-        await _service.UpdateAsync(id, dto);
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Accounts = (await _accounting.GetFlatAccountsAsync()).Where(a => a.IsLeaf).ToList();
+            ViewBag.HasRegistrationEntry = await _service.HasRegistrationEntryAsync(id);
+            return View(dto);
+        }
+        var userId = User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier) ?? "";
+        await _service.UpdateAsync(id, dto, userId);
         TempData["Success"] = "تم تحديث الأصل الثابت بنجاح";
         return RedirectToAction(nameof(Index));
     }

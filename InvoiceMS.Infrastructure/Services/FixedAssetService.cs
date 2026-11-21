@@ -197,7 +197,7 @@ public class FixedAssetService : IFixedAssetService
         await _db.SaveChangesAsync();
     }
 
-    public async Task UpdateAsync(Guid id, SaveFixedAssetDto dto)
+    public async Task UpdateAsync(Guid id, SaveFixedAssetDto dto, string userId)
     {
         var asset = await _db.FixedAssets.FindAsync(id);
         if (asset == null) return;
@@ -205,7 +205,45 @@ public class FixedAssetService : IFixedAssetService
         asset.PurchasePrice = dto.PurchasePrice;
         asset.PurchaseDate  = dto.PurchaseDate.Date;
         asset.Category      = dto.Category;
+
+        // Post registration journal entry retroactively if not done yet and credit account provided
+        if (asset.RegistrationJournalEntryId == null && dto.CreditAccountId.HasValue)
+        {
+            var assetAccountCode = CategoryAccountCode(asset.Category);
+            var assetAccount     = await _db.AccountNodes.FirstOrDefaultAsync(a => a.Code == assetAccountCode);
+            if (assetAccount != null)
+            {
+                var entryNumber = await NextEntryNumberAsync();
+                var entry = new JournalEntry
+                {
+                    Id              = Guid.NewGuid(),
+                    EntryNumber     = entryNumber,
+                    Date            = asset.PurchaseDate,
+                    DescriptionAr   = $"تسجيل أصل ثابت: {asset.Name}",
+                    DescriptionEn   = $"Fixed Asset Registration: {asset.Name}",
+                    Source          = "FixedAsset",
+                    CreatedByUserId = userId,
+                    CreatedAt       = DateTime.UtcNow,
+                    Lines           =
+                    [
+                        new JournalEntryLine { Id = Guid.NewGuid(), AccountNodeId = assetAccount.Id,            Debit = asset.PurchasePrice, Credit = 0 },
+                        new JournalEntryLine { Id = Guid.NewGuid(), AccountNodeId = dto.CreditAccountId.Value,  Debit = 0, Credit = asset.PurchasePrice }
+                    ]
+                };
+                _db.JournalEntries.Add(entry);
+                asset.RegistrationJournalEntryId = entry.Id;
+                asset.CreditAccountId            = dto.CreditAccountId;
+                asset.AssetAccountId             = assetAccount.Id;
+            }
+        }
+
         await _db.SaveChangesAsync();
+    }
+
+    public async Task<bool> HasRegistrationEntryAsync(Guid id)
+    {
+        var asset = await _db.FixedAssets.FindAsync(id);
+        return asset?.RegistrationJournalEntryId != null;
     }
 
     public async Task DeleteAsync(Guid id)

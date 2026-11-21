@@ -54,15 +54,17 @@
             <div class="mb-3">
                 <label asp-for="CreditAccountId" class="form-label">
                     @(isAr ? "الحساب الدائن (مصدر التمويل)" : "Credit Account (Payment Source)")
-                    <span class="text-muted small">@(isAr ? "— اختياري، يُنشئ قيداً محاسبياً" : "— optional, posts a journal entry")</span>
+                    <span class="text-danger">*</span>
+                    <span class="text-muted small d-block">@(isAr ? "مطلوب — يُنشئ قيد محاسبي يُظهر الأصل في شجرة الحسابات" : "Required — posts a journal entry so the asset appears in the Chart of Accounts")</span>
                 </label>
                 <select asp-for="CreditAccountId" class="form-select">
-                    <option value="">-- @(isAr ? "بدون قيد محاسبي" : "No journal entry") --</option>
+                    <option value="">-- @(isAr ? "اختر حساباً" : "Select account") --</option>
                     @foreach (var a in accounts)
                     {
                         <option value="@a.Id">@a.Code — @(isAr ? a.NameAr : a.NameEn)</option>
                     }
                 </select>
+                <span asp-validation-for="CreditAccountId" class="text-danger small"></span>
             </div>
 
             <div class="alert alert-info small" id="depInfo" style="display:none">

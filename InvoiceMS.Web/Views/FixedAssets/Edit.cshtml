@@ -1,9 +1,12 @@
 @model InvoiceMS.Application.DTOs.FixedAssets.SaveFixedAssetDto
+@using InvoiceMS.Application.DTOs.Accounting
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr = lang.StartsWith("ar");
     ViewData["Title"] = isAr ? "تعديل أصل ثابت" : "Edit Fixed Asset";
     var assetId = ViewContext.RouteData.Values["id"];
+    var accounts = ViewBag.Accounts as List<AccountNodeDto> ?? new();
+    var hasRegistrationEntry = (bool)(ViewBag.HasRegistrationEntry ?? false);
 }
 
 <div class="d-flex align-items-center gap-2 mb-3">
@@ -49,6 +52,30 @@
                 <input asp-for="PurchaseDate" class="form-control" type="date" />
                 <span asp-validation-for="PurchaseDate" class="text-danger small"></span>
             </div>
+
+            @if (!hasRegistrationEntry)
+            {
+                <div class="mb-3">
+                    <label asp-for="CreditAccountId" class="form-label">
+                        @(isAr ? "الحساب الدائن (مصدر التمويل)" : "Credit Account (Payment Source)")
+                        <span class="text-muted small">@(isAr ? "— يُنشئ قيداً محاسبياً لتسجيل الأصل في دفتر الحسابات" : "— posts a journal entry to reflect the asset in Chart of Accounts")</span>
+                    </label>
+                    <select asp-for="CreditAccountId" class="form-select">
+                        <option value="">-- @(isAr ? "بدون قيد محاسبي" : "No journal entry") --</option>
+                        @foreach (var a in accounts)
+                        {
+                            <option value="@a.Id">@a.Code — @(isAr ? a.NameAr : a.NameEn)</option>
+                        }
+                    </select>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-success small mb-3">
+                    <i class="bi bi-check-circle me-1"></i>
+                    @(isAr ? "تم ترحيل القيد المحاسبي لهذا الأصل." : "Registration journal entry has already been posted for this asset.")
+                </div>
+            }
 
             <div class="alert alert-info small" id="depInfo" style="display:none">
                 <i class="bi bi-info-circle me-1"></i><span id="depText"></span>
