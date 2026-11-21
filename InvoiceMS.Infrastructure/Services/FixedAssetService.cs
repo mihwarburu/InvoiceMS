@@ -197,6 +197,17 @@ public class FixedAssetService : IFixedAssetService
         await _db.SaveChangesAsync();
     }
 
+    public async Task UpdateAsync(Guid id, SaveFixedAssetDto dto)
+    {
+        var asset = await _db.FixedAssets.FindAsync(id);
+        if (asset == null) return;
+        asset.Name          = dto.Name.Trim();
+        asset.PurchasePrice = dto.PurchasePrice;
+        asset.PurchaseDate  = dto.PurchaseDate.Date;
+        asset.Category      = dto.Category;
+        await _db.SaveChangesAsync();
+    }
+
     public async Task DeleteAsync(Guid id)
     {
         var asset = await _db.FixedAssets.FindAsync(id);

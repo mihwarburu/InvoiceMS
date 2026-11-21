@@ -64,6 +64,12 @@
                                     <a asp-action="Details" asp-route-id="@a.Id" class="btn btn-sm btn-info text-white">
                                         <i class="bi bi-eye"></i>
                                     </a>
+                                    @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.FixedAssets.Edit))
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-warning">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                    }
                                     @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.FixedAssets.Delete))
                                     {
                                         <form asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline"

@@ -910,6 +910,7 @@
                 <span>@(_isAr ? "تقارير الموظفين" : "Employees Reports")</span>
             </a>
             }
+            @*
             @{
                 var _wrCurrentUser = await _layoutUserManager.GetUserAsync(User);
                 var _wrPhone = _wrCurrentUser?.PhoneNumber ?? "";
@@ -923,6 +924,7 @@
                     <span>@(_isAr ? "تقارير المدير العام" : "Projects Reports")</span>
                 </a>
             }
+            *@
             @if (User.HasPermission(Permissions.Reports.View))
             {
                 var _rCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();

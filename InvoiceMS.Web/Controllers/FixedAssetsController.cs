@@ -61,6 +61,32 @@ public class FixedAssetsController : Controller
         return View(asset);
     }
 
+    public async Task<IActionResult> Edit(Guid id)
+    {
+        if (!User.HasPermission(Permissions.FixedAssets.Edit)) return Forbid();
+        var asset = await _service.GetAsync(id);
+        if (asset == null) return NotFound();
+        return View(new SaveFixedAssetDto
+        {
+            Name          = asset.Name,
+            PurchasePrice = asset.PurchasePrice,
+            PurchaseDate  = asset.PurchaseDate,
+            Category      = asset.Category
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(Guid id, SaveFixedAssetDto dto)
+    {
+        if (!User.HasPermission(Permissions.FixedAssets.Edit)) return Forbid();
+        ModelState.Remove(nameof(dto.CreditAccountId));
+        if (!ModelState.IsValid) return View(dto);
+        await _service.UpdateAsync(id, dto);
+        TempData["Success"] = "تم تحديث الأصل الثابت بنجاح";
+        return RedirectToAction(nameof(Index));
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PostDepreciation(Guid id, int year, int month)
