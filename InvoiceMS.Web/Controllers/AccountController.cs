@@ -261,7 +261,7 @@ public class AccountController : Controller
         if (user is null)
             return RedirectToAction(nameof(Login));
 
-        await _signInManager.SignInAsync(user, isPersistent: false);
+        await _signInManager.SignInAsync(user, isPersistent: true);
 
         var isAdmin = await _userManager.IsInRoleAsync(user, "Admin");
         if (!isAdmin)
@@ -399,7 +399,7 @@ public class AccountController : Controller
         }
 
         await _signInManager.SignOutAsync();
-        await _signInManager.SignInAsync(adminUser, isPersistent: false);
+        await _signInManager.SignInAsync(adminUser, isPersistent: true);
         return RedirectToAction("Users", "Admin");
     }
 
