@@ -902,96 +902,6 @@
                     <i class="bi bi-clipboard-check"></i> @(_isAr  ? "أوامر التحميل" : "Loading Orders")
                 </a>
             }
-            @if (User.HasPermission(Permissions.DailyReports.View))
-            {
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DailyReports" ? "active" : "")"
-               asp-controller="DailyReports" asp-action="Index">
-                <i class="bi bi-calendar-week"></i>
-                <span>@(_isAr ? "تقارير الموظفين" : "Employees Reports")</span>
-            </a>
-            }
-            @*
-            @{
-                var _wrCurrentUser = await _layoutUserManager.GetUserAsync(User);
-                var _wrPhone = _wrCurrentUser?.PhoneNumber ?? "";
-                var _wrAllowed = _wrPhone == "0539929450" || _wrPhone == "0534186864";
-            }
-            @if (_wrAllowed)
-            {
-                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "WeeklyReports" ? "active" : "")"
-                   asp-controller="WeeklyReports" asp-action="Index">
-                    <i class="bi bi-graph-up-arrow"></i>
-                    <span>@(_isAr ? "تقارير المدير العام" : "Projects Reports")</span>
-                </a>
-            }
-            *@
-            @if (User.HasPermission(Permissions.Reports.View))
-            {
-                var _rCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
-                var _rAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
-                var _rActive = _rCtrl == "Reports" ||
-                               (_rCtrl == "Vouchers" && (_rAction == "CustomerBalances" || _rAction == "VendorBalances" || _rAction == "CarrierBalances"));
-                <a class="sidebar-link @(_rActive ? "active" : "")"
-                   asp-controller="Reports" asp-action="Hub">
-                    <i class="bi bi-bar-chart-line"></i>
-                    @(_isAr  ? "التقارير" : "Reports")
-                </a>
-            } @* end Reports *@
-            @* <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Profile" ? "active" : "")"
-               asp-controller="Profile" asp-acqqqqqqqqqqqtion="Index">
-                <i class="bi bi-folder2"></i> @(_isAr  ? "ملفي الشخصي" : "My Profile")
-            </a> *@
-            @if (User.HasPermission(Permissions.Accounting.View))
-            {
-                var _acctCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Accounting";
-                var _acctAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
-                <div class="sidebar-section-label">@(_isAr ? "المحاسبة" : "Accounting")</div>
-                <a class="sidebar-link @(_acctCtrl ? "active" : "")"
-                   asp-controller="Accounting" asp-action="Dashboard">
-                    <i class="bi bi-diagram-3"></i>
-                    @(_isAr ? "شجرة الحسابات" : "Chart of Accounts")
-                </a>
-
-                @*
-                <a class="sidebar-link @(_acctCtrl && _acctAction == "AccountLedger" ? "active" : "")"
-                   asp-controller="Accounting" asp-action="AccountLedger">
-                    <i class="bi bi-folder2"></i>
-                    @(_isAr ? "دفتر الأستاذ" : "Account Ledger")
-                </a>
-                <a class="sidebar-link @(_acctCtrl && _acctAction == "TrialBalance" ? "active" : "")"
-                   asp-controller="Accounting" asp-action="TrialBalance">
-                    <i class="bi bi-folder2"></i>
-                    @(_isAr ? "ميزان المراجعة" : "Trial Balance")
-                </a>
-                *@
-                @*
-                <a class="sidebar-link @(_acctCtrl ? "active" : "")"
-                   asp-controller="Accounting" asp-action="IncomeStatement">
-                    <i class="bi bi-folder2"></i>
-                    @(_isAr ? "قائمة الدخل" : "Income Statement")
-                </a>
-                <a class="sidebar-link @(_acctCtrl ? "active" : "")"
-                   asp-controller="Accounting" asp-action="BalanceSheet">
-                    <i class="bi bi-folder2"></i>
-                    @(_isAr ? "الميزانية العمومية" : "Balance Sheet")
-                </a>
-                <a class="sidebar-link @(_acctCtrl ? "active" : "")"
-                   asp-controller="Accounting" asp-action="Reconcile">
-                    <i class="bi bi-folder2"></i>
-                    @(_isAr ? "مطابقة الأرصدة" : "Reconciliation")
-                </a>
-                *@
-            }
-            @if (User.HasPermission(Permissions.EquipmentCompanies.View) || User.HasPermission(Permissions.Equipments.View) || User.HasPermission(Permissions.EquipmentCards.View) || User.HasPermission(Permissions.Locations.View))
-            {
-                var _eqHubCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-                var _eqHubActive = _eqHubCtrl == "EquipmentCompanies" || _eqHubCtrl == "Equipments" || _eqHubCtrl == "EquipmentCards" || _eqHubCtrl == "Locations" || _eqHubCtrl == "EquipmentHub";
-            <div class="sidebar-section-label">@(_isAr ? "كروت المعدات" : "Equipment Cards")</div>
-            <a class="sidebar-link @(_eqHubActive ? "active" : "")"
-               asp-controller="EquipmentHub" asp-action="Index">
-                <i class="bi bi-tools"></i> @(_isAr ? "كروت المعدات" : "Equipment Cards")
-            </a>
-            }
             @if (User.HasPermission(Permissions.Vouchers.View))
             {
                 var _vCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Vouchers";
@@ -1056,12 +966,57 @@
                 </div>
             </div>
             } @* end Vouchers *@
+            @{
+                var _masterCtrl = new[] { "Vendors", "Carriers", "Customers", "Vehicles", "PartyBalances" }
+                    .Contains(ViewContext.RouteData.Values["controller"]?.ToString() ?? "");
+            }
+            <div class="sidebar-dropdown @(_masterCtrl ? "open" : "")">
+                <a class="sidebar-link has-submenu @(_masterCtrl ? "active" : "")"
+                   href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
+                    <i class="bi bi-database"></i>
+                    @(_isAr ? "البيانات الأساسية" : "Master Data")
+                    <i class="bi bi-chevron-down sidebar-chevron"></i>
+                </a>
+                <div class="sidebar-submenu">
+                    @if (User.HasPermission(Permissions.Vendors.View))
+                    {
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vendors" ? "active" : "")"
+                       asp-controller="Vendors" asp-action="Index">
+                        <i class="bi bi-shop"></i> @(_isAr ? "الموردون" : "Vendors")
+                    </a>
+                    }
+                    @if (User.HasPermission(Permissions.Carriers.View))
+                    {
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Carriers" ? "active" : "")"
+                       asp-controller="Carriers" asp-action="Index">
+                        <i class="bi bi-truck"></i> @(_isAr ? "الناقلون" : "Carriers")
+                    </a>
+                    }
+                    @if (User.HasPermission(Permissions.Customers.View))
+                    {
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Customers" ? "active" : "")"
+                       asp-controller="Customers" asp-action="Index">
+                        <i class="bi bi-person-lines-fill"></i> @(_isAr ? "العملاء" : "Customers")
+                    </a>
+                    }
+                    @if (User.HasPermission(Permissions.Vehicles.View))
+                    {
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "Vehicles" ? "active" : "")"
+                       asp-controller="Vehicles" asp-action="Index">
+                        <i class="bi bi-car-front"></i> @(_isAr ? "السيارات" : "Vehicles")
+                    </a>
+                    }
+                    <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"]?.ToString() == "PartyBalances" ? "active" : "")"
+                       asp-controller="PartyBalances" asp-action="Index">
+                        <i class="bi bi-file-earmark-spreadsheet"></i> @(_isAr ? "أرصدة الأطراف" : "Party Balances")
+                    </a>
+                </div>
+            </div>
             @if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
             {
                 var _adminCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Admin";
                 var _adminAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
                 var _adminOpen   = _adminCtrl || ViewContext.RouteData.Values["controller"]?.ToString() == "Employees";
-                <div class="sidebar-section-label">@(_isAr  ? "الإدارة" : "Administration")</div>
                 <div class="sidebar-dropdown @(_adminOpen  ? "open" : "")">
                     <a class="sidebar-link has-submenu @(_adminOpen  ? "active" : "")"
                        href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
@@ -1128,40 +1083,94 @@
                     </div>
                 </div>
             }
-            @if (User.HasPermission(Permissions.Vendors.View) || User.HasPermission(Permissions.Customers.View))
+            @*
+            @{
+                var _wrCurrentUser = await _layoutUserManager.GetUserAsync(User);
+                var _wrPhone = _wrCurrentUser?.PhoneNumber ?? "";
+                var _wrAllowed = _wrPhone == "0539929450" || _wrPhone == "0534186864";
+            }
+            @if (_wrAllowed)
             {
-            <div class="sidebar-section-label">@(_isAr  ? "البيانات الأساسية" : "Master Data")</div>
-            @if (User.HasPermission(Permissions.Vendors.View))
+                <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "WeeklyReports" ? "active" : "")"
+                   asp-controller="WeeklyReports" asp-action="Index">
+                    <i class="bi bi-graph-up-arrow"></i>
+                    <span>@(_isAr ? "تقارير المدير العام" : "Projects Reports")</span>
+                </a>
+            }
+            *@
+            @if (User.HasPermission(Permissions.Reports.View))
             {
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Vendors" ? "active" : "")" asp-controller="Vendors" asp-action="Index">
-                <i class="bi bi-shop"></i> @(_isAr  ? "الموردون" : "Vendors")
+                var _rCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
+                var _rAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+                var _rActive = _rCtrl == "Reports" ||
+                               (_rCtrl == "Vouchers" && (_rAction == "CustomerBalances" || _rAction == "VendorBalances" || _rAction == "CarrierBalances"));
+                <a class="sidebar-link @(_rActive ? "active" : "")"
+                   asp-controller="Reports" asp-action="Hub">
+                    <i class="bi bi-bar-chart-line"></i>
+                    @(_isAr  ? "التقارير" : "Reports")
+                </a>
+            } @* end Reports *@
+            @if (User.HasPermission(Permissions.DailyReports.View))
+            {
+            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DailyReports" ? "active" : "")"
+               asp-controller="DailyReports" asp-action="Index">
+                <i class="bi bi-calendar-week"></i>
+                <span>@(_isAr ? "تقارير الموظفين" : "Employees Reports")</span>
             </a>
             }
-            @if (User.HasPermission(Permissions.Carriers.View))
+            @* <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Profile" ? "active" : "")"
+               asp-controller="Profile" asp-acqqqqqqqqqqqtion="Index">
+                <i class="bi bi-folder2"></i> @(_isAr  ? "ملفي الشخصي" : "My Profile")
+            </a> *@
+            @if (User.HasPermission(Permissions.Accounting.View))
             {
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Carriers" ? "active" : "")"
-               asp-controller="Carriers" asp-action="Index">
-                <i class="bi bi-truck"></i> @(_isAr  ? "الناقلون" : "Carriers")
+                var _acctCtrl   = ViewContext.RouteData.Values["controller"]?.ToString() == "Accounting";
+                var _acctAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+                <a class="sidebar-link @(_acctCtrl ? "active" : "")"
+                   asp-controller="Accounting" asp-action="Dashboard">
+                    <i class="bi bi-diagram-3"></i>
+                    @(_isAr ? "شجرة الحسابات" : "Chart of Accounts")
+                </a>
+
+                @*
+                <a class="sidebar-link @(_acctCtrl && _acctAction == "AccountLedger" ? "active" : "")"
+                   asp-controller="Accounting" asp-action="AccountLedger">
+                    <i class="bi bi-folder2"></i>
+                    @(_isAr ? "دفتر الأستاذ" : "Account Ledger")
+                </a>
+                <a class="sidebar-link @(_acctCtrl && _acctAction == "TrialBalance" ? "active" : "")"
+                   asp-controller="Accounting" asp-action="TrialBalance">
+                    <i class="bi bi-folder2"></i>
+                    @(_isAr ? "ميزان المراجعة" : "Trial Balance")
+                </a>
+                *@
+                @*
+                <a class="sidebar-link @(_acctCtrl ? "active" : "")"
+                   asp-controller="Accounting" asp-action="IncomeStatement">
+                    <i class="bi bi-folder2"></i>
+                    @(_isAr ? "قائمة الدخل" : "Income Statement")
+                </a>
+                <a class="sidebar-link @(_acctCtrl ? "active" : "")"
+                   asp-controller="Accounting" asp-action="BalanceSheet">
+                    <i class="bi bi-folder2"></i>
+                    @(_isAr ? "الميزانية العمومية" : "Balance Sheet")
+                </a>
+                <a class="sidebar-link @(_acctCtrl ? "active" : "")"
+                   asp-controller="Accounting" asp-action="Reconcile">
+                    <i class="bi bi-folder2"></i>
+                    @(_isAr ? "مطابقة الأرصدة" : "Reconciliation")
+                </a>
+                *@
+            }
+            @if (User.HasPermission(Permissions.EquipmentCompanies.View) || User.HasPermission(Permissions.Equipments.View) || User.HasPermission(Permissions.EquipmentCards.View) || User.HasPermission(Permissions.Locations.View))
+            {
+                var _eqHubCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+                var _eqHubActive = _eqHubCtrl == "EquipmentCompanies" || _eqHubCtrl == "Equipments" || _eqHubCtrl == "EquipmentCards" || _eqHubCtrl == "Locations" || _eqHubCtrl == "EquipmentHub";
+            <a class="sidebar-link @(_eqHubActive ? "active" : "")"
+               asp-controller="EquipmentHub" asp-action="Index">
+                <i class="bi bi-tools"></i> @(_isAr ? "كروت المعدات" : "Equipment Cards")
             </a>
             }
-            @if (User.HasPermission(Permissions.Customers.View))
-            {
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Customers" ? "active" : "")" asp-controller="Customers" asp-action="Index">
-                <i class="bi bi-person-lines-fill"></i> @(_isAr  ? "العملاء" : "Customers")
-            </a>
-            }
-            @if (User.HasPermission(Permissions.Vehicles.View))
-            {
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"] ? .ToString() == "Vehicles" ? "active" : "")"
-               asp-controller="Vehicles" asp-action="Index">
-                <i class="bi bi-car-front"></i> @(_isAr  ? "السيارات" : "Vehicles")
-            </a>
-            }
-            <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PartyBalances" ? "active" : "")"
-               asp-controller="PartyBalances" asp-action="Index">
-                <i class="bi bi-file-earmark-spreadsheet"></i> @(_isAr ? "أرصدة الأطراف" : "Party Balances")
-            </a>
-            } @* end Master Data *@
         </div>
 
     <div class="sidebar-footer">
