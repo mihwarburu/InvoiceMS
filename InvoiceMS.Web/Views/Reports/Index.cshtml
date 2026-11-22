@@ -64,7 +64,7 @@
 }
 <div class="row g-3 mb-4">
     <div class="col-md-6">
-        <div class="card border-primary">
+        <div class="card">
             <div class="card-body">
                 <span class="badge bg-primary-subtle text-primary mb-2">
                     @(_isArR  ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")
@@ -75,7 +75,7 @@
         </div>
     </div>
     <div class="col-md-6">
-        <div class="card border-secondary">
+        <div class="card">
             <div class="card-body">
                 <span class="badge bg-secondary-subtle text-secondary mb-2">
                     @(_isArR  ? "تقرير أوزان الفواتير" : "Invoices Weight Report")
@@ -90,7 +90,7 @@
 @* Summary Cards *@
 <div class="row mb-4">
     <div class="col-md-3">
-        <div class="card border-start border-warning border-3">
+        <div class="card border-start border-3">
             <div class="card-body">
                 <span class="badge bg-warning text-dark mb-2">@T.Get("Awaiting Original", lang)</span>
                 <h3 class="fw-bold mb-1"><span class="countup">@Model.PendingInvoices.Count</span></h3>
@@ -100,7 +100,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card border-start border-success border-3">
+        <div class="card border-start border-3">
             <div class="card-body">
                 <span class="badge bg-success mb-2">@T.Get("Matched", lang)</span>
                 <h3 class="fw-bold mb-1"><span class="countup">@Model.MatchedInvoices.Count</span></h3>
@@ -110,7 +110,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card border-start border-primary border-3">
+        <div class="card border-start border-3">
             <div class="card-body">
                 <span class="badge bg-primary mb-2">@T.Get("Total Invoices", lang)</span>
                 <h3 class="fw-bold mb-1"><span class="countup">@(Model.PendingInvoices.Count + Model.MatchedInvoices.Count)</span></h3>

@@ -39,7 +39,7 @@
             </a>
         </div>
     </div>
-    <a asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Vehicle", lang)</a>
+    <a asp-action="Create" class="qa-chip" style="--mc:#6366f1;--mc-bg:rgba(99,102,241,.08)"><i class="bi bi-plus-circle-fill"></i>@T.Get("New Vehicle", lang)</a>
 </div>
 <div class="card">
     <div class="card-body p-0">
@@ -147,6 +147,25 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+<style>
+.qa-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 20px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: #fff; text-decoration: none;
+    font-size: .82rem; font-weight: 600; color: var(--mc);
+    transition: transform .15s, box-shadow .15s, background .15s;
+    white-space: nowrap;
+}
+.qa-chip:hover {
+    transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    background: var(--mc-bg, rgba(0,0,0,.04));
+    text-decoration: none; color: var(--mc);
+}
+</style>
+}
 
 @if (totalPages > 1)
 {

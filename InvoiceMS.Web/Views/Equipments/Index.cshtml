@@ -16,8 +16,8 @@
     <h2><i class="bi bi-gear-wide-connected me-2"></i>@L("Equipment", "المعدات")</h2>
     @if (User.HasPermission(Permissions.Equipments.Add))
     {
-        <a asp-action="Create" asp-route-companyId="@companyId" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1">
-            <i class="bi bi-plus-circle-fill fs-6"></i>@L("New Equipment", "معدة جديدة")
+        <a asp-action="Create" asp-route-companyId="@companyId" class="qa-chip" style="--mc:#6366f1;--mc-bg:rgba(99,102,241,.08)">
+            <i class="bi bi-plus-circle-fill"></i>@L("New Equipment", "معدة جديدة")
         </a>
     }
 </div>
@@ -119,3 +119,22 @@
     };
 }
 @await Html.PartialAsync("_Pagination")
+
+@section Scripts {
+<style>
+.qa-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 20px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: #fff; text-decoration: none;
+    font-size: .82rem; font-weight: 600; color: var(--mc);
+    transition: transform .15s, box-shadow .15s, background .15s;
+    white-space: nowrap;
+}
+.qa-chip:hover {
+    transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    background: var(--mc-bg, rgba(0,0,0,.04));
+    text-decoration: none; color: var(--mc);
+}
+</style>
+}

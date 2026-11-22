@@ -120,7 +120,7 @@ else
     @* Summary cards *@
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
-            <div class="card border-primary border-2 h-100">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body text-center">
                     <div class="text-primary mb-1"><i class="bi bi-receipt fs-4"></i></div>
                     <div class="small text-muted mb-1">@(isAr ? "عدد الفواتير" : "Invoices")</div>
@@ -129,7 +129,7 @@ else
             </div>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card border-info border-2 h-100">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body text-center">
                     <div class="text-info mb-1"><i class="bi bi-speedometer2 fs-4"></i></div>
                     <div class="small text-muted mb-1">@(isAr ? "إجمالي الكمية (م³)" : "Total Qty (m³)")</div>
@@ -138,7 +138,7 @@ else
             </div>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card border-warning border-2 h-100">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body text-center">
                     <div class="small text-muted mb-1">@(isAr ? "الإجمالي قبل الضريبة" : "Total Before Tax")</div>
                     <h3 class="fw-bold mb-0">@T.Sar(totalBeforeTax)</h3>
@@ -146,7 +146,7 @@ else
             </div>
         </div>
         <div class="col-6 col-md-3">
-            <div class="card border-success border-2 h-100">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body text-center">
                     <div class="text-success mb-1"><i class="bi bi-check-circle-fill fs-4"></i></div>
                     <div class="small text-muted mb-1">@(isAr ? "الإجمالي بعد الضريبة" : "Total After Tax")</div>

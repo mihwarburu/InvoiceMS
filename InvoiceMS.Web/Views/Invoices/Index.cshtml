@@ -12,9 +12,9 @@
     int totalCount  = ViewBag.TotalCount ?? 0;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>@T.Get("Invoices", lang)</h2>
-    <div class="d-flex gap-2">
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2 class="mb-0">@T.Get("Invoices", lang)</h2>
+    <div class="d-flex gap-2 flex-wrap">
         <a asp-action="ExportPdf"
            asp-route-InvoiceNumber="@filter.InvoiceNumber"
            asp-route-Status="@filter.Status"
@@ -23,37 +23,44 @@
            asp-route-DateFrom="@filter.DateFrom?.ToString("yyyy-MM-dd")"
            asp-route-DateTo="@filter.DateTo?.ToString("yyyy-MM-dd")"
            target="_blank"
-           class="card border-0 text-decoration-none shadow card-action fw-semibold small d-flex flex-row align-items-center gap-2 px-3 py-1" style="color:#dc2626;">
-            <i class="bi bi-file-earmark-pdf fs-6"></i>@(isAr  ? "تصدير PDF" : "Export PDF")
+           class="qa-chip" style="--mc:#dc2626;--mc-bg:rgba(220,38,38,.08)">
+            <i class="bi bi-file-earmark-pdf"></i>@(isAr ? "تصدير PDF" : "Export PDF")
         </a>
-        <a asp-action="Deleted" class="card border-0 text-decoration-none shadow card-action fw-semibold small d-flex flex-row align-items-center gap-2 px-3 py-1" style="color:#dc2626;">
-            <i class="bi bi-trash3 fs-6"></i>@(isAr  ? "المحذوفات" : "Trash")
+        <a asp-action="Deleted"
+           class="qa-chip" style="--mc:#dc2626;--mc-bg:rgba(220,38,38,.08)">
+            <i class="bi bi-trash3"></i>@(isAr ? "المحذوفات" : "Trash")
         </a>
-        <a asp-action="Create" asp-route-type="Customer" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-success d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Customer Invoice", lang)</a>
-        <a asp-action="Create" asp-route-type="Vendor" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Vendor Invoice", lang)</a>
+        <a asp-action="Create" asp-route-type="Customer"
+           class="qa-chip" style="--mc:#06b6d4;--mc-bg:rgba(6,182,212,.08)">
+            <i class="bi bi-plus-lg"></i>@T.Get("New Customer Invoice", lang)
+        </a>
+        <a asp-action="Create" asp-route-type="Vendor"
+           class="qa-chip" style="--mc:#3b82f6;--mc-bg:rgba(59,130,246,.08)">
+            <i class="bi bi-plus-lg"></i>@T.Get("New Vendor Invoice", lang)
+        </a>
     </div>
 </div>
 
 <div class="row g-3 mb-4">
     <div class="col-md-6">
-        <div class="card border-primary">
+        <div class="card">
             <div class="card-body">
-                <span class="badge bg-primary-subtle text-primary mb-2">
-                    @(lang.StartsWith("ar")  ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")
+                <span class="badge bg-body-secondary text-body-secondary mb-2">
+                    @(lang.StartsWith("ar") ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")
                 </span>
-                <h6 class="text-muted mb-1">@(isAr  ? "الإجمالي (بدون ضريبة)" : "Total (Excl. Tax)")</h6>
-                <h3 class="text-primary mb-0">@T.Num((decimal)ViewBag.GrandTotal) <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
+                <h6 class="text-muted mb-1">@(isAr ? "الإجمالي (بدون ضريبة)" : "Total (Excl. Tax)")</h6>
+                <h3 class="mb-0">@T.Num((decimal)ViewBag.GrandTotal) <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
             </div>
         </div>
     </div>
     <div class="col-md-6">
-        <div class="card border-secondary">
+        <div class="card">
             <div class="card-body">
-                <span class="badge bg-secondary-subtle text-secondary mb-2">
-                    @(lang.StartsWith("ar")  ? "تقرير أوزان الفواتير" : "Invoices Weight Report")
+                <span class="badge bg-body-secondary text-body-secondary mb-2">
+                    @(lang.StartsWith("ar") ? "تقرير أوزان الفواتير" : "Invoices Weight Report")
                 </span>
                 <h6 class="text-muted mb-1">@T.Get("Weight", lang)</h6>
-                <h3 class="text-secondary mb-0">@T.Num(Model.Sum(i => i.Weight), "N3") <small class="fs-6 fw-normal">@(lang.StartsWith("ar")  ? "طن" : "Tons")</small></h3>
+                <h3 class="mb-0">@T.Num(Model.Sum(i => i.Weight), "N3") <small class="fs-6 fw-normal text-muted">@(lang.StartsWith("ar") ? "طن" : "Tons")</small></h3>
             </div>
         </div>
     </div>
@@ -283,6 +290,32 @@
     </div>
 }
 
+@section Scripts {
+<style>
+.qa-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff);
+    color: var(--mc);
+    font-size: .8rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background .15s, box-shadow .15s, transform .15s;
+    white-space: nowrap;
+}
+.qa-chip:hover {
+    background: var(--mc-bg);
+    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px);
+    color: var(--mc);
+    text-decoration: none;
+}
+.qa-chip .bi { font-size: .75rem; }
+</style>
 <script>
 function toggleInvSort(btn, tableId) {
     var tbody = document.getElementById(tableId).querySelector('tbody');
@@ -299,3 +332,4 @@ function toggleInvSort(btn, tableId) {
     rows.forEach(function(r) { tbody.appendChild(r); });
 }
 </script>
+}

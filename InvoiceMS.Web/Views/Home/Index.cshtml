@@ -8,146 +8,93 @@
 
 <h2 class="mb-4">@T.Get("Dashboard", lang)</h2>
 
-<style>
-    .dash-card { cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
-    .dash-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.18) !important; }
-    .dash-stat { background-color: #e2e8f0 !important; color: #212529 !important; }
-
-    .teal-tile {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 38px 16px 30px;
-        color: #fff;
-        min-height: 165px;
-        border-radius: 12px;
-    }
-    .teal-tile i { font-size: 2.8rem; margin-bottom: 12px; opacity: .95; }
-    .teal-tile .tile-value { font-size: 1.35rem; font-weight: 700; line-height: 1.1; }
-    .teal-tile .tile-label { font-size: .78rem; opacity: .88; margin-top: 4px; text-align: center; }
-    .teal-a  { background: #1a4a7a; }
-    .teal-b  { background: #1e5494; }
-    .teal-c  { background: #174a82; }
-    .teal-tile-link { text-decoration: none; display: block; }
-    .teal-tile-link:hover .teal-tile { filter: brightness(1.12); transform: scale(1.04); z-index: 2; position: relative; }
-    .teal-tile { transition: filter .18s ease, transform .18s ease; }
-    .teal-tile-disabled { cursor: default; display: block; pointer-events: none; }
-</style>
-
 @{
-    var navTiles = new (string Icon, string En, string Ar, string Url, string Shade)[]
+    var navTiles = new (string Icon, string En, string Ar, string Url, string Color, string ColorBg)[]
     {
-        ("bi-people-fill",         "Customer Invoices",  "فواتير العملاء",   Url.Action("Index",        "Invoices",       new { InvoiceType = "Customer" })!,  "a"),
-        ("bi-building",            "Vendor Invoices",    "فواتير الموردين",  Url.Action("Index",        "Invoices",       new { InvoiceType = "Vendor"   })!,  "b"),
-        ("bi-truck",               "Carrier Invoices",   "فواتير الناقلين",  Url.Action("Index",        "Invoices",       new { InvoiceType = "Carrier"  })!,  "c"),
-        ("bi-layers",              "Sand Invoices",      "فواتير الرمل",     Url.Action("Index",        "SandInvoices"                                    )!,  "b"),
-        ("bi-gear-wide-connected", "Equipment Cards",    "كروت المعدات",     Url.Action("Index",        "EquipmentHub"                                    )!,  "a"),
-        ("bi-cash-coin",           "Cash Receipts",      "سندات القبض",      Url.Action("Receipts",     "Vouchers"                                        )!,  "c"),
-        ("bi-cash-stack",          "Payment Vouchers",   "سندات الصرف",      Url.Action("VendorPayments","Vouchers"                                       )!,  "c"),
-        ("bi-bar-chart-steps",     "Account Statement",  "كشف الحساب",       Url.Action("Account",      "Vouchers"                                        )!,  "a"),
-        ("bi-bar-chart-line",      "Reports",            "التقارير",         Url.Action("MaterialReport","Reports"                                         )!,  "b"),
-        ("bi-building-fill",       "Vendor Balances",    "أرصدة الموردين",   Url.Action("VendorBalances","Vouchers"                                       )!,  "a"),
-        ("bi-people",              "Customers",          "العملاء",          Url.Action("Index",        "Customers"                                       )!,  "c"),
-        ("bi-truck-flatbed",       "Loading Orders",     "أوامر التحميل",    Url.Action("Index",        "LoadingOrders"                                   )!,  "b"),
+        ("bi-people-fill",         "Customer Invoices",  "فواتير العملاء",   Url.Action("Index",         "Invoices",    new { InvoiceType = "Customer" })!, "#06b6d4", "rgba(6,182,212,.08)"  ),
+        ("bi-building",            "Vendor Invoices",    "فواتير الموردين",  Url.Action("Index",         "Invoices",    new { InvoiceType = "Vendor"   })!, "#3b82f6", "rgba(59,130,246,.08)" ),
+        ("bi-truck",               "Carrier Invoices",   "فواتير الناقلين",  Url.Action("Index",         "Invoices",    new { InvoiceType = "Carrier"  })!, "#f59e0b", "rgba(245,158,11,.08)" ),
+        ("bi-layers",              "Sand Invoices",      "فواتير الرمل",     Url.Action("Index",         "SandInvoices"                                 )!, "#64748b", "rgba(100,116,139,.08)"),
+        ("bi-gear-wide-connected", "Equipment Cards",    "كروت المعدات",     Url.Action("Index",         "EquipmentHub"                                 )!, "#6366f1", "rgba(99,102,241,.08)" ),
+        ("bi-cash-coin",           "Cash Receipts",      "سندات القبض",      Url.Action("Receipts",      "Vouchers"                                     )!, "#10b981", "rgba(16,185,129,.08)" ),
+        ("bi-cash-stack",          "Payment Vouchers",   "سندات الصرف",      Url.Action("VendorPayments","Vouchers"                                     )!, "#ef4444", "rgba(239,68,68,.08)"  ),
+        ("bi-bar-chart-steps",     "Account Statement",  "كشف الحساب",       Url.Action("Account",       "Vouchers"                                     )!, "#8b5cf6", "rgba(139,92,246,.08)" ),
+        ("bi-bar-chart-line",      "Reports",            "التقارير",         Url.Action("MaterialReport","Reports"                                      )!, "#f59e0b", "rgba(245,158,11,.08)" ),
+        ("bi-building-fill",       "Vendor Balances",    "أرصدة الموردين",   Url.Action("VendorBalances","Vouchers"                                     )!, "#3b82f6", "rgba(59,130,246,.08)" ),
+        ("bi-people",              "Customers",          "العملاء",          Url.Action("Index",         "Customers"                                    )!, "#06b6d4", "rgba(6,182,212,.08)"  ),
+        ("bi-truck-flatbed",       "Loading Orders",     "أوامر التحميل",    Url.Action("Index",         "LoadingOrders"                                )!, "#64748b", "rgba(100,116,139,.08)"),
     };
 }
 
-<div class="row gy-3 gx-4 mb-4">
-    @{ int tileIdx = 0; }
+<div class="row gy-3 gx-3 mb-4">
     @foreach (var tile in navTiles)
     {
-        var active = true;
-        tileIdx++;
-        <div class="col-6 col-sm-4 col-md-2 teal-tile-wrap">
-            @if (active)
-            {
-                <a href="@tile.Url" class="teal-tile-link">
-                    <div class="teal-tile teal-@tile.Shade">
-                        <i class="bi @tile.Icon"></i>
-                        <div class="tile-label" style="font-size:.88rem; font-weight:600; opacity:1; margin-top:6px">@(isAr ? tile.Ar : tile.En)</div>
-                    </div>
-                </a>
-            }
-            else
-            {
-                <span class="teal-tile-disabled">
-                    <div class="teal-tile teal-@tile.Shade">
-                        <i class="bi @tile.Icon"></i>
-                        <div class="tile-label" style="font-size:.88rem; font-weight:600; opacity:1; margin-top:6px">@(isAr ? tile.Ar : tile.En)</div>
-                    </div>
-                </span>
-            }
+        <div class="col-6 col-sm-4 col-md-2">
+            <a href="@tile.Url" class="nav-tile" style="--mc:@tile.Color;--mc-bg:@tile.ColorBg">
+                <div class="nav-tile-ico"><i class="bi @tile.Icon"></i></div>
+                <div class="nav-tile-label">@(isAr ? tile.Ar : tile.En)</div>
+            </a>
         </div>
     }
 </div>
 
 <div class="row g-3 mb-4">
     <div class="col-md-2">
-        <div class="card dash-stat h-100 position-relative dash-card">
-            <div class="card-body text-center">
-                <i class="bi bi-hourglass-split fs-3 text-warning d-block mb-1"></i>
-                <div class="fs-1 fw-bold"><span class="countup">@ViewBag.PendingCount</span></div>
-                <div class="small">@T.Get("Awaiting Original", lang)</div>
-                <div class="text-muted" style="font-size:10px">@(isAr  ? "كل الأشهر" : "All months")</div>
-            </div>
+        <div class="stat-card position-relative" style="--mc:#ef4444;--mc-bg:rgba(239,68,68,.08)">
+            <div class="stat-ico"><i class="bi bi-hourglass-split"></i></div>
+            <div class="stat-value"><span class="countup">@ViewBag.PendingCount</span></div>
+            <div class="stat-label">@T.Get("Awaiting Original", lang)</div>
+            <div class="stat-sub">@(isAr ? "كل الأشهر" : "All months")</div>
             <a asp-controller="Invoices" asp-action="Index" asp-route-Status="AwaitingOriginal"
                class="stretched-link" aria-label="@T.Get("Awaiting Original", lang)"></a>
         </div>
     </div>
     <div class="col-md-2">
-        <div class="card dash-stat h-100 position-relative dash-card">
-            <div class="card-body text-center">
-                <i class="bi bi-check2-circle fs-3 text-success d-block mb-1"></i>
-                <div class="fs-1 fw-bold"><span class="countup">@ViewBag.MatchedCount</span></div>
-                <div class="small">@T.Get("Matched", lang)</div>
-                <div class="text-muted" style="font-size:10px">@(isAr  ? "هذا الشهر" : "This month")</div>
-            </div>
+        <div class="stat-card position-relative" style="--mc:#10b981;--mc-bg:rgba(16,185,129,.08)">
+            <div class="stat-ico"><i class="bi bi-check2-circle"></i></div>
+            <div class="stat-value"><span class="countup">@ViewBag.MatchedCount</span></div>
+            <div class="stat-label">@T.Get("Matched", lang)</div>
+            <div class="stat-sub">@(isAr ? "هذا الشهر" : "This month")</div>
             <a asp-controller="Invoices" asp-action="Index" asp-route-Status="Matched"
                class="stretched-link" aria-label="@T.Get("Matched", lang)"></a>
         </div>
     </div>
     <div class="col-md-2">
-        <div class="card dash-stat h-100 position-relative dash-card">
-            <div class="card-body text-center">
-                <i class="bi bi-file-earmark-text fs-3 text-primary d-block mb-1"></i>
-                <div class="fs-1 fw-bold"><span class="countup">@ViewBag.CurrentMonthInvoiceCount</span></div>
-                <div class="small">@T.Get("Invoices", lang)</div>
-                <div class="text-muted" style="font-size:10px">@(isAr  ? "هذا الشهر" : "This month")</div>
-            </div>
+        <div class="stat-card position-relative" style="--mc:#6366f1;--mc-bg:rgba(99,102,241,.08)">
+            <div class="stat-ico"><i class="bi bi-file-earmark-text"></i></div>
+            <div class="stat-value"><span class="countup">@ViewBag.CurrentMonthInvoiceCount</span></div>
+            <div class="stat-label">@T.Get("Invoices", lang)</div>
+            <div class="stat-sub">@(isAr ? "هذا الشهر" : "This month")</div>
             <a asp-controller="Invoices" asp-action="Index"
                class="stretched-link" aria-label="@T.Get("Invoices", lang)"></a>
         </div>
     </div>
     <div class="col-md-2">
-        <div class="card dash-stat h-100 position-relative dash-card">
-            <div class="card-body text-center">
-                <i class="bi bi-building fs-3 text-secondary d-block mb-1"></i>
-                <div class="fs-1 fw-bold"><span class="countup">@ViewBag.VendorCount</span></div>
-                <div class="small">@T.Get("Vendors", lang)</div>
-            </div>
+        <div class="stat-card position-relative" style="--mc:#3b82f6;--mc-bg:rgba(59,130,246,.08)">
+            <div class="stat-ico"><i class="bi bi-building"></i></div>
+            <div class="stat-value"><span class="countup">@ViewBag.VendorCount</span></div>
+            <div class="stat-label">@T.Get("Vendors", lang)</div>
+            <div class="stat-sub">&nbsp;</div>
             <a asp-controller="Vendors" asp-action="Index"
                class="stretched-link" aria-label="@T.Get("Vendors", lang)"></a>
         </div>
     </div>
     <div class="col-md-2">
-        <div class="card dash-stat h-100 position-relative dash-card">
-            <div class="card-body text-center">
-                <i class="bi bi-truck fs-3 text-info d-block mb-1"></i>
-                <div class="fs-1 fw-bold"><span class="countup">@ViewBag.CarrierCount</span></div>
-                <div class="small">@T.Get("Carriers", lang)</div>
-            </div>
+        <div class="stat-card position-relative" style="--mc:#f59e0b;--mc-bg:rgba(245,158,11,.08)">
+            <div class="stat-ico"><i class="bi bi-truck"></i></div>
+            <div class="stat-value"><span class="countup">@ViewBag.CarrierCount</span></div>
+            <div class="stat-label">@T.Get("Carriers", lang)</div>
+            <div class="stat-sub">&nbsp;</div>
             <a asp-controller="Carriers" asp-action="Index"
                class="stretched-link" aria-label="@T.Get("Carriers", lang)"></a>
         </div>
     </div>
     <div class="col-md-2">
-        <div class="card dash-stat h-100 position-relative dash-card">
-            <div class="card-body text-center">
-                <i class="bi bi-people-fill fs-3 text-primary d-block mb-1"></i>
-                <div class="fs-1 fw-bold"><span class="countup">@ViewBag.CustomerCount</span></div>
-                <div class="small">@T.Get("Customers", lang)</div>
-            </div>
+        <div class="stat-card position-relative" style="--mc:#06b6d4;--mc-bg:rgba(6,182,212,.08)">
+            <div class="stat-ico"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-value"><span class="countup">@ViewBag.CustomerCount</span></div>
+            <div class="stat-label">@T.Get("Customers", lang)</div>
+            <div class="stat-sub">&nbsp;</div>
             <a asp-controller="Customers" asp-action="Index"
                class="stretched-link" aria-label="@T.Get("Customers", lang)"></a>
         </div>
@@ -156,26 +103,26 @@
 
 <div class="row g-3 mb-4">
     <div class="col-md-6">
-        <div class="card border-primary position-relative dash-card">
+        <div class="card position-relative dash-card">
             <div class="card-body">
-                <span class="badge bg-primary-subtle text-primary mb-2">
+                <span class="badge bg-body-secondary text-body-secondary mb-2">
                     @T.Get("Invoices Sales Report", lang)
                 </span>
-                <h6 class="text-muted mb-1">@(isAr  ? "بدون ضريبة" : "Excl. Tax")</h6>
-                <h3 class="text-primary mb-0"><span class="countup">@(((decimal)ViewBag.CurrentMonthSales).ToString("N2"))</span> <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
+                <h6 class="text-muted mb-1">@(isAr ? "بدون ضريبة" : "Excl. Tax")</h6>
+                <h3 class="mb-0"><span class="countup">@(((decimal)ViewBag.CurrentMonthSales).ToString("N2"))</span> <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
             </div>
             <a asp-controller="Invoices" asp-action="Index"
                class="stretched-link" aria-label="@T.Get("Invoices", lang)"></a>
         </div>
     </div>
     <div class="col-md-6">
-        <div class="card border-secondary position-relative dash-card">
+        <div class="card position-relative dash-card">
             <div class="card-body">
-                <span class="badge bg-secondary-subtle text-secondary mb-2">
+                <span class="badge bg-body-secondary text-body-secondary mb-2">
                     @T.Get("Invoices Weight Report", lang)
                 </span>
                 <h6 class="text-muted mb-1">@T.Get("Weight", lang)</h6>
-                <h3 class="text-secondary mb-0"><span class="countup">@(((decimal)ViewBag.CurrentMonthWeight).ToString("N3"))</span> @T.Get("Tons", lang)</h3>
+                <h3 class="mb-0"><span class="countup">@(((decimal)ViewBag.CurrentMonthWeight).ToString("N3"))</span> <small class="fs-6 fw-normal text-muted">@T.Get("Tons", lang)</small></h3>
             </div>
             <a asp-controller="Invoices" asp-action="Index"
                class="stretched-link" aria-label="@T.Get("Invoices", lang)"></a>
@@ -186,7 +133,7 @@
 <div class="row g-2 mb-3">
 
     <div class="col-md-4">
-        <div class="card border-success position-relative dash-card shadow-sm">
+        <div class="card position-relative dash-card shadow-sm">
             <div class="card-body py-2 px-3 d-flex align-items-center gap-3">
                 <div style="width:34px;height:34px;min-width:34px;background:rgba(25,135,84,.12);border-radius:8px;display:flex;align-items:center;justify-content:center">
                     <i class="bi bi-cart-check-fill fs-5 text-success"></i>
@@ -210,7 +157,7 @@
     </div>
 
     <div class="col-md-4">
-        <div class="card border-primary position-relative dash-card shadow-sm">
+        <div class="card position-relative dash-card shadow-sm">
             <div class="card-body py-2 px-3 d-flex align-items-center gap-3">
                 <div style="width:34px;height:34px;min-width:34px;background:rgba(13,110,253,.12);border-radius:8px;display:flex;align-items:center;justify-content:center">
                     <i class="bi bi-box-seam-fill fs-5 text-primary"></i>
@@ -234,7 +181,7 @@
     </div>
 
     <div class="col-md-4">
-        <div class="card border-warning position-relative dash-card shadow-sm">
+        <div class="card position-relative dash-card shadow-sm">
             <div class="card-body py-2 px-3 d-flex align-items-center gap-3">
                 <div style="width:34px;height:34px;min-width:34px;background:rgba(255,193,7,.15);border-radius:8px;display:flex;align-items:center;justify-content:center">
                     <i class="bi bi-truck-flatbed fs-5 text-warning"></i>
@@ -279,7 +226,7 @@
 
 <div class="row g-2 mb-3">
     <div class="col-12">
-        <div class="card border-@colorClass shadow-sm position-relative">
+        <div class="card shadow-sm position-relative dash-card">
             <div class="card-body py-2 px-3 d-flex align-items-center gap-3 flex-wrap">
                 <div style="width:40px;height:40px;min-width:40px;background:rgba(@(isGain ? "25,135,84" : "220,53,69"),.12);border-radius:10px;display:flex;align-items:center;justify-content:center">
                     <i class="bi bi-@iconName fs-4 text-@colorClass"></i>
@@ -311,7 +258,7 @@
 <div class="row g-3 mb-4">
     <div class="col-md-5">
         <div class="card h-100">
-            <div class="card-header" style="background:#e2e8f0;color:#212529">
+            <div class="card-header">
                 <strong>@T.Get("Revenue Breakdown", lang)</strong>
             </div>
             <div class="card-body d-flex align-items-center justify-content-center">
@@ -328,7 +275,7 @@
     </div>
     <div class="col-md-7">
         <div class="card h-100">
-            <div class="card-header" style="background:#e2e8f0;color:#212529">
+            <div class="card-header">
                 <strong>@T.Get("Monthly Trend", lang)</strong>
             </div>
             <div class="card-body">
@@ -340,81 +287,115 @@
 
 <div class="row g-3 mb-4">
     <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-header" style="background:#e2e8f0;color:#212529">
-                <strong>@T.Get("Vendor Invoice", lang)</strong>
-            </div>
-            <div class="card-body">
-                <table class="table table-sm mb-0">
-                    <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.VendorInvoiceCount</td></tr>
-                    <tr><th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th><td>@T.Sar((decimal)ViewBag.VendorInvoiceTotal)</td></tr>
-                </table>
-                <div class="d-flex gap-2 mt-2">
-                    <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Vendor"
-                       class="btn btn-outline-secondary btn-sm">@T.Get("View All", lang)</a>
-                    <a asp-controller="Invoices" asp-action="Create" asp-route-type="Vendor"
-                       class="btn btn-primary btn-sm">@T.Get("New Vendor Invoice", lang)</a>
+        <div class="stat-card d-flex flex-column" style="--mc:#3b82f6;--mc-bg:rgba(59,130,246,.08)">
+            <i class="stat-ico bi bi-building"></i>
+            <div class="stat-label mb-3">@T.Get("Vendor Invoice", lang)</div>
+            <div class="d-flex align-items-flex-start gap-4 mb-auto">
+                <div>
+                    <div class="stat-value">@ViewBag.VendorInvoiceCount</div>
+                    <div class="stat-sub">@T.Get("Count", lang)</div>
                 </div>
+                <div class="vr"></div>
+                <div>
+                    <div class="invc-amt">@T.Sar((decimal)ViewBag.VendorInvoiceTotal)</div>
+                    <div class="stat-sub">@(isAr ? "بدون ضريبة" : "Excl. Tax")</div>
+                </div>
+            </div>
+            <div class="invc-actions">
+                <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Vendor"
+                   class="qa-chip flex-fill justify-content-center">@T.Get("View All", lang)</a>
+                <a asp-controller="Invoices" asp-action="Create" asp-route-type="Vendor"
+                   class="qa-chip flex-fill justify-content-center">
+                    <i class="bi bi-plus-lg"></i>@T.Get("New Vendor Invoice", lang)</a>
             </div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-header" style="background:#e2e8f0;color:#212529">
-                <strong>@T.Get("Customer Invoice", lang)</strong>
-            </div>
-            <div class="card-body">
-                <table class="table table-sm mb-0">
-                    <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.CustomerInvoiceCount</td></tr>
-                    <tr><th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th><td>@T.Sar((decimal)ViewBag.CustomerInvoiceTotal)</td></tr>
-                </table>
-                <div class="d-flex gap-2 mt-2">
-                    <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Customer"
-                       class="btn btn-outline-secondary btn-sm">@T.Get("View All", lang)</a>
-                    <a asp-controller="Invoices" asp-action="Create" asp-route-type="Customer"
-                       class="btn btn-success btn-sm">@T.Get("New Customer Invoice", lang)</a>
+        <div class="stat-card d-flex flex-column" style="--mc:#06b6d4;--mc-bg:rgba(6,182,212,.08)">
+            <i class="stat-ico bi bi-people-fill"></i>
+            <div class="stat-label mb-3">@T.Get("Customer Invoice", lang)</div>
+            <div class="d-flex align-items-flex-start gap-4 mb-auto">
+                <div>
+                    <div class="stat-value">@ViewBag.CustomerInvoiceCount</div>
+                    <div class="stat-sub">@T.Get("Count", lang)</div>
                 </div>
+                <div class="vr"></div>
+                <div>
+                    <div class="invc-amt">@T.Sar((decimal)ViewBag.CustomerInvoiceTotal)</div>
+                    <div class="stat-sub">@(isAr ? "بدون ضريبة" : "Excl. Tax")</div>
+                </div>
+            </div>
+            <div class="invc-actions">
+                <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Customer"
+                   class="qa-chip flex-fill justify-content-center">@T.Get("View All", lang)</a>
+                <a asp-controller="Invoices" asp-action="Create" asp-route-type="Customer"
+                   class="qa-chip flex-fill justify-content-center">
+                    <i class="bi bi-plus-lg"></i>@T.Get("New Customer Invoice", lang)</a>
             </div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-header" style="background:#e2e8f0;color:#212529">
-                <strong>@T.Get("Carrier Invoice", lang)</strong>
-            </div>
-            <div class="card-body">
-                <table class="table table-sm mb-0">
-                    <tr><th>@T.Get("Count", lang)</th><td>@ViewBag.CarrierInvoiceCount</td></tr>
-                    <tr><th>@(isAr  ? "بدون ضريبة" : "Excl. Tax")</th><td>@T.Sar((decimal)ViewBag.CarrierInvoiceTotal)</td></tr>
-                </table>
-                <div class="d-flex gap-2 mt-2">
-                    <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Carrier"
-                       class="btn btn-outline-secondary btn-sm">@T.Get("View All", lang)</a>
-                    <small class="text-muted align-self-center">@T.Get("Auto generated from customer", lang)</small>
+        <div class="stat-card d-flex flex-column" style="--mc:#f59e0b;--mc-bg:rgba(245,158,11,.08)">
+            <i class="stat-ico bi bi-truck"></i>
+            <div class="stat-label mb-3">@T.Get("Carrier Invoice", lang)</div>
+            <div class="d-flex align-items-flex-start gap-4 mb-auto">
+                <div>
+                    <div class="stat-value">@ViewBag.CarrierInvoiceCount</div>
+                    <div class="stat-sub">@T.Get("Count", lang)</div>
                 </div>
+                <div class="vr"></div>
+                <div>
+                    <div class="invc-amt">@T.Sar((decimal)ViewBag.CarrierInvoiceTotal)</div>
+                    <div class="stat-sub">@(isAr ? "بدون ضريبة" : "Excl. Tax")</div>
+                </div>
+            </div>
+            <div class="invc-actions">
+                <a asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Carrier"
+                   class="qa-chip flex-fill justify-content-center">@T.Get("View All", lang)</a>
+                <small class="text-muted align-self-center" style="font-size:.72rem">@T.Get("Auto generated from customer", lang)</small>
             </div>
         </div>
     </div>
 </div>
 
-<div class="card mb-4">
-    <div class="card-header"><strong>@T.Get("Quick Actions", lang)</strong></div>
-    <div class="card-body d-flex gap-2 flex-wrap">
-        <a asp-controller="Invoices" asp-action="Create" asp-route-type="Vendor" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Vendor Invoice", lang)</a>
-        <a asp-controller="Invoices" asp-action="Create" asp-route-type="Customer" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-success d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("New Customer Invoice", lang)</a>
-        <a asp-controller="Vendors" asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-secondary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("Vendors", lang)</a>
-        <a asp-controller="Carriers" asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-secondary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("Carriers", lang)</a>
-        <a asp-controller="Vehicles" asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-secondary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("Vehicles", lang)</a>
-        <a asp-controller="Customers" asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-secondary d-flex flex-row align-items-center gap-2 px-3 py-1"><i class="bi bi-plus-circle-fill fs-6"></i>@T.Get("Customers", lang)</a>
-        <a asp-controller="Reports" asp-action="Index" class="btn btn-outline-info">@T.Get("View Reports", lang)</a>
+<div class="mb-4">
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Invoices" asp-action="Create" asp-route-type="Vendor"
+           class="qa-chip" style="--mc:#3b82f6;--mc-bg:rgba(59,130,246,.08)">
+            <i class="bi bi-plus-lg"></i>@T.Get("New Vendor Invoice", lang)
+        </a>
+        <a asp-controller="Invoices" asp-action="Create" asp-route-type="Customer"
+           class="qa-chip" style="--mc:#06b6d4;--mc-bg:rgba(6,182,212,.08)">
+            <i class="bi bi-plus-lg"></i>@T.Get("New Customer Invoice", lang)
+        </a>
+        <a asp-controller="Vendors" asp-action="Create"
+           class="qa-chip" style="--mc:#3b82f6;--mc-bg:rgba(59,130,246,.08)">
+            <i class="bi bi-plus-lg"></i>@T.Get("Vendors", lang)
+        </a>
+        <a asp-controller="Carriers" asp-action="Create"
+           class="qa-chip" style="--mc:#f59e0b;--mc-bg:rgba(245,158,11,.08)">
+            <i class="bi bi-plus-lg"></i>@T.Get("Carriers", lang)
+        </a>
+        <a asp-controller="Vehicles" asp-action="Create"
+           class="qa-chip" style="--mc:#64748b;--mc-bg:rgba(100,116,139,.08)">
+            <i class="bi bi-plus-lg"></i>@T.Get("Vehicles", lang)
+        </a>
+        <a asp-controller="Customers" asp-action="Create"
+           class="qa-chip" style="--mc:#06b6d4;--mc-bg:rgba(6,182,212,.08)">
+            <i class="bi bi-plus-lg"></i>@T.Get("Customers", lang)
+        </a>
+        <a asp-controller="Reports" asp-action="Index"
+           class="qa-chip" style="--mc:#8b5cf6;--mc-bg:rgba(139,92,246,.08)">
+            <i class="bi bi-bar-chart-line"></i>@T.Get("View Reports", lang)
+        </a>
     </div>
 </div>
 
-<div class="card"> <div class="card-header" style="background:#e2e8f0;color:#212529">
+<div class="card"> <div class="card-header">
         <strong>@T.Get("Awaiting Original", lang)</strong>
     </div>
     <div class="card-body p-0">
-        <table class="table table-bordered mb-0">
+        <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
                     <th>@T.Get("Invoice Number", lang)</th>
@@ -467,6 +448,139 @@
 </div>
 
 @section Scripts {
+<style>
+/* ── Dashboard nav tiles ──────────────────────────────────────────────── */
+.nav-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px 12px;
+    height: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff);
+    text-decoration: none;
+    color: var(--text-primary, #0a2947);
+    transition: transform .18s, box-shadow .18s, background .18s;
+}
+.nav-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0,0,0,.09);
+    background: var(--mc-bg);
+    color: inherit;
+    text-decoration: none;
+}
+.nav-tile-ico {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--mc-bg);
+    color: var(--mc);
+    font-size: 1.25rem;
+    transition: background .18s, color .18s;
+}
+.nav-tile:hover .nav-tile-ico {
+    background: var(--mc);
+    color: #fff;
+}
+.nav-tile-label {
+    font-size: .78rem;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.3;
+}
+/* ── Stat cards (metric style — distinct from nav tiles) ──────────────── */
+.stat-card {
+    display: block;
+    padding: 18px 18px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff);
+    transition: transform .18s, box-shadow .18s, background .18s;
+    cursor: pointer;
+    height: 100%;
+}
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0,0,0,.09);
+    background: var(--mc-bg);
+}
+.stat-ico {
+    display: block;
+    color: var(--mc);
+    font-size: 1.15rem;
+    margin-bottom: 10px;
+    opacity: .85;
+}
+.stat-value {
+    display: block;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text-primary, #0a2947);
+    margin-bottom: 6px;
+}
+.stat-label { display: block; font-size: .78rem; font-weight: 600; color: var(--text-primary, #0a2947); }
+.stat-sub   { display: block; font-size: .68rem; color: var(--text-muted-c, #9ca3af); margin-top: 2px; }
+
+/* Invoice summary cards */
+.invc-amt {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary, #0a2947);
+    line-height: 1;
+    white-space: nowrap;
+    margin-bottom: 2px;
+}
+.invc-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color, #e5e7eb);
+}
+
+/* ── Quick action chips ───────────────────────────────────────────────── */
+.qa-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff);
+    color: var(--text-primary, #0a2947);
+    font-size: .8rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background .15s, box-shadow .15s, transform .15s;
+    white-space: nowrap;
+}
+.qa-chip:hover {
+    background: var(--mc-bg);
+    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px);
+    color: var(--text-primary, #0a2947);
+    text-decoration: none;
+}
+.qa-chip .bi { font-size: .75rem; color: var(--mc); }
+
+/* ── Other dashboard cards ────────────────────────────────────────────── */
+.dash-card { cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
+.dash-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.12) !important; }
+/* Unify all metric text colors to primary */
+.dash-card .text-success,
+.dash-card .text-primary,
+.dash-card .text-warning,
+.dash-card .text-danger,
+.dash-card .fw-bold { color: var(--text-primary, #0a2947) !important; }
+</style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
 (function () {

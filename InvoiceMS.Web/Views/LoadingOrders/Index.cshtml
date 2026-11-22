@@ -16,12 +16,12 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>@ViewData["Title"]</h2>
     <div class="d-flex gap-2">
-        <a asp-action="Reconcile" class="card border-0 text-decoration-none shadow card-action fw-semibold small d-flex flex-row align-items-center gap-2 px-3 py-1" style="color:#0a2947;">
-            <i class="bi bi-clipboard2-check fs-6"></i>
+        <a asp-action="Reconcile" class="qa-chip" style="--mc:#64748b;--mc-bg:rgba(100,116,139,.08)">
+            <i class="bi bi-clipboard2-check"></i>
             @(isAr  ? "مطابقة الفواتير" : "Reconcile")
         </a>
-        <a asp-action="Create" class="card border-0 text-decoration-none shadow card-action fw-semibold small text-primary d-flex flex-row align-items-center gap-2 px-3 py-1">
-            <i class="bi bi-plus-circle-fill fs-6"></i>
+        <a asp-action="Create" class="qa-chip" style="--mc:#3b82f6;--mc-bg:rgba(59,130,246,.08)">
+            <i class="bi bi-plus-circle-fill"></i>
             @(isAr  ? "أمر تحميل جديد" : "New Loading Order")
         </a>
     </div>
@@ -154,6 +154,25 @@ else
             </div>
         </div>
     </div>
+}
+
+@section Scripts {
+<style>
+.qa-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 20px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: #fff; text-decoration: none;
+    font-size: .82rem; font-weight: 600; color: var(--mc);
+    transition: transform .15s, box-shadow .15s, background .15s;
+    white-space: nowrap;
+}
+.qa-chip:hover {
+    transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    background: var(--mc-bg, rgba(0,0,0,.04));
+    text-decoration: none; color: var(--mc);
+}
+</style>
 }
 
 @if (totalPages > 1)
