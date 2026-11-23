@@ -8,110 +8,212 @@
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert alert-success alert-dismissible fade show mb-3">
-        <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <div class="alert d-flex align-items-center gap-2 mb-4"
+         style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);border-radius:10px;color:#059669">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <span>@TempData["Success"]</span>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" style="filter:none;opacity:.5"></button>
     </div>
 }
 
-<div class="d-flex align-items-center mb-4 gap-3">
-    <h2 class="mb-0"><i class="bi bi-gear-fill text-primary me-2"></i>@L("System Settings", "إعدادات النظام")</h2>
+<div class="d-flex align-items-center mb-4 gap-2">
+    <span class="ss-page-ico"><i class="bi bi-gear-fill"></i></span>
+    <h2 class="mb-0">@L("System Settings", "إعدادات النظام")</h2>
 </div>
 
 <form asp-action="SystemSettings" method="post">
     @Html.AntiForgeryToken()
-    <div asp-validation-summary="All" class="alert alert-danger mb-3 d-none"></div>
+    <div asp-validation-summary="All" class="alert alert-danger mb-4 d-none"></div>
 
-    @* ── Depreciation ───────────────────────────── *@
-    <div class="card mb-4">
-        <div class="card-header fw-semibold">
-            <i class="bi bi-graph-down-arrow me-2 text-secondary"></i>@L("Fixed Asset Depreciation", "استهلاك الأصول الثابتة")
-        </div>
-        <div class="card-body">
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">
-                        @L("Depreciation Day of Month", "يوم الاستهلاك في الشهر")
-                        <span class="text-muted small fw-normal ms-1">@L("(1–31, capped to month length)", "(1–31، يُقيَّد بعدد أيام الشهر)")</span>
-                    </label>
-                    <select asp-for="DepreciationDayOfMonth" class="form-select">
-                        @for (int d = 1; d <= 31; d++)
-                        {
-                            var label = d == 28 ? $"{d} {L("(end of Feb)", "(نهاية فبراير)")}"
-                                      : d == 30 ? $"{d} {L("(end of Apr/Jun/Sep/Nov)", "(نهاية الأشهر 30 يوماً)")}"
-                                      : d == 31 ? $"{d} {L("(last day)", "(آخر يوم)")}"
-                                      : d.ToString();
-                            if (Model.DepreciationDayOfMonth == d)
-                            {
-                                <option value="@d" selected>@label</option>
-                            }
-                            else
-                            {
-                                <option value="@d">@label</option>
-                            }
-                        }
-                    </select>
-                    <div class="form-text">@L("Journal entries for depreciation will be dated on this day each month.", "ستُؤرَّخ قيود الاستهلاك في هذا اليوم من كل شهر.")</div>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">@L("Depreciation Period (Months)", "مدة الاستهلاك (شهر)")</label>
-                    <input asp-for="DepreciationMonths" type="number" min="1" max="240" class="form-control" />
-                    <div class="form-text">@L("Default is 60 months (5 years).", "الافتراضي 60 شهراً (5 سنوات).")</div>
-                    <span asp-validation-for="DepreciationMonths" class="text-danger small"></span>
-                </div>
-            </div>
-        </div>
-    </div>
+    <div class="row g-4">
 
-    @* ── VAT ────────────────────────────────────── *@
-    <div class="card mb-4">
-        <div class="card-header fw-semibold">
-            <i class="bi bi-percent me-2 text-warning"></i>@L("Value Added Tax (VAT)", "ضريبة القيمة المضافة")
-        </div>
-        <div class="card-body">
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">@L("VAT Rate (%)", "نسبة الضريبة (%)")</label>
-                    <div class="input-group" style="max-width:200px">
-                        <input asp-for="VatRate" type="number" step="0.01" min="0" max="100" class="form-control" />
-                        <span class="input-group-text">%</span>
+        @* ── Depreciation ───────────────────────────────────────────── *@
+        <div class="col-12">
+            <div class="ss-card">
+                <div class="ss-card-hd" style="--ss-clr:#6366f1;--ss-bg:rgba(99,102,241,.08)">
+                    <div class="ss-card-ico"><i class="bi bi-graph-down-arrow"></i></div>
+                    <div>
+                        <div class="ss-card-title">@L("Fixed Asset Depreciation", "استهلاك الأصول الثابتة")</div>
+                        <div class="ss-card-sub">@L("Controls how and when depreciation is calculated.", "يتحكم في كيفية وتوقيت احتساب الاستهلاك.")</div>
                     </div>
-                    <div class="form-text">@L("Applied to all invoices and equipment cards.", "تُطبَّق على جميع الفواتير وبطاقات المعدات.")</div>
-                    <span asp-validation-for="VatRate" class="text-danger small"></span>
+                </div>
+                <div class="ss-card-body">
+                    <div class="row g-4">
+                        <div class="col-md-5">
+                            <label class="ss-label">@L("Depreciation Day of Month", "يوم الاستهلاك في الشهر")</label>
+                            <select asp-for="DepreciationDayOfMonth" class="form-select">
+                                @for (int d = 1; d <= 31; d++)
+                                {
+                                    var label = d == 28 ? $"{d}  {L("— end of Feb", "— نهاية فبراير")}"
+                                              : d == 30 ? $"{d}  {L("— end of Apr/Jun/Sep/Nov", "— نهاية الأشهر 30 يوماً")}"
+                                              : d == 31 ? $"{d}  {L("— last day of month", "— آخر يوم في الشهر")}"
+                                              : d.ToString();
+                                    <option value="@d">@label</option>
+                                }
+                            </select>
+                            <div class="ss-hint">@L("Journal entries for depreciation will be dated on this day each month.", "ستُؤرَّخ قيود الاستهلاك في هذا اليوم من كل شهر.")</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="ss-label">@L("Depreciation Period (Months)", "مدة الاستهلاك (شهر)")</label>
+                            <div class="input-group" style="max-width:180px">
+                                <input asp-for="DepreciationMonths" type="number" min="1" max="240" class="form-control" />
+                                <span class="input-group-text ss-unit">@L("mo", "شهر")</span>
+                            </div>
+                            <div class="ss-hint">@L("Default is 60 months (5 years).", "الافتراضي 60 شهراً (5 سنوات).")</div>
+                            <span asp-validation-for="DepreciationMonths" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <div class="ss-info-pill">
+                                <i class="bi bi-info-circle me-2"></i>
+                                @L("Straight-line method applied monthly per asset.", "طريقة القسط الثابت — تُطبَّق شهرياً على كل أصل.")
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    @* ── Break-Even ─────────────────────────────── *@
-    <div class="card mb-4">
-        <div class="card-header fw-semibold">
-            <i class="bi bi-calculator me-2 text-info"></i>@L("Break-Even Parameters", "معاملات نقطة التعادل")
-        </div>
-        <div class="card-body">
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">@L("Truck Capacity (tons)", "سعة الشاحنة (طن)")</label>
-                    <input asp-for="TruckCapacity" type="number" step="0.1" min="0" class="form-control" />
-                    <span asp-validation-for="TruckCapacity" class="text-danger small"></span>
+        @* ── VAT ────────────────────────────────────────────────────── *@
+        <div class="col-md-5">
+            <div class="ss-card h-100">
+                <div class="ss-card-hd" style="--ss-clr:#f59e0b;--ss-bg:rgba(245,158,11,.08)">
+                    <div class="ss-card-ico"><i class="bi bi-percent"></i></div>
+                    <div>
+                        <div class="ss-card-title">@L("Value Added Tax (VAT)", "ضريبة القيمة المضافة")</div>
+                        <div class="ss-card-sub">@L("Applied to all invoices and equipment cards.", "تُطبَّق على جميع الفواتير وبطاقات المعدات.")</div>
+                    </div>
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">@L("Working Days / Month", "أيام العمل في الشهر")</label>
-                    <input asp-for="WorkingDaysPerMonth" type="number" min="1" max="31" class="form-control" />
-                    <span asp-validation-for="WorkingDaysPerMonth" class="text-danger small"></span>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">@L("Total Fixed Cost (SAR)", "إجمالي التكاليف الثابتة (ر.س)")</label>
-                    <input asp-for="TotalFixedCost" type="number" step="0.01" min="0" class="form-control" />
-                    <span asp-validation-for="TotalFixedCost" class="text-danger small"></span>
+                <div class="ss-card-body">
+                    <label class="ss-label">@L("VAT Rate", "نسبة الضريبة")</label>
+                    <div class="input-group" style="max-width:160px">
+                        <input asp-for="VatRate" type="number" step="0.01" min="0" max="100" class="form-control" />
+                        <span class="input-group-text ss-unit">%</span>
+                    </div>
+                    <span asp-validation-for="VatRate" class="text-danger small d-block mt-1"></span>
                 </div>
             </div>
         </div>
+
+        @* ── Break-Even ──────────────────────────────────────────────── *@
+        <div class="col-md-7">
+            <div class="ss-card h-100">
+                <div class="ss-card-hd" style="--ss-clr:#10b981;--ss-bg:rgba(16,185,129,.08)">
+                    <div class="ss-card-ico"><i class="bi bi-calculator"></i></div>
+                    <div>
+                        <div class="ss-card-title">@L("Break-Even Parameters", "معاملات نقطة التعادل")</div>
+                        <div class="ss-card-sub">@L("Used to calculate the break-even analysis.", "تُستخدم لحساب تحليل نقطة التعادل.")</div>
+                    </div>
+                </div>
+                <div class="ss-card-body">
+                    <div class="row g-3">
+                        <div class="col-sm-4">
+                            <label class="ss-label">@L("Truck Capacity", "سعة الشاحنة")</label>
+                            <div class="input-group">
+                                <input asp-for="TruckCapacity" type="number" step="0.1" min="0" class="form-control" />
+                                <span class="input-group-text ss-unit">@L("t", "طن")</span>
+                            </div>
+                            <span asp-validation-for="TruckCapacity" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="ss-label">@L("Working Days / Month", "أيام العمل / شهر")</label>
+                            <div class="input-group">
+                                <input asp-for="WorkingDaysPerMonth" type="number" min="1" max="31" class="form-control" />
+                                <span class="input-group-text ss-unit">@L("d", "يوم")</span>
+                            </div>
+                            <span asp-validation-for="WorkingDaysPerMonth" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="ss-label">@L("Total Fixed Cost", "إجمالي التكاليف الثابتة")</label>
+                            <div class="input-group">
+                                <input asp-for="TotalFixedCost" type="number" step="0.01" min="0" class="form-control" />
+                                <span class="input-group-text ss-unit">@L("SAR", "ر.س")</span>
+                            </div>
+                            <span asp-validation-for="TotalFixedCost" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
 
-    <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary px-4">
-            <i class="bi bi-floppy me-1"></i>@L("Save Settings", "حفظ الإعدادات")
+    <div class="mt-4">
+        <button type="submit" class="ss-save-btn">
+            <i class="bi bi-floppy me-2"></i>@L("Save Settings", "حفظ الإعدادات")
         </button>
     </div>
 </form>
+
+@section Scripts {
+<style>
+/* ── Page icon ───────────────────────────────────────────────────────────── */
+.ss-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 10px;
+    background: rgba(10,41,71,.1); color: var(--text-primary, #0a2947);
+    font-size: 1.1rem; flex-shrink: 0;
+}
+
+/* ── Section card ────────────────────────────────────────────────────────── */
+.ss-card {
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 6px; overflow: hidden;
+    background: var(--bg-surface, #fff);
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+.ss-card-hd {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px;
+    background: var(--ss-bg, rgba(10,41,71,.05));
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+    border-inline-start: 4px solid var(--ss-clr, #0a2947);
+}
+.ss-card-ico {
+    width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+    background: color-mix(in srgb, var(--ss-clr, #0a2947) 15%, transparent);
+    color: var(--ss-clr, #0a2947);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+}
+.ss-card-title { font-weight: 700; font-size: .9rem; color: var(--text-primary, #0a2947); }
+.ss-card-sub   { font-size: .75rem; color: var(--text-muted-c, #64748b); margin-top: 1px; }
+.ss-card-body  { padding: 20px 18px; }
+
+/* ── Form elements ───────────────────────────────────────────────────────── */
+.ss-label {
+    display: block; font-size: .8rem; font-weight: 600;
+    color: var(--text-primary, #0a2947); margin-bottom: 6px;
+}
+.ss-hint {
+    font-size: .75rem; color: var(--text-muted-c, #64748b); margin-top: 5px;
+}
+.ss-unit {
+    font-size: .8rem; font-weight: 600;
+    color: var(--text-muted-c, #64748b);
+    background: var(--bg-surface-alt, #f8fafc);
+    border-color: var(--border-color, #e2e8f0);
+}
+
+/* ── Info pill ───────────────────────────────────────────────────────────── */
+.ss-info-pill {
+    display: flex; align-items: flex-start; gap: 6px;
+    padding: 10px 14px; border-radius: 8px;
+    background: rgba(99,102,241,.06);
+    border: 1px solid rgba(99,102,241,.18);
+    color: #4f46e5; font-size: .78rem; font-weight: 500; line-height: 1.4;
+    width: 100%;
+}
+
+/* ── Save button ─────────────────────────────────────────────────────────── */
+.ss-save-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 28px; border-radius: 10px; font-size: .88rem; font-weight: 600;
+    background: var(--text-primary, #0a2947); color: #fff; border: none;
+    cursor: pointer; transition: background .15s, box-shadow .15s;
+}
+.ss-save-btn:hover {
+    background: #0d3560;
+    box-shadow: 0 4px 14px rgba(10,41,71,.3);
+}
+</style>
+}

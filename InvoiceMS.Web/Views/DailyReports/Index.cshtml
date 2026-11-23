@@ -11,164 +11,390 @@
     int page      = ViewBag.Page      ?? 1;
     int pageCount = ViewBag.PageCount  ?? 1;
     int total     = ViewBag.TotalCount ?? 0;
-    bool isAdmin  = ViewBag.IsAdmin   is bool b && b;
+    bool isAdmin  = ViewBag.IsAdmin is bool b && b;
 
-    DateTime displayDay = DateTime.TryParse(filtDateFrom, out var pd) ? pd : DateTime.Today;
-    bool isToday  = displayDay.Date == DateTime.Today.Date;
-    string prevDay = displayDay.AddDays(-1).ToString("yyyy-MM-dd");
-    string nextDay = displayDay.AddDays(1).ToString("yyyy-MM-dd");
-    string displayDayStr = displayDay.ToString("yyyy-MM-dd");
+    DateTime displayDay    = DateTime.TryParse(filtDateFrom, out var pd) ? pd : DateTime.Today;
+    bool isToday           = displayDay.Date == DateTime.Today.Date;
+    string prevDay         = displayDay.AddDays(-1).ToString("yyyy-MM-dd");
+    string nextDay         = displayDay.AddDays(1).ToString("yyyy-MM-dd");
+    string displayDayStr   = displayDay.ToString("yyyy-MM-dd");
+    string displayDayName  = isAr
+        ? displayDay.ToString("dddd", new System.Globalization.CultureInfo("ar-SA"))
+        : displayDay.ToString("dddd");
 }
 
-<div class="container-fluid py-3">
-    <div class="d-flex align-items-center mb-3 gap-2">
-        <i class="bi bi-journal-text me-2" style="color:#0a2947;font-size:1.4rem"></i>
-        <h5 class="mb-0 fw-bold">@L("Employees Reports","تقارير الموظفين")</h5>
-        <a asp-action="Create" class="btn btn-sm btn-primary ms-auto">
-            <i class="bi bi-plus-circle me-1"></i>@L("New Report","تقرير جديد")
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="dr-page-ico"><i class="bi bi-journal-text"></i></span>
+        <div>
+            <h2 class="mb-0">@L("Employees Reports", "تقارير الموظفين")</h2>
+            <div class="dr-page-sub">@L("Daily task reports per employee", "التقارير اليومية للمهام لكل موظف")</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        @if (total > 0)
+        {
+            <span class="dr-count-chip">
+                <i class="bi bi-journal-text me-1"></i>@total
+                <span class="fw-normal opacity-75">@L("reports", "تقرير")</span>
+            </span>
+        }
+        <a asp-action="Create" class="qa-chip" style="--mc:#6366f1;--mc-bg:rgba(99,102,241,.08)">
+            <i class="bi bi-plus-lg"></i>@L("New Report", "تقرير جديد")
         </a>
     </div>
+</div>
 
-    @if (TempData["Error"] is string errMsg)
-    {
-        <div class="alert alert-danger alert-dismissible fade show">
-            @errMsg
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
+@if (TempData["Error"] is string errMsg)
+{
+    <div class="alert d-flex align-items-center gap-2 mb-4 alert-dismissible fade show"
+         style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:10px;color:#dc2626">
+        <i class="bi bi-exclamation-circle-fill fs-5"></i>
+        <span>@errMsg</span>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" style="filter:none;opacity:.5"></button>
+    </div>
+}
 
-    <!-- Day navigation -->
-    <div class="card shadow-sm mb-3 p-3">
-        <div class="d-flex align-items-center justify-content-between gap-2">
-            <a href="?dateFrom=@prevDay&dateTo=@prevDay" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-arrow-@(isAr ? "right" : "left") me-1"></i>@L("Previous Day","اليوم السابق")
+@* ── Day navigation ─────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between gap-3">
+            <a href="?dateFrom=@prevDay&dateTo=@prevDay" class="dr-nav-btn">
+                <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+                <span class="dr-nav-label">@L("Prev", "السابق")</span>
             </a>
             <div class="text-center">
-                <div class="fw-bold fs-6">@displayDayStr</div>
-                @if (isToday)
-                {
-                    <small class="text-success fw-semibold">@L("Today","اليوم")</small>
-                }
+                <div class="dr-date-display">@displayDayStr</div>
+                <div class="dr-date-name">
+                    @displayDayName
+                    @if (isToday)
+                    {
+                        <span class="dr-today-pill">@L("Today", "اليوم")</span>
+                    }
+                </div>
             </div>
             @if (!isToday)
             {
-                <a href="?dateFrom=@nextDay&dateTo=@nextDay" class="btn btn-sm btn-outline-secondary">
-                    @L("Next Day","اليوم التالي")<i class="bi bi-arrow-@(isAr ? "left" : "right") ms-1"></i>
+                <a href="?dateFrom=@nextDay&dateTo=@nextDay" class="dr-nav-btn">
+                    <span class="dr-nav-label">@L("Next", "التالي")</span>
+                    <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
                 </a>
             }
             else
             {
-                <button class="btn btn-sm btn-outline-secondary" disabled>
-                    @L("Next Day","اليوم التالي")<i class="bi bi-arrow-@(isAr ? "left" : "right") ms-1"></i>
-                </button>
+                <span class="dr-nav-btn" style="opacity:.35;cursor:default;pointer-events:none">
+                    <span class="dr-nav-label">@L("Next", "التالي")</span>
+                    <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+                </span>
             }
         </div>
-        <!-- Custom date range -->
-        <details class="mt-2">
-            <summary class="text-muted small" style="cursor:pointer">@L("Custom date range","نطاق تاريخ مخصص")</summary>
-            <form method="get" class="row g-2 align-items-end mt-1">
-                <div class="col-md-5">
-                    <label class="form-label small">@L("From","من")</label>
+
+        @* Custom date range *@
+        <div class="dr-range-divider"></div>
+        <details class="dr-range-details">
+            <summary class="dr-range-summary">
+                <i class="bi bi-calendar-range me-1"></i>@L("Custom date range", "نطاق تاريخ مخصص")
+                <i class="bi bi-chevron-down dr-range-arrow"></i>
+            </summary>
+            <form method="get" class="row g-2 align-items-end mt-3">
+                <div class="col-md-4">
+                    <label class="dr-filter-label">@L("From", "من")</label>
                     <input type="date" name="dateFrom" class="form-control form-control-sm" value="@filtDateFrom" />
                 </div>
-                <div class="col-md-5">
-                    <label class="form-label small">@L("To","إلى")</label>
+                <div class="col-md-4">
+                    <label class="dr-filter-label">@L("To", "إلى")</label>
                     <input type="date" name="dateTo" class="form-control form-control-sm" value="@filtDateTo" />
                 </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-sm btn-secondary w-100">
-                        <i class="bi bi-search me-1"></i>@L("Filter","بحث")
+                <div class="col-md-4">
+                    <button type="submit" class="dr-filter-btn dr-filter-btn-primary w-100">
+                        <i class="bi bi-funnel"></i>@L("Apply", "تطبيق")
                     </button>
                 </div>
             </form>
         </details>
     </div>
+</div>
 
-    <div class="card shadow-sm">
-        <div class="card-header d-flex align-items-center">
-            <span class="fw-semibold">@L("Reports","التقارير")</span>
-            <span class="badge bg-secondary ms-2">@total</span>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover table-sm mb-0 align-middle">
-                <thead class="table-light">
+@* ── Reports table ──────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm">
+    <div class="card-header d-flex align-items-center justify-content-between py-2"
+         style="background:var(--bg-surface,#fff);border-bottom:1px solid var(--border-color,#e2e8f0)">
+        <span class="dr-table-title">
+            <i class="bi bi-table me-2 opacity-50"></i>@L("Reports", "التقارير")
+        </span>
+        @if (total > 0)
+        {
+            <span class="dr-table-count">@total</span>
+        }
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 dr-table">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:36px">#</th>
+                    <th>@L("Employee", "الموظف")</th>
+                    <th>@L("Date", "التاريخ")</th>
+                    <th>@L("Tasks", "المهام")</th>
+                    <th>@L("Created", "أنشئ")</th>
+                    <th class="text-center" style="width:100px">@L("Actions", "الإجراءات")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
                     <tr>
-                        <th>#</th>
-                        <th>@L("Employee","الموظف")</th>
-                        <th>@L("Date","التاريخ")</th>
-                        <th>@L("Tasks","المهام")</th>
-                        <th>@L("Created","أنشئ")</th>
-                        <th></th>
+                        <td colspan="6" class="text-center py-5">
+                            <div style="width:52px;height:52px;border-radius:50%;background:var(--bg-surface-muted,#f1f5f9);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                                <i class="bi bi-journal-x" style="font-size:1.4rem;color:var(--text-muted-c,#94a3b8)"></i>
+                            </div>
+                            <div style="font-size:.9rem;color:var(--text-muted-c,#64748b)">@L("No reports found.", "لا توجد تقارير.")</div>
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    @if (!Model.Any())
-                    {
-                        <tr><td colspan="6" class="text-center text-muted py-3">@L("No reports found.","لا توجد تقارير.")</td></tr>
-                    }
-                    @{ int rowNum = (page - 1) * 25 + 1; }
-                    @foreach (var r in Model)
-                    {
-                        int done    = r.Tasks.Count(t => t.IsCompleted);
-                        int notDone = r.Tasks.Count(t => !t.IsCompleted && !string.IsNullOrWhiteSpace(t.PlannedTask));
-                        <tr>
-                            <td class="text-muted small">@(rowNum++)</td>
-                            <td class="fw-semibold">
-                                @r.DisplayName
-                                @if (!string.IsNullOrWhiteSpace(r.AdminComment))
-                                {
-                                    <i class="bi bi-chat-left-text text-warning ms-1" title="@L("Has admin comment","يوجد ملاحظة مشرف")"></i>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(r.AttachmentPath))
-                                {
-                                    <i class="bi bi-paperclip text-primary ms-1" title="@L("Has attachment","يوجد مرفق")"></i>
-                                }
-                            </td>
-                            <td>@r.Date.ToString("yyyy-MM-dd")</td>
-                            <td>
-                                <span class="badge bg-success me-1">@done @L("done","منجزة")</span>
+                }
+                @{ int rowNum = (page - 1) * 25 + 1; }
+                @foreach (var r in Model)
+                {
+                    int done    = r.Tasks.Count(t => t.IsCompleted);
+                    int notDone = r.Tasks.Count(t => !t.IsCompleted && !string.IsNullOrWhiteSpace(t.PlannedTask));
+                    <tr class="dr-row">
+                        <td class="dr-row-num">@(rowNum++)</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="dr-avatar">@((r.DisplayName ?? "?")[0].ToString().ToUpper())</div>
+                                <div>
+                                    <div class="dr-emp-name">@r.DisplayName</div>
+                                    <div class="d-flex gap-2 mt-1">
+                                        @if (!string.IsNullOrWhiteSpace(r.AdminComment))
+                                        {
+                                            <span class="dr-meta-pill dr-meta-amber" title="@L("Has admin comment", "يوجد ملاحظة مشرف")">
+                                                <i class="bi bi-chat-left-text"></i>@L("Comment", "ملاحظة")
+                                            </span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(r.AttachmentPath))
+                                        {
+                                            <span class="dr-meta-pill dr-meta-blue" title="@L("Has attachment", "يوجد مرفق")">
+                                                <i class="bi bi-paperclip"></i>@L("File", "مرفق")
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="dr-date">@r.Date.ToString("yyyy-MM-dd")</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                <span class="dr-task-badge dr-task-done">
+                                    <i class="bi bi-check2"></i>@done @L("done", "منجزة")
+                                </span>
                                 @if (notDone > 0)
                                 {
-                                    <span class="badge bg-danger">@notDone @L("pending","معلقة")</span>
+                                    <span class="dr-task-badge dr-task-pending">
+                                        <i class="bi bi-hourglass-split"></i>@notDone @L("pending", "معلقة")
+                                    </span>
                                 }
-                            </td>
-                            <td class="text-muted small">@r.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
-                            <td class="text-end">
-                                <a asp-action="View" asp-route-id="@r.Id" class="btn btn-xs btn-outline-secondary me-1" title="@L("View","عرض")" target="_blank">
+                            </div>
+                        </td>
+                        <td class="dr-created">@r.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="text-center">
+                            <div class="dr-acts">
+                                <a asp-action="View" asp-route-id="@r.Id" target="_blank"
+                                   class="dr-act dr-act-blue" title="@L("View", "عرض")">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-xs btn-outline-primary me-1" title="@L("Edit","تعديل")">
+                                <a asp-action="Edit" asp-route-id="@r.Id"
+                                   class="dr-act dr-act-amber" title="@L("Edit", "تعديل")">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <form asp-action="Delete" method="post" class="d-inline"
-                                      onsubmit="return confirm('@L("Delete this report?","حذف هذا التقرير?")')">
+                                <form asp-action="Delete" method="post" style="display:contents"
+                                      onsubmit="return confirm('@L("Delete this report?", "حذف هذا التقرير?")')">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@r.Id" />
-                                    <button type="submit" class="btn btn-xs btn-outline-danger" title="@L("Delete","حذف")">
+                                    <button type="submit" class="dr-act dr-act-red" title="@L("Delete", "حذف")">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        @if (pageCount > 1)
-        {
-            <div class="card-footer d-flex justify-content-center">
-                <nav>
-                    <ul class="pagination pagination-sm mb-0">
-                        @for (int p = 1; p <= pageCount; p++)
-                        {
-                            <li class="page-item @(p == page ? "active" : "")">
-                                <a class="page-link" asp-action="Index" asp-route-page="@p"
-                                   asp-route-dateFrom="@filtDateFrom" asp-route-dateTo="@filtDateTo">@p</a>
-                            </li>
-                        }
-                    </ul>
-                </nav>
-            </div>
-        }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
+    @if (pageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-center"
+             style="background:var(--bg-surface,#fff);border-top:1px solid var(--border-color,#e2e8f0)">
+            <ul class="pagination pagination-sm mb-0" style="gap:3px">
+                @for (int p = 1; p <= pageCount; p++)
+                {
+                    <li class="page-item @(p == page ? "active" : "")">
+                        <a class="page-link rounded-2 border-0 fw-semibold"
+                           style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                           asp-action="Index" asp-route-page="@p"
+                           asp-route-dateFrom="@filtDateFrom" asp-route-dateTo="@filtDateTo">@p</a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
 </div>
+
+@section Scripts {
+<style>
+/* ── qa-chip ─────────────────────────────────────────────────────────────── */
+.qa-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--mc);
+    font-size: .8rem; font-weight: 600; text-decoration: none;
+    transition: background .15s, box-shadow .15s, transform .15s;
+    white-space: nowrap;
+}
+.qa-chip:hover {
+    background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: var(--mc); text-decoration: none;
+}
+.qa-chip .bi { font-size: .75rem; }
+
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.dr-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(99,102,241,.12); color: #6366f1; font-size: 1.2rem;
+}
+.dr-page-sub   { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.dr-count-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+}
+
+/* ── Day navigation ──────────────────────────────────────────────────────── */
+.dr-nav-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 9px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    text-decoration: none; transition: background .15s, box-shadow .15s;
+    white-space: nowrap;
+}
+.dr-nav-btn:hover {
+    background: rgba(10,41,71,.05); box-shadow: 0 2px 8px rgba(0,0,0,.07);
+    color: var(--text-primary, #0a2947); text-decoration: none;
+}
+.dr-nav-label { font-size: .8rem; }
+
+.dr-date-display {
+    font-size: 1.4rem; font-weight: 700; color: var(--text-primary, #0a2947);
+    font-variant-numeric: tabular-nums; letter-spacing: .01em;
+}
+.dr-date-name {
+    font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.dr-today-pill {
+    display: inline-flex; align-items: center;
+    padding: 1px 8px; border-radius: 20px; font-size: .7rem; font-weight: 600;
+    background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.3); color: #059669;
+}
+
+/* Custom date range */
+.dr-range-divider {
+    height: 1px; background: var(--border-color, #e2e8f0); margin: 14px 0 10px;
+}
+.dr-range-details { font-size: .84rem; }
+.dr-range-summary {
+    display: flex; align-items: center; gap: 6px;
+    font-size: .78rem; font-weight: 600; color: var(--text-muted-c, #64748b);
+    cursor: pointer; list-style: none; user-select: none;
+}
+.dr-range-summary::-webkit-details-marker { display: none; }
+.dr-range-arrow { margin-inline-start: auto; font-size: .7rem; transition: transform .2s; }
+details[open] .dr-range-arrow { transform: rotate(180deg); }
+
+.dr-filter-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+    text-transform: uppercase; letter-spacing: .04em;
+}
+.dr-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 14px; border-radius: 8px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    cursor: pointer; white-space: nowrap; transition: background .15s;
+}
+.dr-filter-btn-primary {
+    background: var(--text-primary, #0a2947); color: #fff;
+    border-color: var(--text-primary, #0a2947);
+}
+.dr-filter-btn-primary:hover { background: #0d3560; color: #fff; }
+
+/* ── Table card header ───────────────────────────────────────────────────── */
+.dr-table-title { font-size: .84rem; font-weight: 600; color: var(--text-primary, #0a2947); }
+.dr-table-count {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600;
+    background: var(--bg-surface-muted, #f1f5f9);
+    border: 1px solid var(--border-color, #e2e8f0);
+    color: var(--text-muted-c, #64748b);
+}
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.dr-table    { font-size: .84rem; }
+.dr-row-num  { font-size: .78rem; color: var(--text-muted-c, #94a3b8); font-variant-numeric: tabular-nums; }
+.dr-date     { color: var(--text-secondary, #334155); font-variant-numeric: tabular-nums; }
+.dr-created  { font-size: .76rem; color: var(--text-muted-c, #64748b); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Employee cell */
+.dr-avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(99,102,241,.12); color: #6366f1;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .75rem;
+}
+.dr-emp-name { font-weight: 600; color: var(--text-primary, #0a2947); }
+
+/* Meta pills */
+.dr-meta-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 7px; border-radius: 20px; font-size: .68rem; font-weight: 600;
+    border: 1px solid;
+}
+.dr-meta-amber { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.3); color: #b45309; }
+.dr-meta-blue  { background: rgba(59,130,246,.1);  border-color: rgba(59,130,246,.3);  color: #2563eb; }
+
+/* Task badges */
+.dr-task-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 9px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+}
+.dr-task-done    { background: rgba(16,185,129,.1);  border-color: rgba(16,185,129,.3);  color: #059669; }
+.dr-task-pending { background: rgba(239,68,68,.1);   border-color: rgba(239,68,68,.3);   color: #dc2626; }
+
+/* Hover-reveal actions */
+.dr-acts {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    opacity: 0; transition: opacity .15s;
+}
+.dr-row:hover .dr-acts { opacity: 1; }
+
+.dr-act {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 7px;
+    border: none; background: transparent; cursor: pointer;
+    font-size: .82rem; transition: background .12s, color .12s;
+    color: var(--text-muted-c, #64748b); text-decoration: none;
+}
+.dr-act-blue:hover  { background: rgba(59,130,246,.12);  color: #2563eb; }
+.dr-act-amber:hover { background: rgba(245,158,11,.12);  color: #b45309; }
+.dr-act-red:hover   { background: rgba(239,68,68,.12);   color: #dc2626; }
+</style>
+}

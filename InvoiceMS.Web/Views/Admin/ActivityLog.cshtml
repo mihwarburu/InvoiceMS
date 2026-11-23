@@ -4,28 +4,34 @@
 @using Microsoft.AspNetCore.Identity
 @{
     var lang   = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr   = lang.StartsWith("ar");
     var filter = ViewBag.Filter as ActivityLogFilter ?? new ActivityLogFilter();
     ViewData["Title"] = T.Get("Activity Log", lang);
 
-    var actionColors = new Dictionary<string, string>
+    var actionMeta = new Dictionary<string, (string icon, string cls)>
     {
-        ["Created"] = "success",
-        ["Updated"] = "warning",
-        ["Deleted"] = "danger",
+        ["Created"] = ("bi-plus-circle-fill",  "alog-act-green"),
+        ["Updated"] = ("bi-pencil-fill",        "alog-act-amber"),
+        ["Deleted"] = ("bi-trash-fill",         "alog-act-red"),
     };
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-journal-text me-2"></i>@T.Get("Activity Log", lang)</h2>
-    <span class="badge bg-secondary fs-6">@Model.Count @T.Get("Log Entries", lang)</span>
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h2 class="mb-0 d-flex align-items-center gap-2">
+        <span class="alog-page-ico"><i class="bi bi-journal-text"></i></span>
+        @T.Get("Activity Log", lang)
+    </h2>
+    <span class="alog-count-chip">
+        <i class="bi bi-list-ul me-1"></i>@Model.Count <span class="fw-normal opacity-75">@T.Get("Log Entries", lang)</span>
+    </span>
 </div>
 
-@* Filter form *@
-<div class="card shadow-sm mb-4">
+@* Filter card *@
+<div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
-        <form method="get" asp-action="ActivityLog" class="row g-3 align-items-end">
-            <div class="col-md-2">
-                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("User", lang)</label>
+        <form method="get" asp-action="ActivityLog" class="row g-2 align-items-end">
+            <div class="col-md-3 col-sm-6">
+                <label class="alog-filter-label">@T.Get("User", lang)</label>
                 <select name="userId" class="form-select form-select-sm">
                     <option value="">@T.Get("All Users", lang)</option>
                     @foreach (var u in (ViewBag.Users as List<IdentityUser> ?? new List<IdentityUser>()))
@@ -34,8 +40,8 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("Entity Type", lang)</label>
+            <div class="col-md-2 col-sm-6">
+                <label class="alog-filter-label">@T.Get("Entity Type", lang)</label>
                 <select name="entityType" class="form-select form-select-sm">
                     <option value="">@T.Get("All Entity Types", lang)</option>
                     @foreach (var et in (ViewBag.EntityTypes as IEnumerable<string> ?? Enumerable.Empty<string>()))
@@ -44,46 +50,46 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("Action", lang)</label>
+            <div class="col-md-2 col-sm-4">
+                <label class="alog-filter-label">@T.Get("Action", lang)</label>
                 <select name="logAction" class="form-select form-select-sm">
-                    <option value="all" selected="@(filter.Action == null  ? "selected" : null)">@(lang.StartsWith("ar")  ? "— الكل —" : "— All actions —")</option>
+                    <option value="all" selected="@(filter.Action == null ? "selected" : null)">@(isAr ? "— الكل —" : "— All —")</option>
                     @foreach (var a in (ViewBag.Actions as IEnumerable<string> ?? Enumerable.Empty<string>()))
                     {
                         <option value="@a" selected="@(filter.Action == a ? "selected" : null)">@T.Get(a, lang)</option>
                     }
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("Invoice Number", lang)</label>
+            <div class="col-md-2 col-sm-4">
+                <label class="alog-filter-label">@T.Get("Invoice Number", lang)</label>
                 <input type="text" name="invoiceNumber" class="form-control form-control-sm"
-                       value="@(filter.InvoiceNumber ?? "")" placeholder="@T.Get("Invoice Number", lang)" />
+                       value="@(filter.InvoiceNumber ?? "")" placeholder="#" />
             </div>
-            <div class="col-md-1">
-                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("From", lang)</label>
+            <div class="col-md-1 col-sm-4">
+                <label class="alog-filter-label">@T.Get("From", lang)</label>
                 <input type="date" name="from" class="form-control form-control-sm"
                        value="@(filter.From?.ToString("yyyy-MM-dd") ?? "")" />
             </div>
-            <div class="col-md-1">
-                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("To", lang)</label>
+            <div class="col-md-1 col-sm-4">
+                <label class="alog-filter-label">@T.Get("To", lang)</label>
                 <input type="date" name="to" class="form-control form-control-sm"
                        value="@(filter.To?.ToString("yyyy-MM-dd") ?? "")" />
             </div>
-            <div class="col-md-1">
-                <label class="form-label fw-semibold" style="font-size:13px">@T.Get("Limit", lang)</label>
-                <select name="take" class="form-select form-select-sm">
+            <div class="col-auto col-sm-4">
+                <label class="alog-filter-label">@T.Get("Limit", lang)</label>
+                <select name="take" class="form-select form-select-sm" style="width:80px">
                     @foreach (var n in new[] { 50, 100, 200, 500 })
                     {
                         <option value="@n" selected="@(filter.Take == n ? "selected" : null)">@n</option>
                     }
                 </select>
             </div>
-            <div class="col-md-1 d-flex gap-2">
-                <button type="submit" class="btn btn-primary btn-sm px-3">
-                    <i class="bi bi-filter"></i> @T.Get("Filter", lang)
+            <div class="col-auto d-flex gap-2 align-self-end">
+                <button type="submit" class="alog-filter-btn alog-filter-btn-primary">
+                    <i class="bi bi-funnel"></i>@T.Get("Filter", lang)
                 </button>
-                <a asp-action="ActivityLog" class="btn btn-outline-secondary btn-sm px-3">
-                    <i class="bi bi-x-circle"></i> @T.Get("Clear", lang)
+                <a asp-action="ActivityLog" class="alog-filter-btn">
+                    <i class="bi bi-x-lg"></i>@T.Get("Clear", lang)
                 </a>
             </div>
         </form>
@@ -91,16 +97,16 @@
 </div>
 
 @* Log table *@
-<div class="card shadow-sm">
+<div class="card border-0 shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" style="font-size:13.5px">
+            <table class="table table-hover align-middle mb-0 alog-table">
                 <thead class="table-light">
                     <tr>
-                        <th style="width:155px">@T.Get("Time", lang)</th>
+                        <th style="width:148px">@T.Get("Time", lang)</th>
                         <th>@T.Get("User", lang)</th>
-                        <th style="width:90px" class="text-center">@T.Get("Action", lang)</th>
-                        <th style="width:100px" class="text-center">@T.Get("Entity", lang)</th>
+                        <th class="text-center" style="width:110px">@T.Get("Action", lang)</th>
+                        <th class="text-center" style="width:120px">@T.Get("Entity", lang)</th>
                         <th>@T.Get("Name / Number", lang)</th>
                     </tr>
                 </thead>
@@ -109,39 +115,46 @@
                     {
                         <tr>
                             <td colspan="5" class="text-center text-muted py-5">
-                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                                @T.Get("No activity records", lang)
+                                <div style="width:52px;height:52px;border-radius:50%;background:var(--bg-surface-muted);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                                    <i class="bi bi-journal-x" style="font-size:1.4rem;color:var(--text-muted-c)"></i>
+                                </div>
+                                <div style="font-size:.9rem">@T.Get("No activity records", lang)</div>
                             </td>
                         </tr>
                     }
                     @foreach (var log in Model)
                     {
-                        var localTime = log.Timestamp.ToLocalTime();
-                        var color = actionColors.TryGetValue(log.Action, out var c) ? c : "secondary";
+                        var localTime   = log.Timestamp.ToLocalTime();
+                        var meta        = actionMeta.TryGetValue(log.Action, out var m) ? m : (icon: "bi-circle-fill", cls: "alog-act-muted");
                         var displayName = !string.IsNullOrEmpty(log.UserName) ? log.UserName : log.UserEmail;
+                        var initials    = (displayName ?? "?")[0].ToString().ToUpper();
+
                         <tr>
-                            <td class="text-muted" style="font-size:12px;white-space:nowrap">
-                                <div>@localTime.ToString("yyyy-MM-dd")</div>
-                                <div>@localTime.ToString("HH:mm:ss")</div>
+                            <td style="white-space:nowrap">
+                                <div class="alog-date">@localTime.ToString("yyyy-MM-dd")</div>
+                                <div class="alog-time">@localTime.ToString("HH:mm:ss")</div>
                             </td>
                             <td>
-                                <div class="fw-semibold">@displayName</div>
-                                @if (displayName != log.UserEmail)
-                                {
-                                    <div class="text-muted" style="font-size:11px">@log.UserEmail</div>
-                                }
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="alog-avatar">@initials</div>
+                                    <div>
+                                        <div class="alog-username">@displayName</div>
+                                        @if (displayName != log.UserEmail)
+                                        {
+                                            <div class="alog-email">@log.UserEmail</div>
+                                        }
+                                    </div>
+                                </div>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-@color">
-                                    @T.Get(log.Action, lang)
+                                <span class="alog-act-badge @meta.cls">
+                                    <i class="bi @meta.icon"></i>@T.Get(log.Action, lang)
                                 </span>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-light text-dark border">
-                                    @T.Get(log.EntityType, lang)
-                                </span>
+                                <span class="alog-entity-badge">@T.Get(log.EntityType, lang)</span>
                             </td>
-                            <td class="fw-semibold">@log.EntityName</td>
+                            <td class="alog-entity-name">@log.EntityName</td>
                         </tr>
                     }
                 </tbody>
@@ -149,3 +162,93 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+<style>
+/* ── Page icon & count chip ──────────────────────────────────────────────── */
+.alog-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 10px;
+    background: rgba(10,41,71,.1); color: var(--text-primary, #0a2947);
+    font-size: 1.1rem; flex-shrink: 0;
+}
+.alog-count-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff);
+    color: var(--text-primary, #0a2947);
+}
+
+/* ── Filter bar ──────────────────────────────────────────────────────────── */
+.alog-filter-label {
+    display: block; font-size: .75rem; font-weight: 600;
+    color: var(--text-muted-c, #64748b); margin-bottom: 4px;
+    text-transform: uppercase; letter-spacing: .03em;
+}
+.alog-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 14px; border-radius: 8px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff);
+    color: var(--text-primary, #0a2947); text-decoration: none; cursor: pointer;
+    transition: background .15s, box-shadow .15s;
+    white-space: nowrap;
+}
+.alog-filter-btn:hover {
+    background: var(--bg-surface-muted, #f1f5f9);
+    box-shadow: 0 2px 6px rgba(0,0,0,.07);
+    color: var(--text-primary, #0a2947); text-decoration: none;
+}
+.alog-filter-btn-primary {
+    background: var(--text-primary, #0a2947); color: #fff;
+    border-color: var(--text-primary, #0a2947);
+}
+.alog-filter-btn-primary:hover {
+    background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25);
+}
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.alog-table { font-size: .84rem; }
+
+.alog-date {
+    font-size: .82rem; font-weight: 600;
+    color: var(--text-primary, #0a2947);
+}
+.alog-time {
+    font-size: .74rem; color: var(--text-muted-c, #64748b);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Mini avatar in user column */
+.alog-avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(10,41,71,.12);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-primary, #0a2947); font-weight: 700; font-size: .75rem;
+}
+.alog-username { font-weight: 600; font-size: .84rem; color: var(--text-primary, #0a2947); }
+.alog-email    { font-size: .72rem; color: var(--text-muted-c, #64748b); }
+
+/* Action badge */
+.alog-act-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+}
+.alog-act-green { background: rgba(16,185,129,.1);  border-color: rgba(16,185,129,.3);  color: #059669; }
+.alog-act-amber { background: rgba(245,158,11,.1);  border-color: rgba(245,158,11,.3);  color: #b45309; }
+.alog-act-red   { background: rgba(239,68,68,.1);   border-color: rgba(239,68,68,.3);   color: #dc2626; }
+.alog-act-muted { background: var(--bg-surface-muted); border-color: var(--border-color); color: var(--text-muted-c); }
+
+/* Entity badge */
+.alog-entity-badge {
+    display: inline-block; padding: 2px 10px; border-radius: 6px; font-size: .75rem; font-weight: 500;
+    background: var(--bg-surface-muted, #f1f5f9);
+    border: 1px solid var(--border-color, #e2e8f0);
+    color: var(--text-primary, #0a2947);
+}
+
+.alog-entity-name { font-weight: 600; color: var(--text-primary, #0a2947); }
+</style>
+}

@@ -16,33 +16,32 @@
     int totalCount    = ViewBag.TotalCount ?? 0;
 }
 
-@section Scripts {
-<script>
-function toggleBankField(rowId, method) {
-    var row = document.getElementById(rowId);
-    if (!row) return;
-    row.style.display = method === 'BankTransfer' ? '' : 'none';
-    var sel = row.querySelector('select');
-    if (sel) sel.required = method === 'BankTransfer';
-}
-</script>
-}
-
-<div class="d-flex align-items-center mb-4 gap-3">
-    <h2 class="mb-0">
-        <i class="bi bi-cash-stack text-info me-2"></i>
-        @(isAr  ? "سندات الصرف للناقلين" : "Carrier Payment Vouchers")
-    </h2>
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="cp-page-ico"><i class="bi bi-cash-stack"></i></span>
+        <div>
+            <h2 class="mb-0">@(isAr ? "سندات الصرف للناقلين" : "Carrier Payment Vouchers")</h2>
+            <div class="cp-page-sub">@(isAr ? "تسجيل وتتبع مدفوعات الناقلين" : "Record and track carrier payments")</div>
+        </div>
+    </div>
+    @if (totalCount > 0)
+    {
+        <span class="cp-count-chip">
+            <i class="bi bi-receipt me-1"></i>@totalCount
+            <span class="fw-normal opacity-75">@(isAr ? "سند" : "vouchers")</span>
+        </span>
+    }
 </div>
 
-<!-- Carrier selector -->
-<div class="card mb-4">
+@* ── Carrier selector ───────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
         <form method="get" class="row g-3 align-items-end">
             <div class="col-md-5">
-                <label class="form-label fw-semibold">@(isAr  ? "الناقل" : "Carrier")</label>
+                <label class="cp-filter-label">@(isAr ? "الناقل" : "Carrier")</label>
                 <select name="carrierId" class="form-select">
-                    <option value="">— @(isAr  ? "اختر الناقل" : "Select a carrier") —</option>
+                    <option value="">— @(isAr ? "اختر الناقل" : "Select a carrier") —</option>
                     @foreach (var c in carriers)
                     {
                         if (c.Id == selCarrierId)
@@ -52,61 +51,74 @@ function toggleBankField(rowId, method) {
                     }
                 </select>
             </div>
-            <div class="col-md-3">
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-search me-1"></i>@(isAr  ? "عرض" : "View")
+            <div class="col-auto">
+                <button type="submit" class="cp-filter-btn cp-filter-btn-primary">
+                    <i class="bi bi-search"></i>@(isAr ? "عرض" : "View")
                 </button>
+                @if (selCarrierId.HasValue)
+                {
+                    <a asp-action="CarrierPayments" class="cp-filter-btn ms-2">
+                        <i class="bi bi-x-lg"></i>@(isAr ? "الكل" : "All")
+                    </a>
+                }
             </div>
         </form>
     </div>
 </div>
 
+@* ── New payment form ───────────────────────────────────────────────────── *@
 @if (selCarrier != null)
 {
-    <!-- Create new payment form -->
-    <div class="card mb-4 border-info">
-        <div class="card-header bg-info text-white">
-            <strong><i class="bi bi-plus-circle me-1"></i>@(isAr  ? "إضافة سند صرف" : "New Payment Voucher")</strong>
+    <div class="cp-form-card mb-4">
+        <div class="cp-form-hd">
+            <div class="cp-form-ico"><i class="bi bi-plus-lg"></i></div>
+            <div>
+                <div class="cp-form-title">@(isAr ? "إضافة سند صرف" : "New Payment Voucher")</div>
+                <div class="cp-form-sub">@selCarrier.Name</div>
+            </div>
         </div>
-        <div class="card-body">
+        <div class="cp-form-body">
             <form asp-action="CreateCarrierPayment" method="post">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="CarrierId" value="@selCarrier.Id" />
                 <div class="row g-3 align-items-end">
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">@(isAr  ? "التاريخ" : "Date")</label>
-                        <input type="date" name="Date" class="form-control"
+                    <div class="col-md-2">
+                        <label class="cp-label">@(isAr ? "التاريخ" : "Date")</label>
+                        <input type="date" name="Date" class="form-control form-control-sm"
                                value="@newDto.Date.ToString("yyyy-MM-dd")"
                                max="@DateTime.Today.ToString("yyyy-MM-dd")" required />
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">@(isAr  ? "طريقة الدفع" : "Payment Method")</label>
-                        <select name="PaymentMethod" id="cpmPaymentMethod" class="form-select" required
+                    <div class="col-md-2">
+                        <label class="cp-label">@(isAr ? "طريقة الدفع" : "Payment Method")</label>
+                        <select name="PaymentMethod" id="cpmPaymentMethod" class="form-select form-select-sm" required
                                 onchange="toggleBankField('cpmBankRow', this.value)">
-                            <option value="Cash">@(isAr  ? "نقدي" : "Cash")</option>
-                            <option value="BankTransfer">@(isAr  ? "تحويل بنكي" : "Bank Transfer")</option>
+                            <option value="Cash">@(isAr ? "نقدي" : "Cash")</option>
+                            <option value="BankTransfer">@(isAr ? "تحويل بنكي" : "Bank Transfer")</option>
                         </select>
                     </div>
-                    <div class="col-md-3" id="cpmBankRow" style="display:none">
-                        <label class="form-label fw-semibold">@(isAr  ? "البنك" : "Bank")</label>
-                        <select name="BankName" id="cpmBankName" class="form-select">
-                            <option value="AlRajhi">@(isAr  ? "بنك الراجحي" : "Al-Rajhi Bank")</option>
-                            <option value="Inma">@(isAr  ? "بنك الإنماء" : "Inma Bank")</option>
+                    <div class="col-md-2" id="cpmBankRow" style="display:none">
+                        <label class="cp-label">@(isAr ? "البنك" : "Bank")</label>
+                        <select name="BankName" id="cpmBankName" class="form-select form-select-sm">
+                            <option value="AlRajhi">@(isAr ? "بنك الراجحي" : "Al-Rajhi Bank")</option>
+                            <option value="Inma">@(isAr ? "بنك الإنماء" : "Inma Bank")</option>
                         </select>
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">@(isAr  ? "المبلغ" : "Amount")</label>
-                        <input type="number" name="Amount" class="form-control"
-                               step="0.01" min="0.01" placeholder="0.00" required />
+                    <div class="col-md-2">
+                        <label class="cp-label">@(isAr ? "المبلغ" : "Amount")</label>
+                        <div class="cp-amount-wrap">
+                            <span class="cp-sar"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;opacity:.6"></span>
+                            <input type="number" name="Amount" class="cp-amount-input"
+                                   step="0.01" min="0.01" placeholder="0.00" required />
+                        </div>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label fw-semibold">@(isAr  ? "ملاحظات" : "Notes")</label>
-                        <input type="text" name="Notes" class="form-control"
-                               placeholder="@(isAr  ? "اختياري" : "Optional")" />
+                        <label class="cp-label">@(isAr ? "ملاحظات" : "Notes")</label>
+                        <input type="text" name="Notes" class="form-control form-control-sm"
+                               placeholder="@(isAr ? "اختياري" : "Optional")" />
                     </div>
-                    <div class="col-12">
-                        <button type="submit" class="btn btn-info">
-                            <i class="bi bi-save me-1"></i>@(isAr  ? "حفظ سند الصرف" : "Save Payment")
+                    <div class="col-auto">
+                        <button type="submit" class="cp-save-btn">
+                            <i class="bi bi-floppy me-1"></i>@(isAr ? "حفظ السند" : "Save Voucher")
                         </button>
                     </div>
                 </div>
@@ -115,79 +127,110 @@ function toggleBankField(rowId, method) {
     </div>
 }
 
+@* ── Payments list ──────────────────────────────────────────────────────── *@
 @if (Model.Count == 0)
 {
-    <div class="card">
-        <div class="card-body text-center text-muted py-5">
-            <i class="bi bi-inbox display-4 d-block mb-2"></i>
-            @(isAr  ? "لا توجد سندات صرف" : "No payment vouchers found")
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <div style="width:52px;height:52px;border-radius:50%;background:var(--bg-surface-muted,#f1f5f9);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                <i class="bi bi-cash-stack" style="font-size:1.4rem;color:var(--text-muted-c,#94a3b8)"></i>
+            </div>
+            <div style="font-size:.9rem;color:var(--text-muted-c,#64748b)">@(isAr ? "لا توجد سندات صرف" : "No payment vouchers found")</div>
         </div>
     </div>
 }
 else
 {
-    <!-- Summary bar -->
-    <div class="card mb-3 border-0" style="background:var(--bg-surface-alt)">
-        <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
-            <span class="text-muted">@(isAr  ? "إجمالي المدفوعات:" : "Total Paid:")</span>
-            <span class="fw-bold fs-5 text-info">@T.Sar(totalPaid)</span>
+    @* Total strip *@
+    <div class="cp-total-strip mb-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="cp-total-ico"><i class="bi bi-wallet2"></i></div>
+            <div>
+                <div class="cp-total-label">@(isAr ? "إجمالي المدفوعات" : "Total Paid")</div>
+                <div class="cp-total-val">@T.Sar(totalPaid)</div>
+            </div>
         </div>
+        @if (selCarrier != null)
+        {
+            <div class="d-flex align-items-center gap-2">
+                <div class="cp-carrier-avatar">@selCarrier.Name[0].ToString().ToUpper()</div>
+                <span class="cp-carrier-name">@selCarrier.Name</span>
+            </div>
+        }
     </div>
 
-    <div class="card">
-        <div class="card-header">
-            <strong>@(isAr  ? "سجل المدفوعات" : "Payment Records")@(selCarrier != null  ? $" — {selCarrier.Name}" : "")</strong>
+    <div class="card border-0 shadow-sm">
+        <div class="card-header d-flex align-items-center justify-content-between py-2"
+             style="background:var(--bg-surface,#fff);border-bottom:1px solid var(--border-color,#e2e8f0)">
+            <span class="cp-table-title">
+                <i class="bi bi-table me-2 opacity-50"></i>@(isAr ? "سجل المدفوعات" : "Payment Records")
+            </span>
         </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 cp-table">
                 <thead class="table-light">
                     <tr>
-                        <th>@(isAr  ? "رقم السند" : "Ref #")</th>
-                        <th>@(isAr  ? "التاريخ" : "Date")</th>
+                        <th>@(isAr ? "رقم السند" : "Ref #")</th>
+                        <th>@(isAr ? "التاريخ" : "Date")</th>
                         @if (selCarrier == null)
                         {
-                            <th>@(isAr  ? "الناقل" : "Carrier")</th>
+                            <th>@(isAr ? "الناقل" : "Carrier")</th>
                         }
-                        <th>@(isAr  ? "طريقة الدفع" : "Method")</th>
-                        <th class="text-end">@(isAr  ? "المبلغ" : "Amount")</th>
-                        <th>@(isAr  ? "ملاحظات" : "Notes")</th>
-                        <th></th>
+                        <th>@(isAr ? "طريقة الدفع" : "Method")</th>
+                        <th class="text-end">@(isAr ? "المبلغ" : "Amount")</th>
+                        <th>@(isAr ? "ملاحظات" : "Notes")</th>
+                        <th class="text-center" style="width:90px">@(isAr ? "الإجراءات" : "Actions")</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var p in Model)
                     {
-                        <tr>
-                            <td><span class="fw-semibold text-info">@p.ReferenceNumber</span></td>
-                            <td>@p.Date.ToString("yyyy-MM-dd")</td>
+                        <tr class="cp-row">
+                            <td><span class="cp-ref-num">@p.ReferenceNumber</span></td>
+                            <td class="cp-date">@p.Date.ToString("yyyy-MM-dd")</td>
                             @if (selCarrier == null)
                             {
-                                <td>@p.CarrierName</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="cp-mini-avatar">@(p.CarrierName?[0].ToString().ToUpper() ?? "?")</div>
+                                        <span class="cp-carrier-cell">@p.CarrierName</span>
+                                    </div>
+                                </td>
                             }
                             <td>
                                 @if (p.PaymentMethod == PaymentMethod.Cash)
-                                { <span class="badge bg-success">@(isAr  ? "نقدي" : "Cash")</span> }
+                                {
+                                    <span class="cp-method-badge cp-method-cash">
+                                        <i class="bi bi-cash"></i>@(isAr ? "نقدي" : "Cash")
+                                    </span>
+                                }
                                 else
                                 {
-                                    <span class="badge bg-primary">@(isAr  ? "تحويل بنكي" : "Bank Transfer")</span>
-                                    @if (!string.IsNullOrEmpty(p.BankNameDisplay))
-                                    { <span class="badge bg-info text-dark ms-1">@p.BankNameDisplay</span> }
+                                    <div class="d-flex flex-column gap-1">
+                                        <span class="cp-method-badge cp-method-bank">
+                                            <i class="bi bi-bank"></i>@(isAr ? "تحويل بنكي" : "Bank Transfer")
+                                        </span>
+                                        @if (!string.IsNullOrEmpty(p.BankNameDisplay))
+                                        {
+                                            <span class="cp-bank-sub">@p.BankNameDisplay</span>
+                                        }
+                                    </div>
                                 }
                             </td>
-                            <td class="text-end fw-semibold">@T.Sar(p.Amount)</td>
-                            <td class="text-muted small">@p.Notes</td>
-                            <td class="text-end">
-                                <div class="d-flex gap-1 justify-content-end">
-                                    <a asp-action="PrintCarrierPayment" asp-route-id="@p.Id"
-                                       class="btn btn-sm btn-outline-info" target="_blank">
+                            <td class="text-end cp-amount">@T.Sar(p.Amount)</td>
+                            <td class="cp-notes">@p.Notes</td>
+                            <td class="text-center">
+                                <div class="cp-acts">
+                                    <a asp-action="PrintCarrierPayment" asp-route-id="@p.Id" target="_blank"
+                                       class="cp-act cp-act-blue" title="@(isAr ? "طباعة" : "Print")">
                                         <i class="bi bi-printer"></i>
                                     </a>
-                                    <form asp-action="DeleteCarrierPayment" method="post" class="d-inline"
-                                          data-confirm="@(isAr  ? "هل أنت متأكد من حذف هذا السند؟" : "Delete this payment?")">
+                                    <form asp-action="DeleteCarrierPayment" method="post" style="display:contents"
+                                          data-confirm="@(isAr ? "هل أنت متأكد من حذف هذا السند؟" : "Delete this payment?")">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@p.Id" />
                                         <input type="hidden" name="carrierId" value="@p.CarrierId" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <button type="submit" class="cp-act cp-act-red" title="@(isAr ? "حذف" : "Delete")">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     </form>
@@ -196,10 +239,10 @@ else
                         </tr>
                     }
                 </tbody>
-                <tfoot class="table-light fw-bold">
-                    <tr>
-                        <td colspan="@(selCarrier == null  ? 4 : 3)">@(isAr  ? "الإجمالي" : "Total")</td>
-                        <td class="text-end text-info">@T.Sar(totalPaid)</td>
+                <tfoot>
+                    <tr class="cp-tfoot">
+                        <td colspan="@(selCarrier == null ? 4 : 3)" class="fw-semibold">@(isAr ? "الإجمالي" : "Total")</td>
+                        <td class="text-end cp-tfoot-val">@T.Sar(totalPaid)</td>
                         <td colspan="2"></td>
                     </tr>
                 </tfoot>
@@ -218,30 +261,215 @@ else
             </span>
             <nav>
                 <ul class="pagination mb-0" style="gap:4px;">
-                    <li class="page-item @(page == 1  ? "disabled" : "")">
+                    <li class="page-item @(page == 1 ? "disabled" : "")">
                         <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                            style="background:#f8f9fa;color:#495057;"
                            asp-action="CarrierPayments" asp-route-page="@(page - 1)" asp-route-carrierId="@selCarrierId">
-                            <i class="bi bi-chevron-@(isAr  ? "right" : "left")"></i>
+                            <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
                         </a>
                     </li>
                     @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
                     {
                         <li class="page-item">
                             <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                               style="@(p == page  ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                               style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
                                asp-action="CarrierPayments" asp-route-page="@p" asp-route-carrierId="@selCarrierId">@p</a>
                         </li>
                     }
-                    <li class="page-item @(page == totalPages  ? "disabled" : "")">
+                    <li class="page-item @(page == totalPages ? "disabled" : "")">
                         <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                            style="background:#f8f9fa;color:#495057;"
                            asp-action="CarrierPayments" asp-route-page="@(page + 1)" asp-route-carrierId="@selCarrierId">
-                            <i class="bi bi-chevron-@(isAr  ? "left" : "right")"></i>
+                            <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
                         </a>
                     </li>
                 </ul>
             </nav>
         </div>
     }
+}
+
+@section Scripts {
+<script>
+function toggleBankField(rowId, method) {
+    var row = document.getElementById(rowId);
+    if (!row) return;
+    row.style.display = method === 'BankTransfer' ? '' : 'none';
+    var sel = row.querySelector('select');
+    if (sel) sel.required = method === 'BankTransfer';
+}
+</script>
+<style>
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.cp-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(6,182,212,.12); color: #0891b2; font-size: 1.2rem;
+}
+.cp-page-sub  { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.cp-count-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+}
+
+/* ── Filter bar ──────────────────────────────────────────────────────────── */
+.cp-filter-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+    text-transform: uppercase; letter-spacing: .04em;
+}
+.cp-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 16px; border-radius: 8px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: background .15s, box-shadow .15s;
+}
+.cp-filter-btn:hover { background: var(--bg-surface-muted, #f1f5f9); color: var(--text-primary, #0a2947); text-decoration: none; }
+.cp-filter-btn-primary { background: var(--text-primary, #0a2947); color: #fff; border-color: var(--text-primary, #0a2947); }
+.cp-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
+
+/* ── New payment form card ───────────────────────────────────────────────── */
+.cp-form-card {
+    border: 1px solid var(--border-color, #e2e8f0); border-radius: 6px;
+    overflow: hidden; background: var(--bg-surface, #fff);
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+.cp-form-hd {
+    display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+    background: rgba(6,182,212,.07); border-bottom: 1px solid var(--border-color, #e2e8f0);
+    border-inline-start: 4px solid #0891b2;
+}
+.cp-form-ico {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    background: rgba(6,182,212,.15); color: #0891b2;
+    display: flex; align-items: center; justify-content: center; font-size: .95rem;
+}
+.cp-form-title { font-weight: 700; font-size: .9rem; color: var(--text-primary, #0a2947); }
+.cp-form-sub   { font-size: .75rem; color: var(--text-muted-c, #64748b); margin-top: 1px; }
+.cp-form-body  { padding: 18px; }
+
+.cp-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+    text-transform: uppercase; letter-spacing: .04em;
+}
+
+/* Amount input */
+.cp-amount-wrap {
+    display: flex; align-items: center;
+    border: 1px solid var(--border-color, #dee2e6); border-radius: 6px;
+    overflow: hidden; background: var(--bg-surface, #fff);
+    transition: border-color .15s, box-shadow .15s;
+}
+.cp-amount-wrap:focus-within {
+    border-color: #0891b2;
+    box-shadow: 0 0 0 3px rgba(6,182,212,.12);
+}
+.cp-sar {
+    display: flex; align-items: center; padding: 0 9px;
+    border-inline-end: 1px solid var(--border-color, #dee2e6);
+    background: var(--bg-surface-alt, #f8fafc); height: 31px; flex-shrink: 0;
+}
+.cp-amount-input {
+    border: none; outline: none; background: transparent;
+    width: 100%; padding: 5px 9px; font-size: .88rem; font-weight: 600;
+    color: var(--text-primary, #0a2947);
+}
+.cp-amount-input::-webkit-inner-spin-button,
+.cp-amount-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.cp-amount-input[type=number] { -moz-appearance: textfield; }
+
+.cp-save-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 20px; border-radius: 9px; font-size: .86rem; font-weight: 600;
+    background: var(--text-primary, #0a2947); color: #fff; border: none; cursor: pointer;
+    transition: background .15s, box-shadow .15s;
+}
+.cp-save-btn:hover { background: #0d3560; box-shadow: 0 4px 12px rgba(10,41,71,.3); }
+
+/* ── Total strip ─────────────────────────────────────────────────────────── */
+.cp-total-strip {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    padding: 14px 18px; border-radius: 6px;
+    background: var(--bg-surface, #fff); border: 1px solid var(--border-color, #e2e8f0);
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+.cp-total-ico {
+    width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
+    background: rgba(6,182,212,.1); color: #0891b2;
+    display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+}
+.cp-total-label { font-size: .78rem; font-weight: 600; color: var(--text-muted-c, #64748b); }
+.cp-total-val   { font-size: 1.3rem; font-weight: 800; color: #0891b2; font-variant-numeric: tabular-nums; }
+.cp-carrier-avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(6,182,212,.12); color: #0891b2;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .78rem;
+}
+.cp-carrier-name { font-weight: 600; font-size: .9rem; color: var(--text-primary, #0a2947); }
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.cp-table-title { font-size: .84rem; font-weight: 600; color: var(--text-primary, #0a2947); }
+.cp-table       { font-size: .84rem; }
+
+.cp-ref-num {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 6px; font-size: .78rem; font-weight: 700;
+    background: rgba(6,182,212,.1); border: 1px solid rgba(6,182,212,.25); color: #0891b2;
+    letter-spacing: .02em;
+}
+.cp-date  { color: var(--text-secondary, #334155); font-variant-numeric: tabular-nums; }
+.cp-notes { font-size: .78rem; color: var(--text-muted-c, #64748b); }
+
+.cp-mini-avatar {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(6,182,212,.12); color: #0891b2;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .7rem;
+}
+.cp-carrier-cell { font-weight: 500; color: var(--text-primary, #0a2947); }
+
+/* Payment method badges */
+.cp-method-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 10px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+}
+.cp-method-cash { background: rgba(16,185,129,.1); border-color: rgba(16,185,129,.3); color: #059669; }
+.cp-method-bank { background: rgba(59,130,246,.1);  border-color: rgba(59,130,246,.3);  color: #2563eb; }
+.cp-bank-sub    { font-size: .72rem; color: var(--text-muted-c, #64748b); padding-inline-start: 2px; }
+
+.cp-amount { font-weight: 700; color: var(--text-primary, #0a2947); font-variant-numeric: tabular-nums; }
+
+/* Table footer */
+.cp-tfoot     { background: var(--bg-surface-muted, #f8fafc) !important; }
+.cp-tfoot-val { font-size: 1rem; font-weight: 800; color: #0891b2; font-variant-numeric: tabular-nums; }
+
+/* Hover-reveal actions */
+.cp-acts {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    opacity: 0; transition: opacity .15s;
+}
+.cp-row:hover .cp-acts { opacity: 1; }
+.cp-act {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 7px;
+    border: none; background: transparent; cursor: pointer;
+    font-size: .82rem; transition: background .12s, color .12s;
+    color: var(--text-muted-c, #64748b); text-decoration: none;
+}
+.cp-act-blue:hover { background: rgba(59,130,246,.12); color: #2563eb; }
+.cp-act-red:hover  { background: rgba(239,68,68,.12);  color: #dc2626; }
+</style>
 }

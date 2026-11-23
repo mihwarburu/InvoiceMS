@@ -1,167 +1,193 @@
 @model List<InvoiceMS.Web.Controllers.UserRowViewModel>
 @using InvoiceMS.Web.Helpers
 @{
-    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
-    ViewData["Title"] = T.Get("User Management", lang);
-    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var lang           = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr           = lang.StartsWith("ar");
+    ViewData["Title"]  = T.Get("User Management", lang);
+    var currentUserId     = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     var currentIsSuperAdmin = User.IsInRole("SuperAdmin");
+
+    var pendingCount = Model.Count(u => u.IsPendingApproval);
+    var activeCount  = Model.Count(u => u.IsActive && !u.IsPendingApproval);
+    var totalCount   = Model.Count;
 }
 
-@{
-    var pendingCount = Model.Count(u => u.IsPendingApproval);
-}
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-    <h2>@T.Get("User Management", lang)</h2>
-    <div class="d-flex gap-2 align-items-center">
+    <div>
+        <h2 class="mb-0 d-flex align-items-center gap-2">
+            <span class="usr-page-ico"><i class="bi bi-people-fill"></i></span>
+            @T.Get("User Management", lang)
+        </h2>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <div class="usr-stat-chip">
+            <i class="bi bi-people me-1"></i>@totalCount <span class="usr-stat-label">@(isAr ? "مستخدم" : "users")</span>
+        </div>
+        <div class="usr-stat-chip usr-stat-green">
+            <i class="bi bi-check-circle me-1"></i>@activeCount <span class="usr-stat-label">@(isAr ? "نشط" : "active")</span>
+        </div>
         @if (pendingCount > 0)
         {
-            <span class="badge fs-6" style="background:#92400e">
-                <i class="bi bi-hourglass-split me-1"></i>
-                @pendingCount @(lang.StartsWith("ar") ? "بانتظار الموافقة" : "pending approval")
-            </span>
+            <div class="usr-stat-chip usr-stat-warn">
+                <i class="bi bi-hourglass-split me-1"></i>@pendingCount <span class="usr-stat-label">@(isAr ? "بانتظار الموافقة" : "pending")</span>
+            </div>
         }
-        <span class="badge bg-secondary fs-6">@Model.Count @T.Get("Users", lang)</span>
     </div>
 </div>
 
-<div class="card shadow-sm">
+@if (pendingCount > 0)
+{
+    <div class="alert d-flex align-items-center gap-2 mb-4" style="background:rgba(146,64,14,.08);border:1px solid rgba(146,64,14,.2);border-radius:10px;color:#92400e">
+        <i class="bi bi-hourglass-split fs-5"></i>
+        <span>
+            @if (isAr)
+            { <strong>@pendingCount @(pendingCount == 1 ? "مستخدم ينتظر" : "مستخدمون ينتظرون")</strong><text> الموافقة — راجع الصف المميز أدناه.</text> }
+            else
+            { <strong>@pendingCount @(pendingCount == 1 ? "user is" : "users are")</strong><text> awaiting approval — review the highlighted row(s) below.</text> }
+        </span>
+    </div>
+}
+
+<div class="card border-0 shadow-sm">
     <div class="card-body p-0">
         <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
-                <tr>
-                    <th style="width:40px"></th>
-                    <th>@T.Get("Full Name", lang)</th>
-                    <th>@T.Get("Email", lang)</th>
-                    <th>@(lang.StartsWith("ar")  ? "رقم الجوال" : "Phone Number")</th>
-                    <th class="text-center">@(lang.StartsWith("ar")  ? "رمز OTP" : "OTP")</th>
-                    <th class="text-center">@T.Get("Role", lang)</th>
-                    <th class="text-center">@T.Get("Status", lang)</th>
-                    <th class="text-center">@T.Get("Actions", lang)</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var user in Model)
-                {
-                    var isSelf = user.Id == currentUserId;
-                    var initials = !string.IsNullOrEmpty(user.FullName)
-                        ? user.FullName[0].ToString().ToUpper()
-                        : user.Email[0].ToString().ToUpper();
-                    var avatarStyle = string.IsNullOrEmpty(user.AvatarPath) ? "display:none" : "";
-                    var avatarBg = user.IsSuperAdmin ? "#7c3aed"
-                                 : user.IsAdmin      ? "var(--clr-admin)"
-                                                     : "var(--sidebar-active-bg)";
-                    var targetProtected = user.IsSuperAdmin && !currentIsSuperAdmin;
-                    <tr class="@(user.IsPendingApproval ? "table-warning" : !user.IsActive ? "table-secondary text-muted" : "")">
-                        <td>
-                            <div style="position:relative;width:36px;height:36px">
-                                <div style="position:absolute;inset:0;z-index:0;border-radius:50%;
-                                            background:@avatarBg;
-                                            display:flex;align-items:center;justify-content:center;
-                                            color:white;font-weight:700;font-size:14px">
-                                    @initials
-                                </div>
-                                <img src="@(user.AvatarPath ?? "")"
-                                     loading="lazy"
-                                     style="position:absolute;inset:0;z-index:1;width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);@avatarStyle"
-                                     onerror="this.style.display='none'" />
-                            </div>
-                        </td>
-                        <td>
-                            <span class="fw-semibold">
-                                @(string.IsNullOrEmpty(user.FullName)  ? "—" : user.FullName)
-                            </span>
-                            @if (isSelf)
-                            { <span class="badge bg-info ms-1" style="font-size:10px">@T.Get("You", lang)</span> }
-                        </td>
-                        <td class="text-muted" style="font-size:13px">@user.Email</td>
-                        <td style="font-size:13px">
-                            @if (!string.IsNullOrEmpty(user.PhoneNumber))
-                            {
-                                <span><i class="bi bi-phone me-1 text-muted"></i>@user.PhoneNumber</span>
-                            }
-                            else
-                            {
-                                <span class="text-muted">—</span>
-                            }
-                        </td>
-                        <td class="text-center">
-                            @if (!string.IsNullOrEmpty(user.PhoneNumber))
-                            {
-                                <span class="badge bg-success">
-                                    <i class="bi bi-phone-fill me-1"></i>@(lang.StartsWith("ar")  ? "مفعّل" : "On")
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-light text-muted border">@(lang.StartsWith("ar")  ? "معطّل" : "Off")</span>
-                            }
-                        </td>
-                        <td class="text-center">
-                            @if (user.IsSuperAdmin)
-                            { <span class="badge" style="background:#7c3aed">@(lang.StartsWith("ar") ? "سوبر أدمن" : "Super Admin")</span> }
-                            else if (user.IsAdmin)
-                            { <span class="badge bg-admin">@T.Get("Admin", lang)</span> }
-                            else
-                            { <span class="badge bg-secondary">@T.Get("User", lang)</span> }
-                        </td>
-                        <td class="text-center">
-                            @if (user.IsPendingApproval)
-                            { <span class="badge" style="background:#92400e"><i class="bi bi-hourglass-split me-1"></i>@(lang.StartsWith("ar") ? "بانتظار الموافقة" : "Pending Approval")</span> }
-                            else if (user.IsActive)
-                            { <span class="badge bg-success">@T.Get("Active", lang)</span> }
-                            else
-                            { <span class="badge bg-danger">@T.Get("Inactive", lang)</span> }
-                        </td>
-                        <td class="text-center">
-                            <div class="d-flex gap-1 justify-content-center">
-                                @if (!targetProtected)
-                                {
-                                    <a asp-action="Edit" asp-route-id="@user.Id"
-                                       class="btn btn-sm btn-warning">
-                                        <i class="bi bi-pencil"></i> @T.Get("Edit", lang)
-                                    </a>
-                                }
-                                else
-                                {
-                                    <span class="btn btn-sm btn-outline-secondary disabled" title="@(lang.StartsWith("ar") ? "محمي" : "Protected")">
-                                        <i class="bi bi-shield-lock"></i>
-                                    </span>
-                                }
-                                @if (!isSelf && !targetProtected)
-                                {
-                                    <form asp-controller="Admin" asp-action="Impersonate" method="post" class="d-inline no-loader">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@user.Id" />
-                                        <button type="submit" class="btn btn-sm btn-info"
-                                                title="@(lang.StartsWith("ar")  ? "تصفح كهذا المستخدم" : "View as this user")">
-                                            <i class="bi bi-person-fill-gear"></i>
-                                        </button>
-                                    </form>
-                                    <form asp-action="ToggleActive" method="post" class="d-inline">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@user.Id" />
-                                        <button type="submit"
-                                                class="btn btn-sm @(user.IsPendingApproval ? "btn-success" : user.IsActive ? "btn-outline-secondary" : "btn-outline-success")">
-                                            @if (user.IsPendingApproval)
-                                            { <text><i class="bi bi-check-circle"></i> @(lang.StartsWith("ar") ? "موافقة" : "Approve")</text> }
-                                            else if (user.IsActive)
-                                            { <text><i class="bi bi-lock"></i> @T.Get("Deactivate", lang)</text> }
-                                            else
-                                            { <text><i class="bi bi-unlock"></i> @T.Get("Activate", lang)</text> }
-                                        </button>
-                                    </form>
-                                    <button type="button" class="btn btn-sm btn-outline-danger"
-                                            onclick="confirmDelete('@user.Id', '@(user.FullName.Length > 0  ? user.FullName : user.Email)')">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                }
-                            </div>
-                        </td>
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:52px"></th>
+                        <th>@T.Get("Full Name", lang)</th>
+                        <th>@T.Get("Email", lang)</th>
+                        <th>@(isAr ? "الجوال" : "Phone")</th>
+                        <th class="text-center">OTP</th>
+                        <th class="text-center">@T.Get("Role", lang)</th>
+                        <th class="text-center">@T.Get("Status", lang)</th>
+                        <th class="text-center" style="width:130px">@T.Get("Actions", lang)</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var user in Model)
+                    {
+                        var isSelf  = user.Id == currentUserId;
+                        var initials = !string.IsNullOrEmpty(user.FullName)
+                            ? user.FullName[0].ToString().ToUpper()
+                            : user.Email[0].ToString().ToUpper();
+                        var avatarBg = user.IsSuperAdmin ? "#7c3aed"
+                                     : user.IsAdmin      ? "var(--clr-admin, #7c3aed)"
+                                                         : "var(--sidebar-active-bg, #0a2947)";
+                        var targetProtected = user.IsSuperAdmin && !currentIsSuperAdmin;
+
+                        string rowClass = user.IsPendingApproval ? "usr-row-pending"
+                                        : !user.IsActive         ? "usr-row-inactive"
+                                        : "";
+                        <tr class="usr-row @rowClass">
+                            <td>
+                                <div class="usr-avatar" style="--av-bg:@avatarBg">
+                                    <span class="usr-avatar-initials">@initials</span>
+                                    @if (!string.IsNullOrEmpty(user.AvatarPath))
+                                    {
+                                        <img src="@user.AvatarPath" loading="lazy"
+                                             class="usr-avatar-img"
+                                             onerror="this.style.display='none'" />
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <span class="fw-semibold">@(string.IsNullOrEmpty(user.FullName) ? "—" : user.FullName)</span>
+                                    @if (isSelf)
+                                    { <span class="usr-you-badge">@T.Get("You", lang)</span> }
+                                </div>
+                            </td>
+                            <td class="text-muted" style="font-size:.84rem">@user.Email</td>
+                            <td style="font-size:.84rem">
+                                @if (!string.IsNullOrEmpty(user.PhoneNumber))
+                                { <span><i class="bi bi-phone me-1 text-muted" style="font-size:.8rem"></i>@user.PhoneNumber</span> }
+                                else
+                                { <span class="text-muted">—</span> }
+                            </td>
+                            <td class="text-center">
+                                @if (!string.IsNullOrEmpty(user.PhoneNumber))
+                                { <span class="usr-badge usr-badge-green"><i class="bi bi-check2"></i> @(isAr ? "مفعّل" : "On")</span> }
+                                else
+                                { <span class="usr-badge usr-badge-muted">@(isAr ? "معطّل" : "Off")</span> }
+                            </td>
+                            <td class="text-center">
+                                @if (user.IsSuperAdmin)
+                                { <span class="usr-badge" style="background:rgba(124,58,237,.12);color:#7c3aed;border-color:rgba(124,58,237,.25)"><i class="bi bi-shield-fill-check me-1"></i>@(isAr ? "سوبر أدمن" : "Super Admin")</span> }
+                                else if (user.IsAdmin)
+                                { <span class="usr-badge usr-badge-purple"><i class="bi bi-shield-fill me-1"></i>@T.Get("Admin", lang)</span> }
+                                else
+                                { <span class="usr-badge usr-badge-muted"><i class="bi bi-person me-1"></i>@T.Get("User", lang)</span> }
+                            </td>
+                            <td class="text-center">
+                                @if (user.IsPendingApproval)
+                                { <span class="usr-badge usr-badge-warn"><i class="bi bi-hourglass-split me-1"></i>@(isAr ? "بانتظار الموافقة" : "Pending")</span> }
+                                else if (user.IsActive)
+                                { <span class="usr-badge usr-badge-green"><i class="bi bi-check-circle me-1"></i>@T.Get("Active", lang)</span> }
+                                else
+                                { <span class="usr-badge usr-badge-red"><i class="bi bi-x-circle me-1"></i>@T.Get("Inactive", lang)</span> }
+                            </td>
+                            <td class="text-center">
+                                <div class="usr-acts">
+                                    @if (!targetProtected)
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@user.Id"
+                                           class="usr-act" title="@T.Get("Edit", lang)">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="usr-act usr-act-disabled" title="@(isAr ? "محمي" : "Protected")">
+                                            <i class="bi bi-shield-lock"></i>
+                                        </span>
+                                    }
+                                    @if (!isSelf && !targetProtected)
+                                    {
+                                        <form asp-controller="Admin" asp-action="Impersonate" method="post" class="d-inline no-loader">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            <button type="submit" class="usr-act usr-act-blue"
+                                                    title="@(isAr ? "تصفح كهذا المستخدم" : "View as user")">
+                                                <i class="bi bi-person-fill-gear"></i>
+                                            </button>
+                                        </form>
+                                        <form asp-action="ToggleActive" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            @if (user.IsPendingApproval)
+                                            {
+                                                <button type="submit" class="usr-act usr-act-green"
+                                                        title="@(isAr ? "موافقة" : "Approve")">
+                                                    <i class="bi bi-check-circle"></i>
+                                                </button>
+                                            }
+                                            else if (user.IsActive)
+                                            {
+                                                <button type="submit" class="usr-act"
+                                                        title="@T.Get("Deactivate", lang)">
+                                                    <i class="bi bi-lock"></i>
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit" class="usr-act usr-act-green"
+                                                        title="@T.Get("Activate", lang)">
+                                                    <i class="bi bi-unlock"></i>
+                                                </button>
+                                            }
+                                        </form>
+                                        <button type="button" class="usr-act usr-act-red"
+                                                onclick="confirmDelete('@user.Id', '@(user.FullName.Length > 0 ? user.FullName : user.Email)')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
@@ -171,7 +197,9 @@
     <div class="modal-dialog modal-dialog-centered" style="max-width:380px">
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-body text-center py-4 px-4">
-                <div style="font-size:48px;margin-bottom:12px">🗑️</div>
+                <div style="width:60px;height:60px;border-radius:50%;background:rgba(239,68,68,.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+                    <i class="bi bi-trash" style="font-size:1.5rem;color:#ef4444"></i>
+                </div>
                 <h5 class="fw-bold mb-1">@T.Get("Delete User", lang)</h5>
                 <p class="text-muted mb-1" style="font-size:14px">@T.Get("Delete User Confirm", lang)</p>
                 <p class="fw-semibold mb-4" id="deleteUserName"></p>
@@ -183,7 +211,7 @@
                         @Html.AntiForgeryToken()
                         <input type="hidden" id="deleteUserId" name="id" />
                         <button type="submit" class="btn btn-danger px-4">
-                            <i class="bi bi-trash me-1"></i> @T.Get("Delete", lang)
+                            <i class="bi bi-trash me-1"></i>@T.Get("Delete", lang)
                         </button>
                     </form>
                 </div>
@@ -200,4 +228,90 @@
         new bootstrap.Modal(document.getElementById('deleteModal')).show();
     }
 </script>
+<style>
+/* ── Page icon ──────────────────────────────────────────────────────────── */
+.usr-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 10px;
+    background: rgba(10,41,71,.1); color: var(--text-primary, #0a2947);
+    font-size: 1.1rem; flex-shrink: 0;
+}
+
+/* ── Stat chips (header) ─────────────────────────────────────────────────── */
+.usr-stat-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 12px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff);
+    color: var(--text-primary, #0a2947);
+}
+.usr-stat-label { font-weight: 400; opacity: .7; }
+.usr-stat-green { background: rgba(16,185,129,.08); border-color: rgba(16,185,129,.25); color: #059669; }
+.usr-stat-warn  { background: rgba(146,64,14,.08);  border-color: rgba(146,64,14,.25);  color: #92400e; }
+
+/* ── Table rows ─────────────────────────────────────────────────────────── */
+.usr-row-pending  td { background: rgba(245,158,11,.06) !important; }
+.usr-row-inactive td { opacity: .55; }
+
+/* ── Avatar ─────────────────────────────────────────────────────────────── */
+.usr-avatar {
+    position: relative; width: 38px; height: 38px; flex-shrink: 0;
+}
+.usr-avatar-initials {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: var(--av-bg, #0a2947);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 14px; z-index: 0;
+}
+.usr-avatar-img {
+    position: absolute; inset: 0; z-index: 1;
+    width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
+    border: 2px solid var(--border-color, #e5e7eb);
+}
+
+/* ── "You" badge ────────────────────────────────────────────────────────── */
+.usr-you-badge {
+    display: inline-block; padding: 1px 7px; border-radius: 10px;
+    font-size: .7rem; font-weight: 600;
+    background: rgba(6,182,212,.12); color: #0891b2;
+    border: 1px solid rgba(6,182,212,.25);
+}
+
+/* ── Status / role badges ───────────────────────────────────────────────── */
+.usr-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 3px 9px; border-radius: 20px; font-size: .75rem; font-weight: 600;
+    white-space: nowrap;
+    background: var(--bg-surface-muted, #f1f5f9);
+    border: 1px solid var(--border-color, #e2e8f0);
+    color: var(--text-primary, #0a2947);
+}
+.usr-badge-green  { background: rgba(16,185,129,.10); border-color: rgba(16,185,129,.3); color: #059669; }
+.usr-badge-red    { background: rgba(239,68,68,.10);  border-color: rgba(239,68,68,.3);  color: #dc2626; }
+.usr-badge-warn   { background: rgba(146,64,14,.10);  border-color: rgba(146,64,14,.3);  color: #92400e; }
+.usr-badge-purple { background: rgba(124,58,237,.10); border-color: rgba(124,58,237,.25);color: #7c3aed; }
+.usr-badge-muted  { color: var(--text-muted-c, #64748b); }
+
+/* ── Action buttons — hover-reveal ──────────────────────────────────────── */
+.usr-acts {
+    display: flex; gap: 3px; justify-content: center;
+    opacity: 0; transition: opacity .15s;
+}
+.usr-row:hover .usr-acts { opacity: 1; }
+
+.usr-act {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 7px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--text-muted-c, #64748b);
+    cursor: pointer; font-size: .85rem; padding: 0;
+    text-decoration: none; transition: all .15s;
+}
+.usr-act:hover         { background: var(--bg-surface-muted, #f1f5f9); border-color: var(--border-color); color: var(--text-primary, #0a2947); }
+.usr-act-blue:hover    { background: rgba(59,130,246,.1);  border-color: rgba(59,130,246,.35);  color: #3b82f6; }
+.usr-act-green:hover   { background: rgba(16,185,129,.1);  border-color: rgba(16,185,129,.35);  color: #059669; }
+.usr-act-red:hover     { background: rgba(239,68,68,.1);   border-color: rgba(239,68,68,.35);   color: #ef4444; }
+.usr-act-disabled      { cursor: default; opacity: .4; }
+.usr-act-disabled:hover { background: transparent; border-color: transparent; color: var(--text-muted-c); }
+</style>
 }

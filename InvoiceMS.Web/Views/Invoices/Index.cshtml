@@ -12,9 +12,23 @@
     int totalCount  = ViewBag.TotalCount ?? 0;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h2 class="mb-0">@T.Get("Invoices", lang)</h2>
-    <div class="d-flex gap-2 flex-wrap">
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="inv-page-ico"><i class="bi bi-receipt"></i></span>
+        <div>
+            <h2 class="mb-0">@T.Get("Invoices", lang)</h2>
+            <div class="inv-page-sub">@(isAr ? "إدارة الفواتير وعمليات المطابقة" : "Manage invoices and matching operations")</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        @if (totalCount > 0)
+        {
+            <span class="inv-count-chip">
+                <i class="bi bi-receipt me-1"></i>@totalCount
+                <span class="fw-normal opacity-75">@(isAr ? "فاتورة" : "invoices")</span>
+            </span>
+        }
         <a asp-action="ExportPdf"
            asp-route-InvoiceNumber="@filter.InvoiceNumber"
            asp-route-Status="@filter.Status"
@@ -26,8 +40,7 @@
            class="qa-chip" style="--mc:#dc2626;--mc-bg:rgba(220,38,38,.08)">
             <i class="bi bi-file-earmark-pdf"></i>@(isAr ? "تصدير PDF" : "Export PDF")
         </a>
-        <a asp-action="Deleted"
-           class="qa-chip" style="--mc:#dc2626;--mc-bg:rgba(220,38,38,.08)">
+        <a asp-action="Deleted" class="qa-chip" style="--mc:#dc2626;--mc-bg:rgba(220,38,38,.08)">
             <i class="bi bi-trash3"></i>@(isAr ? "المحذوفات" : "Trash")
         </a>
         <a asp-action="Create" asp-route-type="Customer"
@@ -41,107 +54,132 @@
     </div>
 </div>
 
+@* ── Summary cards ──────────────────────────────────────────────────────── *@
 <div class="row g-3 mb-4">
     <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-                <span class="badge bg-body-secondary text-body-secondary mb-2">
-                    @(lang.StartsWith("ar") ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")
-                </span>
-                <h6 class="text-muted mb-1">@(isAr ? "الإجمالي (بدون ضريبة)" : "Total (Excl. Tax)")</h6>
-                <h3 class="mb-0">@T.Num((decimal)ViewBag.GrandTotal) <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="inv-summary-ico" style="--sic:#3b82f6;--sib:rgba(59,130,246,.1)">
+                    <i class="bi bi-currency-exchange"></i>
+                </div>
+                <div>
+                    <div class="inv-summary-label">@(isAr ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")</div>
+                    <div class="inv-summary-sub">@(isAr ? "الإجمالي (بدون ضريبة)" : "Total (Excl. Tax)")</div>
+                    <div class="inv-summary-val">
+                        @T.Num((decimal)ViewBag.GrandTotal)
+                        <small class="inv-summary-unit">
+                            <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:.9em;vertical-align:middle;opacity:.6">
+                        </small>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
     <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-                <span class="badge bg-body-secondary text-body-secondary mb-2">
-                    @(lang.StartsWith("ar") ? "تقرير أوزان الفواتير" : "Invoices Weight Report")
-                </span>
-                <h6 class="text-muted mb-1">@T.Get("Weight", lang)</h6>
-                <h3 class="mb-0">@T.Num(Model.Sum(i => i.Weight), "N3") <small class="fs-6 fw-normal text-muted">@(lang.StartsWith("ar") ? "طن" : "Tons")</small></h3>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="inv-summary-ico" style="--sic:#10b981;--sib:rgba(16,185,129,.1)">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <div>
+                    <div class="inv-summary-label">@(isAr ? "تقرير أوزان الفواتير" : "Invoices Weight Report")</div>
+                    <div class="inv-summary-sub">@T.Get("Weight", lang)</div>
+                    <div class="inv-summary-val">
+                        @T.Num(Model.Sum(i => i.Weight), "N3")
+                        <small class="inv-summary-unit">@(isAr ? "طن" : "Tons")</small>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<div class="card mb-4">
+@* ── Filter card ────────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
         <form method="get">
             <div class="row g-2 align-items-end">
                 <div class="col-md-2">
-                    <label class="form-label small text-muted">@T.Get("Invoice Number", lang)</label>
+                    <label class="inv-filter-label">@T.Get("Invoice Number", lang)</label>
                     <input type="text" name="InvoiceNumber" value="@filter.InvoiceNumber"
-                           class="form-control" placeholder="@T.Get("Invoice Number", lang)"
+                           class="form-control form-control-sm" placeholder="@T.Get("Invoice Number", lang)"
                            autocomplete="off" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small text-muted">@T.Get("Status", lang)</label>
-                    <select name="Status" class="form-select">
+                    <label class="inv-filter-label">@T.Get("Status", lang)</label>
+                    <select name="Status" class="form-select form-select-sm">
                         <option value="">@T.Get("All Statuses", lang)</option>
                         <option value="AwaitingOriginal" selected="@(filter.Status?.ToString() == "AwaitingOriginal")">@T.Get("Awaiting Original", lang)</option>
                         <option value="Matched" selected="@(filter.Status?.ToString() == "Matched")">@T.Get("Matched", lang)</option>
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small text-muted">@T.Get("Type", lang)</label>
-                    <select name="InvoiceType" class="form-select">
+                    <label class="inv-filter-label">@T.Get("Type", lang)</label>
+                    <select name="InvoiceType" class="form-select form-select-sm">
                         <option value="">@(isAr ? "— الكل —" : "— All —")</option>
                         <option value="Customer" selected="@(filter.InvoiceType?.ToString() == "Customer")">@T.Get("Customer", lang)</option>
                         <option value="Vendor"   selected="@(filter.InvoiceType?.ToString() == "Vendor")">@T.Get("Vendor", lang)</option>
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small text-muted">@T.Get("Material Type", lang)</label>
-                    <select name="MaterialType" class="form-select">
+                    <label class="inv-filter-label">@T.Get("Material Type", lang)</label>
+                    <select name="MaterialType" class="form-select form-select-sm">
                         <option value="">@(isAr ? "— الكل —" : "— All —")</option>
                         <option value="ThreeFourths"    selected="@(filter.MaterialType?.ToString() == "ThreeFourths")">3/4</option>
                         <option value="ThreeEighths"    selected="@(filter.MaterialType?.ToString() == "ThreeEighths")">3/8</option>
                         <option value="ThreeSixteenths" selected="@(filter.MaterialType?.ToString() == "ThreeSixteenths")">3/16</option>
                         <option value="Sand"            selected="@(filter.MaterialType?.ToString() == "Sand")">@(isAr ? "رمل" : "Sand")</option>
                         <option value="Food"            selected="@(filter.MaterialType?.ToString() == "Food")">@(isAr ? "طعام (مطعم)" : "Food (Restaurant)")</option>
-                        <option value="Diesel"         selected="@(filter.MaterialType?.ToString() == "Diesel")">@(isAr ? "ديزل" : "Diesel")</option>
+                        <option value="Diesel"          selected="@(filter.MaterialType?.ToString() == "Diesel")">@(isAr ? "ديزل" : "Diesel")</option>
                     </select>
                 </div>
                 <div class="col-md-1">
-                    <label class="form-label small text-muted">@T.Get("Date From", lang)</label>
-                    <input type="date" name="DateFrom" class="form-control"
+                    <label class="inv-filter-label">@T.Get("Date From", lang)</label>
+                    <input type="date" name="DateFrom" class="form-control form-control-sm"
                            value="@filter.DateFrom?.ToString("yyyy-MM-dd")" />
                 </div>
                 <div class="col-md-1">
-                    <label class="form-label small text-muted">@T.Get("Date To", lang)</label>
-                    <input type="date" name="DateTo" class="form-control"
+                    <label class="inv-filter-label">@T.Get("Date To", lang)</label>
+                    <input type="date" name="DateTo" class="form-control form-control-sm"
                            value="@filter.DateTo?.ToString("yyyy-MM-dd")" />
                 </div>
                 <div class="col-md-1">
-                    <button type="submit" class="btn btn-outline-primary w-100">@T.Get("Search", lang)</button>
+                    <button type="submit" class="inv-filter-btn inv-filter-btn-primary w-100">
+                        <i class="bi bi-funnel"></i>@T.Get("Search", lang)
+                    </button>
                 </div>
                 <div class="col-md-1">
-                    <a asp-action="Index" class="btn btn-outline-danger w-100">@T.Get("Clear", lang)</a>
+                    <a asp-action="Index" class="inv-filter-btn w-100 justify-content-center text-decoration-none">
+                        <i class="bi bi-x-lg"></i>@T.Get("Clear", lang)
+                    </a>
                 </div>
             </div>
         </form>
     </div>
 </div>
 
-<div class="card">
-    <div class="card-header d-flex justify-content-end align-items-center py-2">
-        <button type="button" class="btn btn-outline-secondary btn-sm"
+@* ── Invoices table ─────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center py-2"
+         style="background:var(--bg-surface,#fff);border-bottom:1px solid var(--border-color,#e2e8f0)">
+        <span class="inv-table-title">
+            <i class="bi bi-table me-2 opacity-50"></i>@(isAr ? "قائمة الفواتير" : "Invoice List")
+        </span>
+        <button type="button" class="inv-sort-btn"
                 data-dir="desc"
-                data-label-asc="@(isAr  ? "ترتيب تصاعدي" : "Sort ascending")"
-                data-label-desc="@(isAr  ? "ترتيب تنازلي" : "Sort descending")"
+                data-label-asc="@(isAr ? "ترتيب تصاعدي" : "Sort ascending")"
+                data-label-desc="@(isAr ? "ترتيب تنازلي" : "Sort descending")"
                 onclick="toggleInvSort(this,'invoices-table')"
-                title="@(isAr  ? "ترتيب تصاعدي" : "Sort ascending")">
+                title="@(isAr ? "ترتيب تصاعدي" : "Sort ascending")">
             <i class="bi bi-sort-numeric-down"></i>
         </button>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table id="invoices-table" class="table table-hover align-middle">
-                <thead>
+            <table id="invoices-table" class="table table-hover align-middle mb-0 inv-table">
+                <thead class="table-light">
                     <tr>
-                        <th class="text-muted" style="width:40px">#</th>
+                        <th style="width:36px">#</th>
                         <th>@T.Get("Invoice Number", lang)</th>
                         <th>@T.Get("Type", lang)</th>
                         <th>@T.Get("Date", lang)</th>
@@ -156,68 +194,74 @@
                         <th class="text-end">@T.Get("Weight", lang)</th>
                         <th class="text-end">@T.Get("Total After Tax", lang)</th>
                         <th class="text-center">@T.Get("Status", lang)</th>
-                        <th class="text-center">@T.Get("Actions", lang)</th>
+                        <th class="text-center" style="width:120px">@T.Get("Actions", lang)</th>
                     </tr>
                 </thead>
                 <tbody>
                     @{ int rowIndex = 1; }
                     @foreach (var inv in Model)
                     {
-                        <tr data-ref="@(int.TryParse(inv.InvoiceNumber, out var _rn)  ? _rn : -1)">
-                            <td class="text-muted" style="font-size:12px">@(rowIndex++)</td>
-                            <td>@inv.InvoiceNumber</td>
+                        <tr class="inv-row" data-ref="@(int.TryParse(inv.InvoiceNumber, out var _rn) ? _rn : -1)">
+                            <td class="inv-row-num">@(rowIndex++)</td>
+                            <td class="fw-semibold" style="color:var(--text-primary,#0a2947)">@inv.InvoiceNumber</td>
                             <td>
                                 @if (inv.InvoiceType == InvoiceType.Vendor)
-                                { <span class="badge bg-primary">@T.Get("Vendor", lang)</span> }
+                                { <span class="inv-type-badge inv-type-vendor">@T.Get("Vendor", lang)</span> }
                                 else if (inv.InvoiceType == InvoiceType.Customer)
-                                { <span class="badge bg-success">@T.Get("Customer", lang)</span> }
+                                { <span class="inv-type-badge inv-type-customer">@T.Get("Customer", lang)</span> }
                                 else
-                                { <span class="badge bg-warning text-dark">@T.Get("Carrier", lang)</span> }
+                                { <span class="inv-type-badge inv-type-carrier">@T.Get("Carrier", lang)</span> }
                             </td>
-                            <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                            <td class="inv-date">@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
                             <td>@inv.MaterialTypeDisplay</td>
                             @{ var displayVendor = string.IsNullOrEmpty(inv.VendorName) ? inv.CarrierName : inv.VendorName; }
                             <td><span title="@displayVendor">@T.ShortName(displayVendor)</span></td>
                             <td><span title="@inv.CarrierName">@T.ShortName(inv.CarrierName)</span></td>
-                            <td>@inv.CarrierVehicleNumber</td>
+                            <td class="inv-plate">@inv.CarrierVehicleNumber</td>
                             @if (filter.InvoiceType != InvoiceType.Vendor)
                             {
                                 <td><span title="@inv.CustomerName">@T.ShortName(inv.CustomerName)</span></td>
                             }
                             <td class="text-end">@T.Num(inv.Weight, "N3")</td>
-                            <td class="text-end">@T.Num(inv.TotalAfterTax)</td>
+                            <td class="text-end fw-semibold" style="color:var(--text-primary,#0a2947)">@T.Num(inv.TotalAfterTax)</td>
                             <td class="text-center">
                                 @if (inv.Status == InvoiceStatus.AwaitingOriginal)
-                                { <span class="badge bg-warning text-dark">@T.Get("Awaiting Original", lang)</span> }
+                                { <span class="inv-status-badge inv-status-awaiting">@T.Get("Awaiting Original", lang)</span> }
                                 else
-                                { <span class="badge bg-success">@T.Get("Matched", lang)</span> }
+                                { <span class="inv-status-badge inv-status-matched">@T.Get("Matched", lang)</span> }
                             </td>
-                            <td class="text-center" style="white-space:nowrap; min-width:200px">
-                                <div class="d-flex gap-1 justify-content-center align-items-center">
-                                    <a asp-action="Details" asp-route-id="@inv.Id" class="btn btn-sm btn-info">@T.Get("Details", lang)</a>
+                            <td class="text-center">
+                                <div class="inv-acts">
+                                    <a asp-action="Details" asp-route-id="@inv.Id"
+                                       class="inv-act inv-act-blue" title="@T.Get("Details", lang)">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
                                     @if (inv.InvoiceType != InvoiceType.Carrier)
                                     {
-                                        <a asp-action="Edit" asp-route-id="@inv.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
-                                    }
-                                    else
-                                    {
-                                        <span class="btn btn-sm btn-warning disabled opacity-0" aria-hidden="true">@T.Get("Edit", lang)</span>
+                                        <a asp-action="Edit" asp-route-id="@inv.Id"
+                                           class="inv-act inv-act-amber" title="@T.Get("Edit", lang)">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
                                     }
                                     @if (inv.Status == InvoiceStatus.AwaitingOriginal)
                                     {
-                                        <a asp-controller="Matching" asp-action="Match"
-                                           asp-route-id="@inv.Id" class="btn btn-sm btn-success">@T.Get("Match", lang)</a>
+                                        <a asp-controller="Matching" asp-action="Match" asp-route-id="@inv.Id"
+                                           class="inv-act inv-act-green" title="@T.Get("Match", lang)">
+                                            <i class="bi bi-check2-all"></i>
+                                        </a>
                                     }
                                     else
                                     {
-                                        <button class="btn btn-sm btn-success" disabled>@T.Get("Matched", lang)</button>
+                                        <span class="inv-act inv-act-green" style="opacity:.3;cursor:default" title="@T.Get("Matched", lang)">
+                                            <i class="bi bi-check2-all"></i>
+                                        </span>
                                     }
                                     @if (User.IsInRole("Admin") || User.HasPermission(Permissions.Invoices.Delete))
                                     {
-                                        <form asp-action="Delete" asp-route-id="@inv.Id" method="post"
-                                              data-confirm="@(lang.StartsWith("ar")  ? $"هل تريد حذف الفاتورة {inv.InvoiceNumber}؟" : $"Delete invoice {inv.InvoiceNumber}?")">
+                                        <form asp-action="Delete" asp-route-id="@inv.Id" method="post" style="display:contents"
+                                              data-confirm="@(isAr ? $"هل تريد حذف الفاتورة {inv.InvoiceNumber}؟" : $"Delete invoice {inv.InvoiceNumber}?")">
                                             @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-danger">
+                                            <button type="submit" class="inv-act inv-act-red" title="@(isAr ? "حذف" : "Delete")">
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </form>
@@ -227,7 +271,16 @@
                         </tr>
                     }
                     @if (!Model.Any())
-                    { <tr><td colspan="@(filter.InvoiceType == InvoiceType.Vendor  ? 12 : 13)" class="text-center text-muted py-4">@T.Get("No invoices found", lang)</td></tr> }
+                    {
+                        <tr>
+                            <td colspan="@(filter.InvoiceType == InvoiceType.Vendor ? 12 : 13)" class="text-center py-5">
+                                <div style="width:52px;height:52px;border-radius:50%;background:var(--bg-surface-muted,#f1f5f9);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                                    <i class="bi bi-receipt" style="font-size:1.4rem;color:var(--text-muted-c,#94a3b8)"></i>
+                                </div>
+                                <div style="font-size:.9rem;color:var(--text-muted-c,#64748b)">@T.Get("No invoices found", lang)</div>
+                            </td>
+                        </tr>
+                    }
                 </tbody>
             </table>
         </div>
@@ -245,7 +298,7 @@
         </span>
         <nav>
             <ul class="pagination mb-0" style="gap:4px;">
-                <li class="page-item @(page == 1  ? "disabled" : "")">
+                <li class="page-item @(page == 1 ? "disabled" : "")">
                     <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                        style="background:#f8f9fa;color:#495057;"
                        asp-action="Index" asp-route-Page="@(page - 1)"
@@ -255,14 +308,14 @@
                        asp-route-MaterialType="@filter.MaterialType"
                        asp-route-DateFrom="@filter.DateFrom?.ToString("yyyy-MM-dd")"
                        asp-route-DateTo="@filter.DateTo?.ToString("yyyy-MM-dd")">
-                        <i class="bi bi-chevron-@(isAr  ? "right" : "left")"></i>
+                        <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
                     </a>
                 </li>
                 @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
                 {
                     <li class="page-item">
                         <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                           style="@(p == page  ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                           style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
                            asp-action="Index" asp-route-Page="@p"
                            asp-route-InvoiceNumber="@filter.InvoiceNumber" asp-route-VendorId="@filter.VendorId"
                            asp-route-CarrierId="@filter.CarrierId" asp-route-CustomerId="@filter.CustomerId"
@@ -272,7 +325,7 @@
                            asp-route-DateTo="@filter.DateTo?.ToString("yyyy-MM-dd")">@p</a>
                     </li>
                 }
-                <li class="page-item @(page == totalPages  ? "disabled" : "")">
+                <li class="page-item @(page == totalPages ? "disabled" : "")">
                     <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
                        style="background:#f8f9fa;color:#495057;"
                        asp-action="Index" asp-route-Page="@(page + 1)"
@@ -282,7 +335,7 @@
                        asp-route-MaterialType="@filter.MaterialType"
                        asp-route-DateFrom="@filter.DateFrom?.ToString("yyyy-MM-dd")"
                        asp-route-DateTo="@filter.DateTo?.ToString("yyyy-MM-dd")">
-                        <i class="bi bi-chevron-@(isAr  ? "left" : "right")"></i>
+                        <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
                     </a>
                 </li>
             </ul>
@@ -292,34 +345,136 @@
 
 @section Scripts {
 <style>
+/* ── qa-chip ─────────────────────────────────────────────────────────────── */
 .qa-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 14px;
-    border-radius: 8px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 8px;
     border: 1px solid var(--border-color, #e5e7eb);
-    background: var(--bg-surface, #fff);
-    color: var(--mc);
-    font-size: .8rem;
-    font-weight: 600;
-    text-decoration: none;
+    background: var(--bg-surface, #fff); color: var(--mc);
+    font-size: .8rem; font-weight: 600; text-decoration: none;
     transition: background .15s, box-shadow .15s, transform .15s;
     white-space: nowrap;
 }
 .qa-chip:hover {
-    background: var(--mc-bg);
-    box-shadow: 0 4px 12px rgba(0,0,0,.08);
-    transform: translateY(-1px);
-    color: var(--mc);
-    text-decoration: none;
+    background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: var(--mc); text-decoration: none;
 }
 .qa-chip .bi { font-size: .75rem; }
+
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.inv-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(10,41,71,.1); color: var(--text-primary, #0a2947);
+    font-size: 1.2rem;
+}
+.inv-page-sub  { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.inv-count-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+}
+
+/* ── Summary cards ───────────────────────────────────────────────────────── */
+.inv-summary-ico {
+    width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+    background: var(--sib); color: var(--sic);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+}
+.inv-summary-label { font-size: .78rem; font-weight: 600; color: var(--text-muted-c, #64748b); margin-bottom: 2px; }
+.inv-summary-sub   { font-size: .75rem; color: var(--text-muted-c, #94a3b8); margin-bottom: 4px; }
+.inv-summary-val   { font-size: 1.5rem; font-weight: 700; color: var(--text-primary, #0a2947); line-height: 1; }
+.inv-summary-unit  { font-size: .9rem; font-weight: 400; color: var(--text-muted-c, #64748b); margin-inline-start: 4px; }
+
+/* ── Filter bar ──────────────────────────────────────────────────────────── */
+.inv-filter-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+    text-transform: uppercase; letter-spacing: .04em;
+}
+.inv-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 12px; border-radius: 8px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: background .15s, box-shadow .15s;
+}
+.inv-filter-btn:hover {
+    background: var(--bg-surface-muted, #f1f5f9);
+    box-shadow: 0 2px 6px rgba(0,0,0,.07);
+    color: var(--text-primary, #0a2947);
+}
+.inv-filter-btn-primary {
+    background: var(--text-primary, #0a2947); color: #fff;
+    border-color: var(--text-primary, #0a2947);
+}
+.inv-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
+
+/* ── Table card header ───────────────────────────────────────────────────── */
+.inv-table-title { font-size: .84rem; font-weight: 600; color: var(--text-primary, #0a2947); }
+.inv-sort-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-muted-c, #64748b);
+    cursor: pointer; font-size: .9rem; transition: background .15s;
+}
+.inv-sort-btn:hover { background: var(--bg-surface-muted, #f1f5f9); color: var(--text-primary, #0a2947); }
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.inv-table        { font-size: .84rem; }
+.inv-row-num      { font-size: .78rem; color: var(--text-muted-c, #94a3b8); font-variant-numeric: tabular-nums; }
+.inv-date         { color: var(--text-secondary, #334155); font-variant-numeric: tabular-nums; }
+.inv-plate        { font-family: monospace; font-size: .82rem; letter-spacing: .02em; }
+
+/* ── Type badges ─────────────────────────────────────────────────────────── */
+.inv-type-badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+}
+.inv-type-vendor   { background: rgba(59,130,246,.1);  border-color: rgba(59,130,246,.3);  color: #2563eb; }
+.inv-type-customer { background: rgba(16,185,129,.1);  border-color: rgba(16,185,129,.3);  color: #059669; }
+.inv-type-carrier  { background: rgba(245,158,11,.1);  border-color: rgba(245,158,11,.3);  color: #b45309; }
+
+/* ── Status badges ───────────────────────────────────────────────────────── */
+.inv-status-badge {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+}
+.inv-status-awaiting { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.3); color: #b45309; }
+.inv-status-matched  { background: rgba(16,185,129,.1); border-color: rgba(16,185,129,.3); color: #059669; }
+
+/* ── Hover-reveal actions ────────────────────────────────────────────────── */
+.inv-acts {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    opacity: 0; transition: opacity .15s;
+}
+.inv-row:hover .inv-acts { opacity: 1; }
+
+.inv-act {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 7px;
+    border: none; background: transparent; cursor: pointer;
+    font-size: .82rem; transition: background .12s, color .12s;
+    color: var(--text-muted-c, #64748b); text-decoration: none;
+}
+.inv-act-blue:hover  { background: rgba(59,130,246,.12);  color: #2563eb; }
+.inv-act-amber:hover { background: rgba(245,158,11,.12);  color: #b45309; }
+.inv-act-green:hover { background: rgba(16,185,129,.12);  color: #059669; }
+.inv-act-red:hover   { background: rgba(239,68,68,.12);   color: #dc2626; }
 </style>
 <script>
 function toggleInvSort(btn, tableId) {
     var tbody = document.getElementById(tableId).querySelector('tbody');
-    var rows = Array.from(tbody.querySelectorAll('tr[data-ref]'));
+    var rows  = Array.from(tbody.querySelectorAll('tr[data-ref]'));
     var goingAsc = btn.dataset.dir === 'desc';
     btn.dataset.dir = goingAsc ? 'asc' : 'desc';
     btn.querySelector('i').className = goingAsc ? 'bi bi-sort-numeric-up-alt' : 'bi bi-sort-numeric-down';

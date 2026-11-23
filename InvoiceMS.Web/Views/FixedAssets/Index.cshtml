@@ -1,119 +1,345 @@
 @model List<InvoiceMS.Application.DTOs.FixedAssets.FixedAssetDto>
 @using InvoiceMS.Web.Helpers
+@using InvoiceMS.Domain.Enums
 @{
-    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
-    var isAr = lang.StartsWith("ar");
+    var lang  = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr  = lang.StartsWith("ar");
     ViewData["Title"] = isAr ? "الأصول الثابتة" : "Fixed Assets";
+
+    var totalCount       = Model.Count;
+    var activeCount      = Model.Count(a => !a.IsFullyDepreciated);
+    var fullyDepCount    = Model.Count(a => a.IsFullyDepreciated);
+    var totalPurchase    = Model.Sum(a => a.PurchasePrice);
+    var totalAccumulated = Model.Sum(a => a.AccumulatedDepreciation);
+    var totalBookValue   = Model.Sum(a => a.BookValue);
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2><i class="bi bi-box-seam me-2"></i>@ViewData["Title"]</h2>
-    @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.FixedAssets.Add))
-    {
-        <a asp-action="Create" class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-circle me-1"></i>@(isAr ? "تسجيل أصل جديد" : "Register Asset")
-        </a>
-    }
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="fa-page-ico"><i class="bi bi-layers-half"></i></span>
+        <div>
+            <h2 class="mb-0">@(isAr ? "الأصول الثابتة" : "Fixed Assets")</h2>
+            <div class="fa-page-sub">@(isAr ? "سجل الأصول والاستهلاك الشهري" : "Asset register and monthly depreciation tracking")</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        @if (totalCount > 0)
+        {
+            <span class="fa-count-chip">
+                <i class="bi bi-layers me-1"></i>@totalCount
+                <span class="fw-normal opacity-75">@(isAr ? "أصل" : "assets")</span>
+            </span>
+        }
+        @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.FixedAssets.Add))
+        {
+            <a asp-action="Create" class="qa-chip" style="--mc:#b45309;--mc-bg:rgba(217,119,6,.08)">
+                <i class="bi bi-plus-lg"></i>@(isAr ? "تسجيل أصل" : "Register Asset")
+            </a>
+        }
+    </div>
 </div>
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert alert-success alert-dismissible fade show">@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    <div class="alert alert-success alert-dismissible fade show mb-4">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
 }
 
-<div class="card">
-    <div class="card-body p-0">
+@if (!Model.Any())
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <div style="width:52px;height:52px;border-radius:50%;background:var(--bg-surface-muted,#f1f5f9);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                <i class="bi bi-layers-half" style="font-size:1.4rem;color:var(--text-muted-c,#94a3b8)"></i>
+            </div>
+            <div style="font-size:.9rem;color:var(--text-muted-c,#64748b)">@(isAr ? "لا توجد أصول مسجلة" : "No assets registered")</div>
+        </div>
+    </div>
+}
+else
+{
+    @* ── Summary strip ──────────────────────────────────────────────────── *@
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="fa-summary-ico" style="--sic:#b45309;--sib:rgba(217,119,6,.1)">
+                        <i class="bi bi-layers"></i>
+                    </div>
+                    <div>
+                        <div class="fa-summary-label">@(isAr ? "عدد الأصول" : "Total Assets")</div>
+                        <div class="fa-summary-val">@totalCount
+                            @if (fullyDepCount > 0)
+                            {
+                                <small class="fa-summary-sub">@fullyDepCount @(isAr ? "مستهلك" : "fully dep.")</small>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="fa-summary-ico" style="--sic:#b45309;--sib:rgba(217,119,6,.1)">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                    <div>
+                        <div class="fa-summary-label">@(isAr ? "إجمالي تكلفة الشراء" : "Total Purchase Cost")</div>
+                        <div class="fa-summary-val">@T.Num(totalPurchase)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="fa-summary-ico" style="--sic:#dc2626;--sib:rgba(220,38,38,.08)">
+                        <i class="bi bi-graph-down-arrow"></i>
+                    </div>
+                    <div>
+                        <div class="fa-summary-label">@(isAr ? "إجمالي الاستهلاك المتراكم" : "Total Accumulated Dep.")</div>
+                        <div class="fa-summary-val fa-summary-val-red">@T.Num(totalAccumulated)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="fa-summary-ico" style="--sic:#059669;--sib:rgba(16,185,129,.1)">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                    <div>
+                        <div class="fa-summary-label">@(isAr ? "إجمالي القيمة الدفترية" : "Total Book Value")</div>
+                        <div class="fa-summary-val fa-summary-val-green">@T.Num(totalBookValue)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ── Assets table ────────────────────────────────────────────────────── *@
+    <div class="card border-0 shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 fa-table">
                 <thead class="table-light">
                     <tr>
-                        <th>@(isAr ? "اسم الأصل" : "Asset Name")</th>
+                        <th>@(isAr ? "الأصل" : "Asset")</th>
                         <th>@(isAr ? "الفئة" : "Category")</th>
                         <th>@(isAr ? "تاريخ الشراء" : "Purchase Date")</th>
-                        <th class="text-end">@(isAr ? "تكلفة الشراء" : "Purchase Price")</th>
+                        <th class="text-end">@(isAr ? "تكلفة الشراء" : "Purchase Cost")</th>
                         <th class="text-end">@(isAr ? "الاستهلاك الشهري" : "Monthly Dep.")</th>
                         <th class="text-end">@(isAr ? "الاستهلاك المتراكم" : "Accumulated Dep.")</th>
                         <th class="text-end">@(isAr ? "القيمة الدفترية" : "Book Value")</th>
-                        <th class="text-center">@(isAr ? "الحالة" : "Status")</th>
-                        <th class="text-center">@T.Get("Actions", lang)</th>
+                        <th style="min-width:140px">@(isAr ? "التقدم" : "Progress")</th>
+                        <th class="text-center" style="width:100px">@(isAr ? "الإجراءات" : "Actions")</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var a in Model)
                     {
-                        <tr>
-                            <td><strong>@a.Name</strong></td>
-                            <td>@CategoryLabel(a.Category, isAr)</td>
-                            <td>@a.PurchaseDate.ToString("yyyy-MM-dd")</td>
-                            <td class="text-end">@T.Num(a.PurchasePrice)</td>
-                            <td class="text-end">@T.Num(a.MonthlyDepreciation)</td>
-                            <td class="text-end">@T.Num(a.AccumulatedDepreciation)</td>
-                            <td class="text-end"><strong>@T.Num(a.BookValue)</strong></td>
-                            <td class="text-center">
+                        var (catIco, catColor, catBg, catLabel) = CategoryMeta(a.Category, isAr);
+                        var pct = a.IsFullyDepreciated ? 100 : (int)Math.Round(a.MonthsElapsed / 60.0 * 100);
+                        <tr class="fa-row">
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="fa-ico-bubble" style="--fic:@catColor;--fib:@catBg">
+                                        <i class="bi @catIco"></i>
+                                    </div>
+                                    <span class="fa-asset-name">@a.Name</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="fa-category-badge" style="--fic:@catColor;--fib:@catBg">@catLabel</span>
+                            </td>
+                            <td class="fa-date">@a.PurchaseDate.ToString("yyyy-MM-dd")</td>
+                            <td class="text-end fa-num">@T.Num(a.PurchasePrice)</td>
+                            <td class="text-end fa-num-muted">@T.Num(a.MonthlyDepreciation)</td>
+                            <td class="text-end fa-num-red">@T.Num(a.AccumulatedDepreciation)</td>
+                            <td class="text-end fa-book-val">@T.Num(a.BookValue)</td>
+                            <td>
                                 @if (a.IsFullyDepreciated)
                                 {
-                                    <span class="badge bg-secondary">@(isAr ? "مستهلك بالكامل" : "Fully Depreciated")</span>
+                                    <span class="fa-status-done">@(isAr ? "مستهلك بالكامل" : "Fully Depreciated")</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-success">@(isAr ? $"شهر {a.MonthsElapsed} / 60" : $"Month {a.MonthsElapsed} / 60")</span>
+                                    <div class="fa-progress-wrap">
+                                        <div class="fa-progress-bar-track">
+                                            <div class="fa-progress-bar-fill" style="width:@pct%"></div>
+                                        </div>
+                                        <span class="fa-progress-text">@a.MonthsElapsed / 60</span>
+                                    </div>
                                 }
                             </td>
                             <td class="text-center">
-                                <div class="d-flex gap-1 justify-content-center">
-                                    <a asp-action="Details" asp-route-id="@a.Id" class="btn btn-sm btn-info text-white">
+                                <div class="fa-acts">
+                                    <a asp-action="Details" asp-route-id="@a.Id"
+                                       class="fa-act fa-act-blue" title="@(isAr ? "التفاصيل" : "Details")">
                                         <i class="bi bi-eye"></i>
                                     </a>
                                     @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.FixedAssets.Edit))
                                     {
-                                        <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-warning">
+                                        <a asp-action="Edit" asp-route-id="@a.Id"
+                                           class="fa-act fa-act-amber" title="@(isAr ? "تعديل" : "Edit")">
                                             <i class="bi bi-pencil"></i>
                                         </a>
                                     }
                                     @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.FixedAssets.Delete))
                                     {
-                                        <form asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline"
+                                        <form asp-action="Delete" asp-route-id="@a.Id" method="post" style="display:contents"
                                               data-confirm="@(isAr ? $"حذف الأصل '{a.Name}'؟" : $"Delete asset '{a.Name}'?")">
                                             @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                                            <button type="submit" class="fa-act fa-act-red" title="@(isAr ? "حذف" : "Delete")">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
                                         </form>
                                     }
                                 </div>
                             </td>
                         </tr>
                     }
-                    @if (!Model.Any())
-                    {
-                        <tr><td colspan="9" class="text-center text-muted py-4">@(isAr ? "لا توجد أصول مسجلة" : "No assets registered")</td></tr>
-                    }
                 </tbody>
-                @if (Model.Any())
-                {
-                    <tfoot class="table-light fw-bold">
-                        <tr>
-                            <td colspan="3">@(isAr ? "الإجمالي" : "Total")</td>
-                            <td class="text-end">@T.Num(Model.Sum(a => a.PurchasePrice))</td>
-                            <td class="text-end">@T.Num(Model.Sum(a => a.MonthlyDepreciation))</td>
-                            <td class="text-end">@T.Num(Model.Sum(a => a.AccumulatedDepreciation))</td>
-                            <td class="text-end">@T.Num(Model.Sum(a => a.BookValue))</td>
-                            <td colspan="2"></td>
-                        </tr>
-                    </tfoot>
-                }
+                <tfoot>
+                    <tr class="fa-tfoot">
+                        <td colspan="3" class="fw-semibold">@(isAr ? "الإجمالي" : "Total")</td>
+                        <td class="text-end fa-tfoot-val">@T.Num(totalPurchase)</td>
+                        <td class="text-end fa-num-muted fw-semibold">@T.Num(Model.Sum(a => a.MonthlyDepreciation))</td>
+                        <td class="text-end fa-tfoot-val-red">@T.Num(totalAccumulated)</td>
+                        <td class="text-end fa-tfoot-val-green">@T.Num(totalBookValue)</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
             </table>
         </div>
     </div>
-</div>
+}
 
 @functions {
-    string CategoryLabel(InvoiceMS.Domain.Enums.FixedAssetCategory cat, bool ar) => cat switch
+    (string ico, string color, string bg, string label) CategoryMeta(FixedAssetCategory cat, bool ar) => cat switch
     {
-        InvoiceMS.Domain.Enums.FixedAssetCategory.Equipment => ar ? "معدات" : "Equipment",
-        InvoiceMS.Domain.Enums.FixedAssetCategory.Vehicle   => ar ? "مركبات" : "Vehicle",
-        InvoiceMS.Domain.Enums.FixedAssetCategory.Furniture => ar ? "أثاث" : "Furniture",
-        InvoiceMS.Domain.Enums.FixedAssetCategory.Building  => ar ? "مباني" : "Building",
-        InvoiceMS.Domain.Enums.FixedAssetCategory.Land      => ar ? "أراضي" : "Land",
-        InvoiceMS.Domain.Enums.FixedAssetCategory.Computer  => ar ? "أجهزة كمبيوتر" : "Computer",
-        _                                                    => ar ? "أخرى" : "Other",
+        FixedAssetCategory.Equipment => ("bi-wrench-adjustable", "#6366f1", "rgba(99,102,241,.12)",  ar ? "معدات"           : "Equipment"),
+        FixedAssetCategory.Vehicle   => ("bi-truck",             "#0891b2", "rgba(6,182,212,.12)",   ar ? "مركبات"          : "Vehicle"),
+        FixedAssetCategory.Furniture => ("bi-lamp",              "#b45309", "rgba(217,119,6,.12)",   ar ? "أثاث"            : "Furniture"),
+        FixedAssetCategory.Building  => ("bi-buildings",         "#0a2947", "rgba(10,41,71,.1)",     ar ? "مباني"           : "Building"),
+        FixedAssetCategory.Land      => ("bi-geo-alt",           "#059669", "rgba(16,185,129,.12)",  ar ? "أراضي"           : "Land"),
+        FixedAssetCategory.Computer  => ("bi-laptop",            "#7c3aed", "rgba(124,58,237,.12)",  ar ? "أجهزة كمبيوتر"  : "Computer"),
+        _                            => ("bi-box",               "#64748b", "rgba(100,116,139,.12)", ar ? "أخرى"            : "Other"),
     };
+}
+
+@section Scripts {
+<style>
+/* ── qa-chip ─────────────────────────────────────────────────────────────── */
+.qa-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--mc);
+    font-size: .8rem; font-weight: 600; text-decoration: none;
+    transition: background .15s, box-shadow .15s, transform .15s; white-space: nowrap;
+}
+.qa-chip:hover {
+    background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: var(--mc); text-decoration: none;
+}
+
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.fa-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(217,119,6,.12); color: #b45309; font-size: 1.2rem;
+}
+.fa-page-sub  { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.fa-count-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+}
+
+/* ── Summary strip ───────────────────────────────────────────────────────── */
+.fa-summary-ico {
+    width: 44px; height: 44px; border-radius: 6px; flex-shrink: 0;
+    background: var(--sib); color: var(--sic);
+    display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+}
+.fa-summary-label     { font-size: .78rem; font-weight: 600; color: var(--text-muted-c, #64748b); margin-bottom: 3px; }
+.fa-summary-val       { font-size: 1.3rem; font-weight: 700; color: var(--text-primary, #0a2947); line-height: 1.1; }
+.fa-summary-val-red   { color: #dc2626; }
+.fa-summary-val-green { color: #059669; }
+.fa-summary-sub       { font-size: .72rem; font-weight: 500; color: var(--text-muted-c, #94a3b8); margin-inline-start: 6px; }
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.fa-table { font-size: .84rem; }
+
+.fa-ico-bubble {
+    width: 32px; height: 32px; border-radius: 6px; flex-shrink: 0;
+    background: var(--fib); color: var(--fic);
+    display: flex; align-items: center; justify-content: center; font-size: .82rem;
+}
+.fa-asset-name  { font-weight: 600; color: var(--text-primary, #0a2947); }
+.fa-date        { color: var(--text-secondary, #334155); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fa-num         { font-weight: 600; color: var(--text-primary, #0a2947); font-variant-numeric: tabular-nums; }
+.fa-num-muted   { color: var(--text-muted-c, #64748b); font-variant-numeric: tabular-nums; }
+.fa-num-red     { color: #dc2626; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fa-book-val    { font-weight: 700; color: #059669; font-variant-numeric: tabular-nums; }
+
+.fa-category-badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600;
+    background: var(--fib); color: var(--fic);
+    border: 1px solid color-mix(in srgb, var(--fic) 25%, transparent);
+    white-space: nowrap;
+}
+
+/* Progress bar */
+.fa-progress-wrap {
+    display: flex; align-items: center; gap: 7px;
+}
+.fa-progress-bar-track {
+    flex: 1; height: 5px; border-radius: 10px;
+    background: rgba(10,41,71,.08); overflow: hidden; min-width: 60px;
+}
+.fa-progress-bar-fill {
+    height: 100%; border-radius: 10px;
+    background: linear-gradient(90deg, #b45309, #d97706);
+    transition: width .3s;
+}
+.fa-progress-text { font-size: .72rem; font-weight: 600; color: var(--text-muted-c, #64748b); white-space: nowrap; }
+
+.fa-status-done {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600;
+    background: rgba(100,116,139,.1); border: 1px solid rgba(100,116,139,.25);
+    color: #64748b; white-space: nowrap;
+}
+
+/* Hover-reveal actions */
+.fa-acts {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    opacity: 0; transition: opacity .15s;
+}
+.fa-row:hover .fa-acts { opacity: 1; }
+.fa-act {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 6px;
+    border: none; background: transparent; cursor: pointer;
+    font-size: .82rem; transition: background .12s, color .12s;
+    color: var(--text-muted-c, #64748b); text-decoration: none;
+}
+.fa-act-blue:hover  { background: rgba(59,130,246,.12);  color: #2563eb; }
+.fa-act-amber:hover { background: rgba(217,119,6,.12);   color: #b45309; }
+.fa-act-red:hover   { background: rgba(239,68,68,.12);   color: #dc2626; }
+
+/* ── Table footer ────────────────────────────────────────────────────────── */
+.fa-tfoot           { background: var(--bg-surface-muted, #f8fafc) !important; border-top: 2px solid var(--text-primary, #0a2947) !important; }
+.fa-tfoot-val       { font-size: .95rem; font-weight: 800; color: #b45309; font-variant-numeric: tabular-nums; }
+.fa-tfoot-val-red   { font-size: .95rem; font-weight: 800; color: #dc2626; font-variant-numeric: tabular-nums; }
+.fa-tfoot-val-green { font-size: .95rem; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
+</style>
 }

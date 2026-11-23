@@ -2,229 +2,231 @@
 @using InvoiceMS.Web.Helpers
 @using InvoiceMS.Application.Constants
 @{
-    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var lang  = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr  = lang.StartsWith("ar");
     ViewData["Title"] = T.Get("Edit User", lang);
-    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-    var isSelf = Model.Id == currentUserId;
+    var currentUserId       = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var isSelf              = Model.Id == currentUserId;
     var currentIsSuperAdmin = User.IsInRole("SuperAdmin");
+
+    var initials  = !string.IsNullOrEmpty(Model.FullName)
+        ? Model.FullName[0].ToString().ToUpper()
+        : Model.Email[0].ToString().ToUpper();
+    var avatarBg  = Model.IsSuperAdmin ? "#7c3aed"
+                  : Model.IsAdmin      ? "var(--clr-admin, #7c3aed)"
+                                       : "var(--sidebar-active-bg, #0a2947)";
 }
 
-<div class="d-flex align-items-center gap-3 mb-4">
-    <a asp-action="Users" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left"></i> @T.Get("Back", lang)
+<div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+    <a asp-action="Users" class="edit-back-btn">
+        <i class="bi bi-arrow-@(isAr ? "right" : "left")"></i>@T.Get("Back", lang)
     </a>
-    <h2 class="mb-0">@T.Get("Edit User", lang)</h2>
+    <div class="d-flex align-items-center gap-2">
+        <div class="edit-hd-avatar" style="--av-bg:@avatarBg">@initials</div>
+        <div>
+            <h2 class="mb-0" style="font-size:1.2rem">
+                @(string.IsNullOrEmpty(Model.FullName) ? Model.Email : Model.FullName)
+            </h2>
+            <div class="text-muted" style="font-size:.8rem">@Model.Email</div>
+        </div>
+    </div>
 </div>
 
-<div class="row justify-content-center">
-    <div class="col-md-7 col-lg-6">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger mb-4">
+        @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        { <div>@err.ErrorMessage</div> }
+    </div>
+}
 
-                @if (!ViewData.ModelState.IsValid)
-                {
-                    <div class="alert alert-danger">
-                        @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
-                        { <div>@err.ErrorMessage</div> }
+<form asp-action="Edit" method="post" enctype="multipart/form-data">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Id" value="@Model.Id" />
+
+    <div class="row g-4 align-items-start">
+
+        @* Left: profile + access *@
+        <div class="col-lg-5">
+
+            {{!-- Avatar card --}}
+            <div class="edit-section mb-4">
+                <div class="edit-section-hd"><i class="bi bi-person-circle me-2"></i>@(isAr ? "الصورة الشخصية" : "Profile Photo")</div>
+                <div class="edit-section-body text-center py-3">
+                    <div id="avatarPreviewWrap" class="edit-avatar-wrap mx-auto mb-3">
+                        <div class="edit-avatar-bg" style="background:@avatarBg">@initials</div>
+                        <img id="avatarPreview"
+                             src="@(Model.AvatarPath ?? "")"
+                             class="edit-avatar-img @(string.IsNullOrEmpty(Model.AvatarPath) ? "d-none" : "")"
+                             onerror="this.classList.add('d-none')" />
+                        <label for="avatarFile" class="edit-avatar-cam" title="@T.Get("Change Photo", lang)">
+                            <i class="bi bi-camera-fill"></i>
+                        </label>
                     </div>
-                }
+                    <input type="file" id="avatarFile" name="avatarFile"
+                           accept="image/jpeg,image/png,image/webp"
+                           class="d-none" onchange="previewAvatar(this)" />
+                    <div class="text-muted" style="font-size:.78rem">JPG / PNG / WebP</div>
+                </div>
+            </div>
 
-                <form asp-action="Edit" method="post" enctype="multipart/form-data">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="Id" value="@Model.Id" />
-
-                    @* Avatar *@
-                    <div class="text-center mb-4">
-                        @{
-                            var initials = !string.IsNullOrEmpty(Model.FullName)
-                                ? Model.FullName[0].ToString().ToUpper()
-                                : Model.Email[0].ToString().ToUpper();
-                        }
-                        <div id="avatarPreviewWrap" class="d-inline-block mb-2"
-                             style="position:relative;width:72px;height:72px">
-                            <div style="position:absolute;inset:0;z-index:0;border-radius:50%;
-                                        background:@(Model.IsSuperAdmin ? "#7c3aed" : Model.IsAdmin  ? "var(--clr-admin)" : "var(--sidebar-active-bg)");
-                                        display:flex;align-items:center;justify-content:center;
-                                        color:white;font-weight:700;font-size:26px">
-                                @initials
-                            </div>
-                            <img id="avatarPreview"
-                                 src="@(Model.AvatarPath ?? "")"
-                                 style="position:absolute;inset:0;z-index:1;width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--border-color);@(string.IsNullOrEmpty(Model.AvatarPath)  ? "display:none" : "")"
-                                 onerror="this.style.display='none'" />
-                        </div>
-                        <div>
-                            <label class="btn btn-outline-secondary btn-sm" for="avatarFile">
-                                <i class="bi bi-camera me-1"></i>@T.Get("Change Photo", lang)
-                            </label>
-                            <input type="file" id="avatarFile" name="avatarFile"
-                                   accept="image/jpeg,image/png,image/webp"
-                                   class="d-none" onchange="previewAvatar(this)" />
-                        </div>
-                        <div class="text-muted small mt-1">@Model.Email</div>
-                    </div>
-
+            {{!-- Profile fields --}}
+            <div class="edit-section mb-4">
+                <div class="edit-section-hd"><i class="bi bi-person me-2"></i>@(isAr ? "معلومات الحساب" : "Account Info")</div>
+                <div class="edit-section-body">
                     <div class="mb-3">
-                        <label class="form-label">@T.Get("Full Name", lang)</label>
+                        <label class="edit-label">@T.Get("Full Name", lang)</label>
                         <input type="text" name="FullName" value="@Model.FullName"
                                class="form-control" placeholder="@T.Get("Full Name", lang)" />
                     </div>
-
                     <div class="mb-3">
-                        <label class="form-label">@T.Get("Email", lang)</label>
+                        <label class="edit-label">@T.Get("Email", lang)</label>
                         <input type="email" name="Email" value="@Model.Email"
                                class="form-control" required />
                     </div>
-
                     <div class="mb-3">
-                        <label class="form-label">@T.Get("Phone Number", lang)</label>
+                        <label class="edit-label">@(isAr ? "رقم الجوال" : "Phone Number")</label>
                         <input type="tel" name="PhoneNumber" value="@Model.PhoneNumber"
-                               class="form-control" placeholder="05xxxxxxxx" required />
+                               class="form-control" placeholder="05xxxxxxxx" />
                         <div class="form-text">@T.Get("Phone OTP Hint", lang)</div>
                     </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">
+                    <div class="mb-0">
+                        <label class="edit-label">
                             @T.Get("New Password", lang)
-                            <span class="text-muted small">(@T.Get("Leave blank to keep current", lang))</span>
+                            <span class="text-muted fw-normal" style="font-size:.78rem">(@T.Get("Leave blank to keep current", lang))</span>
                         </label>
                         <input type="password" name="NewPassword" class="form-control"
                                placeholder="••••••••" autocomplete="new-password" />
                     </div>
+                </div>
+            </div>
 
-                    <hr class="my-3" />
-
-                    @* Role *@
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">@T.Get("Role", lang)</label>
-                        @if (Model.IsSuperAdmin)
-                        {
-                            <div>
-                                <span class="badge" style="background:#7c3aed;font-size:13px">
-                                    <i class="bi bi-shield-fill-check me-1"></i>@(lang.StartsWith("ar") ? "سوبر أدمن" : "Super Admin")
-                                </span>
-                            </div>
-                            <input type="hidden" name="IsAdmin" value="false" />
-                            <div class="form-text text-muted">
-                                @(lang.StartsWith("ar") ? "دور السوبر أدمن محمي ولا يمكن تغييره من هنا." : "Super Admin role is protected and cannot be changed here.")
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="d-flex gap-3">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="IsAdmin"
-                                           id="roleUser" value="false"
-                                           @(!Model.IsAdmin || isSelf  ? "checked" : "")
-                                           @(isSelf  ? "disabled" : "") />
-                                    <label class="form-check-label" for="roleUser">
-                                        <span class="badge bg-secondary">@T.Get("User", lang)</span>
-                                    </label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="IsAdmin"
-                                           id="roleAdmin" value="true"
-                                           @(Model.IsAdmin  ? "checked" : "")
-                                           @(isSelf  ? "disabled" : "") />
-                                    <label class="form-check-label" for="roleAdmin">
-                                        <span class="badge bg-admin">@T.Get("Admin", lang)</span>
-                                    </label>
-                                </div>
-                            </div>
-                            @if (isSelf)
-                            {
-                                <input type="hidden" name="IsAdmin" value="@Model.IsAdmin.ToString().ToLower()" />
-                                <div class="form-text text-muted">@T.Get("Cannot change own role", lang)</div>
-                            }
-                        }
-                    </div>
-
-                    @* Active / Inactive *@
-                    <div class="mb-4">
-                        <label class="form-label fw-semibold">@T.Get("Status", lang)</label>
-                        <div class="d-flex gap-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="IsActive"
-                                       id="statusActive" value="true"
-                                       @(Model.IsActive  ? "checked" : "")
-                                       @(isSelf  ? "disabled" : "") />
-                                <label class="form-check-label" for="statusActive">
-                                    <span class="badge bg-success">@T.Get("Active", lang)</span>
-                                </label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="IsActive"
-                                       id="statusInactive" value="false"
-                                       @(!Model.IsActive  ? "checked" : "")
-                                       @(isSelf  ? "disabled" : "") />
-                                <label class="form-check-label" for="statusInactive">
-                                    <span class="badge bg-danger">@T.Get("Inactive", lang)</span>
-                                </label>
-                            </div>
+            {{!-- Role --}}
+            <div class="edit-section mb-4">
+                <div class="edit-section-hd"><i class="bi bi-shield me-2"></i>@T.Get("Role", lang)</div>
+                <div class="edit-section-body">
+                    @if (Model.IsSuperAdmin)
+                    {
+                        <div class="edit-role-pill" style="background:rgba(124,58,237,.1);border-color:rgba(124,58,237,.3);color:#7c3aed">
+                            <i class="bi bi-shield-fill-check me-2"></i>@(isAr ? "سوبر أدمن" : "Super Admin")
+                        </div>
+                        <input type="hidden" name="IsAdmin" value="false" />
+                        <p class="text-muted mb-0 mt-2" style="font-size:.78rem">
+                            @(isAr ? "دور السوبر أدمن محمي." : "Super Admin role is protected.")
+                        </p>
+                    }
+                    else
+                    {
+                        <div class="edit-toggle-group">
+                            <label class="edit-toggle-opt @(!Model.IsAdmin ? "active" : "")">
+                                <input type="radio" name="IsAdmin" value="false"
+                                       @(!Model.IsAdmin ? "checked" : "") @(isSelf ? "disabled" : "") />
+                                <i class="bi bi-person"></i>@T.Get("User", lang)
+                            </label>
+                            <label class="edit-toggle-opt @(Model.IsAdmin ? "active" : "")">
+                                <input type="radio" name="IsAdmin" value="true"
+                                       @(Model.IsAdmin ? "checked" : "") @(isSelf ? "disabled" : "") />
+                                <i class="bi bi-shield-fill"></i>@T.Get("Admin", lang)
+                            </label>
                         </div>
                         @if (isSelf)
                         {
-                            <input type="hidden" name="IsActive" value="true" />
-                            <div class="form-text text-muted">@T.Get("Cannot deactivate own account", lang)</div>
+                            <input type="hidden" name="IsAdmin" value="@Model.IsAdmin.ToString().ToLower()" />
+                            <p class="text-muted mb-0 mt-2" style="font-size:.78rem">@T.Get("Cannot change own role", lang)</p>
                         }
+                    }
+                </div>
+            </div>
+
+            {{!-- Status --}}
+            <div class="edit-section mb-4">
+                <div class="edit-section-hd"><i class="bi bi-toggle-on me-2"></i>@T.Get("Status", lang)</div>
+                <div class="edit-section-body">
+                    <div class="edit-toggle-group">
+                        <label class="edit-toggle-opt @(Model.IsActive ? "active active-green" : "")">
+                            <input type="radio" name="IsActive" value="true"
+                                   @(Model.IsActive ? "checked" : "") @(isSelf ? "disabled" : "") />
+                            <i class="bi bi-check-circle"></i>@T.Get("Active", lang)
+                        </label>
+                        <label class="edit-toggle-opt @(!Model.IsActive ? "active active-red" : "")">
+                            <input type="radio" name="IsActive" value="false"
+                                   @(!Model.IsActive ? "checked" : "") @(isSelf ? "disabled" : "") />
+                            <i class="bi bi-x-circle"></i>@T.Get("Inactive", lang)
+                        </label>
                     </div>
-
-                    @* Permissions grid — shown for all non-superadmin, non-self users (Admins can be restricted) *@
-                    @if (!isSelf && !Model.IsSuperAdmin)
+                    @if (isSelf)
                     {
-                        <hr class="my-3" />
-                        <div class="mb-4">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <label class="form-label fw-semibold mb-0">@T.Get("Permissions", lang)</label>
-                                <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setAllPermissions(true)">@T.Get("Select All", lang)</button>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setAllPermissions(false)">@T.Get("Clear All", lang)</button>
-                                </div>
+                        <input type="hidden" name="IsActive" value="true" />
+                        <p class="text-muted mb-0 mt-2" style="font-size:.78rem">@T.Get("Cannot deactivate own account", lang)</p>
+                    }
+                </div>
+            </div>
 
-                            </div>
-                            <div class="table-responsive">
-                                <table class="table table-bordered table-sm align-middle text-center" style="font-size:.85rem">
-                                    <thead class="table-light">
+            <button type="submit" class="btn btn-primary w-100 py-2">
+                <i class="bi bi-floppy me-1"></i>@T.Get("Save", lang)
+            </button>
+
+        </div>
+
+        @* Right: permissions *@
+        @if (!isSelf && !Model.IsSuperAdmin)
+        {
+            <div class="col-lg-7">
+                <div class="edit-section h-100">
+                    <div class="edit-section-hd d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-key me-2"></i>@T.Get("Permissions", lang)</span>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="perm-ctrl-btn" onclick="setAllPermissions(true)">
+                                <i class="bi bi-check-all me-1"></i>@T.Get("Select All", lang)
+                            </button>
+                            <button type="button" class="perm-ctrl-btn" onclick="setAllPermissions(false)">
+                                <i class="bi bi-x-lg me-1"></i>@T.Get("Clear All", lang)
+                            </button>
+                        </div>
+                    </div>
+                    <div class="edit-section-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 perm-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="perm-module-col">@T.Get("Module", lang)</th>
+                                        @foreach (var op in Permissions.Operations)
+                                        {
+                                            <th class="text-center perm-op-col">@T.Get(op, lang)</th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var module in Permissions.Modules)
+                                    {
                                         <tr>
-                                            <th class="text-start">@T.Get("Module", lang)</th>
+                                            <td class="perm-module-name">@T.Get(module, lang)</td>
                                             @foreach (var op in Permissions.Operations)
                                             {
-                                                <th>@T.Get(op, lang)</th>
-                                            }
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach (var module in Permissions.Modules)
-                                        {
-                                            <tr>
-                                                <td class="text-start fw-semibold">@T.Get(module, lang)</td>
-                                                @foreach (var op in Permissions.Operations)
-                                                {
-                                                    var perm = Permissions.Build(module, op);
-                                                    <td>
+                                                var perm = Permissions.Build(module, op);
+                                                <td class="text-center">
+                                                    <label class="perm-chk-wrap">
                                                         <input type="checkbox"
                                                                name="SelectedPermissions"
                                                                value="@perm"
-                                                               class="form-check-input perm-check"
-                                                               @(Model.SelectedPermissions.Contains(perm)  ? "checked" : "") />
-                                                    </td>
-                                                }
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
+                                                               class="perm-check"
+                                                               @(Model.SelectedPermissions.Contains(perm) ? "checked" : "") />
+                                                        <span class="perm-chk-box"></span>
+                                                    </label>
+                                                </td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
                         </div>
-                    }
-
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-floppy me-1"></i> @T.Get("Save", lang)
-                    </button>
-                </form>
+                    </div>
+                </div>
             </div>
-        </div>
+        }
+
     </div>
-</div>
+</form>
 
 @section Scripts {
 <script>
@@ -234,18 +236,188 @@ function previewAvatar(input) {
     reader.onload = function(e) {
         var img = document.getElementById('avatarPreview');
         img.src = e.target.result;
-        img.style.display = '';
+        img.classList.remove('d-none');
     };
     reader.readAsDataURL(input.files[0]);
 }
 function setAllPermissions(checked) {
     document.querySelectorAll('.perm-check').forEach(cb => cb.checked = checked);
 }
-// Auto-check all permissions when Admin role is selected
 document.querySelectorAll('input[name="IsAdmin"]').forEach(function(radio) {
     radio.addEventListener('change', function() {
         if (this.value === 'true') setAllPermissions(true);
     });
 });
+// Keep toggle-opt active class in sync with radio selection
+document.querySelectorAll('.edit-toggle-opt input').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+        var group = this.closest('.edit-toggle-group');
+        group.querySelectorAll('.edit-toggle-opt').forEach(function(opt) {
+            opt.classList.toggle('active', opt.querySelector('input').checked);
+            opt.classList.remove('active-green', 'active-red');
+        });
+        var checked = group.querySelector('input:checked');
+        if (checked) {
+            var opt = checked.closest('.edit-toggle-opt');
+            if (checked.name === 'IsActive') {
+                opt.classList.add(checked.value === 'true' ? 'active-green' : 'active-red');
+            }
+        }
+    });
+});
 </script>
+<style>
+/* ── Back button ─────────────────────────────────────────────────────────── */
+.edit-back-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff);
+    color: var(--text-primary, #0a2947);
+    font-size: .82rem; font-weight: 600; text-decoration: none;
+    transition: background .15s, box-shadow .15s;
+    white-space: nowrap;
+}
+.edit-back-btn:hover {
+    background: var(--bg-surface-muted, #f1f5f9);
+    box-shadow: 0 2px 8px rgba(0,0,0,.07);
+    color: var(--text-primary, #0a2947);
+    text-decoration: none;
+}
+
+/* ── Header avatar (small, in page title) ────────────────────────────────── */
+.edit-hd-avatar {
+    width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+    background: var(--av-bg, #0a2947);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 16px;
+}
+
+/* ── Section card ────────────────────────────────────────────────────────── */
+.edit-section {
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 6px;
+    background: var(--bg-surface, #fff);
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+.edit-section-hd {
+    padding: 11px 16px;
+    font-size: .82rem; font-weight: 700;
+    color: var(--text-muted-c, #64748b);
+    text-transform: uppercase; letter-spacing: .04em;
+    background: var(--bg-surface-alt, #f8fafc);
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+    display: flex; align-items: center;
+}
+.edit-section-body { padding: 16px; }
+
+/* ── Avatar (big, centered) ──────────────────────────────────────────────── */
+.edit-avatar-wrap {
+    position: relative; width: 80px; height: 80px;
+}
+.edit-avatar-bg {
+    position: absolute; inset: 0; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 28px; z-index: 0;
+}
+.edit-avatar-img {
+    position: absolute; inset: 0; z-index: 1;
+    width: 80px; height: 80px; border-radius: 50%; object-fit: cover;
+    border: 3px solid var(--border-color, #e2e8f0);
+}
+.edit-avatar-cam {
+    position: absolute; bottom: 0; inset-inline-end: 0; z-index: 2;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--text-primary, #0a2947); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .7rem; cursor: pointer; border: 2px solid #fff;
+    transition: transform .15s;
+}
+.edit-avatar-cam:hover { transform: scale(1.1); }
+
+/* ── Form label ──────────────────────────────────────────────────────────── */
+.edit-label {
+    display: block; font-size: .82rem; font-weight: 600;
+    color: var(--text-primary, #0a2947); margin-bottom: 5px;
+}
+
+/* ── Role pill (SuperAdmin read-only) ────────────────────────────────────── */
+.edit-role-pill {
+    display: inline-flex; align-items: center;
+    padding: 6px 14px; border-radius: 20px; font-size: .85rem; font-weight: 600;
+    border: 1px solid;
+}
+
+/* ── Segmented toggle (Role / Status) ────────────────────────────────────── */
+.edit-toggle-group {
+    display: flex; gap: 8px; flex-wrap: wrap;
+}
+.edit-toggle-opt {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 18px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border-color, #e2e8f0);
+    background: var(--bg-surface-alt, #f8fafc);
+    color: var(--text-muted-c, #64748b);
+    font-size: .84rem; font-weight: 500;
+    transition: all .15s; user-select: none; flex: 1; justify-content: center;
+}
+.edit-toggle-opt input[type="radio"] { display: none; }
+.edit-toggle-opt:hover {
+    border-color: #0a2947; color: #0a2947;
+    background: rgba(10,41,71,.05);
+}
+.edit-toggle-opt.active {
+    border-color: #0a2947; background: rgba(10,41,71,.08);
+    color: var(--text-primary, #0a2947); font-weight: 600;
+}
+.edit-toggle-opt.active.active-green {
+    border-color: rgba(16,185,129,.5); background: rgba(16,185,129,.1); color: #059669;
+}
+.edit-toggle-opt.active.active-red {
+    border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.1); color: #dc2626;
+}
+
+/* ── Permissions ─────────────────────────────────────────────────────────── */
+.perm-ctrl-btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 6px; font-size: .75rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e2e8f0);
+    background: var(--bg-surface, #fff);
+    color: var(--text-muted-c, #64748b); cursor: pointer;
+    transition: all .15s;
+}
+.perm-ctrl-btn:hover {
+    background: var(--bg-surface-muted); color: var(--text-primary, #0a2947);
+    border-color: #0a2947;
+}
+.perm-table { font-size: .83rem; }
+.perm-module-col { width: 38%; }
+.perm-op-col     { min-width: 64px; }
+.perm-module-name { font-weight: 600; color: var(--text-primary, #0a2947); padding-inline-start: 16px; }
+
+/* Custom checkbox */
+.perm-chk-wrap {
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; width: 20px; height: 20px; position: relative;
+}
+.perm-chk-wrap input { position: absolute; opacity: 0; width: 0; height: 0; }
+.perm-chk-box {
+    width: 17px; height: 17px; border-radius: 4px;
+    border: 1.5px solid var(--border-color, #cbd5e1);
+    background: var(--bg-surface, #fff);
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+}
+.perm-chk-wrap input:checked ~ .perm-chk-box {
+    background: var(--text-primary, #0a2947);
+    border-color: var(--text-primary, #0a2947);
+}
+.perm-chk-wrap input:checked ~ .perm-chk-box::after {
+    content: '';
+    display: block; width: 5px; height: 9px;
+    border: 2px solid #fff; border-top: none; border-inline-start: none;
+    transform: rotate(45deg) translate(-1px, -1px);
+}
+</style>
 }

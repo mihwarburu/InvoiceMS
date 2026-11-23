@@ -12,6 +12,7 @@ public class AccountNode
     public Guid?  ParentId        { get; set; }
     public bool   IsLeaf          { get; set; } = true;
     public decimal OpeningBalance { get; set; } = 0m;
+    public string Notes           { get; set; } = string.Empty;
 
     public AccountNode?            Parent   { get; set; }
     public ICollection<AccountNode> Children { get; set; } = new List<AccountNode>();

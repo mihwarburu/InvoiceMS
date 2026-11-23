@@ -16,6 +16,342 @@
     int totalCount     = ViewBag.TotalCount ?? 0;
 }
 
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="rc-page-ico"><i class="bi bi-cash-coin"></i></span>
+        <div>
+            <h2 class="mb-0">@(isAr ? "سندات القبض النقدي" : "Cash Receipt Vouchers")</h2>
+            <div class="rc-page-sub">@(isAr ? "تسجيل وتتبع مقبوضات العملاء" : "Record and track customer cash receipts")</div>
+        </div>
+    </div>
+    @if (totalCount > 0)
+    {
+        <span class="rc-count-chip">
+            <i class="bi bi-receipt me-1"></i>@totalCount
+            <span class="fw-normal opacity-75">@(isAr ? "سند" : "vouchers")</span>
+        </span>
+    }
+</div>
+
+@* ── Customer selector ──────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="rc-filter-label">@(isAr ? "العميل" : "Customer")</label>
+                <select name="customerId" class="form-select">
+                    <option value="">— @(isAr ? "اختر العميل" : "Select a customer") —</option>
+                    @foreach (var c in customers)
+                    {
+                        if (c.Id == selCustomerId)
+                        { <option value="@c.Id" selected="selected">@c.Name</option> }
+                        else
+                        { <option value="@c.Id">@c.Name</option> }
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="rc-filter-btn rc-filter-btn-primary">
+                    <i class="bi bi-search"></i>@(isAr ? "عرض" : "View")
+                </button>
+                @if (selCustomerId.HasValue)
+                {
+                    <a asp-action="Receipts" class="rc-filter-btn ms-2">
+                        <i class="bi bi-x-lg"></i>@(isAr ? "الكل" : "All")
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ── New receipt form ───────────────────────────────────────────────────── *@
+@if (selCustomer != null)
+{
+    <div class="rc-form-card mb-4">
+        <div class="rc-form-hd">
+            <div class="rc-form-ico"><i class="bi bi-plus-lg"></i></div>
+            <div>
+                <div class="rc-form-title">@(isAr ? "إضافة سند قبض" : "New Cash Receipt")</div>
+                <div class="rc-form-sub">@selCustomer.Name</div>
+            </div>
+        </div>
+        <div class="rc-form-body">
+            <form asp-action="CreateReceipt" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="CustomerId" value="@selCustomer.Id" />
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-2">
+                        <label class="rc-label">@(isAr ? "التاريخ" : "Date")</label>
+                        <input type="date" name="Date" class="form-control form-control-sm"
+                               value="@newDto.Date.ToString("yyyy-MM-dd")"
+                               max="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="rc-label">@(isAr ? "طريقة الدفع" : "Payment Method")</label>
+                        <select name="PaymentMethod" id="rcptPaymentMethod" class="form-select form-select-sm" required
+                                onchange="toggleBankField('rcptBankRow', this.value)">
+                            <option value="Cash">@(isAr ? "نقدي" : "Cash")</option>
+                            <option value="BankTransfer">@(isAr ? "تحويل بنكي" : "Bank Transfer")</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2" id="rcptBankRow" style="display:none">
+                        <label class="rc-label">@(isAr ? "البنك" : "Bank")</label>
+                        <select name="BankName" id="rcptBankName" class="form-select form-select-sm">
+                            <option value="AlRajhi">@(isAr ? "بنك الراجحي" : "Al-Rajhi Bank")</option>
+                            <option value="Inma">@(isAr ? "بنك الإنماء" : "Inma Bank")</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="rc-label">@(isAr ? "المبلغ" : "Amount")</label>
+                        <div class="rc-amount-wrap">
+                            <span class="rc-sar"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;opacity:.6"></span>
+                            <input type="number" name="Amount" class="rc-amount-input"
+                                   step="0.01" min="0.01" placeholder="0.00" required />
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="rc-label">@(isAr ? "ملاحظات" : "Notes")</label>
+                        <input type="text" name="Notes" class="form-control form-control-sm"
+                               placeholder="@(isAr ? "اختياري" : "Optional")" />
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="rc-save-btn">
+                            <i class="bi bi-floppy me-1"></i>@(isAr ? "حفظ السند" : "Save Receipt")
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@* ── Receipts list ──────────────────────────────────────────────────────── *@
+@if (Model.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <div style="width:52px;height:52px;border-radius:50%;background:var(--bg-surface-muted,#f1f5f9);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                <i class="bi bi-cash-coin" style="font-size:1.4rem;color:var(--text-muted-c,#94a3b8)"></i>
+            </div>
+            <div style="font-size:.9rem;color:var(--text-muted-c,#64748b)">@(isAr ? "لا توجد سندات قبض" : "No receipts found")</div>
+        </div>
+    </div>
+}
+else
+{
+    @* Total strip *@
+    <div class="rc-total-strip mb-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rc-total-ico"><i class="bi bi-wallet2"></i></div>
+            <div>
+                <div class="rc-total-label">@(isAr ? "إجمالي المقبوضات" : "Total Received")</div>
+                <div class="rc-total-val">@totalPaid.ToString("N2") <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:.85em;vertical-align:middle;opacity:.7"></div>
+            </div>
+        </div>
+        @if (selCustomer != null)
+        {
+            <div class="d-flex align-items-center gap-2">
+                <div class="rc-cust-avatar">@selCustomer.Name[0].ToString().ToUpper()</div>
+                <span class="rc-cust-name">@selCustomer.Name</span>
+            </div>
+        }
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header d-flex align-items-center justify-content-between py-2"
+             style="background:var(--bg-surface,#fff);border-bottom:1px solid var(--border-color,#e2e8f0)">
+            <span class="rc-table-title">
+                <i class="bi bi-table me-2 opacity-50"></i>@(isAr ? "سجل المقبوضات" : "Receipt Records")
+            </span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 rc-table">
+                <thead class="table-light">
+                    <tr>
+                        <th>@(isAr ? "رقم السند" : "Ref #")</th>
+                        <th>@(isAr ? "التاريخ" : "Date")</th>
+                        @if (selCustomer == null)
+                        {
+                            <th>@(isAr ? "العميل" : "Customer")</th>
+                        }
+                        <th>@(isAr ? "طريقة الدفع" : "Method")</th>
+                        <th class="text-end">@(isAr ? "المبلغ" : "Amount")</th>
+                        <th>@(isAr ? "ملاحظات" : "Notes")</th>
+                        <th class="text-center" style="width:110px">@(isAr ? "الإجراءات" : "Actions")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        <tr class="rc-row">
+                            <td><span class="rc-ref-num">@r.ReferenceNumber</span></td>
+                            <td class="rc-date">@r.Date.ToString("yyyy-MM-dd")</td>
+                            @if (selCustomer == null)
+                            {
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="rc-mini-avatar">@(r.CustomerName?[0].ToString().ToUpper() ?? "?")</div>
+                                        <span class="rc-cust-cell">@r.CustomerName</span>
+                                    </div>
+                                </td>
+                            }
+                            <td>
+                                @if (r.PaymentMethod == PaymentMethod.Cash)
+                                {
+                                    <span class="rc-method-badge rc-method-cash">
+                                        <i class="bi bi-cash"></i>@(isAr ? "نقدي" : "Cash")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <div class="d-flex flex-column gap-1">
+                                        <span class="rc-method-badge rc-method-bank">
+                                            <i class="bi bi-bank"></i>@(isAr ? "تحويل بنكي" : "Bank Transfer")
+                                        </span>
+                                        @if (!string.IsNullOrEmpty(r.BankNameDisplay))
+                                        {
+                                            <span class="rc-bank-sub">@r.BankNameDisplay</span>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-end rc-amount">@r.Amount.ToString("N2")</td>
+                            <td class="rc-notes">@r.Notes</td>
+                            <td class="text-center">
+                                <div class="rc-acts">
+                                    <button type="button" class="rc-act rc-act-amber" title="@(isAr ? "تعديل" : "Edit")"
+                                            onclick="openEditReceiptModal('@r.Id','@r.CustomerId','@r.Date.ToString("yyyy-MM-dd")','@((int)r.PaymentMethod)','@((int?)r.BankName ?? -1)','@r.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)','@r.Notes.Replace("'","\\'")')">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <a asp-action="PrintReceipt" asp-route-id="@r.Id" target="_blank"
+                                       class="rc-act rc-act-blue" title="@(isAr ? "طباعة" : "Print")">
+                                        <i class="bi bi-printer"></i>
+                                    </a>
+                                    <form asp-action="DeleteReceipt" method="post" style="display:contents"
+                                          data-confirm="@(isAr ? "هل أنت متأكد من حذف هذا السند؟" : "Delete this receipt?")">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="customerId" value="@r.CustomerId" />
+                                        <button type="submit" class="rc-act rc-act-red" title="@(isAr ? "حذف" : "Delete")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="rc-tfoot">
+                        <td colspan="@(selCustomer == null ? 4 : 3)" class="fw-semibold">@(isAr ? "الإجمالي" : "Total")</td>
+                        <td class="text-end rc-tfoot-val">@totalPaid.ToString("N2")</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="d-flex flex-column align-items-center gap-2 mt-4">
+            <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
+                @if (isAr)
+                { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
+                else
+                { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} of {totalCount}") }
+            </span>
+            <nav>
+                <ul class="pagination mb-0" style="gap:4px;">
+                    <li class="page-item @(page == 1 ? "disabled" : "")">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="background:#f8f9fa;color:#495057;"
+                           asp-action="Receipts" asp-route-page="@(page - 1)" asp-route-customerId="@selCustomerId">
+                            <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+                        </a>
+                    </li>
+                    @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
+                    {
+                        <li class="page-item">
+                            <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                               style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                               asp-action="Receipts" asp-route-page="@p" asp-route-customerId="@selCustomerId">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(page == totalPages ? "disabled" : "")">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="background:#f8f9fa;color:#495057;"
+                           asp-action="Receipts" asp-route-page="@(page + 1)" asp-route-customerId="@selCustomerId">
+                            <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+}
+
+@* ── Edit receipt modal ─────────────────────────────────────────────────── *@
+<div class="modal fade" id="editReceiptModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content rc-modal-content">
+            <div class="rc-modal-hd">
+                <div class="rc-modal-ico"><i class="bi bi-pencil-square"></i></div>
+                <div>
+                    <div class="rc-modal-title">@(isAr ? "تعديل سند القبض" : "Edit Receipt Voucher")</div>
+                </div>
+                <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" style="opacity:.5"></button>
+            </div>
+            <form asp-action="EditReceipt" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="editReceiptId" name="id" />
+                <input type="hidden" id="editReceiptCustomerId" name="customerId" />
+                <div class="modal-body row g-3">
+                    <div class="col-md-6">
+                        <label class="rc-label">@(isAr ? "التاريخ" : "Date")</label>
+                        <input type="date" id="editReceiptDate" name="Date" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="rc-label">@(isAr ? "المبلغ" : "Amount")</label>
+                        <div class="rc-amount-wrap">
+                            <span class="rc-sar"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;opacity:.6"></span>
+                            <input type="number" id="editReceiptAmount" name="Amount" class="rc-amount-input"
+                                   step="0.01" min="0.01" required />
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="rc-label">@(isAr ? "طريقة الدفع" : "Payment Method")</label>
+                        <select id="editReceiptPaymentMethod" name="PaymentMethod" class="form-select form-select-sm"
+                                onchange="toggleEditReceiptBank()">
+                            <option value="0">@(isAr ? "نقدي" : "Cash")</option>
+                            <option value="1">@(isAr ? "تحويل بنكي" : "Bank Transfer")</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6" id="editReceiptBankRow" style="display:none">
+                        <label class="rc-label">@(isAr ? "البنك" : "Bank")</label>
+                        <select id="editReceiptBankName" name="BankName" class="form-select form-select-sm">
+                            <option value="0">@(isAr ? "بنك الراجحي" : "Al Rajhi")</option>
+                            <option value="1">@(isAr ? "بنك الإنماء" : "Inma")</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="rc-label">@(isAr ? "ملاحظات" : "Notes")</label>
+                        <input type="text" id="editReceiptNotes" name="Notes" class="form-control form-control-sm" />
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top:1px solid var(--border-color,#e2e8f0)">
+                    <button type="button" class="rc-filter-btn" data-bs-dismiss="modal">@(isAr ? "إلغاء" : "Cancel")</button>
+                    <button type="submit" class="rc-save-btn">
+                        <i class="bi bi-floppy me-1"></i>@(isAr ? "حفظ" : "Save")
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
 <script>
 function toggleBankField(rowId, method) {
@@ -41,289 +377,197 @@ function openEditReceiptModal(id, customerId, date, paymentMethod, bankName, amo
     var bankSel = document.getElementById('editReceiptBankName');
     if (bankName >= 0) bankSel.value = bankName;
 
-    var modal = new bootstrap.Modal(document.getElementById('editReceiptModal'));
-    modal.show();
+    new bootstrap.Modal(document.getElementById('editReceiptModal')).show();
 }
 
 function toggleEditReceiptBank() {
     var pm = document.getElementById('editReceiptPaymentMethod').value;
-    var bankRow = document.getElementById('editReceiptBankRow');
-    bankRow.style.display = pm == '1' ? '' : 'none';
+    document.getElementById('editReceiptBankRow').style.display = pm == '1' ? '' : 'none';
 }
 </script>
+<style>
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.rc-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(16,185,129,.12); color: #059669; font-size: 1.2rem;
+}
+.rc-page-sub  { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.rc-count-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
 }
 
-<div class="d-flex align-items-center mb-4 gap-3">
-    <h2 class="mb-0">
-        <i class="bi bi-cash-coin text-success me-2"></i>
-        @(isAr ? "سندات القبض النقدي" : "Cash Receipt Vouchers")
-    </h2>
-</div>
+/* ── Filter bar ──────────────────────────────────────────────────────────── */
+.rc-filter-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+    text-transform: uppercase; letter-spacing: .04em;
+}
+.rc-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 16px; border-radius: 8px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: background .15s, box-shadow .15s;
+}
+.rc-filter-btn:hover { background: var(--bg-surface-muted, #f1f5f9); color: var(--text-primary, #0a2947); text-decoration: none; }
+.rc-filter-btn-primary { background: var(--text-primary, #0a2947); color: #fff; border-color: var(--text-primary, #0a2947); }
+.rc-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
 
-<!-- Customer selector -->
-<div class="card mb-4">
-    <div class="card-body">
-        <form method="get" class="row g-3 align-items-end">
-            <div class="col-md-5">
-                <label class="form-label fw-semibold">@(isAr ? "العميل" : "Customer")</label>
-                <select name="customerId" class="form-select">
-                    <option value="">— @(isAr ? "اختر العميل" : "Select a customer") —</option>
-                    @foreach (var c in customers)
-                    {
-                        if (c.Id == selCustomerId)
-                        { <option value="@c.Id" selected="selected">@c.Name</option> }
-                        else
-                        { <option value="@c.Id">@c.Name</option> }
-                    }
-                </select>
-            </div>
-            <div class="col-auto">
-                <button type="submit" class="btn btn-primary">@(isAr ? "عرض" : "View")</button>
-            </div>
-        </form>
-    </div>
-</div>
+/* ── New receipt form card ───────────────────────────────────────────────── */
+.rc-form-card {
+    border: 1px solid var(--border-color, #e2e8f0); border-radius: 6px;
+    overflow: hidden; background: var(--bg-surface, #fff);
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+.rc-form-hd {
+    display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+    background: rgba(16,185,129,.07); border-bottom: 1px solid var(--border-color, #e2e8f0);
+    border-inline-start: 4px solid #059669;
+}
+.rc-form-ico {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    background: rgba(16,185,129,.15); color: #059669;
+    display: flex; align-items: center; justify-content: center; font-size: .95rem;
+}
+.rc-form-title { font-weight: 700; font-size: .9rem; color: var(--text-primary, #0a2947); }
+.rc-form-sub   { font-size: .75rem; color: var(--text-muted-c, #64748b); margin-top: 1px; }
+.rc-form-body  { padding: 18px; }
 
-@if (selCustomer != null)
-{
-    <!-- Create new receipt form -->
-    <div class="card mb-4 border-success">
-        <div class="card-header bg-success text-white">
-            <strong><i class="bi bi-plus-circle me-1"></i>@(isAr ? "إضافة سند قبض" : "New Cash Receipt")</strong>
-        </div>
-        <div class="card-body">
-            <form asp-action="CreateReceipt" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="CustomerId" value="@selCustomer.Id" />
-                <div class="row g-3 align-items-end">
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">@(isAr ? "التاريخ" : "Date")</label>
-                        <input type="date" name="Date" class="form-control"
-                               value="@newDto.Date.ToString("yyyy-MM-dd")"
-                               max="@DateTime.Today.ToString("yyyy-MM-dd")" required />
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">@(isAr ? "طريقة الدفع" : "Payment Method")</label>
-                        <select name="PaymentMethod" id="rcptPaymentMethod" class="form-select" required
-                                onchange="toggleBankField('rcptBankRow', this.value)">
-                            <option value="Cash">@(isAr ? "نقدي" : "Cash")</option>
-                            <option value="BankTransfer">@(isAr ? "تحويل بنكي" : "Bank Transfer")</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3" id="rcptBankRow" style="display:none">
-                        <label class="form-label fw-semibold">@(isAr ? "البنك" : "Bank")</label>
-                        <select name="BankName" id="rcptBankName" class="form-select">
-                            <option value="AlRajhi">@(isAr ? "بنك الراجحي" : "Al-Rajhi Bank")</option>
-                            <option value="Inma">@(isAr ? "بنك الإنماء" : "Inma Bank")</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">@(isAr ? "المبلغ" : "Amount")</label>
-                        <input type="number" name="Amount" class="form-control"
-                               step="0.01" min="0.01" placeholder="0.00" required />
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">@(isAr ? "ملاحظات" : "Notes")</label>
-                        <input type="text" name="Notes" class="form-control"
-                               placeholder="@(isAr ? "اختياري" : "Optional")" />
-                    </div>
-                    <div class="col-12">
-                        <button type="submit" class="btn btn-success">
-                            <i class="bi bi-save me-1"></i>@(isAr ? "حفظ السند" : "Save Receipt")
-                        </button>
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
+.rc-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+    text-transform: uppercase; letter-spacing: .04em;
 }
 
-@if (Model.Count == 0)
-{
-    <div class="card">
-        <div class="card-body text-center text-muted py-5">
-            <i class="bi bi-inbox display-4 d-block mb-2"></i>
-            @(isAr ? "لا توجد سندات قبض" : "No receipts found")
-        </div>
-    </div>
+/* Amount input */
+.rc-amount-wrap {
+    display: flex; align-items: center;
+    border: 1px solid var(--border-color, #dee2e6); border-radius: 6px;
+    overflow: hidden; background: var(--bg-surface, #fff);
+    transition: border-color .15s, box-shadow .15s;
 }
-else
-{
-    <!-- Summary bar -->
-    <div class="card mb-3 border-0" style="background:var(--bg-surface-alt)">
-        <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
-            <span class="text-muted">@(isAr ? "إجمالي المقبوضات :" : "Total Paid:")</span>
-            <span class="fw-bold fs-5 text-success"><span class="countup">@totalPaid.ToString("N2")</span> <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></span>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="card-header">
-            <strong>@(isAr ? "سجل المدفوعات" : "Payment Records")@(selCustomer != null ? $" — {selCustomer.Name}" : "")</strong>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>@(isAr ? "رقم السند" : "Ref #")</th>
-                        <th>@(isAr ? "التاريخ" : "Date")</th>
-                        @if (selCustomer == null)
-                        {
-                            <th>@(isAr ? "العميل" : "Customer")</th>
-                        }
-                        <th>@(isAr ? "طريقة الدفع" : "Method")</th>
-                        <th class="text-end">@(isAr ? "المبلغ" : "Amount")</th>
-                        <th>@(isAr ? "ملاحظات" : "Notes")</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var r in Model)
-                    {
-                        <tr>
-                            <td><span class="fw-semibold text-success">@r.ReferenceNumber</span></td>
-                            <td>@r.Date.ToString("yyyy-MM-dd")</td>
-                            @if (selCustomer == null)
-                            {
-                                <td>@r.CustomerName</td>
-                            }
-                            <td>
-                                @if (r.PaymentMethod == PaymentMethod.Cash)
-                                { <span class="badge bg-success">@(isAr ? "نقدي" : "Cash")</span> }
-                                else
-                                {
-                                    <span class="badge bg-primary">@(isAr ? "تحويل بنكي" : "Bank Transfer")</span>
-                                    @if (!string.IsNullOrEmpty(r.BankNameDisplay))
-                                    { <span class="badge bg-info text-dark ms-1">@r.BankNameDisplay</span> }
-                                }
-                            </td>
-                            <td class="text-end fw-semibold">@r.Amount.ToString("N2")</td>
-                            <td class="text-muted small">@r.Notes</td>
-                            <td class="text-end">
-                                <div class="d-flex gap-1 justify-content-end">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary"
-                                            onclick="openEditReceiptModal('@r.Id','@r.CustomerId','@r.Date.ToString("yyyy-MM-dd")','@((int)r.PaymentMethod)','@((int?)r.BankName ?? -1)','@r.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)','@r.Notes.Replace("'","\\'")')">
-                                        <i class="bi bi-pencil"></i>
-                                    </button>
-                                    <a asp-action="PrintReceipt" asp-route-id="@r.Id"
-                                       class="btn btn-sm btn-outline-primary" target="_blank">
-                                        <i class="bi bi-printer"></i>
-                                    </a>
-                                    <form asp-action="DeleteReceipt" method="post" class="d-inline"
-                                          data-confirm="@(isAr ? "هل أنت متأكد من حذف هذا السند؟" : "Delete this receipt?")">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@r.Id" />
-                                        <input type="hidden" name="customerId" value="@r.CustomerId" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-                <tfoot class="table-light fw-bold">
-                    <tr>
-                        <td colspan="@(selCustomer == null ? 4 : 3)">@(isAr ? "الإجمالي" : "Total")</td>
-                        <td class="text-end text-success">@totalPaid.ToString("N2")</td>
-                        <td colspan="2"></td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-    </div>
-
-    @if (totalPages > 1)
-    {
-        <div class="d-flex flex-column align-items-center gap-2 mt-4">
-            <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
-                @if (isAr)
-                { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
-                else
-                { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} of {totalCount}") }
-            </span>
-            <nav>
-                <ul class="pagination mb-0" style="gap:4px;">
-                    <li class="page-item @(page == 1 ? "disabled" : "")">
-                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                           style="background:#f8f9fa;color:#495057;"
-                           asp-action="Receipts"
-                           asp-route-page="@(page - 1)"
-                           asp-route-customerId="@selCustomerId">
-                            <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
-                        </a>
-                    </li>
-                    @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
-                    {
-                        <li class="page-item">
-                            <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                               style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
-                               asp-action="Receipts"
-                               asp-route-page="@p"
-                               asp-route-customerId="@selCustomerId">@p</a>
-                        </li>
-                    }
-                    <li class="page-item @(page == totalPages ? "disabled" : "")">
-                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                           style="background:#f8f9fa;color:#495057;"
-                           asp-action="Receipts"
-                           asp-route-page="@(page + 1)"
-                           asp-route-customerId="@selCustomerId">
-                            <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-        </div>
-    }
+.rc-amount-wrap:focus-within {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(16,185,129,.12);
 }
+.rc-sar {
+    display: flex; align-items: center; padding: 0 9px;
+    border-inline-end: 1px solid var(--border-color, #dee2e6);
+    background: var(--bg-surface-alt, #f8fafc); height: 31px; flex-shrink: 0;
+}
+.rc-amount-input {
+    border: none; outline: none; background: transparent;
+    width: 100%; padding: 5px 9px; font-size: .88rem; font-weight: 600;
+    color: var(--text-primary, #0a2947);
+}
+.rc-amount-input::-webkit-inner-spin-button,
+.rc-amount-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.rc-amount-input[type=number] { -moz-appearance: textfield; }
 
-@* Edit Receipt Modal *@
-<div class="modal fade" id="editReceiptModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">@(isAr ? "تعديل سند القبض" : "Edit Receipt Voucher")</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <form asp-action="EditReceipt" method="post">
-                @Html.AntiForgeryToken()
-                <input type="hidden" id="editReceiptId" name="id" />
-                <input type="hidden" id="editReceiptCustomerId" name="customerId" />
-                <div class="modal-body row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">@(isAr ? "التاريخ" : "Date")</label>
-                        <input type="date" id="editReceiptDate" name="Date" class="form-control" required />
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">@(isAr ? "المبلغ" : "Amount")</label>
-                        <input type="number" id="editReceiptAmount" name="Amount" class="form-control" step="0.01" min="0.01" required />
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">@(isAr ? "طريقة الدفع" : "Payment Method")</label>
-                        <select id="editReceiptPaymentMethod" name="PaymentMethod" class="form-select" onchange="toggleEditReceiptBank()">
-                            <option value="0">@(isAr ? "نقدي" : "Cash")</option>
-                            <option value="1">@(isAr ? "تحويل بنكي" : "Bank Transfer")</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6" id="editReceiptBankRow" style="display:none">
-                        <label class="form-label">@(isAr ? "البنك" : "Bank")</label>
-                        <select id="editReceiptBankName" name="BankName" class="form-select">
-                            <option value="0">@(isAr ? "بنك الراجحي" : "Al Rajhi")</option>
-                            <option value="1">@(isAr ? "بنك الإنماء" : "Inma")</option>
-                        </select>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label">@(isAr ? "ملاحظات" : "Notes")</label>
-                        <input type="text" id="editReceiptNotes" name="Notes" class="form-control" />
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@(isAr ? "إلغاء" : "Cancel")</button>
-                    <button type="submit" class="btn btn-primary">@(isAr ? "حفظ" : "Save")</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+.rc-save-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 20px; border-radius: 9px; font-size: .86rem; font-weight: 600;
+    background: var(--text-primary, #0a2947); color: #fff; border: none; cursor: pointer;
+    transition: background .15s, box-shadow .15s;
+}
+.rc-save-btn:hover { background: #0d3560; box-shadow: 0 4px 12px rgba(10,41,71,.3); }
+
+/* ── Total strip ─────────────────────────────────────────────────────────── */
+.rc-total-strip {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    padding: 14px 18px; border-radius: 6px;
+    background: var(--bg-surface, #fff); border: 1px solid var(--border-color, #e2e8f0);
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+.rc-total-ico {
+    width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
+    background: rgba(16,185,129,.1); color: #059669;
+    display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+}
+.rc-total-label { font-size: .78rem; font-weight: 600; color: var(--text-muted-c, #64748b); }
+.rc-total-val   { font-size: 1.3rem; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
+.rc-cust-avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(16,185,129,.12); color: #059669;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .78rem;
+}
+.rc-cust-name { font-weight: 600; font-size: .9rem; color: var(--text-primary, #0a2947); }
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.rc-table-title { font-size: .84rem; font-weight: 600; color: var(--text-primary, #0a2947); }
+.rc-table       { font-size: .84rem; }
+
+.rc-ref-num {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 6px; font-size: .78rem; font-weight: 700;
+    background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.25); color: #059669;
+    letter-spacing: .02em;
+}
+.rc-date     { color: var(--text-secondary, #334155); font-variant-numeric: tabular-nums; }
+.rc-notes    { font-size: .78rem; color: var(--text-muted-c, #64748b); }
+.rc-mini-avatar {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(16,185,129,.12); color: #059669;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .7rem;
+}
+.rc-cust-cell { font-weight: 500; color: var(--text-primary, #0a2947); }
+
+.rc-method-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 10px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+}
+.rc-method-cash { background: rgba(16,185,129,.1); border-color: rgba(16,185,129,.3); color: #059669; }
+.rc-method-bank { background: rgba(59,130,246,.1);  border-color: rgba(59,130,246,.3);  color: #2563eb; }
+.rc-bank-sub    { font-size: .72rem; color: var(--text-muted-c, #64748b); padding-inline-start: 2px; }
+
+.rc-amount   { font-weight: 700; color: var(--text-primary, #0a2947); font-variant-numeric: tabular-nums; }
+.rc-tfoot    { background: var(--bg-surface-muted, #f8fafc) !important; }
+.rc-tfoot-val { font-size: 1rem; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
+
+/* Hover-reveal actions */
+.rc-acts {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    opacity: 0; transition: opacity .15s;
+}
+.rc-row:hover .rc-acts { opacity: 1; }
+.rc-act {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 7px;
+    border: none; background: transparent; cursor: pointer;
+    font-size: .82rem; transition: background .12s, color .12s;
+    color: var(--text-muted-c, #64748b); text-decoration: none;
+}
+.rc-act-amber:hover { background: rgba(245,158,11,.12); color: #b45309; }
+.rc-act-blue:hover  { background: rgba(59,130,246,.12); color: #2563eb; }
+.rc-act-red:hover   { background: rgba(239,68,68,.12);  color: #dc2626; }
+
+/* ── Edit modal ──────────────────────────────────────────────────────────── */
+.rc-modal-content { border: none; border-radius: 14px; overflow: hidden; }
+.rc-modal-hd {
+    display: flex; align-items: center; gap: 12px; padding: 16px 20px;
+    background: rgba(16,185,129,.07);
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+    border-top: 4px solid #059669;
+}
+.rc-modal-ico {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    background: rgba(16,185,129,.15); color: #059669;
+    display: flex; align-items: center; justify-content: center; font-size: .95rem;
+}
+.rc-modal-title { font-weight: 700; font-size: .95rem; color: var(--text-primary, #0a2947); }
+</style>
+}

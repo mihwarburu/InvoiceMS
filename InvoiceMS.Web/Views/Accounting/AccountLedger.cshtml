@@ -10,77 +10,84 @@
     ViewData["Title"] = isAr ? "دفتر الأستاذ العام" : "General Ledger";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-    <h2 class="mb-0">
-        <i class="bi bi-book-half me-2" style="color:var(--clr-primary)"></i>
-        @ViewData["Title"]
-    </h2>
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="gl-page-ico"><i class="bi bi-book-half"></i></span>
+        <div>
+            <h2 class="mb-0">@ViewData["Title"]</h2>
+            <div class="gl-page-sub">@(isAr ? "عرض حركات الحسابات وأرصدتها التفصيلية" : "Detailed account movements and running balances")</div>
+        </div>
+    </div>
     @if (selAcc != null && ViewBag.Ledger != null)
     {
-        <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
-            <i class="bi bi-printer me-1"></i>@(isAr ? "طباعة" : "Print")
+        <button class="qa-chip d-print-none" onclick="window.print()" style="--mc:#0a2947;--mc-bg:rgba(10,41,71,.08)">
+            <i class="bi bi-printer"></i>@(isAr ? "طباعة" : "Print")
         </button>
     }
 </div>
 
-<form method="get" class="card card-body mb-4 p-3">
-    <div class="row g-2 align-items-end">
-        <div class="col-md-5">
-            <label class="form-label fw-semibold">@(isAr ? "الحساب" : "Account")</label>
-            <select name="accountId" class="form-select">
-                <option value="">— @(isAr ? "اختر حساباً" : "Select an account") —</option>
-                @foreach (var a in accounts)
-                {
-                    if (a.Id == (Guid?)ViewBag.AccountId)
+@* ── Filter card ────────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4 d-print-none">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="gl-filter-label">@(isAr ? "الحساب" : "Account")</label>
+                <select name="accountId" class="form-select form-select-sm">
+                    <option value="">— @(isAr ? "اختر حساباً" : "Select an account") —</option>
+                    @foreach (var a in accounts)
                     {
-                        <option value="@a.Id" selected>@a.Code — @(isAr ? a.NameAr : a.NameEn)</option>
-                    }
-                    else
-                    {
-                        <option value="@a.Id">@a.Code — @(isAr ? a.NameAr : a.NameEn)</option>
-                    }
-                }
-            </select>
-        </div>
-        @if (parties.Any())
-        {
-            <div class="col-md-3">
-                <label class="form-label fw-semibold">@(isAr ? "الطرف / البنك" : "Party / Bank")</label>
-                <select name="party" class="form-select">
-                    <option value="">— @(isAr ? "الكل" : "All") —</option>
-                    @foreach (var p in parties)
-                    {
-                        if (p == selParty)
-                        {
-                            <option value="@p" selected>@p</option>
-                        }
+                        if (a.Id == (Guid?)ViewBag.AccountId)
+                        { <option value="@a.Id" selected>@a.Code — @(isAr ? a.NameAr : a.NameEn)</option> }
                         else
-                        {
-                            <option value="@p">@p</option>
-                        }
+                        { <option value="@a.Id">@a.Code — @(isAr ? a.NameAr : a.NameEn)</option> }
                     }
                 </select>
             </div>
-        }
-        <div class="col-auto">
-            <label class="form-label fw-semibold">@T.Get("Date From", lang)</label>
-            <input type="date" name="from" class="form-control" value="@ViewBag.From?.ToString("yyyy-MM-dd")" />
-        </div>
-        <div class="col-auto">
-            <label class="form-label fw-semibold">@T.Get("Date To", lang)</label>
-            <input type="date" name="to" class="form-control" value="@ViewBag.To?.ToString("yyyy-MM-dd")" />
-        </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-primary">
-                <i class="bi bi-funnel me-1"></i>@T.Get("Filter", lang)
-            </button>
-        </div>
+            @if (parties.Any())
+            {
+                <div class="col-md-2">
+                    <label class="gl-filter-label">@(isAr ? "الطرف / البنك" : "Party / Bank")</label>
+                    <select name="party" class="form-select form-select-sm">
+                        <option value="">— @(isAr ? "الكل" : "All") —</option>
+                        @foreach (var p in parties)
+                        {
+                            if (p == selParty)
+                            { <option value="@p" selected>@p</option> }
+                            else
+                            { <option value="@p">@p</option> }
+                        }
+                    </select>
+                </div>
+            }
+            <div class="col-auto">
+                <label class="gl-filter-label">@T.Get("Date From", lang)</label>
+                <input type="date" name="from" class="form-control form-control-sm"
+                       value="@ViewBag.From?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-auto">
+                <label class="gl-filter-label">@T.Get("Date To", lang)</label>
+                <input type="date" name="to" class="form-control form-control-sm"
+                       value="@ViewBag.To?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="gl-filter-btn gl-filter-btn-primary">
+                    <i class="bi bi-funnel"></i>@T.Get("Filter", lang)
+                </button>
+                @if (ViewBag.AccountId != null)
+                {
+                    <a href="@Url.Action("AccountLedger")" class="gl-filter-btn ms-2">
+                        <i class="bi bi-x-lg"></i>@(isAr ? "مسح" : "Clear")
+                    </a>
+                }
+            </div>
+        </form>
     </div>
-</form>
+</div>
 
 @if (selAcc != null && ViewBag.Ledger != null)
 {
-    var ledger         = (List<LedgerRowVm>)ViewBag.Ledger;
+    var ledger       = (List<LedgerRowVm>)ViewBag.Ledger;
     decimal openingBal = (decimal)ViewBag.OpeningBalance;
     decimal runBal     = openingBal;
     decimal periodDr   = (decimal)ViewBag.PeriodDebit;
@@ -90,209 +97,486 @@
     int     page       = (int)ViewBag.Page;
     int     totalPages = (int)ViewBag.TotalPages;
 
+    var qFrom  = ViewBag.From  != null ? $"&from={((DateTime)ViewBag.From).ToString("yyyy-MM-dd")}"  : "";
+    var qTo    = ViewBag.To    != null ? $"&to={((DateTime)ViewBag.To).ToString("yyyy-MM-dd")}"       : "";
+    var qParty = !string.IsNullOrEmpty(selParty) ? $"&party={Uri.EscapeDataString(selParty)}"         : "";
+    var qAcct  = $"accountId={selAcc.Id}";
+    string PageUrl(int p) => $"?{qAcct}{qFrom}{qTo}{qParty}&page={p}";
+
     string SourceLabel(string src) => src switch
     {
-        "Manual"          => isAr ? "يدوي"       : "Manual",
+        "Manual"                              => isAr ? "يدوي"       : "Manual",
         var s when s.StartsWith("CustomerInvoice") => isAr ? "فاتورة عميل"  : "Customer Inv.",
         var s when s.StartsWith("VendorInvoice")   => isAr ? "فاتورة مورد"  : "Vendor Inv.",
         var s when s.StartsWith("CashReceipt")     => isAr ? "سند قبض"      : "Cash Receipt",
         var s when s.StartsWith("VendorPayment")   => isAr ? "دفعة مورد"    : "Vendor Payment",
-        var s when s.StartsWith("CarrierPayment")  => isAr ? "دفعة ناقل"    : "Carrier Payment",
+        var s when s.StartsWith("CarrierPayment")  => isAr ? "دفعة ناقل"    : "Carrier Pmt.",
         _ => src
     };
 
-    <div class="card shadow-sm" id="ledgerCard">
-        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <div>
-                <span class="fw-bold fs-6">@selAcc.Code — @(isAr ? selAcc.NameAr : selAcc.NameEn)</span>
-                @if (!string.IsNullOrWhiteSpace(isAr ? selAcc.NameEn : selAcc.NameAr))
-                {
-                    <small class="text-muted ms-2">@(isAr ? selAcc.NameEn : selAcc.NameAr)</small>
-                }
-            </div>
-            <div class="d-flex gap-3 small text-muted">
-                @if (ViewBag.From != null || ViewBag.To != null)
-                {
-                    <span><i class="bi bi-calendar3 me-1"></i>@ViewBag.From?.ToString("yyyy-MM-dd") — @ViewBag.To?.ToString("yyyy-MM-dd")</span>
-                }
-                <span>@(isAr ? "عدد الحركات:" : "Movements:") <strong>@totalRows</strong></span>
-                @if (totalPages > 1)
-                {
-                    <span>@(isAr ? "الصفحة" : "Page") <strong>@(page) / @totalPages</strong></span>
-                }
+    string SourceClass(string src) => src switch
+    {
+        var s when s.StartsWith("CustomerInvoice") => "gl-src-customer",
+        var s when s.StartsWith("CashReceipt")     => "gl-src-receipt",
+        var s when s.StartsWith("VendorInvoice")   => "gl-src-vendor",
+        var s when s.StartsWith("VendorPayment")   => "gl-src-vendor",
+        var s when s.StartsWith("CarrierPayment")  => "gl-src-carrier",
+        _ => "gl-src-manual"
+    };
+
+    @* ── Summary strip ──────────────────────────────────────────────────── *@
+    <div class="row g-3 mb-4 d-print-none">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <div class="gl-sum-ico" style="--sic:#64748b;--sib:rgba(100,116,139,.1)">
+                        <i class="bi bi-arrow-left-right"></i>
+                    </div>
+                    <div>
+                        <div class="gl-sum-label">@(isAr ? "الرصيد السابق" : "Opening Balance")</div>
+                        <div class="gl-sum-val @(openingBal == 0 ? "gl-sum-muted" : openingBal > 0 ? "gl-sum-green" : "gl-sum-red")">@T.Num(openingBal)</div>
+                    </div>
+                </div>
             </div>
         </div>
-
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle mb-0" id="ledgerTable">
-                    <thead class="table-light">
-                        <tr>
-                            <th style="width:105px">@T.Get("Date", lang)</th>
-                            <th style="width:110px">@(isAr ? "رقم القيد" : "Entry #")</th>
-                            <th style="width:100px">@(isAr ? "نوع السند" : "Doc Type")</th>
-                            <th>@(isAr ? "البيان / الملاحظة" : "Description / Note")</th>
-                            <th>@(isAr ? "الحساب المقابل" : "Counter Account")</th>
-                            <th>@(isAr ? "الطرف" : "Party")</th>
-                            <th>@(isAr ? "مركز التكلفة" : "Cost Center")</th>
-                            <th class="text-end" style="width:110px">@(isAr ? "مدين" : "Debit")</th>
-                            <th class="text-end" style="width:110px">@(isAr ? "دائن" : "Credit")</th>
-                            <th class="text-end" style="width:120px">@(isAr ? "الرصيد" : "Balance")</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @* ── Opening Balance row ── *@
-                        <tr class="table-secondary fw-semibold">
-                            <td colspan="7" class="text-muted fst-italic">@(isAr ? "الرصيد السابق" : "Opening Balance")</td>
-                            <td class="text-end">@(openingBal > 0 ? T.Num(openingBal) : "")</td>
-                            <td class="text-end">@(openingBal < 0 ? T.Num(Math.Abs(openingBal)) : "")</td>
-                            <td class="text-end">@T.Num(openingBal)</td>
-                        </tr>
-
-                        @foreach (var row in ledger)
-                        {
-                            runBal += row.Debit - row.Credit;
-                            string balClass = runBal > 0 ? "text-success" : runBal < 0 ? "text-danger" : "text-muted";
-                            <tr>
-                                <td class="text-nowrap">@row.Date.ToString("yyyy-MM-dd")</td>
-                                <td>
-                                    <a href="/Accounting/JournalDetails/@row.EntryId" class="text-decoration-none">
-                                        <code>@row.EntryNumber</code>
-                                    </a>
-                                </td>
-                                <td>
-                                    <span class="badge bg-light text-dark border">@SourceLabel(row.Source)</span>
-                                </td>
-                                <td class="small">
-                                    @{
-                                        var desc = isAr ? row.DescriptionAr : row.DescriptionEn;
-                                        var note = row.Notes;
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(note))
-                                    {
-                                        <span>@note</span>
-                                        @if (!string.IsNullOrWhiteSpace(desc))
-                                        {
-                                            <br /><small class="text-muted">@desc</small>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        @desc
-                                    }
-                                </td>
-                                <td class="small text-muted">
-                                    @if (!string.IsNullOrWhiteSpace(row.CounterAccountCode))
-                                    {
-                                        <code class="me-1">@row.CounterAccountCode</code>
-                                        @(isAr ? row.CounterAccountNameAr : row.CounterAccountNameEn)
-                                    }
-                                </td>
-                                <td class="small text-muted">@row.PartyName</td>
-                                <td class="small text-muted">
-                                    @if (!string.IsNullOrEmpty(row.CostCenterCode))
-                                    {
-                                        <code class="me-1 text-primary">@row.CostCenterCode</code>@(isAr ? row.CostCenterNameAr : row.CostCenterNameEn)
-                                    }
-                                </td>
-                                <td class="text-end @(row.Debit > 0 ? "text-primary fw-semibold" : "")">
-                                    @(row.Debit > 0 ? T.Num(row.Debit) : "")
-                                </td>
-                                <td class="text-end @(row.Credit > 0 ? "text-danger fw-semibold" : "")">
-                                    @(row.Credit > 0 ? T.Num(row.Credit) : "")
-                                </td>
-                                <td class="text-end fw-semibold @balClass">@T.Num(runBal)</td>
-                            </tr>
-                        }
-                    </tbody>
-                    <tfoot>
-                        @* ── Period totals (full period, not just this page) ── *@
-                        <tr class="table-light fw-semibold border-top">
-                            <td colspan="7" class="text-muted">
-                                @(isAr ? "إجمالي الفترة الكاملة" : "Full Period Total")
-                                @if (totalPages > 1)
-                                {
-                                    <small class="text-secondary ms-1">(@(isAr ? "جميع الصفحات" : "all pages"))</small>
-                                }
-                            </td>
-                            <td class="text-end text-primary">@T.Num(periodDr)</td>
-                            <td class="text-end text-danger">@T.Num(periodCr)</td>
-                            <td></td>
-                        </tr>
-                        @* ── Closing balance ── *@
-                        <tr class="fw-bold @(closingBal >= 0 ? "table-success" : "table-danger")">
-                            <td colspan="9">@(isAr ? "الرصيد الختامي" : "Closing Balance")</td>
-                            <td class="text-end fs-6">@T.Num(closingBal)</td>
-                        </tr>
-                    </tfoot>
-                </table>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <div class="gl-sum-ico" style="--sic:#2563eb;--sib:rgba(37,99,235,.1)">
+                        <i class="bi bi-arrow-down-circle"></i>
+                    </div>
+                    <div>
+                        <div class="gl-sum-label">@(isAr ? "إجمالي المدين" : "Total Debit")</div>
+                        <div class="gl-sum-val gl-sum-blue">@T.Num(periodDr)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <div class="gl-sum-ico" style="--sic:#dc2626;--sib:rgba(220,38,38,.08)">
+                        <i class="bi bi-arrow-up-circle"></i>
+                    </div>
+                    <div>
+                        <div class="gl-sum-label">@(isAr ? "إجمالي الدائن" : "Total Credit")</div>
+                        <div class="gl-sum-val gl-sum-red">@T.Num(periodCr)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <div class="gl-sum-ico" style="--sic:@(closingBal >= 0 ? "#059669" : "#dc2626");--sib:@(closingBal >= 0 ? "rgba(16,185,129,.1)" : "rgba(220,38,38,.08)")">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                    <div>
+                        <div class="gl-sum-label">@(isAr ? "الرصيد الختامي" : "Closing Balance")</div>
+                        <div class="gl-sum-val @(closingBal >= 0 ? "gl-sum-green" : "gl-sum-red")">@T.Num(closingBal)</div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
-    @* ── Pagination ── *@
+    @* ── Ledger card ─────────────────────────────────────────────────────── *@
+    <div class="card border-0 shadow-sm" id="ledgerCard">
+        <div class="gl-card-hd">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <div class="gl-acc-ico"><i class="bi bi-journals"></i></div>
+                <div>
+                    <div class="gl-acc-title">
+                        <span class="gl-acc-code">@selAcc.Code</span>
+                        @(isAr ? selAcc.NameAr : selAcc.NameEn)
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(isAr ? selAcc.NameEn : selAcc.NameAr))
+                    {
+                        <div class="gl-acc-sub">@(isAr ? selAcc.NameEn : selAcc.NameAr)</div>
+                    }
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                @if (ViewBag.From != null || ViewBag.To != null)
+                {
+                    <span class="gl-meta-pill">
+                        <i class="bi bi-calendar3"></i>
+                        @ViewBag.From?.ToString("yyyy-MM-dd") — @ViewBag.To?.ToString("yyyy-MM-dd")
+                    </span>
+                }
+                <span class="gl-meta-pill">
+                    <i class="bi bi-list-ol"></i>
+                    @totalRows @(isAr ? "حركة" : "movements")
+                    @if (totalPages > 1)
+                    {
+                        <span class="opacity-60">· @(isAr ? "ص" : "p") @(page)/@totalPages</span>
+                    }
+                </span>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 gl-table" id="ledgerTable">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:100px">@T.Get("Date", lang)</th>
+                        <th style="width:105px">@(isAr ? "رقم القيد" : "Entry #")</th>
+                        <th style="width:115px">@(isAr ? "نوع السند" : "Doc Type")</th>
+                        <th>@(isAr ? "البيان / الملاحظة" : "Description / Note")</th>
+                        <th>@(isAr ? "الحساب المقابل" : "Counter Account")</th>
+                        <th>@(isAr ? "الطرف" : "Party")</th>
+                        <th>@(isAr ? "مركز التكلفة" : "Cost Center")</th>
+                        <th class="text-end" style="width:105px">@(isAr ? "مدين" : "Debit")</th>
+                        <th class="text-end" style="width:105px">@(isAr ? "دائن" : "Credit")</th>
+                        <th class="text-end" style="width:120px">@(isAr ? "الرصيد" : "Balance")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @* Opening balance row *@
+                    <tr class="gl-opening-row">
+                        <td colspan="7" class="gl-opening-label">
+                            <i class="bi bi-arrow-left-right me-1 opacity-50"></i>@(isAr ? "الرصيد السابق" : "Opening Balance")
+                        </td>
+                        <td class="text-end gl-debit-val">@(openingBal > 0 ? T.Num(openingBal) : "")</td>
+                        <td class="text-end gl-credit-val">@(openingBal < 0 ? T.Num(Math.Abs(openingBal)) : "")</td>
+                        <td class="text-end">
+                            <span class="gl-bal-pill @(openingBal > 0 ? "gl-bal-dr" : openingBal < 0 ? "gl-bal-cr" : "gl-bal-zero")">
+                                @T.Num(openingBal)
+                            </span>
+                        </td>
+                    </tr>
+
+                    @foreach (var row in ledger)
+                    {
+                        runBal += row.Debit - row.Credit;
+                        var desc = isAr ? row.DescriptionAr : row.DescriptionEn;
+                        var note = row.Notes;
+                        <tr class="gl-row">
+                            <td class="gl-date">@row.Date.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                <a href="/Accounting/JournalDetails/@row.EntryId" class="gl-entry-num">
+                                    @row.EntryNumber
+                                </a>
+                            </td>
+                            <td>
+                                <span class="gl-src-badge @SourceClass(row.Source)">@SourceLabel(row.Source)</span>
+                            </td>
+                            <td class="gl-desc-cell">
+                                @if (!string.IsNullOrWhiteSpace(note))
+                                {
+                                    <span class="gl-note">@note</span>
+                                    @if (!string.IsNullOrWhiteSpace(desc))
+                                    {
+                                        <div class="gl-desc-sub">@desc</div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="gl-desc">@desc</span>
+                                }
+                            </td>
+                            <td class="gl-counter-cell">
+                                @if (!string.IsNullOrWhiteSpace(row.CounterAccountCode))
+                                {
+                                    <span class="gl-counter-code">@row.CounterAccountCode</span>
+                                    <span class="gl-counter-name">@(isAr ? row.CounterAccountNameAr : row.CounterAccountNameEn)</span>
+                                }
+                            </td>
+                            <td class="gl-party">@row.PartyName</td>
+                            <td class="gl-cc-cell">
+                                @if (!string.IsNullOrEmpty(row.CostCenterCode))
+                                {
+                                    <span class="gl-cc-code">@row.CostCenterCode</span>
+                                    <span class="gl-cc-name">@(isAr ? row.CostCenterNameAr : row.CostCenterNameEn)</span>
+                                }
+                            </td>
+                            <td class="text-end gl-debit-val">@(row.Debit > 0 ? T.Num(row.Debit) : "")</td>
+                            <td class="text-end gl-credit-val">@(row.Credit > 0 ? T.Num(row.Credit) : "")</td>
+                            <td class="text-end">
+                                <span class="gl-bal-pill @(runBal > 0 ? "gl-bal-dr" : runBal < 0 ? "gl-bal-cr" : "gl-bal-zero")">
+                                    @T.Num(runBal)
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="gl-tfoot-period">
+                        <td colspan="7">
+                            @(isAr ? "إجمالي الفترة" : "Period Total")
+                            @if (totalPages > 1)
+                            {
+                                <small class="opacity-60 ms-1">(@(isAr ? "جميع الصفحات" : "all pages"))</small>
+                            }
+                        </td>
+                        <td class="text-end gl-debit-val">@T.Num(periodDr)</td>
+                        <td class="text-end gl-credit-val">@T.Num(periodCr)</td>
+                        <td></td>
+                    </tr>
+                    <tr class="gl-tfoot-closing">
+                        <td colspan="9" class="fw-semibold">@(isAr ? "الرصيد الختامي" : "Closing Balance")</td>
+                        <td class="text-end">
+                            <span class="gl-closing-val @(closingBal >= 0 ? "gl-closing-dr" : "gl-closing-cr")">
+                                @T.Num(closingBal)
+                            </span>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    @* ── Pagination ──────────────────────────────────────────────────────── *@
     @if (totalPages > 1)
     {
-        var qFrom   = ViewBag.From  != null ? $"&from={((DateTime)ViewBag.From).ToString("yyyy-MM-dd")}" : "";
-        var qTo     = ViewBag.To    != null ? $"&to={((DateTime)ViewBag.To).ToString("yyyy-MM-dd")}"     : "";
-        var qParty  = !string.IsNullOrEmpty(selParty) ? $"&party={Uri.EscapeDataString(selParty)}"       : "";
-        var qAcct   = $"accountId={selAcc.Id}";
-        string PageUrl(int p) => $"?{qAcct}{qFrom}{qTo}{qParty}&page={p}";
-
-        <nav class="mt-3 d-print-none">
-            <ul class="pagination justify-content-center flex-wrap">
-                <li class="page-item @(page == 1 ? "disabled" : "")">
-                    <a class="page-link" href="@PageUrl(1)">«</a>
-                </li>
-                <li class="page-item @(page == 1 ? "disabled" : "")">
-                    <a class="page-link" href="@PageUrl(page - 1)">‹</a>
-                </li>
-                @{
-                    int pStart = Math.Max(1, page - 3);
-                    int pEnd   = Math.Min(totalPages, page + 3);
-                }
-                @for (int p = pStart; p <= pEnd; p++)
-                {
-                    <li class="page-item @(p == page ? "active" : "")">
-                        <a class="page-link" href="@PageUrl(p)">@p</a>
+        <div class="d-flex flex-column align-items-center gap-2 mt-4 d-print-none">
+            <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
+                @if (isAr)
+                { @($"عرض {((page-1)*20)+1}–{Math.Min(page*20,totalRows)} من {totalRows} حركة") }
+                else
+                { @($"Showing {((page-1)*20)+1}–{Math.Min(page*20,totalRows)} of {totalRows} movements") }
+            </span>
+            <nav>
+                <ul class="pagination mb-0" style="gap:4px">
+                    <li class="page-item @(page == 1 ? "disabled" : "")">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="background:#f8f9fa;color:#495057;" href="@PageUrl(1)">«</a>
                     </li>
-                }
-                <li class="page-item @(page == totalPages ? "disabled" : "")">
-                    <a class="page-link" href="@PageUrl(page + 1)">›</a>
-                </li>
-                <li class="page-item @(page == totalPages ? "disabled" : "")">
-                    <a class="page-link" href="@PageUrl(totalPages)">»</a>
-                </li>
-            </ul>
-            <p class="text-center text-muted small">
-                @(isAr
-                    ? $"عرض {((page-1)*20)+1}–{Math.Min(page*20, totalRows)} من {totalRows} حركة"
-                    : $"Showing {((page-1)*20)+1}–{Math.Min(page*20, totalRows)} of {totalRows} movements")
-            </p>
-        </nav>
+                    <li class="page-item @(page == 1 ? "disabled" : "")">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="background:#f8f9fa;color:#495057;" href="@PageUrl(page-1)">
+                            <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+                        </a>
+                    </li>
+                    @{ int pStart = Math.Max(1, page-3); int pEnd = Math.Min(totalPages, page+3); }
+                    @for (int p = pStart; p <= pEnd; p++)
+                    {
+                        <li class="page-item">
+                            <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                               style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                               href="@PageUrl(p)">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(page == totalPages ? "disabled" : "")">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="background:#f8f9fa;color:#495057;" href="@PageUrl(page+1)">
+                            <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+                        </a>
+                    </li>
+                    <li class="page-item @(page == totalPages ? "disabled" : "")">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="background:#f8f9fa;color:#495057;" href="@PageUrl(totalPages)">»</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
     }
 }
 else if (ViewBag.AccountId != null)
 {
-    <div class="alert alert-info">
-        <i class="bi bi-info-circle me-2"></i>
-        @(isAr ? "لا توجد قيود لهذا الحساب في الفترة المحددة." : "No entries for this account in the selected period.")
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <div style="width:52px;height:52px;border-radius:50%;background:#f1f5f9;display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                <i class="bi bi-inbox" style="font-size:1.4rem;color:#94a3b8"></i>
+            </div>
+            <div style="font-size:.9rem;color:#64748b">
+                @(isAr ? "لا توجد قيود لهذا الحساب في الفترة المحددة." : "No entries for this account in the selected period.")
+            </div>
+        </div>
     </div>
 }
 else
 {
-    <div class="text-center text-muted py-5">
-        <i class="bi bi-book-half" style="font-size:3rem;opacity:.3"></i>
-        <p class="mt-3">@(isAr ? "اختر حساباً وحدد الفترة الزمنية لعرض الدفتر" : "Select an account and date range to view the ledger")</p>
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <div style="width:60px;height:60px;border-radius:50%;background:rgba(10,41,71,.08);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
+                <i class="bi bi-book-half" style="font-size:1.6rem;color:#0a2947;opacity:.5"></i>
+            </div>
+            <div style="font-size:.9rem;color:#64748b">
+                @(isAr ? "اختر حساباً وحدد الفترة الزمنية لعرض الدفتر" : "Select an account and date range to view the ledger")
+            </div>
+        </div>
     </div>
 }
 
 @section Scripts {
 <style>
-    @@media print {
-        nav, .btn, form, .card-header .d-flex > :last-child { display: none !important; }
-        #ledgerCard { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
-        body { font-size: 12px; }
-    }
+/* ── qa-chip ─────────────────────────────────────────────────────────────── */
+.qa-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--mc);
+    font-size: .8rem; font-weight: 600; text-decoration: none; cursor: pointer;
+    transition: background .15s, box-shadow .15s, transform .15s; white-space: nowrap;
+}
+.qa-chip:hover {
+    background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: var(--mc); text-decoration: none;
+}
+
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.gl-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(10,41,71,.1); color: #0a2947; font-size: 1.2rem;
+}
+.gl-page-sub { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+
+/* ── Filter bar ──────────────────────────────────────────────────────────── */
+.gl-filter-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; margin-bottom: 5px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+    text-transform: uppercase; letter-spacing: .04em;
+}
+.gl-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 16px; border-radius: 6px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    text-decoration: none; cursor: pointer; white-space: nowrap; transition: background .15s;
+}
+.gl-filter-btn:hover { background: #f1f5f9; color: var(--text-primary, #0a2947); text-decoration: none; }
+.gl-filter-btn-primary { background: #0a2947; color: #fff; border-color: #0a2947; }
+.gl-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
+
+/* ── Summary strip ───────────────────────────────────────────────────────── */
+.gl-sum-ico {
+    width: 38px; height: 38px; border-radius: 6px; flex-shrink: 0;
+    background: var(--sib); color: var(--sic);
+    display: flex; align-items: center; justify-content: center; font-size: 1rem;
+}
+.gl-sum-label { font-size: .75rem; font-weight: 600; color: var(--text-muted-c, #64748b); margin-bottom: 2px; }
+.gl-sum-val   { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary, #0a2947); }
+.gl-sum-blue  { color: #2563eb; }
+.gl-sum-red   { color: #dc2626; }
+.gl-sum-green { color: #059669; }
+.gl-sum-muted { color: var(--text-muted-c, #64748b); }
+
+/* ── Ledger card header ──────────────────────────────────────────────────── */
+.gl-card-hd {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+    background: rgba(10,41,71,.03);
+    border-top: 4px solid #0a2947;
+    border-radius: 6px 6px 0 0;
+}
+.gl-acc-ico {
+    width: 36px; height: 36px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(10,41,71,.1); color: #0a2947;
+    display: flex; align-items: center; justify-content: center; font-size: .95rem;
+}
+.gl-acc-title { font-weight: 700; font-size: .95rem; color: var(--text-primary, #0a2947); }
+.gl-acc-code  {
+    display: inline-flex; align-items: center;
+    padding: 1px 7px; border-radius: 5px; font-size: .78rem;
+    font-family: ui-monospace, monospace; font-weight: 700;
+    background: rgba(10,41,71,.1); color: #0a2947;
+    margin-inline-end: 6px;
+}
+.gl-acc-sub   { font-size: .75rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.gl-meta-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 500;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+}
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.gl-table { font-size: .82rem; }
+.gl-table > :not(caption) > * > * { padding: .38rem .6rem; }
+
+.gl-date     { white-space: nowrap; color: var(--text-secondary, #334155); font-variant-numeric: tabular-nums; font-size: .8rem; }
+.gl-entry-num {
+    display: inline-flex; align-items: center;
+    padding: 1px 8px; border-radius: 5px; font-size: .75rem; font-weight: 700;
+    font-family: ui-monospace, monospace;
+    background: rgba(10,41,71,.07); border: 1px solid rgba(10,41,71,.15);
+    color: #0a2947; text-decoration: none; white-space: nowrap;
+}
+.gl-entry-num:hover { background: rgba(10,41,71,.14); color: #0a2947; }
+
+/* Source badges */
+.gl-src-badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+}
+.gl-src-manual   { background: rgba(100,116,139,.08); border-color: rgba(100,116,139,.25); color: #64748b; }
+.gl-src-customer { background: rgba(16,185,129,.08);  border-color: rgba(16,185,129,.25);  color: #059669; }
+.gl-src-receipt  { background: rgba(16,185,129,.08);  border-color: rgba(16,185,129,.25);  color: #059669; }
+.gl-src-vendor   { background: rgba(217,119,6,.08);   border-color: rgba(217,119,6,.25);   color: #b45309; }
+.gl-src-carrier  { background: rgba(6,182,212,.08);   border-color: rgba(6,182,212,.25);   color: #0891b2; }
+
+/* Description */
+.gl-note     { font-weight: 500; color: var(--text-primary, #0a2947); }
+.gl-desc     { color: var(--text-secondary, #334155); }
+.gl-desc-sub { font-size: .72rem; color: var(--text-muted-c, #64748b); margin-top: 1px; }
+
+/* Counter account */
+.gl-counter-cell { white-space: nowrap; }
+.gl-counter-code {
+    display: inline-flex; align-items: center;
+    padding: 1px 6px; border-radius: 4px; font-size: .72rem;
+    font-family: ui-monospace, monospace; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: #0a2947; margin-inline-end: 4px;
+}
+.gl-counter-name { font-size: .78rem; color: var(--text-muted-c, #64748b); }
+
+/* Party / Cost center */
+.gl-party   { font-size: .78rem; color: var(--text-muted-c, #64748b); white-space: nowrap; }
+.gl-cc-cell { white-space: nowrap; }
+.gl-cc-code { font-size: .72rem; font-family: ui-monospace, monospace; color: #2563eb; margin-inline-end: 3px; }
+.gl-cc-name { font-size: .75rem; color: var(--text-muted-c, #64748b); }
+
+/* Debit / Credit amounts */
+.gl-debit-val  { font-weight: 700; color: #2563eb; font-variant-numeric: tabular-nums; }
+.gl-credit-val { font-weight: 700; color: #dc2626; font-variant-numeric: tabular-nums; }
+
+/* Running balance pill */
+.gl-bal-pill {
+    display: inline-flex; align-items: center; justify-content: flex-end;
+    padding: 2px 10px; border-radius: 6px; font-size: .78rem; font-weight: 700;
+    border: 1px solid; white-space: nowrap; font-variant-numeric: tabular-nums;
+    min-width: 90px;
+}
+.gl-bal-dr   { background: rgba(16,185,129,.08);  border-color: rgba(16,185,129,.25);  color: #059669; }
+.gl-bal-cr   { background: rgba(220,38,38,.07);   border-color: rgba(220,38,38,.22);   color: #dc2626; }
+.gl-bal-zero { background: rgba(100,116,139,.07); border-color: rgba(100,116,139,.2);  color: #64748b; }
+
+/* Opening balance row */
+.gl-opening-row    { background: var(--bg-surface-muted, #f8fafc) !important; }
+.gl-opening-label  { font-size: .8rem; font-style: italic; color: var(--text-muted-c, #64748b); font-weight: 600; }
+
+/* Footer rows */
+.gl-tfoot-period {
+    background: var(--bg-surface-muted, #f8fafc) !important;
+    border-top: 1px solid var(--border-color, #e2e8f0) !important;
+    font-size: .82rem; font-weight: 600; color: var(--text-secondary, #334155);
+}
+.gl-tfoot-closing {
+    background: rgba(10,41,71,.04) !important;
+    border-top: 2px solid #0a2947 !important;
+}
+.gl-closing-val {
+    display: inline-flex; justify-content: flex-end;
+    font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums;
+    min-width: 90px;
+}
+.gl-closing-dr { color: #059669; }
+.gl-closing-cr { color: #dc2626; }
+
+/* ── Print ───────────────────────────────────────────────────────────────── */
+@@media print {
+    .d-print-none, nav, form { display: none !important; }
+    #ledgerCard { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
+    body { font-size: 11px; }
+    .gl-bal-pill, .gl-closing-val { border: none !important; background: none !important; }
+}
 </style>
 }

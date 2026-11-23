@@ -8,8 +8,7 @@
     var from = (DateTime)ViewBag.From;
     var to   = (DateTime)ViewBag.To;
 
-    string DrCr(decimal b) => b >= 0 ? (isAr ? "مد" : "Dr") : (isAr ? "دا" : "Cr");
-    string Abs(decimal b)  => T.Num(Math.Abs(b));
+    string Abs(decimal b) => T.Num(Math.Abs(b));
 
     var totOpenDr  = Model.Where(r => !r.IsLeaf && r.Depth == 0 && r.OpeningBalance >= 0).Sum(r => r.OpeningBalance);
     var totOpenCr  = Model.Where(r => !r.IsLeaf && r.Depth == 0 && r.OpeningBalance < 0).Sum(r => Math.Abs(r.OpeningBalance));

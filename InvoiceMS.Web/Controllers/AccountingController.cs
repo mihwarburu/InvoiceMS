@@ -207,9 +207,7 @@ public class AccountingController : Controller
     {
         if (!User.HasPermission(Permissions.Accounting.View)) return Forbid();
         var accounts = await _accounting.GetFlatAccountsAsync();
-        ViewBag.Accounts  = accounts.Where(a => a.IsLeaf
-            && a.AccountType != InvoiceMS.Domain.Enums.AccountType.Equity
-            && a.AccountType != InvoiceMS.Domain.Enums.AccountType.Expense).ToList();
+        ViewBag.Accounts  = accounts.Where(a => a.IsLeaf).ToList();
         ViewBag.AccountId = accountId;
         ViewBag.From      = from;
         ViewBag.To        = to;

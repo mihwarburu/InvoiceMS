@@ -10,8 +10,7 @@
     var flat           = (List<(AccountNodeDto node, int depth)>)ViewBag.FlatAccounts;
     bool startExpanded = Context.Request.Query["expand"] == "1";
 
-    string DrCrLabel(decimal b)  => b >= 0 ? (isAr ? "مد" : "Dr") : (isAr ? "دا" : "Cr");
-    string BalanceFmt(decimal b) => $"{DrCrLabel(b)} {T.Sar(Math.Abs(b))}";
+    string DrCrLabel(decimal b) => b >= 0 ? (isAr ? "مد" : "Dr") : (isAr ? "دا" : "Cr");
     string BalanceClass(decimal b, AccountType t, string code = "")
     {
         if (b == 0) return "text-muted";
@@ -25,32 +24,30 @@
         new { T = AccountType.Liability, Color = "#f59e0b", Bg = "rgba(245,158,11,.06)",  IcoBg = "rgba(245,158,11,.12)", Icon = "bi-credit-card",      Ar = "الخصوم",       En = "Liabilities" },
         new { T = AccountType.Equity,    Color = "#8b5cf6", Bg = "rgba(139,92,246,.06)",  IcoBg = "rgba(139,92,246,.12)", Icon = "bi-shield-shaded",    Ar = "حقوق الملكية", En = "Equity"      },
         new { T = AccountType.Revenue,   Color = "#10b981", Bg = "rgba(16,185,129,.06)",  IcoBg = "rgba(16,185,129,.12)", Icon = "bi-graph-up-arrow",   Ar = "الإيرادات",    En = "Revenue"     },
-        // new { T = AccountType.Expense, Color = "#ef4444", Bg = "rgba(239,68,68,.06)", IcoBg = "rgba(239,68,68,.12)", Icon = "bi-graph-down-arrow", Ar = "المصروفات", En = "Expenses" },
+        new { T = AccountType.Expense, Color = "#ef4444", Bg = "rgba(239,68,68,.06)",  IcoBg = "rgba(239,68,68,.12)", Icon = "bi-graph-down-arrow", Ar = "المصروفات", En = "Expenses"     },
     };
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-    <div>
-        <h2 class="mb-0 d-flex align-items-center gap-2">
-            <span class="coa-page-icon"><i class="bi bi-diagram-3"></i></span>
-            @ViewData["Title"]
-        </h2>
-        @if (isAr) { <p class="text-muted mb-0 small mt-1">Chart of Accounts</p> }
-    </div>
-    <div class="d-flex gap-2 flex-wrap">
-        <a href="/Accounting/AccountLedger" class="btn btn-sm btn-outline-primary">
-            <i class="bi bi-book-half me-1"></i>@(isAr ? "دفتر الأستاذ العام" : "General Ledger")
-        </a>
-        <div class="btn-group btn-group-sm">
-            <button class="btn btn-outline-secondary" id="btnExpandAll">
-                <i class="bi bi-arrows-expand me-1"></i>@(isAr ? "توسيع" : "Expand")
-            </button>
-            <button class="btn btn-outline-secondary" id="btnCollapseAll">
-                <i class="bi bi-arrows-collapse me-1"></i>@(isAr ? "طي" : "Collapse")
-            </button>
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="coa-page-icon"><i class="bi bi-diagram-3"></i></span>
+        <div>
+            <h2 class="mb-0">@ViewData["Title"]</h2>
+            <div class="coa-page-sub">@(isAr ? "Chart of Accounts" : "Manage accounts, types and opening balances")</div>
         </div>
-        <button class="btn btn-sm btn-primary" onclick="openAddModal(null)">
-            <i class="bi bi-plus-lg me-1"></i>@(isAr ? "إضافة حساب" : "Add Account")
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="/Accounting/AccountLedger" class="qa-chip" style="--mc:#0a2947;--mc-bg:rgba(10,41,71,.08)">
+            <i class="bi bi-book-half"></i>@(isAr ? "دفتر الأستاذ" : "General Ledger")
+        </a>
+        <button class="qa-chip" id="btnExpandAll" style="--mc:#64748b;--mc-bg:rgba(100,116,139,.08)">
+            <i class="bi bi-arrows-expand"></i>@(isAr ? "توسيع" : "Expand")
+        </button>
+        <button class="qa-chip" id="btnCollapseAll" style="--mc:#64748b;--mc-bg:rgba(100,116,139,.08)">
+            <i class="bi bi-arrows-collapse"></i>@(isAr ? "طي" : "Collapse")
+        </button>
+        <button class="qa-chip" onclick="openAddModal(null)" style="--mc:#059669;--mc-bg:rgba(16,185,129,.08)">
+            <i class="bi bi-plus-lg"></i>@(isAr ? "إضافة حساب" : "Add Account")
         </button>
     </div>
 </div>
@@ -230,30 +227,31 @@ else
 <!-- Add / Edit Modal -->
 <div class="modal fade" id="accountModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalTitle">@(isAr ? "حساب جديد" : "New Account")</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <div class="modal-content coa-modal-content">
+            <div class="coa-modal-hd">
+                <div class="coa-modal-ico"><i class="bi bi-diagram-3"></i></div>
+                <span class="coa-modal-title" id="modalTitle">@(isAr ? "حساب جديد" : "New Account")</span>
+                <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" style="opacity:.5"></button>
             </div>
             <div class="modal-body">
                 <div id="modalError" class="alert alert-danger d-none"></div>
                 <input type="hidden" id="accId" />
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">@(isAr ? "الكود" : "Code") <span class="text-danger">*</span></label>
-                        <input type="text" id="accCode" class="form-control" placeholder="@(isAr ? "مثال: 1101" : "e.g. 1101")" />
+                        <label class="coa-modal-label">@(isAr ? "الكود" : "Code") <span class="text-danger">*</span></label>
+                        <input type="text" id="accCode" class="form-control form-control-sm" placeholder="@(isAr ? "مثال: 1101" : "e.g. 1101")" />
                     </div>
                     <div class="col-md-8">
-                        <label class="form-label fw-semibold">@(isAr ? "الاسم بالعربي" : "Arabic Name") <span class="text-danger">*</span></label>
-                        <input type="text" id="accNameAr" class="form-control" dir="rtl" />
+                        <label class="coa-modal-label">@(isAr ? "الاسم بالعربي" : "Arabic Name") <span class="text-danger">*</span></label>
+                        <input type="text" id="accNameAr" class="form-control form-control-sm" dir="rtl" />
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-semibold">@(isAr ? "الاسم بالإنجليزي" : "English Name")</label>
-                        <input type="text" id="accNameEn" class="form-control" />
+                        <label class="coa-modal-label">@(isAr ? "الاسم بالإنجليزي" : "English Name")</label>
+                        <input type="text" id="accNameEn" class="form-control form-control-sm" />
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">@(isAr ? "نوع الحساب" : "Account Type") <span class="text-danger">*</span></label>
-                        <select id="accType" class="form-select">
+                        <label class="coa-modal-label">@(isAr ? "نوع الحساب" : "Account Type") <span class="text-danger">*</span></label>
+                        <select id="accType" class="form-select form-select-sm">
                             <option value="1">@(isAr ? "أصول" : "Asset")</option>
                             <option value="2">@(isAr ? "خصوم" : "Liability")</option>
                             <option value="3">@(isAr ? "حقوق ملكية" : "Equity")</option>
@@ -262,12 +260,12 @@ else
                         </select>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">@(isAr ? "الرصيد الافتتاحي" : "Opening Balance")</label>
-                        <input type="number" id="accOpening" class="form-control" step="0.01" placeholder="0.00" />
+                        <label class="coa-modal-label">@(isAr ? "الرصيد الافتتاحي" : "Opening Balance")</label>
+                        <input type="number" id="accOpening" class="form-control form-control-sm" step="0.01" placeholder="0.00" />
                     </div>
                     <div class="col-12">
-                        <label class="form-label fw-semibold">@(isAr ? "الحساب الأب" : "Parent Account")</label>
-                        <select id="accParent" class="form-select">
+                        <label class="coa-modal-label">@(isAr ? "الحساب الأب" : "Parent Account")</label>
+                        <select id="accParent" class="form-select form-select-sm">
                             <option value="">— @(isAr ? "لا يوجد (حساب رئيسي)" : "None (root account)") —</option>
                             @foreach (var (node, depth) in flat)
                             {
@@ -279,17 +277,17 @@ else
                     <div class="col-12">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="accIsLeaf" checked />
-                            <label class="form-check-label" for="accIsLeaf">
+                            <label class="form-check-label" style="font-size:.84rem" for="accIsLeaf">
                                 @(isAr ? "حساب ختامي (يقبل القيود)" : "Leaf account (can post entries)")
                             </label>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T.Get("Cancel", lang)</button>
-                <button type="button" class="btn btn-primary" id="btnSaveAccount">
-                    <i class="bi bi-check-lg me-1"></i>@T.Get("Save", lang)
+            <div class="modal-footer" style="border-top:1px solid var(--border-color,#e2e8f0)">
+                <button type="button" class="coa-modal-cancel" data-bs-dismiss="modal">@T.Get("Cancel", lang)</button>
+                <button type="button" class="coa-modal-save" id="btnSaveAccount">
+                    <i class="bi bi-floppy me-1"></i>@T.Get("Save", lang)
                 </button>
             </div>
         </div>
@@ -438,219 +436,187 @@ else
 }());
 </script>
 <style>
-/* ── Chart of Accounts redesign ───────────────────────────────────────── */
-
-.coa-page-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: rgba(13,110,253,.1);
-    color: var(--clr-primary, #0d6efd);
-    font-size: 1.1rem;
-    flex-shrink: 0;
+/* ── qa-chip ─────────────────────────────────────────────────────────────── */
+.qa-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--mc);
+    font-size: .8rem; font-weight: 600; text-decoration: none; cursor: pointer;
+    transition: background .15s, box-shadow .15s, transform .15s; white-space: nowrap;
+}
+.qa-chip:hover {
+    background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: var(--mc); text-decoration: none;
 }
 
-/* Section card */
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.coa-page-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(10,41,71,.1); color: #0a2947; font-size: 1.2rem;
+}
+.coa-page-sub { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+
+/* ── Section card ────────────────────────────────────────────────────────── */
 .coa-section {
-    border-radius: 10px;
-    overflow: hidden;
+    border-radius: 6px; overflow: hidden;
     border: 1px solid var(--border-color, #e5e7eb);
     box-shadow: 0 1px 4px rgba(0,0,0,.05);
 }
 
 /* Section header */
 .coa-sec-hd {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+    display: flex; align-items: center; gap: 12px;
     padding: 11px 16px;
     background: var(--sec-bg);
     border-inline-start: 4px solid var(--sec-clr);
 }
-
 .coa-sec-ico {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: var(--sec-ico);
-    color: var(--sec-clr);
-    font-size: 1rem;
-    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; border-radius: 6px; flex-shrink: 0;
+    background: var(--sec-ico); color: var(--sec-clr); font-size: .95rem;
 }
-
-.coa-sec-info {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-}
-.coa-sec-name  { font-weight: 700; font-size: .9rem; line-height: 1.3; }
+.coa-sec-info  { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.coa-sec-name  { font-weight: 700; font-size: .9rem; line-height: 1.3; color: var(--text-primary, #0a2947); }
 .coa-sec-count { font-size: .72rem; color: var(--text-muted-c, #6c757d); }
-
-.coa-sec-total {
-    font-size: .82rem;
-    font-weight: 600;
-    text-align: end;
-    white-space: nowrap;
-}
-
+.coa-sec-total { font-size: .82rem; font-weight: 600; text-align: end; white-space: nowrap; }
 .coa-sec-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: none;
-    background: transparent;
-    color: var(--text-muted-c, #6c757d);
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background .15s;
+    display: flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    border: none; background: transparent; color: var(--text-muted-c, #6c757d);
+    cursor: pointer; flex-shrink: 0; transition: background .15s;
 }
 .coa-sec-btn:hover { background: rgba(0,0,0,.07); }
 .coa-sec-chev { transition: transform .25s cubic-bezier(.4,0,.2,1); font-size: .8rem; }
 
 /* Section body */
-.coa-sec-body { border-top: 1px solid var(--border-color, #e5e7eb); }
+.coa-sec-body   { border-top: 1px solid var(--border-color, #e5e7eb); }
 .coa-sec-hidden { display: none !important; }
 
-/* Table sizing */
-.coa-section .table { font-size: .86rem; }
-.coa-section .table > :not(caption) > * > * { padding: .42rem .75rem; }
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.coa-section .table { font-size: .84rem; }
+.coa-section .table > :not(caption) > * > * { padding: .4rem .75rem; }
 
 /* Code chip */
 .coa-td-code { width: 110px; }
 .coa-chip {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 5px;
-    font-size: .78rem;
-    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    display: inline-block; padding: 2px 8px; border-radius: 5px;
+    font-size: .77rem; font-family: ui-monospace, monospace;
     background: var(--bg-surface-muted, #f1f3f5);
-    color: var(--text-muted-c, #495057);
-    border: 1px solid var(--border-color, #dee2e6);
-    white-space: nowrap;
+    color: var(--text-secondary, #495057);
+    border: 1px solid var(--border-color, #dee2e6); white-space: nowrap;
 }
 .coa-chip-root {
-    background: var(--sec-bg);
-    border-color: var(--sec-clr);
-    color: var(--sec-clr);
-    font-weight: 700;
+    background: var(--sec-bg); border-color: var(--sec-clr);
+    color: var(--sec-clr); font-weight: 700;
 }
 
 /* Name cell */
-.coa-name-row {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
+.coa-name-row { display: flex; align-items: center; gap: 5px; }
 
-/* Tree toggle button */
+/* Tree toggle */
 .coa-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    padding: 0;
-    border: none;
-    background: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; padding: 0;
+    border: none; background: none; cursor: pointer;
+    border-radius: 4px; flex-shrink: 0; font-size: .7rem;
     color: var(--text-muted-c, #9ca3af);
-    cursor: pointer;
-    border-radius: 4px;
-    flex-shrink: 0;
-    font-size: .7rem;
     transition: color .15s, background .15s;
 }
-.coa-toggle:hover { color: var(--sec-clr); background: var(--sec-bg); }
-.coa-toggle-ph    { display: inline-block; width: 20px; flex-shrink: 0; }
+.coa-toggle:hover  { color: var(--sec-clr); background: var(--sec-bg); }
+.coa-toggle-ph     { display: inline-block; width: 20px; flex-shrink: 0; }
 
 /* Folder / leaf icons */
 .coa-ico-folder { color: var(--sec-clr); flex-shrink: 0; margin-inline-end: 4px; }
 .coa-ico-leaf   { color: var(--text-muted-c, #adb5bd); flex-shrink: 0; margin-inline-end: 4px; }
 
-/* Account name text */
+/* Account name */
 .coa-name {
-    color: var(--bs-body-color, #212529);
-    font-size: .86rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    color: var(--text-primary, #0a2947); font-size: .84rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .coa-name-root { font-weight: 700; }
 .coa-name-l1   { font-weight: 600; }
-a.coa-name:hover { color: var(--sec-clr); }
+a.coa-name:hover { color: var(--sec-clr); text-decoration: none; }
 .coa-name-alt {
-    font-size: .72em;
-    color: var(--text-muted-c, #6c757d);
-    font-weight: 400;
-    margin-inline-start: 4px;
+    font-size: .72em; color: var(--text-muted-c, #6c757d);
+    font-weight: 400; margin-inline-start: 4px;
 }
 
 /* Balance */
 .coa-td-bal { width: 150px; white-space: nowrap; }
-.coa-bal-ok   { color: var(--clr-success, #198754) !important; }
-.coa-bal-warn { color: var(--clr-danger,  #dc3545) !important; }
+.coa-bal-ok   { color: #059669 !important; font-weight: 600; }
+.coa-bal-warn { color: #dc2626 !important; font-weight: 600; }
 .coa-drcr {
-    display: inline-block;
-    font-size: .65rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    margin-inline-end: 3px;
-    opacity: .6;
+    display: inline-block; font-size: .65rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .05em;
+    margin-inline-end: 3px; opacity: .55;
 }
 
-/* Actions column — reveal on row hover */
+/* Actions — reveal on hover */
 .coa-td-act { width: 116px; }
 .coa-acts {
-    display: flex;
-    gap: 2px;
-    justify-content: center;
-    opacity: 0;
-    transition: opacity .15s;
+    display: flex; gap: 2px; justify-content: center;
+    opacity: 0; transition: opacity .15s;
 }
 .coa-row:hover .coa-acts { opacity: 1; }
-
 .coa-act {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--text-muted-c, #6c757d);
-    cursor: pointer;
-    font-size: .82rem;
-    padding: 0;
-    text-decoration: none;
-    transition: all .15s;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 6px;
+    border: none; background: transparent;
+    color: var(--text-muted-c, #6c757d); cursor: pointer;
+    font-size: .82rem; padding: 0; text-decoration: none; transition: background .12s, color .12s;
 }
-.coa-act:hover {
-    background: var(--bg-surface-muted, #f8f9fa);
-    border-color: var(--border-color, #dee2e6);
-    color: var(--bs-body-color, #212529);
-}
-.coa-act-add:hover { background: rgba(59,130,246,.1);  border-color: rgba(59,130,246,.35);  color: #3b82f6; }
-.coa-act-del:hover { background: rgba(239,68,68,.1);   border-color: rgba(239,68,68,.35);   color: #ef4444; }
+.coa-act:hover      { background: rgba(10,41,71,.08);   color: #0a2947; }
+.coa-act-add:hover  { background: rgba(16,185,129,.1);  color: #059669; }
+.coa-act-del:hover  { background: rgba(239,68,68,.1);   color: #dc2626; }
 
 /* Row states */
 .acct-hidden { display: none !important; }
 .coa-row td  { vertical-align: middle; }
 
 @@keyframes rowFlash {
-    0%, 60% { background-color: #fff9c4; }
+    0%, 60% { background-color: rgba(253,224,71,.35); }
     100%     { background-color: transparent; }
 }
 .acct-highlight { animation: rowFlash 2s ease forwards; }
+
+/* ── Modal ───────────────────────────────────────────────────────────────── */
+.coa-modal-content { border: none; border-radius: 6px; overflow: hidden; }
+.coa-modal-hd {
+    display: flex; align-items: center; gap: 12px; padding: 15px 20px;
+    background: rgba(10,41,71,.05); border-bottom: 1px solid var(--border-color, #e2e8f0);
+    border-top: 4px solid #0a2947;
+}
+.coa-modal-ico {
+    width: 34px; height: 34px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(10,41,71,.1); color: #0a2947;
+    display: flex; align-items: center; justify-content: center; font-size: .95rem;
+}
+.coa-modal-title { font-weight: 700; font-size: .95rem; color: var(--text-primary, #0a2947); }
+.coa-modal-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; margin-bottom: 5px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+    text-transform: uppercase; letter-spacing: .04em;
+}
+.coa-modal-cancel {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 16px; border-radius: 6px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947); cursor: pointer;
+}
+.coa-modal-cancel:hover { background: var(--bg-surface-muted, #f1f5f9); }
+.coa-modal-save {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 20px; border-radius: 6px; font-size: .86rem; font-weight: 600;
+    background: #0a2947; color: #fff; border: none; cursor: pointer;
+    transition: background .15s, box-shadow .15s;
+}
+.coa-modal-save:hover { background: #0d3560; box-shadow: 0 4px 12px rgba(10,41,71,.3); }
+.coa-modal-save:disabled { opacity: .6; cursor: not-allowed; }
 </style>
 }

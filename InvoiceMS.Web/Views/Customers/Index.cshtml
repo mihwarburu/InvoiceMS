@@ -2,97 +2,288 @@
 @using InvoiceMS.Web.Helpers
 @{
     var lang       = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr       = lang.StartsWith("ar");
     ViewData["Title"] = T.Get("Customers", lang);
-    var page       = (int)(ViewBag.Page      ?? 1);
-    var pageCount  = (int)(ViewBag.PageCount ?? 1);
+    var page       = (int)(ViewBag.Page       ?? 1);
+    var pageCount  = (int)(ViewBag.PageCount  ?? 1);
     var totalCount = (int)(ViewBag.TotalCount ?? 0);
+    var search     = ViewBag.Search as string;
+    ViewBag.PaginationController = "Customers";
+    ViewBag.PaginationAction     = "Index";
+    ViewBag.PaginationRoute      = new Dictionary<string, string?> { ["search"] = search };
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>@T.Get("Customers", lang)</h2>
-    <a asp-action="Create" class="qa-chip" style="--mc:#06b6d4;--mc-bg:rgba(6,182,212,.08)"><i class="bi bi-plus-circle-fill"></i>@T.Get("New Customer", lang)</a>
-</div>
-<form method="get" class="mb-3" style="max-width:380px">
-    <div class="input-group">
-        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-        <input type="text" name="search" value="@ViewBag.Search" class="form-control border-start-0"
-               placeholder="@T.Get("Search", lang)..." autocomplete="off" />
-        @if (!string.IsNullOrEmpty(ViewBag.Search as string))
-        { <a asp-action="Index" class="btn btn-outline-secondary">✕</a> }
+
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="cu-page-ico"><i class="bi bi-people-fill"></i></span>
+        <div>
+            <h2 class="mb-0">@T.Get("Customers", lang)</h2>
+            <div class="cu-page-sub">@(isAr ? "إدارة العملاء والمعلومات التجارية" : "Manage customers and their business details")</div>
+        </div>
     </div>
-</form>
-<div class="card">
-    <div class="card-body p-0">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        @if (totalCount > 0)
+        {
+            <span class="cu-count-chip">
+                <i class="bi bi-people me-1"></i>@totalCount
+                <span class="fw-normal opacity-75">@(isAr ? "عميل" : "customers")</span>
+            </span>
+        }
+        <a asp-action="Create" class="qa-chip" style="--mc:#059669;--mc-bg:rgba(16,185,129,.08)">
+            <i class="bi bi-plus-lg"></i>@T.Get("New Customer", lang)
+        </a>
+    </div>
+</div>
+
+@* ── Search bar ─────────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="d-flex align-items-end gap-3 flex-wrap">
+            <div style="flex:1;min-width:220px;max-width:400px">
+                <label class="cu-filter-label">@T.Get("Search", lang)</label>
+                <div class="cu-search-wrap">
+                    <i class="bi bi-search cu-search-ico"></i>
+                    <input type="text" name="search" value="@search" class="cu-search-input"
+                           placeholder="@(isAr ? "ابحث بالاسم أو رقم الضريبي..." : "Search by name or tax ID...")"
+                           autocomplete="off" />
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="cu-filter-btn cu-filter-btn-primary">
+                    <i class="bi bi-search"></i>@T.Get("Search", lang)
+                </button>
+                @if (!string.IsNullOrEmpty(search))
+                {
+                    <a asp-action="Index" class="cu-filter-btn">
+                        <i class="bi bi-x-lg"></i>@(isAr ? "مسح" : "Clear")
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ── Customers table ────────────────────────────────────────────────────── *@
+@if (!Model.Any())
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <div style="width:52px;height:52px;border-radius:50%;background:var(--bg-surface-muted,#f1f5f9);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                <i class="bi bi-people" style="font-size:1.4rem;color:var(--text-muted-c,#94a3b8)"></i>
+            </div>
+            <div style="font-size:.9rem;color:var(--text-muted-c,#64748b)">@T.Get("No data", lang)</div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead>
+            <table class="table table-hover align-middle mb-0 cu-table">
+                <thead class="table-light">
                     <tr>
                         <th>@T.Get("Name", lang)</th>
                         <th>@T.Get("Tax ID", lang)</th>
                         <th>@T.Get("Contact Info", lang)</th>
                         <th>@T.Get("City", lang)</th>
-                        <th class="text-center">@T.Get("Status", lang)</th>
-                        <th class="text-center">@T.Get("Actions", lang)</th>
+                        <th class="text-center" style="width:110px">@T.Get("Status", lang)</th>
+                        <th class="text-center" style="width:120px">@T.Get("Actions", lang)</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var c in Model)
                     {
-                        <tr class="@(c.IsActive  ? "" : "table-secondary text-muted")">
-                            <td><span title="@c.Name">@T.ShortName(c.Name)</span></td><td>@c.TaxId</td><td>@c.ContactInfo</td><td>@(string.IsNullOrEmpty(c.AddressState) ? c.Address : c.AddressState)</td>
-                            <td class="text-center">
-                                @if (c.IsActive) { <span class="badge bg-success">@T.Get("Active", lang)</span> }
-                                else { <span class="badge bg-secondary">@T.Get("Inactive", lang)</span> }
+                        <tr class="cu-row @(!c.IsActive ? "cu-row-inactive" : "")">
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="cu-avatar @(!c.IsActive ? "cu-avatar-muted" : "")">
+                                        @c.Name[0].ToString().ToUpper()
+                                    </div>
+                                    <span class="cu-name">@c.Name</span>
+                                </div>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(c.TaxId))
+                                {
+                                    <span class="cu-tax-pill">@c.TaxId</span>
+                                }
+                                else { <span class="cu-dash">—</span> }
+                            </td>
+                            <td class="cu-contact">@c.ContactInfo</td>
+                            <td class="cu-location">
+                                @(string.IsNullOrEmpty(c.AddressState) ? c.Address : c.AddressState)
                             </td>
                             <td class="text-center">
-                                <div class="d-flex gap-1 justify-content-center">
-                                    <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-info text-white">@T.Get("View", lang)</a>
-                                    <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-warning">@T.Get("Edit", lang)</a>
-                                    <form asp-action="ToggleActive" asp-route-id="@c.Id" method="post" class="d-inline">
+                                @if (c.IsActive)
+                                {
+                                    <span class="cu-status cu-status-active">
+                                        <i class="bi bi-check-circle-fill"></i>@T.Get("Active", lang)
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="cu-status cu-status-inactive">
+                                        <i class="bi bi-dash-circle"></i>@T.Get("Inactive", lang)
+                                    </span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <div class="cu-acts">
+                                    <a asp-action="Details" asp-route-id="@c.Id"
+                                       class="cu-act cu-act-blue" title="@T.Get("View", lang)">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@c.Id"
+                                       class="cu-act cu-act-amber" title="@T.Get("Edit", lang)">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form asp-action="ToggleActive" asp-route-id="@c.Id" method="post" style="display:contents">
                                         @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-sm @(c.IsActive  ? "btn-outline-danger" : "btn-outline-success")">
-                                            @(c.IsActive  ? T.Get("Deactivate", lang) : T.Get("Activate", lang))
+                                        <button type="submit"
+                                                class="cu-act @(c.IsActive ? "cu-act-orange" : "cu-act-green")"
+                                                title="@(c.IsActive ? T.Get("Deactivate", lang) : T.Get("Activate", lang))">
+                                            <i class="bi @(c.IsActive ? "bi-toggle-on" : "bi-toggle-off")"></i>
                                         </button>
                                     </form>
                                     @if (User.IsInRole("Admin") || User.HasPermission(Permissions.Customers.Delete))
                                     {
-                                        <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline"
-                                              data-confirm="@(lang.StartsWith("ar")  ? $"هل تريد حذف العميل {c.Name}؟" : $"Delete customer {c.Name}?")">
+                                        <form asp-action="Delete" asp-route-id="@c.Id" method="post" style="display:contents"
+                                              data-confirm="@(isAr ? $"هل تريد حذف العميل {c.Name}؟" : $"Delete customer {c.Name}?")">
                                             @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                                            <button type="submit" class="cu-act cu-act-red" title="@T.Get("Delete", lang)">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
                                         </form>
                                     }
                                 </div>
                             </td>
                         </tr>
                     }
-                    @if (!Model.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">@T.Get("No data", lang)</td></tr> }
                 </tbody>
             </table>
         </div>
     </div>
-</div>
-@{
-    ViewBag.PaginationController = "Customers";
-    ViewBag.PaginationAction     = "Index";
-    ViewBag.PaginationRoute      = new Dictionary<string, string?> { ["search"] = ViewBag.Search as string };
+
+    @await Html.PartialAsync("_Pagination")
 }
-@await Html.PartialAsync("_Pagination")
 
 @section Scripts {
 <style>
+/* ── qa-chip ─────────────────────────────────────────────────────────────── */
 .qa-chip {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 6px 14px; border-radius: 20px;
+    padding: 7px 14px; border-radius: 8px;
     border: 1px solid var(--border-color, #e5e7eb);
-    background: #fff; text-decoration: none;
-    font-size: .82rem; font-weight: 600; color: var(--mc);
-    transition: transform .15s, box-shadow .15s, background .15s;
-    white-space: nowrap;
+    background: var(--bg-surface, #fff); color: var(--mc);
+    font-size: .8rem; font-weight: 600; text-decoration: none;
+    transition: background .15s, box-shadow .15s, transform .15s; white-space: nowrap;
 }
 .qa-chip:hover {
-    transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.08);
-    background: var(--mc-bg, rgba(0,0,0,.04));
-    text-decoration: none; color: var(--mc);
+    background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: var(--mc); text-decoration: none;
 }
+
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.cu-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(16,185,129,.12); color: #059669; font-size: 1.2rem;
+}
+.cu-page-sub { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.cu-count-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+}
+
+/* ── Search ──────────────────────────────────────────────────────────────── */
+.cu-filter-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+    text-transform: uppercase; letter-spacing: .04em;
+}
+.cu-search-wrap {
+    display: flex; align-items: center;
+    border: 1px solid var(--border-color, #dee2e6); border-radius: 6px;
+    overflow: hidden; background: var(--bg-surface, #fff);
+    transition: border-color .15s, box-shadow .15s;
+}
+.cu-search-wrap:focus-within {
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(16,185,129,.12);
+}
+.cu-search-ico   { padding: 0 10px; color: var(--text-muted-c, #94a3b8); font-size: .88rem; flex-shrink: 0; }
+.cu-search-input {
+    border: none; outline: none; background: transparent;
+    width: 100%; padding: 7px 10px 7px 0; font-size: .88rem;
+    color: var(--text-primary, #0a2947);
+}
+.cu-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 16px; border-radius: 6px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: background .15s;
+}
+.cu-filter-btn:hover { background: var(--bg-surface-muted, #f1f5f9); color: var(--text-primary, #0a2947); text-decoration: none; }
+.cu-filter-btn-primary { background: var(--text-primary, #0a2947); color: #fff; border-color: var(--text-primary, #0a2947); }
+.cu-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.cu-table { font-size: .84rem; }
+.cu-row-inactive { opacity: .6; }
+
+.cu-avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(16,185,129,.12); color: #059669;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .78rem;
+}
+.cu-avatar-muted { background: rgba(100,116,139,.12); color: #64748b; }
+.cu-name         { font-weight: 600; color: var(--text-primary, #0a2947); }
+
+.cu-tax-pill {
+    display: inline-flex; align-items: center;
+    padding: 2px 9px; border-radius: 6px; font-size: .75rem; font-weight: 600;
+    font-family: ui-monospace, monospace;
+    background: rgba(16,185,129,.08); border: 1px solid rgba(16,185,129,.2);
+    color: #059669; letter-spacing: .02em;
+}
+.cu-contact  { font-size: .82rem; color: var(--text-secondary, #334155); }
+.cu-location { font-size: .82rem; color: var(--text-muted-c, #64748b); }
+.cu-dash     { color: var(--text-muted-c, #94a3b8); }
+
+.cu-status {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+}
+.cu-status-active   { background: rgba(16,185,129,.1);  border-color: rgba(16,185,129,.3);  color: #059669; }
+.cu-status-inactive { background: rgba(100,116,139,.1); border-color: rgba(100,116,139,.3); color: #64748b; }
+
+/* Hover-reveal actions */
+.cu-acts {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    opacity: 0; transition: opacity .15s;
+}
+.cu-row:hover .cu-acts { opacity: 1; }
+.cu-act {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 6px;
+    border: none; background: transparent; cursor: pointer;
+    font-size: .82rem; transition: background .12s, color .12s;
+    color: var(--text-muted-c, #64748b); text-decoration: none;
+}
+.cu-act-blue:hover   { background: rgba(59,130,246,.12);  color: #2563eb; }
+.cu-act-amber:hover  { background: rgba(217,119,6,.12);   color: #b45309; }
+.cu-act-green:hover  { background: rgba(16,185,129,.12);  color: #059669; }
+.cu-act-orange:hover { background: rgba(234,88,12,.12);   color: #c2410c; }
+.cu-act-red:hover    { background: rgba(239,68,68,.12);   color: #dc2626; }
 </style>
 }

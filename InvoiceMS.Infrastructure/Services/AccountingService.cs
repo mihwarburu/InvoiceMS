@@ -212,12 +212,52 @@ public class AccountingService : IAccountingService
 
         // 5 - Expenses
         var exp = P("5", "المصروفات", "Expenses", AccountType.Expense);
-        L("5001", "تكلفة المشتريات", "Purchases Cost",         AccountType.Expense, exp);
-        L("5002", "تكلفة النقل",     "Transport Cost",         AccountType.Expense, exp);
-        L("5003", "الرواتب والأجور", "Salaries & Wages",       AccountType.Expense, exp);
-        L("5004", "الإيجار",         "Rent",                   AccountType.Expense, exp);
-        L("5005", "مصروفات متنوعة",  "Miscellaneous Expenses", AccountType.Expense, exp);
-        L("5006", "مصروف الاستهلاك", "Depreciation Expense",   AccountType.Expense, exp);
+
+        // Legacy flat accounts — kept for backward-compatibility with existing journal entries
+        L("5001", "تكلفة المشتريات (قديم)", "Purchases Cost (Legacy)",         AccountType.Expense, exp);
+        L("5002", "تكلفة النقل (قديم)",     "Transport Cost (Legacy)",         AccountType.Expense, exp);
+        L("5003", "الرواتب والأجور (قديم)", "Salaries & Wages (Legacy)",       AccountType.Expense, exp);
+        L("5004", "الإيجار (قديم)",         "Rent (Legacy)",                   AccountType.Expense, exp);
+        L("5005", "مصروفات متنوعة (قديم)",  "Miscellaneous Expenses (Legacy)", AccountType.Expense, exp);
+        L("5006", "مصروف الاستهلاك (قديم)", "Depreciation Expense (Legacy)",   AccountType.Expense, exp);
+
+        // 51 - Direct Activity Expenses (مصروفات وتكاليف النشاط المباشرة)
+        var exp51 = P("51", "مصروفات وتكاليف النشاط المباشرة", "Direct Activity Expenses", AccountType.Expense, exp);
+        L("5101", "تكلفة المواد الخام",      "Raw Material Cost",         AccountType.Expense, exp51);
+        L("5102", "تكلفة الوقود والديزل",    "Fuel & Diesel Cost",        AccountType.Expense, exp51);
+        L("5103", "إيجار مكب",               "Dump Site Rental",          AccountType.Expense, exp51);
+        L("5104", "إيجار سيارات",            "Vehicle Rental",            AccountType.Expense, exp51);
+        L("5105", "إيجار مستلزمات",          "Supplies Rental",           AccountType.Expense, exp51);
+        L("5106", "إيجار سكن عمال",          "Workers Housing Rental",    AccountType.Expense, exp51);
+        L("5107", "إيجار معدات",             "Equipment Rental",          AccountType.Expense, exp51);
+
+        // 5108 - Operational Depreciation (الإهلاك التشغيلي)
+        var exp5108 = P("5108", "الإهلاك التشغيلي", "Operational Depreciation", AccountType.Expense, exp51);
+        L("51081", "إهلاك مباني",              "Buildings Depreciation",           AccountType.Expense, exp5108);
+        L("51082", "إهلاك سيارات",             "Vehicles Depreciation",            AccountType.Expense, exp5108);
+        L("51083", "إهلاك أجهزة كهربائية",     "Electrical Equipment Depreciation", AccountType.Expense, exp5108);
+        L("51084", "إهلاك أجهزة حاسب آلي",    "Computers Depreciation",           AccountType.Expense, exp5108);
+        L("51085", "إهلاك مكيفات",             "Air Conditioners Depreciation",    AccountType.Expense, exp5108);
+        L("51086", "إهلاك أدوات ومعدات",       "Tools & Equipment Depreciation",   AccountType.Expense, exp5108);
+
+        // 52 - Workforce Costs (تكاليف القوى العاملة)
+        var exp52 = P("52", "تكاليف القوى العاملة", "Workforce Costs", AccountType.Expense, exp);
+        L("5201", "الرواتب والأجور",           "Salaries & Wages",          AccountType.Expense, exp52);
+        L("5202", "رواتب مؤقتة",               "Temporary Salaries",        AccountType.Expense, exp52);
+        L("5203", "بدل السكن",                 "Housing Allowance",         AccountType.Expense, exp52);
+        L("5204", "بدل الانتقال",              "Transportation Allowance",  AccountType.Expense, exp52);
+        L("5205", "مكافأة نهاية الخدمة",       "End of Service Benefits",   AccountType.Expense, exp52);
+        L("5206", "التأمينات الاجتماعية",      "Social Insurance (GOSI)",   AccountType.Expense, exp52);
+
+        // 53 - General & Admin Expenses (المصروفات الإدارية والعمومية)
+        var exp53 = P("53", "المصروفات الإدارية والعمومية", "General & Administrative Expenses", AccountType.Expense, exp);
+        L("5301", "مصروفات الاتصالات",         "Communications Expenses",   AccountType.Expense, exp53);
+        L("5302", "مصروفات الكهرباء والماء",   "Utilities Expenses",        AccountType.Expense, exp53);
+        L("5303", "مصروفات الصيانة",           "Maintenance Expenses",      AccountType.Expense, exp53);
+        L("5304", "مصروفات القرطاسية والمطبوعات", "Stationery & Printing",  AccountType.Expense, exp53);
+        L("5305", "مصروفات التأمين",           "Insurance Expenses",        AccountType.Expense, exp53);
+        L("5306", "مصروفات قانونية ومهنية",    "Legal & Professional Fees", AccountType.Expense, exp53);
+        L("5307", "مصروفات متنوعة",            "Miscellaneous Expenses",    AccountType.Expense, exp53);
 
         if (toAdd.Count > 0) _db.AccountNodes.AddRange(toAdd);
         await _db.SaveChangesAsync();

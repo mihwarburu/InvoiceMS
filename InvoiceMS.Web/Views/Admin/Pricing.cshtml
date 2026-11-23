@@ -1,92 +1,125 @@
 @using InvoiceMS.Web.Controllers
 @model PricingDashboardViewModel
 @{
-    ViewData["Title"] = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar")
-        ? "لوحة الأسعار"
-        : "Pricing Dashboard";
     var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+    ViewData["Title"] = isAr ? "لوحة الأسعار" : "Pricing Dashboard";
+
+    var grades = new[]
+    {
+        new { Key = "ThreeFourths",    Label = "3/4",  Color = "#3b82f6", Bg = "rgba(59,130,246,.1)",  Ar = "ثلاثة أرباع"   },
+        new { Key = "ThreeEighths",    Label = "3/8",  Color = "#06b6d4", Bg = "rgba(6,182,212,.1)",   Ar = "ثلاثة أثمان"   },
+        new { Key = "ThreeSixteenths", Label = "3/16", Color = "#8b5cf6", Bg = "rgba(139,92,246,.1)",  Ar = "ثلاثة أسداس عشر" },
+    };
 }
 
-<div class="page-header">
-    <h1>
-        <i class="bi bi-tags-fill me-2" style="color:var(--clr-primary)"></i>
-        @(isAr  ? "لوحة الأسعار" : "Pricing Dashboard")
-    </h1>
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+        <span class="pr-page-ico"><i class="bi bi-tags-fill"></i></span>
+        <h2 class="mb-0">@(isAr ? "لوحة الأسعار" : "Pricing Dashboard")</h2>
+    </div>
+    @if (Model.Rows.Any())
+    {
+        <span class="pr-count-chip">
+            <i class="bi bi-people me-1"></i>@Model.Rows.Count
+            <span class="fw-normal opacity-75">@(isAr ? "عميل" : "customers")</span>
+        </span>
+    }
 </div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert d-flex align-items-center gap-2 mb-4"
+         style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);border-radius:10px;color:#059669">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <span>@TempData["Success"]</span>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" style="filter:none;opacity:.5"></button>
+    </div>
+}
 
 @if (!Model.Rows.Any())
 {
-    <div class="alert alert-info">
-        @(isAr  ? "لا يوجد عملاء. أضف عملاء أولاً من صفحة العملاء." : "No customers found. Add customers first from the Customers page.")
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <div style="width:56px;height:56px;border-radius:50%;background:var(--bg-surface-muted);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
+                <i class="bi bi-people" style="font-size:1.5rem;color:var(--text-muted-c)"></i>
+            </div>
+            <p class="text-muted mb-0">
+                @(isAr ? "لا يوجد عملاء. أضف عملاء أولاً من صفحة العملاء." : "No customers found. Add customers first from the Customers page.")
+            </p>
+        </div>
     </div>
 }
 else
 {
+    @* Grade legend *@
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        @foreach (var g in grades)
+        {
+            <div class="pr-grade-pill" style="--gc:@g.Color;--gb:@g.Bg">
+                <span class="pr-grade-badge">@g.Label</span>
+                <span class="pr-grade-name">@(isAr ? g.Ar : "Grade " + g.Label)</span>
+                <span class="pr-grade-sub">@(isAr ? "سعر البيع" : "Sale Price")</span>
+            </div>
+        }
+    </div>
+
     <form method="post" asp-action="Pricing">
         @Html.AntiForgeryToken()
 
-        <div class="card mb-3">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-people me-1"></i> @(isAr  ? "أسعار البيع لكل عميل" : "Sale Prices per Customer")</span>
-                <button type="submit" class="btn btn-primary btn-sm">
-                    <i class="bi bi-floppy me-1"></i>@(isAr  ? "حفظ جميع الأسعار" : "Save All Prices")
-                </button>
-            </div>
+        <div class="card border-0 shadow-sm">
             <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table mb-0">
-                        <thead>
+                    <table class="table table-hover align-middle mb-0 pr-table">
+                        <thead class="table-light">
                             <tr>
-                                <th>@(isAr  ? "العميل" : "Customer")</th>
-                                <th class="text-center">
-                                    <span class="badge text-bg-primary">3/4</span>
-                                    <div style="font-size:10px;font-weight:400;opacity:.7">@(isAr  ? "سعر البيع" : "Sale Price")</div>
-                                </th>
-                                <th class="text-center">
-                                    <span class="badge text-bg-info">3/8</span>
-                                    <div style="font-size:10px;font-weight:400;opacity:.7">@(isAr  ? "سعر البيع" : "Sale Price")</div>
-                                </th>
-                                <th class="text-center">
-                                    <span class="badge text-bg-secondary">3/16</span>
-                                    <div style="font-size:10px;font-weight:400;opacity:.7">@(isAr  ? "سعر البيع" : "Sale Price")</div>
-                                </th>
+                                <th class="pr-cust-col">@(isAr ? "العميل" : "Customer")</th>
+                                @foreach (var g in grades)
+                                {
+                                    <th class="text-center pr-price-col">
+                                        <div class="pr-th-badge" style="--gc:@g.Color;--gb:@g.Bg">@g.Label</div>
+                                        <div class="pr-th-sub">@(isAr ? "سعر البيع" : "Sale Price")</div>
+                                    </th>
+                                }
                             </tr>
                         </thead>
                         <tbody>
                             @for (int i = 0; i < Model.Rows.Count; i++)
                             {
                                 var row = Model.Rows[i];
-                                <tr>
-                                    <input type="hidden" name="Rows[@i].CustomerId" value="@row.CustomerId" />
+                                <tr class="pr-row">
+                                    <input type="hidden" name="Rows[@i].CustomerId"   value="@row.CustomerId" />
                                     <input type="hidden" name="Rows[@i].CustomerName" value="@row.CustomerName" />
                                     <td>
-                                        <span class="fw-600" style="color:var(--text-primary)">@row.CustomerName</span>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="pr-cust-avatar">@row.CustomerName[0].ToString().ToUpper()</div>
+                                            <span class="pr-cust-name">@row.CustomerName</span>
+                                        </div>
                                     </td>
-                                    <td class="text-center" style="min-width:140px">
-                                        <div class="input-group input-group-sm justify-content-center" style="max-width:160px;margin:auto">
-                                            <span class="input-group-text"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></span>
+                                    <td class="text-center">
+                                        <div class="pr-input-wrap" style="--gc:#3b82f6">
+                                            <span class="pr-sar"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;opacity:.6"></span>
                                             <input type="number" step="0.01" min="0"
                                                    name="Rows[@i].ThreeFourthsPrice"
                                                    value="@row.ThreeFourthsPrice"
-                                                   class="form-control text-center price-input" />
+                                                   class="pr-input" placeholder="0.00" />
                                         </div>
                                     </td>
-                                    <td class="text-center" style="min-width:140px">
-                                        <div class="input-group input-group-sm justify-content-center" style="max-width:160px;margin:auto">
-                                            <span class="input-group-text"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></span>
+                                    <td class="text-center">
+                                        <div class="pr-input-wrap" style="--gc:#06b6d4">
+                                            <span class="pr-sar"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;opacity:.6"></span>
                                             <input type="number" step="0.01" min="0"
                                                    name="Rows[@i].ThreeEighthsPrice"
                                                    value="@row.ThreeEighthsPrice"
-                                                   class="form-control text-center price-input" />
+                                                   class="pr-input" placeholder="0.00" />
                                         </div>
                                     </td>
-                                    <td class="text-center" style="min-width:140px">
-                                        <div class="input-group input-group-sm justify-content-center" style="max-width:160px;margin:auto">
-                                            <span class="input-group-text"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></span>
+                                    <td class="text-center">
+                                        <div class="pr-input-wrap" style="--gc:#8b5cf6">
+                                            <span class="pr-sar"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;opacity:.6"></span>
                                             <input type="number" step="0.01" min="0"
                                                    name="Rows[@i].ThreeSixteenthsPrice"
                                                    value="@row.ThreeSixteenthsPrice"
-                                                   class="form-control text-center price-input" />
+                                                   class="pr-input" placeholder="0.00" />
                                         </div>
                                     </td>
                                 </tr>
@@ -95,15 +128,108 @@ else
                     </table>
                 </div>
             </div>
-            <div class="card-footer d-flex justify-content-end" style="background:var(--bg-surface-alt);border-top:1px solid var(--border-color)">
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-floppy me-1"></i>@(isAr  ? "حفظ جميع الأسعار" : "Save All Prices")
+            <div class="card-footer d-flex justify-content-end gap-2"
+                 style="background:var(--bg-surface-alt);border-top:1px solid var(--border-color)">
+                <button type="submit" class="pr-save-btn">
+                    <i class="bi bi-floppy me-2"></i>@(isAr ? "حفظ جميع الأسعار" : "Save All Prices")
                 </button>
             </div>
         </div>
     </form>
 }
 
+@section Scripts {
 <style>
-    .price-input:focus { border-color: var(--clr-primary); box-shadow: 0 0 0 2px rgba(10,41,71,.1); }
+/* ── Page chrome ─────────────────────────────────────────────────────────── */
+.pr-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 10px;
+    background: rgba(10,41,71,.1); color: var(--text-primary, #0a2947);
+    font-size: 1.1rem; flex-shrink: 0;
+}
+.pr-count-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+}
+
+/* ── Grade legend pills ──────────────────────────────────────────────────── */
+.pr-grade-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border-radius: 10px;
+    background: var(--gb); border: 1px solid color-mix(in srgb, var(--gc) 30%, transparent);
+}
+.pr-grade-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 36px; padding: 2px 8px; border-radius: 6px;
+    background: var(--gc); color: #fff;
+    font-size: .78rem; font-weight: 700; letter-spacing: .02em;
+}
+.pr-grade-name { font-size: .82rem; font-weight: 600; color: var(--gc); }
+.pr-grade-sub  { font-size: .72rem; color: var(--text-muted-c, #64748b); }
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.pr-table { font-size: .86rem; }
+.pr-cust-col  { width: 36%; padding-inline-start: 16px !important; }
+.pr-price-col { width: 21%; }
+
+.pr-th-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 2px 10px; border-radius: 6px;
+    background: var(--gb); color: var(--gc);
+    border: 1px solid color-mix(in srgb, var(--gc) 25%, transparent);
+    font-size: .78rem; font-weight: 700; margin-bottom: 3px;
+}
+.pr-th-sub { font-size: .7rem; color: var(--text-muted-c, #64748b); font-weight: 400; }
+
+/* ── Customer cell ───────────────────────────────────────────────────────── */
+.pr-cust-avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(10,41,71,.1);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-primary, #0a2947); font-weight: 700; font-size: .75rem;
+}
+.pr-cust-name { font-weight: 600; color: var(--text-primary, #0a2947); }
+
+/* ── Price input ─────────────────────────────────────────────────────────── */
+.pr-input-wrap {
+    display: inline-flex; align-items: center; gap: 0;
+    border: 1.5px solid var(--border-color, #e2e8f0);
+    border-radius: 8px; overflow: hidden;
+    background: var(--bg-surface, #fff);
+    max-width: 148px; margin: auto;
+    transition: border-color .15s, box-shadow .15s;
+}
+.pr-input-wrap:focus-within {
+    border-color: var(--gc, #0a2947);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--gc, #0a2947) 15%, transparent);
+}
+.pr-sar {
+    display: flex; align-items: center; padding: 0 9px;
+    border-inline-end: 1.5px solid var(--border-color, #e2e8f0);
+    background: var(--bg-surface-alt, #f8fafc);
+    height: 36px; flex-shrink: 0;
+}
+.pr-input {
+    border: none; outline: none; background: transparent;
+    width: 100%; padding: 7px 10px;
+    font-size: .88rem; font-weight: 600; text-align: center;
+    color: var(--text-primary, #0a2947);
+}
+.pr-input::placeholder { font-weight: 400; color: var(--text-muted-c, #94a3b8); }
+/* Remove browser number spinners */
+.pr-input::-webkit-inner-spin-button,
+.pr-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.pr-input[type=number] { -moz-appearance: textfield; }
+
+/* ── Save button ─────────────────────────────────────────────────────────── */
+.pr-save-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 24px; border-radius: 10px; font-size: .88rem; font-weight: 600;
+    background: var(--text-primary, #0a2947); color: #fff; border: none; cursor: pointer;
+    transition: background .15s, box-shadow .15s;
+}
+.pr-save-btn:hover { background: #0d3560; box-shadow: 0 4px 14px rgba(10,41,71,.3); }
 </style>
+}

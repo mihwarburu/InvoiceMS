@@ -3,83 +3,259 @@
 @{
     var lang  = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr  = lang.StartsWith("ar");
-    var numFmt = new System.Globalization.CultureInfo("en-US");
     ViewData["Title"] = isAr ? "أرصدة العملاء" : "Client Balances";
-    var totalClosing = Model.Any() ? Model.Sum(c => c.Balance) : 0m;
+    var totalClosing   = Model.Any() ? Model.Sum(c => c.Balance)        : 0m;
+    var totalOpening   = Model.Any() ? Model.Sum(c => c.OpeningBalance) : 0m;
+    var totalInvoices  = Model.Any() ? Model.Sum(c => c.TotalInvoices)  : 0m;
+    var totalPaid      = Model.Any() ? Model.Sum(c => c.TotalPaid)      : 0m;
+    int customerCount  = Model.Count;
+    int debtors        = Model.Count(c => c.Balance > 0);
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="mb-0">
-        <i class="bi bi-people-fill me-2" style="color:#0a2947"></i>
-        @(isAr  ? "أرصدة العملاء" : "Client Balances")
-    </h2>
-    <a asp-action="ExportCustomerBalancesPdf" target="_blank"
-       class="btn btn-danger btn-sm">
-        <i class="bi bi-file-earmark-pdf me-1"></i>@(isAr  ? "تصدير PDF" : "Export PDF")
-    </a>
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="clb-page-ico"><i class="bi bi-people-fill"></i></span>
+        <div>
+            <h2 class="mb-0">@(isAr ? "أرصدة العملاء" : "Client Balances")</h2>
+            <div class="clb-page-sub">@(isAr ? "ملخص الأرصدة والفواتير والمدفوعات لكل عميل" : "Balance, invoice and payment summary per client")</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        @if (customerCount > 0)
+        {
+            <span class="clb-count-chip">
+                <i class="bi bi-people me-1"></i>@customerCount
+                <span class="fw-normal opacity-75">@(isAr ? "عميل" : "clients")</span>
+            </span>
+        }
+        <a asp-action="ExportCustomerBalancesPdf" target="_blank"
+           class="qa-chip" style="--mc:#dc2626;--mc-bg:rgba(220,38,38,.08)">
+            <i class="bi bi-file-earmark-pdf"></i>@(isAr ? "تصدير PDF" : "Export PDF")
+        </a>
+    </div>
 </div>
 
 @if (!Model.Any())
 {
-    <div class="card">
-        <div class="card-body text-center text-muted py-5">
-            <i class="bi bi-inbox display-4 d-block mb-2"></i>
-            @(isAr  ? "لا يوجد عملاء" : "No clients found")
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <div style="width:52px;height:52px;border-radius:50%;background:var(--bg-surface-muted,#f1f5f9);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                <i class="bi bi-people" style="font-size:1.4rem;color:var(--text-muted-c,#94a3b8)"></i>
+            </div>
+            <div style="font-size:.9rem;color:var(--text-muted-c,#64748b)">@(isAr ? "لا يوجد عملاء" : "No clients found")</div>
         </div>
     </div>
 }
 else
 {
-    <div style="overflow-y:auto; max-height:calc(100vh - 260px);">
-        <table class="table table-borderless align-middle">
-            <thead class="sticky-top bg-white">
-                <tr>
-                    <th style="color:#0a2947">@(isAr  ? "العميل" : "Client")</th>
-                    <th>@(isAr  ? "الرصيد الافتتاحي" : "Opening Balance")</th>
-                    <th>@(isAr  ? "الرصيد الختامي" : "Closing Balance")</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var c in Model)
-                {
-                    var balance = c.Balance;
-                    <tr>
-                        <td class="fw-bold" style="color:#0a2947">@c.CustomerName</td>
-                        <td class="text-muted small">
-                            @if (c.OpeningBalance != 0)
-                            {
-                                @T.Sar(c.OpeningBalance)
-                            }
-                            else { <span class="text-muted">—</span> }
-                        </td>
-                        <td>
-                            <div class="card border-0 d-inline-block mb-0" style="background:@(balance > 0  ? "#fef9c3" : "#f0fdf4"); min-width:160px">
-                                <div class="card-body py-2 px-3 text-center">
-                                    <div class="fw-bold fs-5" style="color:@(balance > 0  ? "#ca8a04" : "#16a34a")">
-                                        @T.Sar(balance)
-                                    </div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="text-end">
-                            <a asp-action="Account" asp-route-customerId="@c.CustomerId"
-                               class="btn btn-sm btn-outline-secondary">
-                                <i class="bi bi-card-list me-1"></i>@(isAr  ? "كشف الحساب" : "Statement")
-                            </a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-
-    <div style="position:sticky; bottom:0; background:#f8f9fa; border-top:2px solid #0a2947; padding:12px 16px; z-index:100;">
-        <div class="d-flex justify-content-end align-items-center gap-3">
-            <span class="text-muted">@(isAr  ? "إجمالي الأرصدة الختامية" : "Total Closing Balances")</span>
-            <span class="fw-bold fs-4" style="color:@(totalClosing > 0  ? "#ca8a04" : "#16a34a")">
-                @T.Sar(totalClosing)
-            </span>
+    @* ── Summary strip ──────────────────────────────────────────────────── *@
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="clb-summary-ico" style="--sic:#10b981;--sib:rgba(16,185,129,.1)">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <div>
+                        <div class="clb-summary-label">@(isAr ? "عدد العملاء" : "Total Clients")</div>
+                        <div class="clb-summary-val">@customerCount
+                            @if (debtors > 0)
+                            { <small class="clb-summary-sub">@debtors @(isAr ? "مستحق" : "with balance")</small> }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="clb-summary-ico" style="--sic:#3b82f6;--sib:rgba(59,130,246,.1)">
+                        <i class="bi bi-receipt"></i>
+                    </div>
+                    <div>
+                        <div class="clb-summary-label">@(isAr ? "إجمالي الفواتير" : "Total Invoices")</div>
+                        <div class="clb-summary-val">@T.Sar(totalInvoices)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="clb-summary-ico" style="--sic:#059669;--sib:rgba(5,150,105,.1)">
+                        <i class="bi bi-cash-stack"></i>
+                    </div>
+                    <div>
+                        <div class="clb-summary-label">@(isAr ? "إجمالي المدفوعات" : "Total Paid")</div>
+                        <div class="clb-summary-val clb-summary-val-green">@T.Sar(totalPaid)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="clb-summary-ico" style="--sic:@(totalClosing > 0 ? "#ca8a04" : "#16a34a");--sib:@(totalClosing > 0 ? "rgba(202,138,4,.1)" : "rgba(22,163,74,.1)")">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                    <div>
+                        <div class="clb-summary-label">@(isAr ? "إجمالي الختامي" : "Total Closing")</div>
+                        <div class="clb-summary-val" style="color:@(totalClosing > 0 ? "#ca8a04" : "#16a34a")">@T.Sar(totalClosing)</div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
+
+    @* ── Balances table ──────────────────────────────────────────────────── *@
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 clb-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@(isAr ? "العميل" : "Client")</th>
+                            <th class="text-end">@(isAr ? "الرصيد الافتتاحي" : "Opening Balance")</th>
+                            <th class="text-end">@(isAr ? "إجمالي الفواتير" : "Total Invoices")</th>
+                            <th class="text-end">@(isAr ? "إجمالي المدفوعات" : "Total Paid")</th>
+                            <th class="text-end">@(isAr ? "الرصيد الختامي" : "Closing Balance")</th>
+                            <th class="text-center" style="width:120px">@(isAr ? "الإجراءات" : "Actions")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model)
+                        {
+                            var balance = c.Balance;
+                            <tr class="clb-row">
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="clb-avatar">@c.CustomerName[0].ToString().ToUpper()</div>
+                                        <span class="clb-party-name">@c.CustomerName</span>
+                                    </div>
+                                </td>
+                                <td class="text-end clb-opening">
+                                    @if (c.OpeningBalance != 0) { @T.Sar(c.OpeningBalance) }
+                                    else { <span class="clb-dash">—</span> }
+                                </td>
+                                <td class="text-end clb-num">@T.Sar(c.TotalInvoices)</td>
+                                <td class="text-end clb-num-green">@T.Sar(c.TotalPaid)</td>
+                                <td class="text-end">
+                                    <span class="clb-balance-pill @(balance > 0 ? "clb-balance-debt" : "clb-balance-clear")">
+                                        @T.Sar(balance)
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="clb-acts">
+                                        <a asp-action="Account" asp-route-customerId="@c.CustomerId"
+                                           class="clb-act clb-act-green" title="@(isAr ? "كشف الحساب" : "Statement")">
+                                            <i class="bi bi-card-list"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="clb-total-footer">
+            <span class="clb-total-label">@(isAr ? "إجمالي الأرصدة الختامية" : "Total Closing Balances")</span>
+            <span class="clb-total-val" style="color:@(totalClosing > 0 ? "#ca8a04" : "#16a34a")">@T.Sar(totalClosing)</span>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<style>
+/* ── qa-chip ─────────────────────────────────────────────────────────────── */
+.qa-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--mc);
+    font-size: .8rem; font-weight: 600; text-decoration: none;
+    transition: background .15s, box-shadow .15s, transform .15s; white-space: nowrap;
+}
+.qa-chip:hover {
+    background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: var(--mc); text-decoration: none;
+}
+.qa-chip .bi { font-size: .75rem; }
+
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.clb-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(16,185,129,.12); color: #059669; font-size: 1.2rem;
+}
+.clb-page-sub  { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.clb-count-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+}
+
+/* ── Summary strip ───────────────────────────────────────────────────────── */
+.clb-summary-ico {
+    width: 44px; height: 44px; border-radius: 6px; flex-shrink: 0;
+    background: var(--sib); color: var(--sic);
+    display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+}
+.clb-summary-label     { font-size: .78rem; font-weight: 600; color: var(--text-muted-c, #64748b); margin-bottom: 3px; }
+.clb-summary-val       { font-size: 1.3rem; font-weight: 700; color: var(--text-primary, #0a2947); line-height: 1.1; }
+.clb-summary-val-green { color: #059669; }
+.clb-summary-sub       { font-size: .72rem; font-weight: 500; color: var(--text-muted-c, #94a3b8); margin-inline-start: 6px; }
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.clb-table { font-size: .86rem; }
+
+.clb-avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(16,185,129,.12); color: #059669;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .78rem;
+}
+.clb-party-name { font-weight: 600; color: var(--text-primary, #0a2947); }
+.clb-opening    { color: var(--text-muted-c, #64748b); font-variant-numeric: tabular-nums; }
+.clb-dash       { color: var(--text-muted-c, #94a3b8); }
+.clb-num        { font-weight: 600; color: var(--text-primary, #0a2947); font-variant-numeric: tabular-nums; }
+.clb-num-green  { font-weight: 600; color: #059669; font-variant-numeric: tabular-nums; }
+
+/* Balance pill */
+.clb-balance-pill {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 4px 14px; border-radius: 8px; font-size: .86rem; font-weight: 700;
+    border: 1px solid; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.clb-balance-debt  { background: rgba(202,138,4,.1);  border-color: rgba(202,138,4,.3);  color: #ca8a04; }
+.clb-balance-clear { background: rgba(22,163,74,.1);  border-color: rgba(22,163,74,.3);  color: #16a34a; }
+
+/* Hover-reveal actions */
+.clb-acts {
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity .15s;
+}
+.clb-row:hover .clb-acts { opacity: 1; }
+.clb-act {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 8px;
+    border: none; background: transparent; cursor: pointer;
+    font-size: .88rem; transition: background .12s, color .12s;
+    color: var(--text-muted-c, #64748b); text-decoration: none;
+}
+.clb-act-green:hover { background: rgba(16,185,129,.12); color: #059669; }
+
+/* ── Total footer ────────────────────────────────────────────────────────── */
+.clb-total-footer {
+    display: flex; align-items: center; justify-content: flex-end; gap: 16px;
+    padding: 14px 20px;
+    border-top: 2px solid var(--text-primary, #0a2947);
+    background: var(--bg-surface, #fff);
+    border-radius: 0 0 var(--card-radius, 6px) var(--card-radius, 6px);
+}
+.clb-total-label { font-size: .84rem; font-weight: 600; color: var(--text-muted-c, #64748b); }
+.clb-total-val   { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+</style>
 }
