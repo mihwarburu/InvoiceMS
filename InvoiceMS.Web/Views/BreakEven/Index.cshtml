@@ -149,7 +149,7 @@
                 @Html.AntiForgeryToken()
                 <div>
                     <label class="form-label fw-semibold small mb-1">
-                        @(isAr  ? "إجمالي التكاليف الثابتة الشهرية (ريال)" : "Total Monthly Fixed Costs (SAR)")
+                        @(isAr  ? "إجمالي التكاليف الثابتة الشهرية" : "Total Monthly Fixed Costs") (<img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt="">)
                         <span class="text-danger">*</span>
                     </label>
                     <input type="number" name="totalFixedCost" step="0.01" min="1"
@@ -191,7 +191,7 @@
                     new { @class = "form-select", required = "required" })
             </div>
             <div class="col-md-3">
-                <label class="form-label fw-semibold">@(isAr  ? "التكاليف الثابتة الشهرية (ريال)" : "Monthly Fixed Costs (SAR)") <span class="text-danger">*</span></label>
+                <label class="form-label fw-semibold">@(isAr  ? "التكاليف الثابتة الشهرية" : "Monthly Fixed Costs") (<img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt="">) <span class="text-danger">*</span></label>
                 <input type="number" name="fixedCost" step="0.01" min="0"
                        class="form-control" required placeholder="0" />
             </div>
@@ -227,7 +227,7 @@
                value="@settings.TotalFixedCost.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
                step="0.01" min="1" class="form-control form-control-sm"
                style="width:160px" required />
-        <span class="text-muted">@(isAr  ? "ريال" : "SAR")</span>
+        <span class="text-muted"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></span>
         <button type="submit" class="btn btn-sm btn-primary">
             <i class="bi bi-arrow-repeat me-1"></i>@(isAr  ? "تحديث وإعادة توزيع" : "Update & Redistribute")
         </button>

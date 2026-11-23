@@ -49,7 +49,7 @@
                     <label class="form-label">@L("Monthly Contract Value", "قيمة العقد الشهري")</label>
                     <div class="input-group">
                         <input asp-for="MonthlyContractValue" type="number" step="0.01" min="0" class="form-control" id="contractValue" />
-                        <span class="input-group-text">@L("SAR", "ريال")</span>
+                        <span class="input-group-text"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></span>
                     </div>
                     <span asp-validation-for="MonthlyContractValue" class="text-danger small"></span>
                 </div>
@@ -62,7 +62,7 @@
                     <label class="form-label">@L("Hourly Rate", "سعر الساعة")</label>
                     <div class="input-group">
                         <input type="text" id="hourlyRateDisp" class="form-control bg-light" readonly />
-                        <span class="input-group-text text-muted small">@L("SAR", "ريال")</span>
+                        <span class="input-group-text text-muted small"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></span>
                     </div>
                 </div>
             </div>

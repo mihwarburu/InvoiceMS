@@ -14,6 +14,11 @@
     int page           = ViewBag.Page       ?? 1;
     int totalPages     = ViewBag.TotalPages ?? 1;
     int totalCount     = ViewBag.TotalCount ?? 0;
+
+    var cashCount = Model.Count(r => r.PaymentMethod == PaymentMethod.Cash);
+    var bankCount = Model.Count - cashCount;
+    var cashAmt   = Model.Sum(r => r.PaymentMethod == PaymentMethod.Cash ? r.Amount : 0m);
+    var bankAmt   = Model.Sum(r => r.PaymentMethod != PaymentMethod.Cash ? r.Amount : 0m);
 }
 
 @* ── Page header ───────────────────────────────────────────────────────── *@
@@ -29,7 +34,7 @@
     {
         <span class="rc-count-chip">
             <i class="bi bi-receipt me-1"></i>@totalCount
-            <span class="fw-normal opacity-75">@(isAr ? "سند" : "vouchers")</span>
+            <span class="fw-normal opacity-75 ms-1">@(isAr ? "سند" : "vouchers")</span>
         </span>
     }
 </div>
@@ -39,8 +44,8 @@
     <div class="card-body">
         <form method="get" class="row g-3 align-items-end">
             <div class="col-md-5">
-                <label class="rc-filter-label">@(isAr ? "العميل" : "Customer")</label>
-                <select name="customerId" class="form-select">
+                <label class="rc-label">@(isAr ? "العميل" : "Customer")</label>
+                <select name="customerId" class="form-select form-select-sm">
                     <option value="">— @(isAr ? "اختر العميل" : "Select a customer") —</option>
                     @foreach (var c in customers)
                     {
@@ -51,13 +56,13 @@
                     }
                 </select>
             </div>
-            <div class="col-auto">
+            <div class="col-auto d-flex gap-2">
                 <button type="submit" class="rc-filter-btn rc-filter-btn-primary">
                     <i class="bi bi-search"></i>@(isAr ? "عرض" : "View")
                 </button>
                 @if (selCustomerId.HasValue)
                 {
-                    <a asp-action="Receipts" class="rc-filter-btn ms-2">
+                    <a asp-action="Receipts" class="rc-filter-btn">
                         <i class="bi bi-x-lg"></i>@(isAr ? "الكل" : "All")
                     </a>
                 }
@@ -66,15 +71,79 @@
     </div>
 </div>
 
+@* ── Summary strip (only when there are records) ────────────────────────── *@
+@if (totalCount > 0)
+{
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <div class="rc-sum-ico" style="--sic:#0a2947;--sib:rgba(10,41,71,.1)">
+                        <i class="bi bi-receipt"></i>
+                    </div>
+                    <div>
+                        <div class="rc-sum-label">@(isAr ? "إجمالي السندات" : "Total Vouchers")</div>
+                        <div class="rc-sum-val">@totalCount</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <div class="rc-sum-ico" style="--sic:#059669;--sib:rgba(16,185,129,.1)">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                    <div>
+                        <div class="rc-sum-label">@(isAr ? "إجمالي المقبوضات" : "Total Received")</div>
+                        <div class="rc-sum-val rc-sum-green">@totalPaid.ToString("N2")</div>
+                        <div class="rc-sum-sub"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <div class="rc-sum-ico" style="--sic:#059669;--sib:rgba(16,185,129,.08)">
+                        <i class="bi bi-cash"></i>
+                    </div>
+                    <div>
+                        <div class="rc-sum-label">@(isAr ? "نقدي" : "Cash")</div>
+                        <div class="rc-sum-val rc-sum-green">@cashCount</div>
+                        <div class="rc-sum-sub">@cashAmt.ToString("N0") <img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <div class="rc-sum-ico" style="--sic:#2563eb;--sib:rgba(37,99,235,.1)">
+                        <i class="bi bi-bank"></i>
+                    </div>
+                    <div>
+                        <div class="rc-sum-label">@(isAr ? "تحويل بنكي" : "Bank Transfer")</div>
+                        <div class="rc-sum-val rc-sum-blue">@bankCount</div>
+                        <div class="rc-sum-sub">@bankAmt.ToString("N0") <img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @* ── New receipt form ───────────────────────────────────────────────────── *@
 @if (selCustomer != null)
 {
-    <div class="rc-form-card mb-4">
+    <div class="card border-0 shadow-sm mb-4 rc-form-card">
         <div class="rc-form-hd">
-            <div class="rc-form-ico"><i class="bi bi-plus-lg"></i></div>
-            <div>
-                <div class="rc-form-title">@(isAr ? "إضافة سند قبض" : "New Cash Receipt")</div>
-                <div class="rc-form-sub">@selCustomer.Name</div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="rc-form-ico"><i class="bi bi-plus-lg"></i></span>
+                <div>
+                    <div class="rc-form-title">@(isAr ? "إضافة سند قبض" : "New Cash Receipt")</div>
+                    <div class="rc-form-sub">@selCustomer.Name</div>
+                </div>
             </div>
         </div>
         <div class="rc-form-body">
@@ -106,7 +175,7 @@
                     <div class="col-md-2">
                         <label class="rc-label">@(isAr ? "المبلغ" : "Amount")</label>
                         <div class="rc-amount-wrap">
-                            <span class="rc-sar"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;opacity:.6"></span>
+                            <span class="rc-sar"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></span>
                             <input type="number" name="Amount" class="rc-amount-input"
                                    step="0.01" min="0.01" placeholder="0.00" required />
                         </div>
@@ -132,38 +201,30 @@
 {
     <div class="card border-0 shadow-sm">
         <div class="card-body text-center py-5">
-            <div style="width:52px;height:52px;border-radius:50%;background:var(--bg-surface-muted,#f1f5f9);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
-                <i class="bi bi-cash-coin" style="font-size:1.4rem;color:var(--text-muted-c,#94a3b8)"></i>
-            </div>
-            <div style="font-size:.9rem;color:var(--text-muted-c,#64748b)">@(isAr ? "لا توجد سندات قبض" : "No receipts found")</div>
+            <div class="rc-empty-ico"><i class="bi bi-cash-coin"></i></div>
+            <div class="rc-empty-txt">@(isAr ? "لا توجد سندات قبض" : "No receipts found")</div>
         </div>
     </div>
 }
 else
 {
-    @* Total strip *@
-    <div class="rc-total-strip mb-3">
-        <div class="d-flex align-items-center gap-3">
-            <div class="rc-total-ico"><i class="bi bi-wallet2"></i></div>
-            <div>
-                <div class="rc-total-label">@(isAr ? "إجمالي المقبوضات" : "Total Received")</div>
-                <div class="rc-total-val">@totalPaid.ToString("N2") <img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:.85em;vertical-align:middle;opacity:.7"></div>
-            </div>
-        </div>
-        @if (selCustomer != null)
-        {
+    <div class="card border-0 shadow-sm rc-sec">
+        <div class="rc-card-hd">
             <div class="d-flex align-items-center gap-2">
-                <div class="rc-cust-avatar">@selCustomer.Name[0].ToString().ToUpper()</div>
-                <span class="rc-cust-name">@selCustomer.Name</span>
+                <span class="rc-sec-ico"><i class="bi bi-table"></i></span>
+                <span class="rc-sec-title">@(isAr ? "سجل المقبوضات" : "Receipt Records")</span>
+                <span class="rc-row-ct">@totalCount</span>
             </div>
-        }
-    </div>
-
-    <div class="card border-0 shadow-sm">
-        <div class="card-header d-flex align-items-center justify-content-between py-2"
-             style="background:var(--bg-surface,#fff);border-bottom:1px solid var(--border-color,#e2e8f0)">
-            <span class="rc-table-title">
-                <i class="bi bi-table me-2 opacity-50"></i>@(isAr ? "سجل المقبوضات" : "Receipt Records")
+            @if (selCustomer != null)
+            {
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rc-mini-av">@selCustomer.Name[0].ToString().ToUpper()</div>
+                    <span class="rc-cust-name">@selCustomer.Name</span>
+                </div>
+            }
+            <span class="rc-hd-total">
+                @totalPaid.ToString("N2")
+                <img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt="">
             </span>
         </div>
         <div class="table-responsive">
@@ -179,7 +240,7 @@ else
                         <th>@(isAr ? "طريقة الدفع" : "Method")</th>
                         <th class="text-end">@(isAr ? "المبلغ" : "Amount")</th>
                         <th>@(isAr ? "ملاحظات" : "Notes")</th>
-                        <th class="text-center" style="width:110px">@(isAr ? "الإجراءات" : "Actions")</th>
+                        <th class="text-center" style="width:100px">@(isAr ? "الإجراءات" : "Actions")</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -192,7 +253,7 @@ else
                             {
                                 <td>
                                     <div class="d-flex align-items-center gap-2">
-                                        <div class="rc-mini-avatar">@(r.CustomerName?[0].ToString().ToUpper() ?? "?")</div>
+                                        <div class="rc-mini-av">@(r.CustomerName?[0].ToString().ToUpper() ?? "?")</div>
                                         <span class="rc-cust-cell">@r.CustomerName</span>
                                     </div>
                                 </td>
@@ -211,9 +272,7 @@ else
                                             <i class="bi bi-bank"></i>@(isAr ? "تحويل بنكي" : "Bank Transfer")
                                         </span>
                                         @if (!string.IsNullOrEmpty(r.BankNameDisplay))
-                                        {
-                                            <span class="rc-bank-sub">@r.BankNameDisplay</span>
-                                        }
+                                        { <span class="rc-bank-sub">@r.BankNameDisplay</span> }
                                     </div>
                                 }
                             </td>
@@ -245,7 +304,7 @@ else
                 </tbody>
                 <tfoot>
                     <tr class="rc-tfoot">
-                        <td colspan="@(selCustomer == null ? 4 : 3)" class="fw-semibold">@(isAr ? "الإجمالي" : "Total")</td>
+                        <td colspan="@(selCustomer == null ? 4 : 3)" class="rc-tfoot-lbl">@(isAr ? "الإجمالي" : "Total")</td>
                         <td class="text-end rc-tfoot-val">@totalPaid.ToString("N2")</td>
                         <td colspan="2"></td>
                     </tr>
@@ -298,10 +357,8 @@ else
     <div class="modal-dialog">
         <div class="modal-content rc-modal-content">
             <div class="rc-modal-hd">
-                <div class="rc-modal-ico"><i class="bi bi-pencil-square"></i></div>
-                <div>
-                    <div class="rc-modal-title">@(isAr ? "تعديل سند القبض" : "Edit Receipt Voucher")</div>
-                </div>
+                <span class="rc-modal-ico"><i class="bi bi-pencil-square"></i></span>
+                <div class="rc-modal-title">@(isAr ? "تعديل سند القبض" : "Edit Receipt Voucher")</div>
                 <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" style="opacity:.5"></button>
             </div>
             <form asp-action="EditReceipt" method="post">
@@ -316,7 +373,7 @@ else
                     <div class="col-md-6">
                         <label class="rc-label">@(isAr ? "المبلغ" : "Amount")</label>
                         <div class="rc-amount-wrap">
-                            <span class="rc-sar"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1em;vertical-align:middle;opacity:.6"></span>
+                            <span class="rc-sar"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></span>
                             <input type="number" id="editReceiptAmount" name="Amount" class="rc-amount-input"
                                    step="0.01" min="0.01" required />
                         </div>
@@ -361,25 +418,20 @@ function toggleBankField(rowId, method) {
     var sel = row.querySelector('select');
     if (sel) sel.required = method === 'BankTransfer';
 }
-
 function openEditReceiptModal(id, customerId, date, paymentMethod, bankName, amount, notes) {
     document.getElementById('editReceiptId').value = id;
     document.getElementById('editReceiptCustomerId').value = customerId;
     document.getElementById('editReceiptDate').value = date;
     document.getElementById('editReceiptAmount').value = amount;
     document.getElementById('editReceiptNotes').value = notes;
-
     var pmSelect = document.getElementById('editReceiptPaymentMethod');
     pmSelect.value = paymentMethod == 1 ? '1' : '0';
-
     var bankRow = document.getElementById('editReceiptBankRow');
     bankRow.style.display = paymentMethod == 1 ? '' : 'none';
     var bankSel = document.getElementById('editReceiptBankName');
     if (bankName >= 0) bankSel.value = bankName;
-
     new bootstrap.Modal(document.getElementById('editReceiptModal')).show();
 }
-
 function toggleEditReceiptBank() {
     var pm = document.getElementById('editReceiptPaymentMethod').value;
     document.getElementById('editReceiptBankRow').style.display = pm == '1' ? '' : 'none';
@@ -392,84 +444,81 @@ function toggleEditReceiptBank() {
     width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
     background: rgba(16,185,129,.12); color: #059669; font-size: 1.2rem;
 }
-.rc-page-sub  { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.rc-page-sub { font-size: .78rem; color: var(--text-muted-c,#64748b); margin-top: 2px; }
 .rc-count-chip {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
-    border: 1px solid var(--border-color, #e5e7eb);
-    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    border: 1px solid var(--border-color,#e5e7eb);
+    background: var(--bg-surface,#fff); color: var(--text-primary,#0a2947);
 }
 
-/* ── Filter bar ──────────────────────────────────────────────────────────── */
-.rc-filter-label {
-    display: inline-flex; align-items: center;
-    padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
-    font-size: .72rem; font-weight: 600;
-    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
-    color: var(--text-secondary, #334155);
-    text-transform: uppercase; letter-spacing: .04em;
-}
-.rc-filter-btn {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 7px 16px; border-radius: 8px; font-size: .82rem; font-weight: 600;
-    border: 1px solid var(--border-color, #e5e7eb);
-    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
-    text-decoration: none; cursor: pointer; white-space: nowrap;
-    transition: background .15s, box-shadow .15s;
-}
-.rc-filter-btn:hover { background: var(--bg-surface-muted, #f1f5f9); color: var(--text-primary, #0a2947); text-decoration: none; }
-.rc-filter-btn-primary { background: var(--text-primary, #0a2947); color: #fff; border-color: var(--text-primary, #0a2947); }
-.rc-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
-
-/* ── New receipt form card ───────────────────────────────────────────────── */
-.rc-form-card {
-    border: 1px solid var(--border-color, #e2e8f0); border-radius: 6px;
-    overflow: hidden; background: var(--bg-surface, #fff);
-    box-shadow: 0 1px 4px rgba(0,0,0,.05);
-}
-.rc-form-hd {
-    display: flex; align-items: center; gap: 12px; padding: 14px 18px;
-    background: rgba(16,185,129,.07); border-bottom: 1px solid var(--border-color, #e2e8f0);
-    border-inline-start: 4px solid #059669;
-}
-.rc-form-ico {
-    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
-    background: rgba(16,185,129,.15); color: #059669;
-    display: flex; align-items: center; justify-content: center; font-size: .95rem;
-}
-.rc-form-title { font-weight: 700; font-size: .9rem; color: var(--text-primary, #0a2947); }
-.rc-form-sub   { font-size: .75rem; color: var(--text-muted-c, #64748b); margin-top: 1px; }
-.rc-form-body  { padding: 18px; }
-
+/* ── Shared pill label ───────────────────────────────────────────────────── */
 .rc-label {
     display: inline-flex; align-items: center;
     padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
     font-size: .72rem; font-weight: 600;
     background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
-    color: var(--text-secondary, #334155);
-    text-transform: uppercase; letter-spacing: .04em;
+    color: var(--text-secondary,#334155); text-transform: uppercase; letter-spacing: .04em;
 }
+
+/* ── Filter ──────────────────────────────────────────────────────────────── */
+.rc-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 16px; border-radius: 8px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color,#e5e7eb);
+    background: var(--bg-surface,#fff); color: var(--text-primary,#0a2947);
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: background .15s, box-shadow .15s;
+}
+.rc-filter-btn:hover { background: #f1f5f9; color: var(--text-primary,#0a2947); text-decoration: none; }
+.rc-filter-btn-primary { background: #0a2947; color: #fff; border-color: #0a2947; }
+.rc-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
+
+/* ── Summary strip ───────────────────────────────────────────────────────── */
+.rc-sum-ico {
+    width: 38px; height: 38px; border-radius: 6px; flex-shrink: 0;
+    background: var(--sib); color: var(--sic);
+    display: flex; align-items: center; justify-content: center; font-size: 1rem;
+}
+.rc-sum-label { font-size: .75rem; font-weight: 600; color: var(--text-muted-c,#64748b); margin-bottom: 1px; }
+.rc-sum-val   { font-size: 1.15rem; font-weight: 700; color: var(--text-primary,#0a2947); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rc-sum-sub   { font-size: .75rem; color: var(--text-muted-c,#64748b); }
+.rc-sum-green { color: #059669; }
+.rc-sum-blue  { color: #2563eb; }
+
+/* ── New receipt form card ───────────────────────────────────────────────── */
+.rc-form-card { }
+.rc-form-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px; border-bottom: 1px solid var(--border-color,#e2e8f0);
+    background: rgba(16,185,129,.04);
+}
+.rc-form-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(16,185,129,.15); color: #059669; font-size: .85rem;
+}
+.rc-form-title { font-weight: 700; font-size: .9rem; color: var(--text-primary,#0a2947); }
+.rc-form-sub   { font-size: .75rem; color: var(--text-muted-c,#64748b); margin-top: 1px; }
+.rc-form-body  { padding: 16px; }
 
 /* Amount input */
 .rc-amount-wrap {
     display: flex; align-items: center;
-    border: 1px solid var(--border-color, #dee2e6); border-radius: 6px;
-    overflow: hidden; background: var(--bg-surface, #fff);
+    border: 1px solid var(--border-color,#dee2e6); border-radius: 6px;
+    overflow: hidden; background: var(--bg-surface,#fff);
     transition: border-color .15s, box-shadow .15s;
 }
-.rc-amount-wrap:focus-within {
-    border-color: #059669;
-    box-shadow: 0 0 0 3px rgba(16,185,129,.12);
-}
+.rc-amount-wrap:focus-within { border-color: #059669; box-shadow: 0 0 0 3px rgba(16,185,129,.12); }
 .rc-sar {
     display: flex; align-items: center; padding: 0 9px;
-    border-inline-end: 1px solid var(--border-color, #dee2e6);
-    background: var(--bg-surface-alt, #f8fafc); height: 31px; flex-shrink: 0;
+    border-inline-end: 1px solid var(--border-color,#dee2e6);
+    background: var(--bg-surface-alt,#f8fafc); height: 31px; flex-shrink: 0;
 }
 .rc-amount-input {
     border: none; outline: none; background: transparent;
     width: 100%; padding: 5px 9px; font-size: .88rem; font-weight: 600;
-    color: var(--text-primary, #0a2947);
+    color: var(--text-primary,#0a2947);
 }
 .rc-amount-input::-webkit-inner-spin-button,
 .rc-amount-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -478,96 +527,102 @@ function toggleEditReceiptBank() {
 .rc-save-btn {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 7px 20px; border-radius: 9px; font-size: .86rem; font-weight: 600;
-    background: var(--text-primary, #0a2947); color: #fff; border: none; cursor: pointer;
+    background: #0a2947; color: #fff; border: none; cursor: pointer;
     transition: background .15s, box-shadow .15s;
 }
 .rc-save-btn:hover { background: #0d3560; box-shadow: 0 4px 12px rgba(10,41,71,.3); }
 
-/* ── Total strip ─────────────────────────────────────────────────────────── */
-.rc-total-strip {
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-    padding: 14px 18px; border-radius: 6px;
-    background: var(--bg-surface, #fff); border: 1px solid var(--border-color, #e2e8f0);
-    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+/* ── Section card (receipts table) ──────────────────────────────────────── */
+.rc-sec { }
+.rc-card-hd {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 12px 16px; border-bottom: 1px solid var(--border-color,#e2e8f0);
+    background: rgba(10,41,71,.02);
 }
-.rc-total-ico {
-    width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
-    background: rgba(16,185,129,.1); color: #059669;
-    display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+.rc-sec-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(16,185,129,.12); color: #059669; font-size: .82rem;
 }
-.rc-total-label { font-size: .78rem; font-weight: 600; color: var(--text-muted-c, #64748b); }
-.rc-total-val   { font-size: 1.3rem; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
-.rc-cust-avatar {
-    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+.rc-sec-title { font-weight: 700; font-size: .88rem; color: var(--text-primary,#0a2947); }
+.rc-row-ct {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; height: 20px; padding: 0 6px; border-radius: 10px;
+    font-size: .7rem; font-weight: 700;
     background: rgba(16,185,129,.12); color: #059669;
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: .78rem;
 }
-.rc-cust-name { font-weight: 600; font-size: .9rem; color: var(--text-primary, #0a2947); }
+.rc-hd-total {
+    margin-inline-start: auto; font-size: .88rem; font-weight: 700;
+    color: #059669; font-variant-numeric: tabular-nums;
+}
+.rc-cust-name { font-weight: 600; font-size: .85rem; color: var(--text-primary,#0a2947); }
 
 /* ── Table ───────────────────────────────────────────────────────────────── */
-.rc-table-title { font-size: .84rem; font-weight: 600; color: var(--text-primary, #0a2947); }
-.rc-table       { font-size: .84rem; }
-
+.rc-table { font-size: .83rem; }
+.rc-table td, .rc-table th { white-space: nowrap; }
 .rc-ref-num {
     display: inline-flex; align-items: center;
-    padding: 2px 10px; border-radius: 6px; font-size: .78rem; font-weight: 700;
+    padding: 2px 10px; border-radius: 6px; font-size: .75rem; font-weight: 700;
     background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.25); color: #059669;
-    letter-spacing: .02em;
+    font-family: ui-monospace, monospace; letter-spacing: .02em;
 }
-.rc-date     { color: var(--text-secondary, #334155); font-variant-numeric: tabular-nums; }
-.rc-notes    { font-size: .78rem; color: var(--text-muted-c, #64748b); }
-.rc-mini-avatar {
+.rc-date     { color: var(--text-secondary,#334155); font-variant-numeric: tabular-nums; font-size: .8rem; }
+.rc-notes    { font-size: .78rem; color: var(--text-muted-c,#64748b); }
+.rc-mini-av {
     width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
     background: rgba(16,185,129,.12); color: #059669;
     display: flex; align-items: center; justify-content: center;
     font-weight: 700; font-size: .7rem;
 }
-.rc-cust-cell { font-weight: 500; color: var(--text-primary, #0a2947); }
-
+.rc-cust-cell { font-weight: 500; color: var(--text-primary,#0a2947); }
 .rc-method-badge {
     display: inline-flex; align-items: center; gap: 4px;
     padding: 2px 10px; border-radius: 20px; font-size: .72rem; font-weight: 600;
     border: 1px solid; white-space: nowrap;
 }
 .rc-method-cash { background: rgba(16,185,129,.1); border-color: rgba(16,185,129,.3); color: #059669; }
-.rc-method-bank { background: rgba(59,130,246,.1);  border-color: rgba(59,130,246,.3);  color: #2563eb; }
-.rc-bank-sub    { font-size: .72rem; color: var(--text-muted-c, #64748b); padding-inline-start: 2px; }
-
-.rc-amount   { font-weight: 700; color: var(--text-primary, #0a2947); font-variant-numeric: tabular-nums; }
-.rc-tfoot    { background: var(--bg-surface-muted, #f8fafc) !important; }
-.rc-tfoot-val { font-size: 1rem; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
+.rc-method-bank { background: rgba(37,99,235,.08);  border-color: rgba(37,99,235,.25);  color: #2563eb; }
+.rc-bank-sub    { font-size: .72rem; color: var(--text-muted-c,#64748b); padding-inline-start: 2px; }
+.rc-amount      { font-weight: 700; color: var(--text-primary,#0a2947); font-variant-numeric: tabular-nums; }
+.rc-tfoot td    { border-top: 2px solid rgba(10,41,71,.2) !important; font-weight: 600; background: rgba(10,41,71,.02); }
+.rc-tfoot-lbl   { color: var(--text-muted-c,#64748b); font-size: .78rem; }
+.rc-tfoot-val   { font-size: 1rem; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
 
 /* Hover-reveal actions */
-.rc-acts {
-    display: flex; align-items: center; justify-content: center; gap: 4px;
-    opacity: 0; transition: opacity .15s;
-}
+.rc-acts { display: flex; align-items: center; justify-content: center; gap: 4px; opacity: 0; transition: opacity .15s; }
 .rc-row:hover .rc-acts { opacity: 1; }
 .rc-act {
     display: inline-flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; border-radius: 7px;
     border: none; background: transparent; cursor: pointer;
     font-size: .82rem; transition: background .12s, color .12s;
-    color: var(--text-muted-c, #64748b); text-decoration: none;
+    color: var(--text-muted-c,#64748b); text-decoration: none;
 }
 .rc-act-amber:hover { background: rgba(245,158,11,.12); color: #b45309; }
-.rc-act-blue:hover  { background: rgba(59,130,246,.12); color: #2563eb; }
+.rc-act-blue:hover  { background: rgba(37,99,235,.12);  color: #2563eb; }
 .rc-act-red:hover   { background: rgba(239,68,68,.12);  color: #dc2626; }
+
+/* Empty state */
+.rc-empty-ico {
+    width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 12px;
+    background: var(--bg-surface-muted,#f1f5f9);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; color: var(--text-muted-c,#94a3b8);
+}
+.rc-empty-txt { font-size: .9rem; color: var(--text-muted-c,#64748b); }
 
 /* ── Edit modal ──────────────────────────────────────────────────────────── */
 .rc-modal-content { border: none; border-radius: 14px; overflow: hidden; }
 .rc-modal-hd {
     display: flex; align-items: center; gap: 12px; padding: 16px 20px;
-    background: rgba(16,185,129,.07);
-    border-bottom: 1px solid var(--border-color, #e2e8f0);
+    background: rgba(16,185,129,.06); border-bottom: 1px solid var(--border-color,#e2e8f0);
     border-top: 4px solid #059669;
 }
 .rc-modal-ico {
-    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
-    background: rgba(16,185,129,.15); color: #059669;
-    display: flex; align-items: center; justify-content: center; font-size: .95rem;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+    background: rgba(16,185,129,.15); color: #059669; font-size: .9rem;
 }
-.rc-modal-title { font-weight: 700; font-size: .95rem; color: var(--text-primary, #0a2947); }
+.rc-modal-title { font-weight: 700; font-size: .95rem; color: var(--text-primary,#0a2947); }
 </style>
 }

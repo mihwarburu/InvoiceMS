@@ -4,6 +4,7 @@
 @using Microsoft.AspNetCore.Mvc.Rendering
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
     ViewData["Title"] = T.Get("Material Report", lang);
     var months = new[] {
         (1,"Jan"),(2,"Feb"),(3,"Mar"),(4,"Apr"),(5,"May"),(6,"Jun"),
@@ -16,376 +17,330 @@
     var carriers  = ViewBag.Carriers  as List<SelectListItem> ?? new();
     var matTypes  = ViewBag.MaterialTypes as List<SelectListItem> ?? new();
 
-    // Column visibility based on selected material type filter
     var mt = Model.Filter.MaterialType;
     var showThree = mt == null || mt == MaterialType.ThreeFourths;
     var showFour  = mt == null || mt == MaterialType.ThreeEighths;
     var showOne   = mt == null || mt == MaterialType.ThreeSixteenths;
     var showSand  = mt == null || mt == MaterialType.Sand;
     int visibleGroups = (showThree ? 1 : 0) + (showFour ? 1 : 0) + (showOne ? 1 : 0) + (showSand ? 1 : 0);
-    int totalCols = 1 + visibleGroups * 3 + 3; // entity + groups×3 + TotalCount + TotalWeight + TotalAmount
+    int totalCols = 1 + visibleGroups * 3 + 3;
+
+    string Avt(string name) => string.IsNullOrEmpty(name) ? "?" : name[0].ToString().ToUpper();
 }
 
-<h2>@T.Get("Material Report", lang)</h2>
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="mr-page-ico"><i class="bi bi-clipboard2-data"></i></span>
+        <div>
+            <h2 class="mb-0">@T.Get("Material Report", lang)</h2>
+            <div class="mr-page-sub">@(isAr ? "حركة المواد حسب العملاء والموردين والناقلين" : "Material movement by customers, vendors and carriers")</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a asp-action="ExportMaterialExcel"
+           asp-route-Year="@Model.Filter.Year" asp-route-Month="@Model.Filter.Month"
+           asp-route-DateFrom="@(useMonthMode ? null : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
+           asp-route-DateTo="@(useMonthMode ? null : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
+           asp-route-CustomerId="@Model.Filter.CustomerId" asp-route-VendorId="@Model.Filter.VendorId"
+           asp-route-CarrierId="@Model.Filter.CarrierId" asp-route-MaterialType="@Model.Filter.MaterialType"
+           class="qa-chip" style="--mc:#059669;--mc-bg:rgba(16,185,129,.08)">
+            <i class="bi bi-file-earmark-excel"></i>@T.Get("Export Excel", lang)
+        </a>
+        <a asp-action="ExportMaterialPdf"
+           asp-route-Year="@Model.Filter.Year" asp-route-Month="@Model.Filter.Month"
+           asp-route-DateFrom="@(useMonthMode ? null : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
+           asp-route-DateTo="@(useMonthMode ? null : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
+           asp-route-CustomerId="@Model.Filter.CustomerId" asp-route-VendorId="@Model.Filter.VendorId"
+           asp-route-CarrierId="@Model.Filter.CarrierId" asp-route-MaterialType="@Model.Filter.MaterialType"
+           target="_blank"
+           class="qa-chip" style="--mc:#dc2626;--mc-bg:rgba(220,38,38,.08)">
+            <i class="bi bi-file-earmark-pdf"></i>@T.Get("Export PDF", lang)
+        </a>
+    </div>
+</div>
 
-<div class="card mb-4">
+@* ── Filter card ────────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
         <form method="get" id="filterForm">
-
-            @* Row 1 — Period *@
             <div class="row g-2 align-items-end mb-3">
                 <div class="col-auto">
-                    <label class="form-label small text-muted">@T.Get("Year", lang)</label>
-                    <select name="Year" class="form-select" style="width:100px" onchange="clearCustomRange()">
+                    <label class="mr-label">@T.Get("Year", lang)</label>
+                    <select name="Year" class="form-select form-select-sm" style="width:90px" onchange="clearCustomRange()">
                         <option value="">—</option>
                         @for (int y = currentYear; y >= currentYear - 4; y--)
-                        {
-                            <option value="@y" selected="@(Model.Filter.Year == y)">@y</option>
-                        }
+                        { <option value="@y" selected="@(Model.Filter.Year == y)">@y</option> }
                     </select>
                 </div>
                 <div class="col-auto">
-                    <label class="form-label small text-muted">@T.Get("Month", lang)</label>
-                    <select name="Month" class="form-select" style="width:140px" onchange="clearCustomRange()">
+                    <label class="mr-label">@T.Get("Month", lang)</label>
+                    <select name="Month" class="form-select form-select-sm" style="width:130px" onchange="clearCustomRange()">
                         <option value="">—</option>
                         @foreach (var (num, key) in months)
-                        {
-                            <option value="@num" selected="@(Model.Filter.Month == num)">@T.Get(key, lang)</option>
-                        }
+                        { <option value="@num" selected="@(Model.Filter.Month == num)">@T.Get(key, lang)</option> }
                     </select>
                 </div>
-                <div class="col-auto pt-4">
-                    <button type="button" class="btn btn-outline-secondary btn-sm"
-                            onclick="setThisMonth()">@T.Get("This Month", lang)</button>
+                <div class="col-auto d-flex gap-2">
+                    <button type="button" class="mr-quick" onclick="setThisMonth()">@T.Get("This Month", lang)</button>
+                    <button type="button" class="mr-quick" onclick="setLastMonth()">@T.Get("Last Month", lang)</button>
                 </div>
-                <div class="col-auto pt-4">
-                    <button type="button" class="btn btn-outline-secondary btn-sm"
-                            onclick="setLastMonth()">@T.Get("Last Month", lang)</button>
-                </div>
-                <div class="col-auto pt-4">
-                    <span class="text-muted small">— @T.Get("or", lang) —</span>
-                </div>
+                <div class="col-auto"><span class="text-muted small opacity-50 px-1">—</span></div>
                 <div class="col-auto">
-                    <label class="form-label small text-muted">@T.Get("Date From", lang)</label>
-                    <input type="date" name="DateFrom" class="form-control"
-                           value="@(useMonthMode  ? "" : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
+                    <label class="mr-label">@T.Get("Date From", lang)</label>
+                    <input type="date" name="DateFrom" class="form-control form-control-sm"
+                           value="@(useMonthMode ? "" : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
                            onchange="clearMonthYear()" />
                 </div>
                 <div class="col-auto">
-                    <label class="form-label small text-muted">@T.Get("Date To", lang)</label>
-                    <input type="date" name="DateTo" class="form-control"
-                           value="@(useMonthMode  ? "" : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
+                    <label class="mr-label">@T.Get("Date To", lang)</label>
+                    <input type="date" name="DateTo" class="form-control form-control-sm"
+                           value="@(useMonthMode ? "" : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
                            onchange="clearMonthYear()" />
                 </div>
             </div>
-
-            @* Row 2 — Entity & Material dropdowns *@
-            <div class="row g-2 align-items-end mb-3">
+            <div class="row g-2 align-items-end">
                 <div class="col-md-3">
-                    <label class="form-label small text-muted">@T.Get("Customer", lang)</label>
-                    <select name="CustomerId" class="form-select">
+                    <label class="mr-label">@T.Get("Customer", lang)</label>
+                    <select name="CustomerId" class="form-select form-select-sm">
                         <option value="">@T.Get("All Customers", lang)</option>
                         @foreach (var item in customers)
-                        {
-                            <option value="@item.Value"
-                                    selected="@(Model.Filter.CustomerId?.ToString() == item.Value)">
-                                @item.Text
-                            </option>
-                        }
+                        { <option value="@item.Value" selected="@(Model.Filter.CustomerId?.ToString() == item.Value)">@item.Text</option> }
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small text-muted">@T.Get("Vendor", lang)</label>
-                    <select name="VendorId" class="form-select">
+                    <label class="mr-label">@T.Get("Vendor", lang)</label>
+                    <select name="VendorId" class="form-select form-select-sm">
                         <option value="">@T.Get("All Vendors", lang)</option>
                         @foreach (var item in vendors)
-                        {
-                            <option value="@item.Value"
-                                    selected="@(Model.Filter.VendorId?.ToString() == item.Value)">
-                                @item.Text
-                            </option>
-                        }
+                        { <option value="@item.Value" selected="@(Model.Filter.VendorId?.ToString() == item.Value)">@item.Text</option> }
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small text-muted">@T.Get("Carrier", lang)</label>
-                    <select name="CarrierId" class="form-select">
+                    <label class="mr-label">@T.Get("Carrier", lang)</label>
+                    <select name="CarrierId" class="form-select form-select-sm">
                         <option value="">@T.Get("All Carriers", lang)</option>
                         @foreach (var item in carriers)
-                        {
-                            <option value="@item.Value"
-                                    selected="@(Model.Filter.CarrierId?.ToString() == item.Value)">
-                                @item.Text
-                            </option>
-                        }
+                        { <option value="@item.Value" selected="@(Model.Filter.CarrierId?.ToString() == item.Value)">@item.Text</option> }
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small text-muted">@T.Get("Material Type", lang)</label>
-                    <select name="MaterialType" class="form-select">
+                    <label class="mr-label">@T.Get("Material Type", lang)</label>
+                    <select name="MaterialType" class="form-select form-select-sm">
                         <option value="">@T.Get("All Types", lang)</option>
                         @foreach (var item in matTypes)
-                        {
-                            <option value="@item.Value"
-                                    selected="@(Model.Filter.MaterialType?.ToString() == item.Value)">
-                                @item.Text
-                            </option>
-                        }
+                        { <option value="@item.Value" selected="@(Model.Filter.MaterialType?.ToString() == item.Value)">@item.Text</option> }
                     </select>
                 </div>
-                <div class="col-auto pt-4">
-                    <a asp-action="MaterialReport" class="btn btn-outline-danger">@T.Get("Clear", lang)</a>
+                <div class="col-auto d-flex gap-2">
+                    <button type="submit" class="mr-filter-btn mr-filter-primary">
+                        <i class="bi bi-funnel"></i>@T.Get("Filter", lang)
+                    </button>
+                    <a asp-action="MaterialReport" class="mr-filter-btn">
+                        <i class="bi bi-x-lg"></i>@T.Get("Clear", lang)
+                    </a>
                 </div>
             </div>
-
         </form>
     </div>
 </div>
 
-@* Period badge + export *@
+@* ── Period pill ─────────────────────────────────────────────────────────── *@
 <div class="d-flex align-items-center gap-3 mb-4">
-    <span class="badge bg-secondary fs-6">
-        @T.Get("Period", lang): @Model.DateFrom.ToString("yyyy-MM-dd") → @Model.DateTo.ToString("yyyy-MM-dd")
+    <span class="mr-period-pill">
+        <i class="bi bi-calendar3"></i>
+        @Model.DateFrom.ToString("yyyy-MM-dd") — @Model.DateTo.ToString("yyyy-MM-dd")
     </span>
-    <a asp-action="ExportMaterialExcel"
-       asp-route-Year="@Model.Filter.Year"
-       asp-route-Month="@Model.Filter.Month"
-       asp-route-DateFrom="@(useMonthMode  ? null : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
-       asp-route-DateTo="@(useMonthMode  ? null : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
-       asp-route-CustomerId="@Model.Filter.CustomerId"
-       asp-route-VendorId="@Model.Filter.VendorId"
-       asp-route-CarrierId="@Model.Filter.CarrierId"
-       asp-route-MaterialType="@Model.Filter.MaterialType"
-       class="btn btn-success btn-sm">📊 @T.Get("Export Excel", lang)</a>
-    <a asp-action="ExportMaterialPdf"
-       asp-route-Year="@Model.Filter.Year"
-       asp-route-Month="@Model.Filter.Month"
-       asp-route-DateFrom="@(useMonthMode  ? null : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
-       asp-route-DateTo="@(useMonthMode  ? null : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
-       asp-route-CustomerId="@Model.Filter.CustomerId"
-       asp-route-VendorId="@Model.Filter.VendorId"
-       asp-route-CarrierId="@Model.Filter.CarrierId"
-       asp-route-MaterialType="@Model.Filter.MaterialType"
-       target="_blank"
-       class="btn btn-danger btn-sm">🖨 @T.Get("Export PDF", lang)</a>
 </div>
 
-<style>
-    .mat-table thead tr:first-child th {
-        border-bottom: 2px solid var(--bs-border-color, #dee2e6);
-        vertical-align: middle;
-        white-space: nowrap;
-    }
-    .mat-table thead tr:last-child th {
-        vertical-align: bottom;
-        white-space: nowrap;
-        font-size: .8rem;
-        color: #6c757d;
-    }
-    .mat-table th.group-header {
-        text-align: center;
-        border-inline-start: 2px solid var(--bs-border-color, #dee2e6);
-    }
-    .mat-table td.group-start,
-    .mat-table th.group-sub-start {
-        border-inline-start: 2px solid var(--bs-border-color, #dee2e6);
-    }
-    .mat-table th[rowspan] { vertical-align: middle; }
-    .mat-table td, .mat-table th { white-space: nowrap; }
-</style>
-
-@* ── By Customer ── *@
-<div class="card mb-4">
-    <div class="card-header d-flex align-items-center gap-2">
-        <span class="badge bg-success">@T.Get("By Customer", lang)</span>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-sm table-bordered mb-0 mat-table">
-                <thead>
-                    <tr>
-                        <th rowspan="2">@T.Get("Customer", lang)</th>
-                        @if (showThree) { <th colspan="3" class="group-header">3/4</th> }
-                        @if (showFour)  { <th colspan="3" class="group-header">3/8</th> }
-                        @if (showOne)   { <th colspan="3" class="group-header">3/16</th> }
-                        @if (showSand)  { <th colspan="3" class="group-header">@(lang.StartsWith("ar") ? "رمل" : "Sand")</th> }
-                        <th rowspan="2" class="text-center group-header">@T.Get("Total Count", lang)</th>
-                        <th rowspan="2" class="text-end group-header">@T.Get("Total Weight", lang)</th>
-                        <th rowspan="2" class="text-end group-header">@T.Get("Total Amount", lang)</th>
-                    </tr>
-                    <tr>
-                        @if (showThree) { <th class="text-center group-sub-start">@T.Get("Count", lang)</th><th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
-                        @if (showFour)  { <th class="text-center group-sub-start">@T.Get("Count", lang)</th><th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
-                        @if (showOne)   { <th class="text-center group-sub-start">@T.Get("Count", lang)</th><th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
-                        @if (showSand)  { <th class="text-center group-sub-start">@T.Get("Count", lang)</th><th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model.ByCustomer.Any())
-                    {
-                        @foreach (var row in Model.ByCustomer)
-                        {
-                            <tr>
-                                <td>@row.EntityName</td>
-                                @if (showThree) { <td class="text-center group-start">@row.ThreeFourthsCount</td><td class="text-end">@T.Num(row.ThreeFourthsWeight, "N3")</td><td class="text-end">@T.Num(row.ThreeFourthsTotal)</td> }
-                                @if (showFour)  { <td class="text-center group-start">@row.ThreeEighthsCount</td><td class="text-end">@T.Num(row.ThreeEighthsWeight, "N3")</td><td class="text-end">@T.Num(row.ThreeEighthsTotal)</td> }
-                                @if (showOne)   { <td class="text-center group-start">@row.ThreeSixteenthsCount</td><td class="text-end">@T.Num(row.ThreeSixteenthsWeight, "N3")</td><td class="text-end">@T.Num(row.ThreeSixteenthsTotal)</td> }
-                                @if (showSand)  { <td class="text-center group-start">@row.SandCount</td><td class="text-end">@T.Num(row.SandWeight, "N3")</td><td class="text-end">@T.Num(row.SandTotal)</td> }
-                                <td class="text-center group-start"><strong>@row.TotalCount</strong></td>
-                                <td></td>
-                                <td class="text-end"><strong>@T.Num(row.TotalAmount)</strong></td>
-                            </tr>
-                        }
-                        <tr class="row-total">
-                            <td>@T.Get("Total", lang)</td>
-                            @if (showThree) { <td class="text-center group-start">@Model.ByCustomer.Sum(r => r.ThreeFourthsCount)</td><td class="text-end">@T.Num(Model.ByCustomer.Sum(r => r.ThreeFourthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCustomer.Sum(r => r.ThreeFourthsTotal))</td> }
-                            @if (showFour)  { <td class="text-center group-start">@Model.ByCustomer.Sum(r => r.ThreeEighthsCount)</td><td class="text-end">@T.Num(Model.ByCustomer.Sum(r => r.ThreeEighthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCustomer.Sum(r => r.ThreeEighthsTotal))</td> }
-                            @if (showOne)   { <td class="text-center group-start">@Model.ByCustomer.Sum(r => r.ThreeSixteenthsCount)</td><td class="text-end">@T.Num(Model.ByCustomer.Sum(r => r.ThreeSixteenthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCustomer.Sum(r => r.ThreeSixteenthsTotal))</td> }
-                            @if (showSand)  { <td class="text-center group-start">@Model.ByCustomer.Sum(r => r.SandCount)</td><td class="text-end">@T.Num(Model.ByCustomer.Sum(r => r.SandWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCustomer.Sum(r => r.SandTotal))</td> }
-                            <td class="text-center group-start"><strong>@Model.ByCustomer.Sum(r => r.TotalCount)</strong></td>
-                            <td class="text-end"><strong>@T.Num(Model.ByCustomer.Sum(r => r.ThreeFourthsWeight + r.ThreeEighthsWeight + r.ThreeSixteenthsWeight + r.SandWeight), "N3")</strong></td>
-                            <td class="text-end"><strong>@T.Num(Model.ByCustomer.Sum(r => r.TotalAmount))</strong></td>
-                        </tr>
-                    }
-                    else
-                    {
-                        <tr><td colspan="@totalCols" class="text-center text-muted py-4">@T.Get("No customer data", lang)</td></tr>
-                    }
-                </tbody>
-            </table>
+@* ── By Customer ─────────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4 mr-sec mr-sec-green">
+    <div class="mr-card-hd">
+        <div class="d-flex align-items-center gap-2">
+            <span class="mr-sec-ico" style="--si:#059669;--sib:rgba(16,185,129,.1)"><i class="bi bi-people-fill"></i></span>
+            <span class="mr-sec-title">@T.Get("By Customer", lang)</span>
+            @if (Model.ByCustomer.Any()) { <span class="mr-row-ct">@Model.ByCustomer.Count</span> }
         </div>
     </div>
-</div>
-
-@* ── By Vendor ── *@
-<div class="card mb-4">
-    <div class="card-header d-flex align-items-center gap-2">
-        <span class="badge bg-primary">@T.Get("By Vendor", lang)</span>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-sm table-bordered mb-0 mat-table">
-                <thead>
-                    <tr>
-                        <th rowspan="2">@T.Get("Vendor", lang)</th>
-                        @if (showThree) { <th colspan="3" class="group-header">3/4</th> }
-                        @if (showFour)  { <th colspan="3" class="group-header">3/8</th> }
-                        @if (showOne)   { <th colspan="3" class="group-header">3/16</th> }
-                        @if (showSand)  { <th colspan="3" class="group-header">@(lang.StartsWith("ar") ? "رمل" : "Sand")</th> }
-                        <th rowspan="2" class="text-center group-header">@T.Get("Total Count", lang)</th>
-                        <th rowspan="2" class="text-end group-header">@T.Get("Total Weight", lang)</th>
-                        <th rowspan="2" class="text-end group-header">@T.Get("Total Amount", lang)</th>
-                    </tr>
-                    <tr>
-                        @if (showThree) { <th class="text-center group-sub-start">@T.Get("Count", lang)</th><th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
-                        @if (showFour)  { <th class="text-center group-sub-start">@T.Get("Count", lang)</th><th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
-                        @if (showOne)   { <th class="text-center group-sub-start">@T.Get("Count", lang)</th><th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
-                        @if (showSand)  { <th class="text-center group-sub-start">@T.Get("Count", lang)</th><th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model.ByVendor.Any())
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 mr-table">
+            <thead>
+                <tr>
+                    <th rowspan="2" class="mr-th-ent">@T.Get("Customer", lang)</th>
+                    @if (showThree) { <th colspan="3" class="mr-gh mr-gh-34">3/4</th> }
+                    @if (showFour)  { <th colspan="3" class="mr-gh mr-gh-38">3/8</th> }
+                    @if (showOne)   { <th colspan="3" class="mr-gh mr-gh-316">3/16</th> }
+                    @if (showSand)  { <th colspan="3" class="mr-gh mr-gh-snd">@(isAr ? "رمل" : "Sand")</th> }
+                    <th rowspan="2" class="mr-gh mr-gh-tot text-center">@T.Get("Total Count", lang)</th>
+                    <th rowspan="2" class="mr-gh mr-gh-tot text-end">@T.Get("Total Weight", lang)</th>
+                    <th rowspan="2" class="mr-gh mr-gh-tot text-end">@T.Get("Total Amount", lang)</th>
+                </tr>
+                <tr>
+                    @if (showThree) { <th class="mr-sh mr-sh-34 mr-gs-34 text-center">@T.Get("Count", lang)</th><th class="mr-sh mr-sh-34 text-end">@T.Get("Weight", lang)</th><th class="mr-sh mr-sh-34 text-end">@T.Get("Total", lang)</th> }
+                    @if (showFour)  { <th class="mr-sh mr-sh-38 mr-gs-38 text-center">@T.Get("Count", lang)</th><th class="mr-sh mr-sh-38 text-end">@T.Get("Weight", lang)</th><th class="mr-sh mr-sh-38 text-end">@T.Get("Total", lang)</th> }
+                    @if (showOne)   { <th class="mr-sh mr-sh-316 mr-gs-316 text-center">@T.Get("Count", lang)</th><th class="mr-sh mr-sh-316 text-end">@T.Get("Weight", lang)</th><th class="mr-sh mr-sh-316 text-end">@T.Get("Total", lang)</th> }
+                    @if (showSand)  { <th class="mr-sh mr-sh-snd mr-gs-snd text-center">@T.Get("Count", lang)</th><th class="mr-sh mr-sh-snd text-end">@T.Get("Weight", lang)</th><th class="mr-sh mr-sh-snd text-end">@T.Get("Total", lang)</th> }
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.ByCustomer.Any())
+                {
+                    @foreach (var row in Model.ByCustomer)
                     {
-                        @foreach (var row in Model.ByVendor)
-                        {
-                            <tr>
-                                <td>@row.EntityName</td>
-                                @if (showThree) { <td class="text-center group-start">@row.ThreeFourthsCount</td><td class="text-end">@T.Num(row.ThreeFourthsWeight, "N3")</td><td class="text-end">@T.Num(row.ThreeFourthsTotal)</td> }
-                                @if (showFour)  { <td class="text-center group-start">@row.ThreeEighthsCount</td><td class="text-end">@T.Num(row.ThreeEighthsWeight, "N3")</td><td class="text-end">@T.Num(row.ThreeEighthsTotal)</td> }
-                                @if (showOne)   { <td class="text-center group-start">@row.ThreeSixteenthsCount</td><td class="text-end">@T.Num(row.ThreeSixteenthsWeight, "N3")</td><td class="text-end">@T.Num(row.ThreeSixteenthsTotal)</td> }
-                                @if (showSand)  { <td class="text-center group-start">@row.SandCount</td><td class="text-end">@T.Num(row.SandWeight, "N3")</td><td class="text-end">@T.Num(row.SandTotal)</td> }
-                                <td class="text-center group-start"><strong>@row.TotalCount</strong></td>
-                                <td></td>
-                                <td class="text-end"><strong>@T.Num(row.TotalAmount)</strong></td>
-                            </tr>
-                        }
-                        <tr class="row-total">
-                            <td>@T.Get("Total", lang)</td>
-                            @if (showThree) { <td class="text-center group-start">@Model.ByVendor.Sum(r => r.ThreeFourthsCount)</td><td class="text-end">@T.Num(Model.ByVendor.Sum(r => r.ThreeFourthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByVendor.Sum(r => r.ThreeFourthsTotal))</td> }
-                            @if (showFour)  { <td class="text-center group-start">@Model.ByVendor.Sum(r => r.ThreeEighthsCount)</td><td class="text-end">@T.Num(Model.ByVendor.Sum(r => r.ThreeEighthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByVendor.Sum(r => r.ThreeEighthsTotal))</td> }
-                            @if (showOne)   { <td class="text-center group-start">@Model.ByVendor.Sum(r => r.ThreeSixteenthsCount)</td><td class="text-end">@T.Num(Model.ByVendor.Sum(r => r.ThreeSixteenthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByVendor.Sum(r => r.ThreeSixteenthsTotal))</td> }
-                            @if (showSand)  { <td class="text-center group-start">@Model.ByVendor.Sum(r => r.SandCount)</td><td class="text-end">@T.Num(Model.ByVendor.Sum(r => r.SandWeight), "N3")</td><td class="text-end">@T.Num(Model.ByVendor.Sum(r => r.SandTotal))</td> }
-                            <td class="text-center group-start"><strong>@Model.ByVendor.Sum(r => r.TotalCount)</strong></td>
-                            <td class="text-end"><strong>@T.Num(Model.ByVendor.Sum(r => r.ThreeFourthsWeight + r.ThreeEighthsWeight + r.ThreeSixteenthsWeight + r.SandWeight), "N3")</strong></td>
-                            <td class="text-end"><strong>@T.Num(Model.ByVendor.Sum(r => r.TotalAmount))</strong></td>
+                        <tr>
+                            <td><div class="mr-ent"><div class="mr-av" style="--av:#059669;--avb:rgba(16,185,129,.1)">@Avt(row.EntityName)</div><span class="mr-name">@row.EntityName</span></div></td>
+                            @if (showThree) { <td class="text-center mr-gs-34 mr-cnt">@row.ThreeFourthsCount</td><td class="text-end mr-wgt">@T.Num(row.ThreeFourthsWeight, "N3")</td><td class="text-end mr-amt">@T.Num(row.ThreeFourthsTotal)</td> }
+                            @if (showFour)  { <td class="text-center mr-gs-38 mr-cnt">@row.ThreeEighthsCount</td><td class="text-end mr-wgt">@T.Num(row.ThreeEighthsWeight, "N3")</td><td class="text-end mr-amt">@T.Num(row.ThreeEighthsTotal)</td> }
+                            @if (showOne)   { <td class="text-center mr-gs-316 mr-cnt">@row.ThreeSixteenthsCount</td><td class="text-end mr-wgt">@T.Num(row.ThreeSixteenthsWeight, "N3")</td><td class="text-end mr-amt">@T.Num(row.ThreeSixteenthsTotal)</td> }
+                            @if (showSand)  { <td class="text-center mr-gs-snd mr-cnt">@row.SandCount</td><td class="text-end mr-wgt">@T.Num(row.SandWeight, "N3")</td><td class="text-end mr-amt">@T.Num(row.SandTotal)</td> }
+                            <td class="text-center mr-gs-tot mr-cnt-bold">@row.TotalCount</td>
+                            <td></td>
+                            <td class="text-end mr-amt-bold">@T.Num(row.TotalAmount)</td>
                         </tr>
                     }
-                    else
-                    {
-                        <tr><td colspan="@totalCols" class="text-center text-muted py-4">@T.Get("No vendor data", lang)</td></tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                    <tr class="mr-tot-row">
+                        <td class="mr-tot-lbl">@T.Get("Total", lang)</td>
+                        @if (showThree) { <td class="text-center mr-gs-34">@Model.ByCustomer.Sum(r => r.ThreeFourthsCount)</td><td class="text-end mr-wgt">@T.Num(Model.ByCustomer.Sum(r => r.ThreeFourthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCustomer.Sum(r => r.ThreeFourthsTotal))</td> }
+                        @if (showFour)  { <td class="text-center mr-gs-38">@Model.ByCustomer.Sum(r => r.ThreeEighthsCount)</td><td class="text-end mr-wgt">@T.Num(Model.ByCustomer.Sum(r => r.ThreeEighthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCustomer.Sum(r => r.ThreeEighthsTotal))</td> }
+                        @if (showOne)   { <td class="text-center mr-gs-316">@Model.ByCustomer.Sum(r => r.ThreeSixteenthsCount)</td><td class="text-end mr-wgt">@T.Num(Model.ByCustomer.Sum(r => r.ThreeSixteenthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCustomer.Sum(r => r.ThreeSixteenthsTotal))</td> }
+                        @if (showSand)  { <td class="text-center mr-gs-snd">@Model.ByCustomer.Sum(r => r.SandCount)</td><td class="text-end mr-wgt">@T.Num(Model.ByCustomer.Sum(r => r.SandWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCustomer.Sum(r => r.SandTotal))</td> }
+                        <td class="text-center mr-gs-tot mr-cnt-bold">@Model.ByCustomer.Sum(r => r.TotalCount)</td>
+                        <td class="text-end mr-wgt">@T.Num(Model.ByCustomer.Sum(r => r.ThreeFourthsWeight + r.ThreeEighthsWeight + r.ThreeSixteenthsWeight + r.SandWeight), "N3")</td>
+                        <td class="text-end mr-amt-bold">@T.Num(Model.ByCustomer.Sum(r => r.TotalAmount))</td>
+                    </tr>
+                }
+                else { <tr><td colspan="@totalCols" class="text-center text-muted py-4">@T.Get("No customer data", lang)</td></tr> }
+            </tbody>
+        </table>
     </div>
 </div>
 
-@* ── By Carrier ── *@
-<div class="card mb-4">
-    <div class="card-header d-flex align-items-center gap-2">
-        <span class="badge bg-warning text-dark">@T.Get("By Carrier", lang)</span>
+@* ── By Vendor ───────────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4 mr-sec mr-sec-amber">
+    <div class="mr-card-hd">
+        <div class="d-flex align-items-center gap-2">
+            <span class="mr-sec-ico" style="--si:#b45309;--sib:rgba(217,119,6,.1)"><i class="bi bi-shop"></i></span>
+            <span class="mr-sec-title">@T.Get("By Vendor", lang)</span>
+            @if (Model.ByVendor.Any()) { <span class="mr-row-ct">@Model.ByVendor.Count</span> }
+        </div>
     </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover table-sm table-bordered mb-0 mat-table">
-                <thead>
-                    <tr>
-                        <th rowspan="2">@T.Get("Carrier", lang)</th>
-                        @if (showThree) { <th colspan="3" class="group-header">3/4</th> }
-                        @if (showFour)  { <th colspan="3" class="group-header">3/8</th> }
-                        @if (showOne)   { <th colspan="3" class="group-header">3/16</th> }
-                        @if (showSand)  { <th colspan="3" class="group-header">@(lang.StartsWith("ar") ? "رمل" : "Sand")</th> }
-                        <th rowspan="2" class="text-center group-header">@T.Get("Total Count", lang)</th>
-                        <th rowspan="2" class="text-end group-header">@T.Get("Total Weight", lang)</th>
-                        <th rowspan="2" class="text-end group-header">@T.Get("Total Amount", lang)</th>
-                    </tr>
-                    <tr>
-                        @if (showThree) { <th class="text-center group-sub-start">@T.Get("Count", lang)</th><th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
-                        @if (showFour)  { <th class="text-center group-sub-start">@T.Get("Count", lang)</th><th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
-                        @if (showOne)   { <th class="text-center group-sub-start">@T.Get("Count", lang)</th><th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
-                        @if (showSand)  { <th class="text-center group-sub-start">@T.Get("Count", lang)</th><th class="text-end">@T.Get("Weight", lang)</th><th class="text-end">@T.Get("Total", lang)</th> }
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model.ByCarrier.Any())
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 mr-table">
+            <thead>
+                <tr>
+                    <th rowspan="2" class="mr-th-ent">@T.Get("Vendor", lang)</th>
+                    @if (showThree) { <th colspan="3" class="mr-gh mr-gh-34">3/4</th> }
+                    @if (showFour)  { <th colspan="3" class="mr-gh mr-gh-38">3/8</th> }
+                    @if (showOne)   { <th colspan="3" class="mr-gh mr-gh-316">3/16</th> }
+                    @if (showSand)  { <th colspan="3" class="mr-gh mr-gh-snd">@(isAr ? "رمل" : "Sand")</th> }
+                    <th rowspan="2" class="mr-gh mr-gh-tot text-center">@T.Get("Total Count", lang)</th>
+                    <th rowspan="2" class="mr-gh mr-gh-tot text-end">@T.Get("Total Weight", lang)</th>
+                    <th rowspan="2" class="mr-gh mr-gh-tot text-end">@T.Get("Total Amount", lang)</th>
+                </tr>
+                <tr>
+                    @if (showThree) { <th class="mr-sh mr-sh-34 mr-gs-34 text-center">@T.Get("Count", lang)</th><th class="mr-sh mr-sh-34 text-end">@T.Get("Weight", lang)</th><th class="mr-sh mr-sh-34 text-end">@T.Get("Total", lang)</th> }
+                    @if (showFour)  { <th class="mr-sh mr-sh-38 mr-gs-38 text-center">@T.Get("Count", lang)</th><th class="mr-sh mr-sh-38 text-end">@T.Get("Weight", lang)</th><th class="mr-sh mr-sh-38 text-end">@T.Get("Total", lang)</th> }
+                    @if (showOne)   { <th class="mr-sh mr-sh-316 mr-gs-316 text-center">@T.Get("Count", lang)</th><th class="mr-sh mr-sh-316 text-end">@T.Get("Weight", lang)</th><th class="mr-sh mr-sh-316 text-end">@T.Get("Total", lang)</th> }
+                    @if (showSand)  { <th class="mr-sh mr-sh-snd mr-gs-snd text-center">@T.Get("Count", lang)</th><th class="mr-sh mr-sh-snd text-end">@T.Get("Weight", lang)</th><th class="mr-sh mr-sh-snd text-end">@T.Get("Total", lang)</th> }
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.ByVendor.Any())
+                {
+                    @foreach (var row in Model.ByVendor)
                     {
-                        @foreach (var row in Model.ByCarrier)
-                        {
-                            <tr>
-                                <td>@row.EntityName</td>
-                                @if (showThree) { <td class="text-center group-start">@row.ThreeFourthsCount</td><td class="text-end">@T.Num(row.ThreeFourthsWeight, "N3")</td><td class="text-end">@T.Num(row.ThreeFourthsTotal)</td> }
-                                @if (showFour)  { <td class="text-center group-start">@row.ThreeEighthsCount</td><td class="text-end">@T.Num(row.ThreeEighthsWeight, "N3")</td><td class="text-end">@T.Num(row.ThreeEighthsTotal)</td> }
-                                @if (showOne)   { <td class="text-center group-start">@row.ThreeSixteenthsCount</td><td class="text-end">@T.Num(row.ThreeSixteenthsWeight, "N3")</td><td class="text-end">@T.Num(row.ThreeSixteenthsTotal)</td> }
-                                @if (showSand)  { <td class="text-center group-start">@row.SandCount</td><td class="text-end">@T.Num(row.SandWeight, "N3")</td><td class="text-end">@T.Num(row.SandTotal)</td> }
-                                <td class="text-center group-start"><strong>@row.TotalCount</strong></td>
-                                <td></td>
-                                <td class="text-end"><strong>@T.Num(row.TotalAmount)</strong></td>
-                            </tr>
-                        }
-                        <tr class="row-total">
-                            <td>@T.Get("Total", lang)</td>
-                            @if (showThree) { <td class="text-center group-start">@Model.ByCarrier.Sum(r => r.ThreeFourthsCount)</td><td class="text-end">@T.Num(Model.ByCarrier.Sum(r => r.ThreeFourthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCarrier.Sum(r => r.ThreeFourthsTotal))</td> }
-                            @if (showFour)  { <td class="text-center group-start">@Model.ByCarrier.Sum(r => r.ThreeEighthsCount)</td><td class="text-end">@T.Num(Model.ByCarrier.Sum(r => r.ThreeEighthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCarrier.Sum(r => r.ThreeEighthsTotal))</td> }
-                            @if (showOne)   { <td class="text-center group-start">@Model.ByCarrier.Sum(r => r.ThreeSixteenthsCount)</td><td class="text-end">@T.Num(Model.ByCarrier.Sum(r => r.ThreeSixteenthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCarrier.Sum(r => r.ThreeSixteenthsTotal))</td> }
-                            @if (showSand)  { <td class="text-center group-start">@Model.ByCarrier.Sum(r => r.SandCount)</td><td class="text-end">@T.Num(Model.ByCarrier.Sum(r => r.SandWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCarrier.Sum(r => r.SandTotal))</td> }
-                            <td class="text-center group-start"><strong>@Model.ByCarrier.Sum(r => r.TotalCount)</strong></td>
-                            <td class="text-end"><strong>@T.Num(Model.ByCarrier.Sum(r => r.ThreeFourthsWeight + r.ThreeEighthsWeight + r.ThreeSixteenthsWeight + r.SandWeight), "N3")</strong></td>
-                            <td class="text-end"><strong>@T.Num(Model.ByCarrier.Sum(r => r.TotalAmount))</strong></td>
+                        <tr>
+                            <td><div class="mr-ent"><div class="mr-av" style="--av:#b45309;--avb:rgba(217,119,6,.1)">@Avt(row.EntityName)</div><span class="mr-name">@row.EntityName</span></div></td>
+                            @if (showThree) { <td class="text-center mr-gs-34 mr-cnt">@row.ThreeFourthsCount</td><td class="text-end mr-wgt">@T.Num(row.ThreeFourthsWeight, "N3")</td><td class="text-end mr-amt">@T.Num(row.ThreeFourthsTotal)</td> }
+                            @if (showFour)  { <td class="text-center mr-gs-38 mr-cnt">@row.ThreeEighthsCount</td><td class="text-end mr-wgt">@T.Num(row.ThreeEighthsWeight, "N3")</td><td class="text-end mr-amt">@T.Num(row.ThreeEighthsTotal)</td> }
+                            @if (showOne)   { <td class="text-center mr-gs-316 mr-cnt">@row.ThreeSixteenthsCount</td><td class="text-end mr-wgt">@T.Num(row.ThreeSixteenthsWeight, "N3")</td><td class="text-end mr-amt">@T.Num(row.ThreeSixteenthsTotal)</td> }
+                            @if (showSand)  { <td class="text-center mr-gs-snd mr-cnt">@row.SandCount</td><td class="text-end mr-wgt">@T.Num(row.SandWeight, "N3")</td><td class="text-end mr-amt">@T.Num(row.SandTotal)</td> }
+                            <td class="text-center mr-gs-tot mr-cnt-bold">@row.TotalCount</td>
+                            <td></td>
+                            <td class="text-end mr-amt-bold">@T.Num(row.TotalAmount)</td>
                         </tr>
                     }
-                    else
-                    {
-                        <tr><td colspan="@totalCols" class="text-center text-muted py-4">@T.Get("No carrier data", lang)</td></tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+                    <tr class="mr-tot-row">
+                        <td class="mr-tot-lbl">@T.Get("Total", lang)</td>
+                        @if (showThree) { <td class="text-center mr-gs-34">@Model.ByVendor.Sum(r => r.ThreeFourthsCount)</td><td class="text-end mr-wgt">@T.Num(Model.ByVendor.Sum(r => r.ThreeFourthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByVendor.Sum(r => r.ThreeFourthsTotal))</td> }
+                        @if (showFour)  { <td class="text-center mr-gs-38">@Model.ByVendor.Sum(r => r.ThreeEighthsCount)</td><td class="text-end mr-wgt">@T.Num(Model.ByVendor.Sum(r => r.ThreeEighthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByVendor.Sum(r => r.ThreeEighthsTotal))</td> }
+                        @if (showOne)   { <td class="text-center mr-gs-316">@Model.ByVendor.Sum(r => r.ThreeSixteenthsCount)</td><td class="text-end mr-wgt">@T.Num(Model.ByVendor.Sum(r => r.ThreeSixteenthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByVendor.Sum(r => r.ThreeSixteenthsTotal))</td> }
+                        @if (showSand)  { <td class="text-center mr-gs-snd">@Model.ByVendor.Sum(r => r.SandCount)</td><td class="text-end mr-wgt">@T.Num(Model.ByVendor.Sum(r => r.SandWeight), "N3")</td><td class="text-end">@T.Num(Model.ByVendor.Sum(r => r.SandTotal))</td> }
+                        <td class="text-center mr-gs-tot mr-cnt-bold">@Model.ByVendor.Sum(r => r.TotalCount)</td>
+                        <td class="text-end mr-wgt">@T.Num(Model.ByVendor.Sum(r => r.ThreeFourthsWeight + r.ThreeEighthsWeight + r.ThreeSixteenthsWeight + r.SandWeight), "N3")</td>
+                        <td class="text-end mr-amt-bold">@T.Num(Model.ByVendor.Sum(r => r.TotalAmount))</td>
+                    </tr>
+                }
+                else { <tr><td colspan="@totalCols" class="text-center text-muted py-4">@T.Get("No vendor data", lang)</td></tr> }
+            </tbody>
+        </table>
     </div>
 </div>
 
-@* ── Summary: Weight & Amount by material type ── *@
+@* ── By Carrier ──────────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4 mr-sec mr-sec-cyan">
+    <div class="mr-card-hd">
+        <div class="d-flex align-items-center gap-2">
+            <span class="mr-sec-ico" style="--si:#0891b2;--sib:rgba(6,182,212,.1)"><i class="bi bi-truck"></i></span>
+            <span class="mr-sec-title">@T.Get("By Carrier", lang)</span>
+            @if (Model.ByCarrier.Any()) { <span class="mr-row-ct">@Model.ByCarrier.Count</span> }
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 mr-table">
+            <thead>
+                <tr>
+                    <th rowspan="2" class="mr-th-ent">@T.Get("Carrier", lang)</th>
+                    @if (showThree) { <th colspan="3" class="mr-gh mr-gh-34">3/4</th> }
+                    @if (showFour)  { <th colspan="3" class="mr-gh mr-gh-38">3/8</th> }
+                    @if (showOne)   { <th colspan="3" class="mr-gh mr-gh-316">3/16</th> }
+                    @if (showSand)  { <th colspan="3" class="mr-gh mr-gh-snd">@(isAr ? "رمل" : "Sand")</th> }
+                    <th rowspan="2" class="mr-gh mr-gh-tot text-center">@T.Get("Total Count", lang)</th>
+                    <th rowspan="2" class="mr-gh mr-gh-tot text-end">@T.Get("Total Weight", lang)</th>
+                    <th rowspan="2" class="mr-gh mr-gh-tot text-end">@T.Get("Total Amount", lang)</th>
+                </tr>
+                <tr>
+                    @if (showThree) { <th class="mr-sh mr-sh-34 mr-gs-34 text-center">@T.Get("Count", lang)</th><th class="mr-sh mr-sh-34 text-end">@T.Get("Weight", lang)</th><th class="mr-sh mr-sh-34 text-end">@T.Get("Total", lang)</th> }
+                    @if (showFour)  { <th class="mr-sh mr-sh-38 mr-gs-38 text-center">@T.Get("Count", lang)</th><th class="mr-sh mr-sh-38 text-end">@T.Get("Weight", lang)</th><th class="mr-sh mr-sh-38 text-end">@T.Get("Total", lang)</th> }
+                    @if (showOne)   { <th class="mr-sh mr-sh-316 mr-gs-316 text-center">@T.Get("Count", lang)</th><th class="mr-sh mr-sh-316 text-end">@T.Get("Weight", lang)</th><th class="mr-sh mr-sh-316 text-end">@T.Get("Total", lang)</th> }
+                    @if (showSand)  { <th class="mr-sh mr-sh-snd mr-gs-snd text-center">@T.Get("Count", lang)</th><th class="mr-sh mr-sh-snd text-end">@T.Get("Weight", lang)</th><th class="mr-sh mr-sh-snd text-end">@T.Get("Total", lang)</th> }
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.ByCarrier.Any())
+                {
+                    @foreach (var row in Model.ByCarrier)
+                    {
+                        <tr>
+                            <td><div class="mr-ent"><div class="mr-av" style="--av:#0891b2;--avb:rgba(6,182,212,.1)">@Avt(row.EntityName)</div><span class="mr-name">@row.EntityName</span></div></td>
+                            @if (showThree) { <td class="text-center mr-gs-34 mr-cnt">@row.ThreeFourthsCount</td><td class="text-end mr-wgt">@T.Num(row.ThreeFourthsWeight, "N3")</td><td class="text-end mr-amt">@T.Num(row.ThreeFourthsTotal)</td> }
+                            @if (showFour)  { <td class="text-center mr-gs-38 mr-cnt">@row.ThreeEighthsCount</td><td class="text-end mr-wgt">@T.Num(row.ThreeEighthsWeight, "N3")</td><td class="text-end mr-amt">@T.Num(row.ThreeEighthsTotal)</td> }
+                            @if (showOne)   { <td class="text-center mr-gs-316 mr-cnt">@row.ThreeSixteenthsCount</td><td class="text-end mr-wgt">@T.Num(row.ThreeSixteenthsWeight, "N3")</td><td class="text-end mr-amt">@T.Num(row.ThreeSixteenthsTotal)</td> }
+                            @if (showSand)  { <td class="text-center mr-gs-snd mr-cnt">@row.SandCount</td><td class="text-end mr-wgt">@T.Num(row.SandWeight, "N3")</td><td class="text-end mr-amt">@T.Num(row.SandTotal)</td> }
+                            <td class="text-center mr-gs-tot mr-cnt-bold">@row.TotalCount</td>
+                            <td></td>
+                            <td class="text-end mr-amt-bold">@T.Num(row.TotalAmount)</td>
+                        </tr>
+                    }
+                    <tr class="mr-tot-row">
+                        <td class="mr-tot-lbl">@T.Get("Total", lang)</td>
+                        @if (showThree) { <td class="text-center mr-gs-34">@Model.ByCarrier.Sum(r => r.ThreeFourthsCount)</td><td class="text-end mr-wgt">@T.Num(Model.ByCarrier.Sum(r => r.ThreeFourthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCarrier.Sum(r => r.ThreeFourthsTotal))</td> }
+                        @if (showFour)  { <td class="text-center mr-gs-38">@Model.ByCarrier.Sum(r => r.ThreeEighthsCount)</td><td class="text-end mr-wgt">@T.Num(Model.ByCarrier.Sum(r => r.ThreeEighthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCarrier.Sum(r => r.ThreeEighthsTotal))</td> }
+                        @if (showOne)   { <td class="text-center mr-gs-316">@Model.ByCarrier.Sum(r => r.ThreeSixteenthsCount)</td><td class="text-end mr-wgt">@T.Num(Model.ByCarrier.Sum(r => r.ThreeSixteenthsWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCarrier.Sum(r => r.ThreeSixteenthsTotal))</td> }
+                        @if (showSand)  { <td class="text-center mr-gs-snd">@Model.ByCarrier.Sum(r => r.SandCount)</td><td class="text-end mr-wgt">@T.Num(Model.ByCarrier.Sum(r => r.SandWeight), "N3")</td><td class="text-end">@T.Num(Model.ByCarrier.Sum(r => r.SandTotal))</td> }
+                        <td class="text-center mr-gs-tot mr-cnt-bold">@Model.ByCarrier.Sum(r => r.TotalCount)</td>
+                        <td class="text-end mr-wgt">@T.Num(Model.ByCarrier.Sum(r => r.ThreeFourthsWeight + r.ThreeEighthsWeight + r.ThreeSixteenthsWeight + r.SandWeight), "N3")</td>
+                        <td class="text-end mr-amt-bold">@T.Num(Model.ByCarrier.Sum(r => r.TotalAmount))</td>
+                    </tr>
+                }
+                else { <tr><td colspan="@totalCols" class="text-center text-muted py-4">@T.Get("No carrier data", lang)</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@* ── Summary computations ─────────────────────────────────────────────────── *@
 @{
-    // Pre-compute totals per material type for each entity group
     decimal cW3 = showThree ? Model.ByCustomer.Sum(r => r.ThreeFourthsWeight) : 0;
     decimal cA3 = showThree ? Model.ByCustomer.Sum(r => r.ThreeFourthsTotal)  : 0;
     decimal vW3 = showThree ? Model.ByVendor.Sum(r => r.ThreeFourthsWeight)   : 0;
@@ -421,144 +376,308 @@
     decimal kWT = kW3 + kW4 + kW1 + kWS;
     decimal kAT = kA3 + kA4 + kA1 + kAS;
 
-    // Net per material type = Customers − Vendors − Carriers (in Amount only)
     decimal netA3 = cA3 - vA3 - kA3;
     decimal netA4 = cA4 - vA4 - kA4;
     decimal netA1 = cA1 - vA1 - kA1;
     decimal netAS = cAS - vAS - kAS;
     decimal netAT = cAT - vAT - kAT;
 
-    string netClass(decimal v) => v >= 0 ? "text-success" : "text-danger";
+    string netCls(decimal v) => v >= 0 ? "mr-net-pos" : "mr-net-neg";
 }
 
-<div class="card mb-4">
-    <div class="card-header d-flex align-items-center gap-2">
-        <span class="badge bg-dark">⚖ @T.Get("Summary", lang)</span>
-        <span class="text-muted small">@T.Get("Total Weight & Amount by material type", lang)</span>
+@* ── Summary ─────────────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4 mr-sec mr-sec-navy">
+    <div class="mr-card-hd">
+        <div class="d-flex align-items-center gap-2">
+            <span class="mr-sec-ico" style="--si:#0a2947;--sib:rgba(10,41,71,.1)"><i class="bi bi-calculator"></i></span>
+            <span class="mr-sec-title">@T.Get("Summary", lang)</span>
+            <span class="mr-sec-sub">@T.Get("Total Weight & Amount by material type", lang)</span>
+        </div>
         <a asp-action="ExportMaterialSummaryPdf"
-           asp-route-Year="@Model.Filter.Year"
-           asp-route-Month="@Model.Filter.Month"
+           asp-route-Year="@Model.Filter.Year" asp-route-Month="@Model.Filter.Month"
            asp-route-DateFrom="@(useMonthMode ? null : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
            asp-route-DateTo="@(useMonthMode ? null : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
-           asp-route-CustomerId="@Model.Filter.CustomerId"
-           asp-route-VendorId="@Model.Filter.VendorId"
-           asp-route-CarrierId="@Model.Filter.CarrierId"
-           asp-route-MaterialType="@Model.Filter.MaterialType"
+           asp-route-CustomerId="@Model.Filter.CustomerId" asp-route-VendorId="@Model.Filter.VendorId"
+           asp-route-CarrierId="@Model.Filter.CarrierId" asp-route-MaterialType="@Model.Filter.MaterialType"
            target="_blank"
-           class="btn btn-danger btn-sm ms-auto">
-            <i class="bi bi-file-earmark-pdf me-1"></i>@T.Get("Export PDF", lang)
+           class="qa-chip" style="--mc:#dc2626;--mc-bg:rgba(220,38,38,.08)">
+            <i class="bi bi-file-earmark-pdf"></i>@T.Get("Export PDF", lang)
         </a>
     </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-sm table-bordered mb-0 mat-table">
-                <thead class="table-dark">
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 mr-table mr-sum-table">
+            <thead>
+                <tr>
+                    <th rowspan="2" class="mr-sum-mat">@T.Get("Material", lang)</th>
+                    <th colspan="2" class="mr-sum-sec mr-sum-cust"><i class="bi bi-people-fill me-1"></i>@T.Get("Customers", lang)</th>
+                    <th colspan="2" class="mr-sum-sec mr-sum-vend"><i class="bi bi-shop me-1"></i>@T.Get("Vendors", lang)</th>
+                    <th colspan="2" class="mr-sum-sec mr-sum-carr"><i class="bi bi-truck me-1"></i>@T.Get("Carriers", lang)</th>
+                    <th rowspan="2" class="mr-sum-net-hd">
+                        @T.Get("Net Amount", lang)<br>
+                        <small class="fw-normal opacity-75">(@T.Get("Cust", lang) − @T.Get("Vend", lang) − @T.Get("Carr", lang))</small>
+                    </th>
+                </tr>
+                <tr>
+                    <th class="mr-sum-sh mr-sum-sh-cust text-end">@T.Get("Weight", lang)</th><th class="mr-sum-sh mr-sum-sh-cust text-end">@T.Get("Amount", lang)</th>
+                    <th class="mr-sum-sh mr-sum-sh-vend text-end">@T.Get("Weight", lang)</th><th class="mr-sum-sh mr-sum-sh-vend text-end">@T.Get("Amount", lang)</th>
+                    <th class="mr-sum-sh mr-sum-sh-carr text-end">@T.Get("Weight", lang)</th><th class="mr-sum-sh mr-sum-sh-carr text-end">@T.Get("Amount", lang)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (showThree)
+                {
                     <tr>
-                        <th rowspan="2" class="align-middle text-center">@T.Get("Material", lang)</th>
-                        <th colspan="2" class="text-center border-start border-2 border-light">
-                            <span class="badge bg-success">@T.Get("Customers", lang)</span>
-                        </th>
-                        <th colspan="2" class="text-center border-start border-2 border-light">
-                            <span class="badge bg-primary">@T.Get("Vendors", lang)</span>
-                        </th>
-                        <th colspan="2" class="text-center border-start border-2 border-light">
-                            <span class="badge bg-warning text-dark">@T.Get("Carriers", lang)</span>
-                        </th>
-                        <th rowspan="2" class="align-middle text-center border-start border-2 border-light" style="white-space:nowrap">
-                            @T.Get("Net Amount", lang)<br/>
-                            <small class="fw-normal opacity-75">(@T.Get("Cust", lang) − @T.Get("Vend", lang) − @T.Get("Carr", lang))</small>
-                        </th>
+                        <td><span class="mr-mat-pill mr-mat-34">3/4</span></td>
+                        <td class="text-end mr-wgt mr-sum-bd-cust">@T.Num(cW3, "N3")</td><td class="text-end mr-amt">@T.Num(cA3)</td>
+                        <td class="text-end mr-wgt mr-sum-bd-vend">@T.Num(vW3, "N3")</td><td class="text-end mr-amt">@T.Num(vA3)</td>
+                        <td class="text-end mr-wgt mr-sum-bd-carr">@T.Num(kW3, "N3")</td><td class="text-end mr-amt">@T.Num(kA3)</td>
+                        <td class="text-end fw-semibold mr-sum-bd-net @netCls(netA3)">@T.Num(netA3)</td>
                     </tr>
+                }
+                @if (showFour)
+                {
                     <tr>
-                        <th class="text-end border-start border-2 border-light">@T.Get("Weight", lang)</th>
-                        <th class="text-end">@T.Get("Amount", lang)</th>
-                        <th class="text-end border-start border-2 border-light">@T.Get("Weight", lang)</th>
-                        <th class="text-end">@T.Get("Amount", lang)</th>
-                        <th class="text-end border-start border-2 border-light">@T.Get("Weight", lang)</th>
-                        <th class="text-end">@T.Get("Amount", lang)</th>
+                        <td><span class="mr-mat-pill mr-mat-38">3/8</span></td>
+                        <td class="text-end mr-wgt mr-sum-bd-cust">@T.Num(cW4, "N3")</td><td class="text-end mr-amt">@T.Num(cA4)</td>
+                        <td class="text-end mr-wgt mr-sum-bd-vend">@T.Num(vW4, "N3")</td><td class="text-end mr-amt">@T.Num(vA4)</td>
+                        <td class="text-end mr-wgt mr-sum-bd-carr">@T.Num(kW4, "N3")</td><td class="text-end mr-amt">@T.Num(kA4)</td>
+                        <td class="text-end fw-semibold mr-sum-bd-net @netCls(netA4)">@T.Num(netA4)</td>
                     </tr>
-                </thead>
-                <tbody>
-                    @if (showThree)
-                    {
-                        <tr>
-                            <td class="fw-semibold">3/4</td>
-                            <td class="text-end border-start border-2">@cW3</td>
-                            <td class="text-end">@cA3</td>
-                            <td class="text-end border-start border-2">@vW3</td>
-                            <td class="text-end">@vA3</td>
-                            <td class="text-end border-start border-2">@kW3</td>
-                            <td class="text-end">@kA3</td>
-                            <td class="text-end fw-semibold border-start border-2 @netClass(netA3)">@netA3</td>
-                        </tr>
-                    }
-                    @if (showFour)
-                    {
-                        <tr>
-                            <td class="fw-semibold">3/8</td>
-                            <td class="text-end border-start border-2">@cW4</td>
-                            <td class="text-end">@cA4</td>
-                            <td class="text-end border-start border-2">@vW4</td>
-                            <td class="text-end">@vA4</td>
-                            <td class="text-end border-start border-2">@kW4</td>
-                            <td class="text-end">@kA4</td>
-                            <td class="text-end fw-semibold border-start border-2 @netClass(netA4)">@netA4</td>
-                        </tr>
-                    }
-                    @if (showOne)
-                    {
-                        <tr>
-                            <td class="fw-semibold">3/16</td>
-                            <td class="text-end border-start border-2">@cW1</td>
-                            <td class="text-end">@cA1</td>
-                            <td class="text-end border-start border-2">@vW1</td>
-                            <td class="text-end">@vA1</td>
-                            <td class="text-end border-start border-2">@kW1</td>
-                            <td class="text-end">@kA1</td>
-                            <td class="text-end fw-semibold border-start border-2 @netClass(netA1)">@netA1</td>
-                        </tr>
-                    }
-                    @if (showSand)
-                    {
-                        <tr>
-                            <td class="fw-semibold">@(lang.StartsWith("ar")  ? "رمل" : "Sand")</td>
-                            <td class="text-end border-start border-2">@cWS</td>
-                            <td class="text-end">@cAS</td>
-                            <td class="text-end border-start border-2">@vWS</td>
-                            <td class="text-end">@vAS</td>
-                            <td class="text-end border-start border-2">@kWS</td>
-                            <td class="text-end">@kAS</td>
-                            <td class="text-end fw-semibold border-start border-2 @netClass(netAS)">@netAS</td>
-                        </tr>
-                    }
-                </tbody>
-                <tfoot>
-                    <tr class="table-secondary fw-bold">
-                        <td>@T.Get("Total", lang)</td>
-                        <td class="text-end border-start border-2">@cWT</td>
-                        <td class="text-end">@cAT</td>
-                        <td class="text-end border-start border-2">@vWT</td>
-                        <td class="text-end">@vAT</td>
-                        <td class="text-end border-start border-2">@kWT</td>
-                        <td class="text-end">@kAT</td>
-                        <td class="text-end fw-bold border-start border-2 @netClass(netAT)">@netAT</td>
+                }
+                @if (showOne)
+                {
+                    <tr>
+                        <td><span class="mr-mat-pill mr-mat-316">3/16</span></td>
+                        <td class="text-end mr-wgt mr-sum-bd-cust">@T.Num(cW1, "N3")</td><td class="text-end mr-amt">@T.Num(cA1)</td>
+                        <td class="text-end mr-wgt mr-sum-bd-vend">@T.Num(vW1, "N3")</td><td class="text-end mr-amt">@T.Num(vA1)</td>
+                        <td class="text-end mr-wgt mr-sum-bd-carr">@T.Num(kW1, "N3")</td><td class="text-end mr-amt">@T.Num(kA1)</td>
+                        <td class="text-end fw-semibold mr-sum-bd-net @netCls(netA1)">@T.Num(netA1)</td>
                     </tr>
-                    <tr class="@(netAT >= 0  ? "table-success" : "table-danger") fw-bold">
-                        <td colspan="8" class="text-center py-2">
-                            @T.Get("Net", lang) =
-                            @T.Get("Customers", lang) <strong>@cAT</strong>
-                            − @T.Get("Vendors", lang) <strong>@vAT</strong>
-                            − @T.Get("Carriers", lang) <strong>@kAT</strong>
-                            = <span class="fs-5 @netClass(netAT)">@netAT</span>
-                        </td>
+                }
+                @if (showSand)
+                {
+                    <tr>
+                        <td><span class="mr-mat-pill mr-mat-snd">@(isAr ? "رمل" : "Sand")</span></td>
+                        <td class="text-end mr-wgt mr-sum-bd-cust">@T.Num(cWS, "N3")</td><td class="text-end mr-amt">@T.Num(cAS)</td>
+                        <td class="text-end mr-wgt mr-sum-bd-vend">@T.Num(vWS, "N3")</td><td class="text-end mr-amt">@T.Num(vAS)</td>
+                        <td class="text-end mr-wgt mr-sum-bd-carr">@T.Num(kWS, "N3")</td><td class="text-end mr-amt">@T.Num(kAS)</td>
+                        <td class="text-end fw-semibold mr-sum-bd-net @netCls(netAS)">@T.Num(netAS)</td>
                     </tr>
-                </tfoot>
-            </table>
-        </div>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="mr-sum-tfoot">
+                    <td class="fw-bold">@T.Get("Total", lang)</td>
+                    <td class="text-end mr-wgt mr-sum-bd-cust">@T.Num(cWT, "N3")</td><td class="text-end mr-amt-bold">@T.Num(cAT)</td>
+                    <td class="text-end mr-wgt mr-sum-bd-vend">@T.Num(vWT, "N3")</td><td class="text-end mr-amt-bold">@T.Num(vAT)</td>
+                    <td class="text-end mr-wgt mr-sum-bd-carr">@T.Num(kWT, "N3")</td><td class="text-end mr-amt-bold">@T.Num(kAT)</td>
+                    <td class="text-end mr-amt-bold mr-sum-bd-net @netCls(netAT)">@T.Num(netAT)</td>
+                </tr>
+                <tr class="mr-net-row @(netAT >= 0 ? "mr-net-row-pos" : "mr-net-row-neg")">
+                    <td colspan="8" class="text-center py-2">
+                        @T.Get("Net", lang) =
+                        @T.Get("Customers", lang) <strong>@T.Num(cAT)</strong>
+                        − @T.Get("Vendors", lang) <strong>@T.Num(vAT)</strong>
+                        − @T.Get("Carriers", lang) <strong>@T.Num(kAT)</strong>
+                        = <span class="mr-net-big @netCls(netAT)">@T.Num(netAT)</span>
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
     </div>
 </div>
 
 @section Scripts {
+<style>
+/* ── qa-chip ─────────────────────────────────────────────────────────────── */
+.qa-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--mc);
+    font-size: .8rem; font-weight: 600; text-decoration: none; cursor: pointer;
+    transition: background .15s, box-shadow .15s, transform .15s; white-space: nowrap;
+}
+.qa-chip:hover { background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08); transform: translateY(-1px); color: var(--mc); text-decoration: none; }
+
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.mr-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(99,102,241,.12); color: #6366f1; font-size: 1.2rem;
+}
+.mr-page-sub { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+
+/* ── Filter ──────────────────────────────────────────────────────────────── */
+.mr-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; margin-bottom: 5px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155); text-transform: uppercase; letter-spacing: .04em;
+}
+.mr-quick {
+    display: inline-flex; align-items: center;
+    padding: 5px 12px; border-radius: 6px; font-size: .78rem; font-weight: 600;
+    border: 1px solid rgba(99,102,241,.3); background: rgba(99,102,241,.06); color: #6366f1;
+    cursor: pointer; transition: background .15s;
+}
+.mr-quick:hover { background: rgba(99,102,241,.14); }
+.mr-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 16px; border-radius: 6px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    text-decoration: none; cursor: pointer; white-space: nowrap; transition: background .15s;
+}
+.mr-filter-btn:hover { background: #f1f5f9; color: var(--text-primary, #0a2947); text-decoration: none; }
+.mr-filter-primary { background: #0a2947; color: #fff; border-color: #0a2947; }
+.mr-filter-primary:hover { background: #0d3560; color: #fff; }
+
+/* ── Period pill ─────────────────────────────────────────────────────────── */
+.mr-period-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.14);
+    color: var(--text-primary, #0a2947);
+}
+
+/* ── Section cards ───────────────────────────────────────────────────────── */
+.mr-sec { border-top: 3px solid transparent; }
+.mr-sec-green { border-top-color: #059669; }
+.mr-sec-amber { border-top-color: #b45309; }
+.mr-sec-cyan  { border-top-color: #0891b2; }
+.mr-sec-navy  { border-top-color: #0a2947; }
+
+.mr-card-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px; border-bottom: 1px solid var(--border-color, #e2e8f0);
+    background: rgba(10,41,71,.02); flex-wrap: wrap;
+}
+.mr-sec-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; border-radius: 6px; flex-shrink: 0;
+    background: var(--sib); color: var(--si); font-size: .9rem;
+}
+.mr-sec-title { font-weight: 700; font-size: .9rem; color: var(--text-primary, #0a2947); }
+.mr-sec-sub   { font-size: .78rem; color: var(--text-muted-c, #64748b); }
+.mr-row-ct {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; height: 20px; padding: 0 6px; border-radius: 10px;
+    font-size: .7rem; font-weight: 700;
+    background: rgba(10,41,71,.08); color: #0a2947;
+}
+
+/* ── Tables ──────────────────────────────────────────────────────────────── */
+.mr-table { font-size: .81rem; }
+.mr-table td, .mr-table th { white-space: nowrap; border-color: rgba(10,41,71,.07) !important; }
+.mr-table thead th { border-bottom: 2px solid rgba(10,41,71,.12) !important; }
+
+/* Entity column */
+.mr-th-ent { vertical-align: middle; min-width: 160px; }
+.mr-ent    { display: flex; align-items: center; gap: 7px; }
+.mr-av {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    background: var(--avb); color: var(--av);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .68rem;
+}
+.mr-name { font-weight: 600; color: var(--text-primary, #0a2947); }
+
+/* Group headers */
+.mr-gh {
+    text-align: center; font-weight: 700; padding: 6px 10px;
+    border-inline-start: 2px solid rgba(10,41,71,.12) !important;
+    vertical-align: middle;
+}
+.mr-gh-34  { background: rgba(217,119,6,.08);  color: #b45309; }
+.mr-gh-38  { background: rgba(59,130,246,.08); color: #2563eb; }
+.mr-gh-316 { background: rgba(99,102,241,.08); color: #6366f1; }
+.mr-gh-snd { background: rgba(161,110,70,.08); color: #92400e; }
+.mr-gh-tot { background: rgba(10,41,71,.06);   color: #0a2947; }
+
+/* Sub-headers */
+.mr-sh { font-size: .75rem; color: var(--text-muted-c, #64748b); vertical-align: bottom; padding: 3px 8px; }
+.mr-sh-34  { background: rgba(217,119,6,.04); }
+.mr-sh-38  { background: rgba(59,130,246,.04); }
+.mr-sh-316 { background: rgba(99,102,241,.04); }
+.mr-sh-snd { background: rgba(161,110,70,.04); }
+
+/* Group separators (left border on first col of each group) */
+.mr-gs-34  { border-inline-start: 2px solid rgba(217,119,6,.25) !important; }
+.mr-gs-38  { border-inline-start: 2px solid rgba(59,130,246,.25) !important; }
+.mr-gs-316 { border-inline-start: 2px solid rgba(99,102,241,.25) !important; }
+.mr-gs-snd { border-inline-start: 2px solid rgba(161,110,70,.25) !important; }
+.mr-gs-tot { border-inline-start: 2px solid rgba(10,41,71,.2) !important; }
+
+/* Value cells */
+.mr-cnt     { font-variant-numeric: tabular-nums; color: var(--text-secondary, #334155); }
+.mr-wgt     { font-variant-numeric: tabular-nums; color: var(--text-muted-c, #64748b); font-size: .77rem; }
+.mr-amt     { font-variant-numeric: tabular-nums; color: var(--text-secondary, #334155); }
+.mr-cnt-bold { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary, #0a2947); }
+.mr-amt-bold { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary, #0a2947); }
+
+/* Total row */
+.mr-tot-row td { border-top: 2px solid rgba(10,41,71,.2) !important; font-weight: 600; background: rgba(10,41,71,.03); }
+.mr-tot-lbl    { color: var(--text-primary, #0a2947); }
+
+/* ── Summary table ───────────────────────────────────────────────────────── */
+.mr-sum-table { border-collapse: separate; border-spacing: 0; }
+.mr-sum-mat {
+    background: #0a2947; color: #fff;
+    vertical-align: middle; text-align: center; padding: 8px 12px;
+    border-inline-end: 2px solid rgba(255,255,255,.2) !important;
+}
+.mr-sum-sec {
+    text-align: center; vertical-align: middle;
+    padding: 8px 12px; font-weight: 700; color: #fff;
+    border-inline-start: 2px solid rgba(255,255,255,.15) !important;
+}
+.mr-sum-cust { background: #064e3b; }
+.mr-sum-vend { background: #78350f; }
+.mr-sum-carr { background: #0c4a6e; }
+.mr-sum-net-hd {
+    background: #1e1b4b; color: #fff;
+    vertical-align: middle; text-align: center; padding: 8px 12px;
+    border-inline-start: 2px solid rgba(255,255,255,.2) !important;
+    white-space: nowrap;
+}
+.mr-sum-sh {
+    font-size: .75rem; padding: 3px 8px; vertical-align: bottom;
+    background: rgba(0,0,0,.18); color: rgba(255,255,255,.85);
+    border-top: none !important;
+}
+.mr-sum-sh-cust { border-inline-start: 2px solid rgba(255,255,255,.1) !important; }
+.mr-sum-sh-vend { border-inline-start: 2px solid rgba(255,255,255,.1) !important; }
+.mr-sum-sh-carr { border-inline-start: 2px solid rgba(255,255,255,.1) !important; }
+
+/* Summary body separators */
+.mr-sum-bd-cust { border-inline-start: 2px solid rgba(16,185,129,.3) !important; }
+.mr-sum-bd-vend { border-inline-start: 2px solid rgba(217,119,6,.3) !important; }
+.mr-sum-bd-carr { border-inline-start: 2px solid rgba(6,182,212,.3) !important; }
+.mr-sum-bd-net  { border-inline-start: 2px solid rgba(10,41,71,.2) !important; }
+
+/* Summary tfoot */
+.mr-sum-tfoot td { border-top: 2px solid rgba(10,41,71,.25) !important; font-weight: 700; background: rgba(10,41,71,.04); }
+.mr-net-row td   { font-size: .88rem; }
+.mr-net-row-pos { background: rgba(16,185,129,.07) !important; border-top: 2px solid #059669 !important; }
+.mr-net-row-neg { background: rgba(220,38,38,.06) !important; border-top: 2px solid #dc2626 !important; }
+.mr-net-big     { font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* Material type pills */
+.mr-mat-pill {
+    display: inline-flex; align-items: center;
+    padding: 1px 8px; border-radius: 4px; font-size: .78rem; font-weight: 700; border: 1px solid;
+}
+.mr-mat-34  { background: rgba(217,119,6,.1);  color: #b45309; border-color: rgba(217,119,6,.3); }
+.mr-mat-38  { background: rgba(59,130,246,.1); color: #2563eb; border-color: rgba(59,130,246,.3); }
+.mr-mat-316 { background: rgba(99,102,241,.1); color: #6366f1; border-color: rgba(99,102,241,.3); }
+.mr-mat-snd { background: rgba(161,110,70,.1); color: #92400e; border-color: rgba(161,110,70,.3); }
+
+/* Net colors */
+.mr-net-pos { color: #059669; }
+.mr-net-neg { color: #dc2626; }
+</style>
 <script>
     function setThisMonth() {
         const now = new Date();

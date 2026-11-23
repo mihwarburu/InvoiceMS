@@ -102,7 +102,7 @@
                         @(isAr ? "إجمالي الفواتير (دائن)" : "Total Invoices (Credit)")
                     </div>
                     <div class="fw-bold fs-4 summary-credit-value">@totalCredit.ToString("N2")</div>
-                    <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                    <div class="small text-muted"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></div>
                 </div>
             </div>
         </div>
@@ -114,7 +114,7 @@
                         @(isAr ? "إجمالي المدفوعات (مدين)" : "Total Payments (Debit)")
                     </div>
                     <div class="fw-bold fs-4 summary-debit-value">@totalDebit.ToString("N2")</div>
-                    <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                    <div class="small text-muted"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></div>
                 </div>
             </div>
         </div>
@@ -127,7 +127,7 @@
                     <div class="fw-bold fs-4 @(netBalance >= 0 ? "balance-positive" : "balance-negative")">
                         @netBalance.ToString("N2")
                     </div>
-                    <div class="small text-muted">@(isAr ? "ريال" : "SAR")</div>
+                    <div class="small text-muted"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></div>
                 </div>
             </div>
         </div>

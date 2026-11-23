@@ -338,8 +338,9 @@ public static class T
         return key;
     }
 
-    public static string Sar(decimal amount)
-        => amount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture) + " ﷼";
+    public static Microsoft.AspNetCore.Html.HtmlString Sar(decimal amount)
+        => new(amount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture) +
+               " <img class=\"sar\" src=\"/assets/systemaerp/images/saudi/symbol.svg\" alt=\"\">");
 
     public static string Num(decimal value, string format = "N2")
         => value.ToString(format, System.Globalization.CultureInfo.InvariantCulture);

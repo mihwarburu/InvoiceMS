@@ -3,40 +3,86 @@
 @using InvoiceMS.Web.Helpers
 @{
     var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
     ViewData["Title"] = T.Get("Reports", lang);
+
+    var allInvoices  = Model.PendingInvoices.Concat(Model.MatchedInvoices).ToList();
+    var grandTotal   = allInvoices.Sum(i => i.TotalAfterTax);
+    var grandWeight  = allInvoices.Sum(i => i.Weight);
+    var pendingTotal = Model.PendingInvoices.Sum(i => i.TotalAfterTax);
+    var matchedTotal = Model.MatchedInvoices.Sum(i => i.TotalAfterTax);
+
+    string Avt(string? name) => string.IsNullOrEmpty(name) ? "?" : name[0].ToString().ToUpper();
+
+    string ItCls(InvoiceType t) => t switch {
+        InvoiceType.Vendor   => "ir-type-vendor",
+        InvoiceType.Customer => "ir-type-customer",
+        _                    => "ir-type-carrier"
+    };
+    string ItLbl(InvoiceType t) => t switch {
+        InvoiceType.Vendor   => T.Get("Vendor",   lang),
+        InvoiceType.Customer => T.Get("Customer", lang),
+        _                    => T.Get("Carrier",  lang)
+    };
 }
 
-<h2>@T.Get("Reports", lang)</h2>
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="ir-page-ico"><i class="bi bi-receipt"></i></span>
+        <div>
+            <h2 class="mb-0">@(isAr ? "تقرير الفواتير" : "Invoice Report")</h2>
+            <div class="ir-page-sub">@(isAr ? "الفواتير المعلقة والمطابقة وملخص حسب الطرف" : "Pending and matched invoices with party summary")</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a asp-action="ExportExcel"
+           asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
+           asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
+           class="qa-chip" style="--mc:#059669;--mc-bg:rgba(16,185,129,.08)">
+            <i class="bi bi-file-earmark-excel"></i>@T.Get("Export Excel", lang)
+        </a>
+        <a asp-action="ExportPdf"
+           asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
+           asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
+           class="qa-chip" style="--mc:#dc2626;--mc-bg:rgba(220,38,38,.08)">
+            <i class="bi bi-file-earmark-pdf"></i>@T.Get("Export PDF", lang)
+        </a>
+    </div>
+</div>
 
-<div class="card mb-4">
+@* ── Filter card ────────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
         <form method="get">
             @if (Model.Filter.InvoiceType.HasValue)
-            {
-                <input type="hidden" name="InvoiceType" value="@Model.Filter.InvoiceType" />
-            }
+            { <input type="hidden" name="InvoiceType" value="@Model.Filter.InvoiceType" /> }
             <div class="row g-2 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label small text-muted">@T.Get("Date From", lang)</label>
-                    <input type="date" name="DateFrom" class="form-control"
+                <div class="col-auto">
+                    <label class="ir-label">@T.Get("Date From", lang)</label>
+                    <input type="date" name="DateFrom" class="form-control form-control-sm"
                            value="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")" />
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label small text-muted">@T.Get("Date To", lang)</label>
-                    <input type="date" name="DateTo" class="form-control"
+                <div class="col-auto">
+                    <label class="ir-label">@T.Get("Date To", lang)</label>
+                    <input type="date" name="DateTo" class="form-control form-control-sm"
                            value="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")" />
                 </div>
-                <div class="col-auto align-self-end">
-                    <button type="submit" class="btn btn-outline-primary">@T.Get("Search", lang)</button>
-                </div>
-                <div class="col-auto align-self-end">
+                <div class="col-auto d-flex gap-2">
+                    <button type="submit" class="ir-filter-btn ir-filter-primary">
+                        <i class="bi bi-funnel"></i>@T.Get("Search", lang)
+                    </button>
                     @if (Model.Filter.InvoiceType.HasValue)
                     {
-                        <a asp-action="Index" asp-route-InvoiceType="@Model.Filter.InvoiceType" class="btn btn-outline-danger">@T.Get("Clear", lang)</a>
+                        <a asp-action="Index" asp-route-InvoiceType="@Model.Filter.InvoiceType" class="ir-filter-btn">
+                            <i class="bi bi-x-lg"></i>@T.Get("Clear", lang)
+                        </a>
                     }
                     else
                     {
-                        <a asp-action="Index" class="btn btn-outline-danger">@T.Get("Clear", lang)</a>
+                        <a asp-action="Index" class="ir-filter-btn">
+                            <i class="bi bi-x-lg"></i>@T.Get("Clear", lang)
+                        </a>
                     }
                 </div>
             </div>
@@ -44,97 +90,82 @@
     </div>
 </div>
 
-<div class="d-flex gap-2 mb-4">
-    <a asp-action="ExportExcel"
-       asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
-       asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
-       class="btn btn-success">📊 @T.Get("Export Excel", lang)</a>
-    <a asp-action="ExportPdf"
-       asp-route-DateFrom="@Model.Filter.DateFrom?.ToString("yyyy-MM-dd")"
-       asp-route-DateTo="@Model.Filter.DateTo?.ToString("yyyy-MM-dd")"
-       class="btn btn-danger">📄 @T.Get("Export PDF", lang)</a>
-</div>
-
-@* Top summary cards *@
-@{
-    var _allInvoices  = Model.PendingInvoices.Concat(Model.MatchedInvoices).ToList();
-    var _grandTotal   = _allInvoices.Sum(i => i.TotalAfterTax);
-    var _grandWeight  = _allInvoices.Sum(i => i.Weight);
-    var _isArR        = lang.StartsWith("ar");
-}
+@* ── Summary strip ───────────────────────────────────────────────────────── *@
 <div class="row g-3 mb-4">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-                <span class="badge bg-primary-subtle text-primary mb-2">
-                    @(_isArR  ? "تقرير مبيعات الفواتير" : "Invoices Sales Report")
-                </span>
-                <h6 class="text-muted mb-1">@T.Get("Total After Tax", lang)</h6>
-                <h3 class="text-primary mb-0"><span class="countup">@T.Num(_grandTotal)</span> <small class="fs-6 fw-normal"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small></h3>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-                <span class="badge bg-secondary-subtle text-secondary mb-2">
-                    @(_isArR  ? "تقرير أوزان الفواتير" : "Invoices Weight Report")
-                </span>
-                <h6 class="text-muted mb-1">@T.Get("Weight", lang)</h6>
-                <h3 class="text-secondary mb-0"><span class="countup">@T.Num(_grandWeight, "N3")</span> <small class="fs-6 fw-normal">@(_isArR  ? "طن" : "Tons")</small></h3>
-            </div>
-        </div>
-    </div>
-</div>
-
-@* Summary Cards *@
-<div class="row mb-4">
-    <div class="col-md-3">
-        <div class="card border-start border-3">
-            <div class="card-body">
-                <span class="badge bg-warning text-dark mb-2">@T.Get("Awaiting Original", lang)</span>
-                <h3 class="fw-bold mb-1"><span class="countup">@Model.PendingInvoices.Count</span></h3>
-                <div class="mb-0"><span class="countup">@T.Num(Model.PendingInvoices.Sum(i => i.TotalAfterTax))</span></div>
-                <small class="text-muted">@T.Get("Weight", lang): <span class="countup">@T.Num(Model.PendingInvoices.Sum(i => i.Weight), "N3")</span></small>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card border-start border-3">
-            <div class="card-body">
-                <span class="badge bg-success mb-2">@T.Get("Matched", lang)</span>
-                <h3 class="fw-bold mb-1"><span class="countup">@Model.MatchedInvoices.Count</span></h3>
-                <div class="mb-0"><span class="countup">@T.Num(Model.MatchedInvoices.Sum(i => i.TotalAfterTax))</span></div>
-                <small class="text-muted">@T.Get("Weight", lang): <span class="countup">@T.Num(Model.MatchedInvoices.Sum(i => i.Weight), "N3")</span></small>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card border-start border-3">
-            <div class="card-body">
-                <span class="badge bg-primary mb-2">@T.Get("Total Invoices", lang)</span>
-                <h3 class="fw-bold mb-1"><span class="countup">@(Model.PendingInvoices.Count + Model.MatchedInvoices.Count)</span></h3>
-                <div class="mb-0">
-                    <span class="countup">@T.Num(Model.PendingInvoices.Sum(i => i.TotalAfterTax) + Model.MatchedInvoices.Sum(i => i.TotalAfterTax))</span>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="ir-sum-ico" style="--sic:#0a2947;--sib:rgba(10,41,71,.1)">
+                    <i class="bi bi-receipt"></i>
                 </div>
-                <small class="text-muted">
-                    @T.Get("Weight", lang): <span class="countup">@T.Num(Model.PendingInvoices.Sum(i => i.Weight) + Model.MatchedInvoices.Sum(i => i.Weight), "N3")</span>
-                </small>
+                <div>
+                    <div class="ir-sum-label">@(isAr ? "إجمالي الفواتير" : "Total Invoices")</div>
+                    <div class="ir-sum-val">@allInvoices.Count</div>
+                    <div class="ir-sum-sub">@T.Sar(grandTotal)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="ir-sum-ico" style="--sic:#b45309;--sib:rgba(217,119,6,.1)">
+                    <i class="bi bi-clock-history"></i>
+                </div>
+                <div>
+                    <div class="ir-sum-label">@T.Get("Awaiting Original", lang)</div>
+                    <div class="ir-sum-val ir-sum-amber">@Model.PendingInvoices.Count</div>
+                    <div class="ir-sum-sub">@T.Sar(pendingTotal)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="ir-sum-ico" style="--sic:#059669;--sib:rgba(16,185,129,.1)">
+                    <i class="bi bi-patch-check"></i>
+                </div>
+                <div>
+                    <div class="ir-sum-label">@T.Get("Matched", lang)</div>
+                    <div class="ir-sum-val ir-sum-green">@Model.MatchedInvoices.Count</div>
+                    <div class="ir-sum-sub">@T.Sar(matchedTotal)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="ir-sum-ico" style="--sic:#64748b;--sib:rgba(100,116,139,.1)">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <div>
+                    <div class="ir-sum-label">@T.Get("Weight", lang)</div>
+                    <div class="ir-sum-val ir-sum-muted">@T.Num(grandWeight, "N3")</div>
+                    <div class="ir-sum-sub">@(isAr ? "طن" : "tons")</div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-@* Pending Invoices *@
-<div class="card mb-4">
-    <div class="card-header d-flex align-items-center gap-2">
-        <span class="badge bg-warning text-dark">@T.Get("Awaiting Original", lang)</span>
-        <strong>(@Model.PendingInvoices.Count)</strong>
+@* ── Pending Invoices ─────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4 ir-sec ir-sec-amber">
+    <div class="ir-card-hd">
+        <div class="d-flex align-items-center gap-2">
+            <span class="ir-sec-ico" style="--si:#b45309;--sib:rgba(217,119,6,.1)"><i class="bi bi-clock-history"></i></span>
+            <span class="ir-sec-title">@T.Get("Awaiting Original", lang)</span>
+            <span class="ir-row-ct ir-row-ct-amber">@Model.PendingInvoices.Count</span>
+        </div>
+        @if (Model.PendingInvoices.Any())
+        {
+            <span class="ir-hd-total">@T.Sar(pendingTotal)</span>
+        }
     </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 ir-table">
+            <thead class="table-light">
                 <tr>
                     <th>@T.Get("Invoice Number", lang)</th>
                     <th>@T.Get("Type", lang)</th>
@@ -145,60 +176,68 @@
                     <th>@T.Get("Customer", lang)</th>
                     <th class="text-end">@T.Get("Weight", lang)</th>
                     <th class="text-end">@T.Get("Total After Tax", lang)</th>
-                    <th></th>
+                    <th style="width:60px"></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var inv in Model.PendingInvoices)
                 {
-                    <tr>
-                        <td>@inv.InvoiceNumber</td>
-                        <td>
-                            @if (inv.InvoiceType == InvoiceType.Vendor)
-                            { <span class="badge bg-primary">@T.Get("Vendor", lang)</span> }
-                            else if (inv.InvoiceType == InvoiceType.Customer)
-                            { <span class="badge bg-success">@T.Get("Customer", lang)</span> }
-                            else
-                            { <span class="badge bg-warning text-dark">@T.Get("Carrier", lang)</span> }
-                        </td>
-                        <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
-                        <td>@inv.MaterialTypeDisplay</td>
-                        <td>@inv.VendorName</td>
-                        <td>@inv.CarrierName</td>
-                        <td>@inv.CustomerName</td>
-                        <td class="text-end">@T.Num(inv.Weight, "N3")</td>
-                        <td class="text-end">@T.Num(inv.TotalAfterTax)</td>
-                        <td>
-                            <a asp-controller="Matching" asp-action="Match"
-                               asp-route-id="@inv.Id"
-                               class="btn btn-sm btn-success">@T.Get("Match", lang)</a>
+                    <tr class="ir-row">
+                        <td><span class="ir-inv-num">@inv.InvoiceNumber</span></td>
+                        <td><span class="ir-type-badge @ItCls(inv.InvoiceType)">@ItLbl(inv.InvoiceType)</span></td>
+                        <td class="ir-date">@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                        <td class="ir-mat">@inv.MaterialTypeDisplay</td>
+                        <td class="ir-party">@inv.VendorName</td>
+                        <td class="ir-party">@inv.CarrierName</td>
+                        <td class="ir-party">@inv.CustomerName</td>
+                        <td class="text-end ir-wgt">@T.Num(inv.Weight, "N3")</td>
+                        <td class="text-end ir-amt-bold">@T.Num(inv.TotalAfterTax)</td>
+                        <td class="text-center">
+                            <div class="ir-acts">
+                                <a asp-controller="Matching" asp-action="Match" asp-route-id="@inv.Id"
+                                   class="ir-act ir-act-amber" title="@T.Get("Match", lang)">
+                                    <i class="bi bi-link-45deg"></i>
+                                </a>
+                            </div>
                         </td>
                     </tr>
                 }
                 @if (!Model.PendingInvoices.Any())
                 {
-                    <tr>
-                        <td colspan="10" class="text-center text-muted py-4">
-                            @T.Get("No pending invoices", lang)
-                        </td>
-                    </tr>
+                    <tr><td colspan="10" class="text-center text-muted py-4">@T.Get("No pending invoices", lang)</td></tr>
                 }
             </tbody>
+            @if (Model.PendingInvoices.Any())
+            {
+                <tfoot>
+                    <tr class="ir-tfoot">
+                        <td colspan="7" class="ir-tfoot-lbl">@T.Get("Total", lang)</td>
+                        <td class="text-end ir-wgt"><strong>@T.Num(Model.PendingInvoices.Sum(i => i.Weight), "N3")</strong></td>
+                        <td class="text-end ir-amt-bold">@T.Sar(pendingTotal)</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            }
         </table>
-        </div>
     </div>
 </div>
 
-@* Matched Invoices *@
-<div class="card mb-4">
-    <div class="card-header d-flex align-items-center gap-2">
-        <span class="badge bg-success">@T.Get("Matched Invoices Header", lang)</span>
-        <strong>(@Model.MatchedInvoices.Count)</strong>
+@* ── Matched Invoices ─────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4 ir-sec ir-sec-green">
+    <div class="ir-card-hd">
+        <div class="d-flex align-items-center gap-2">
+            <span class="ir-sec-ico" style="--si:#059669;--sib:rgba(16,185,129,.1)"><i class="bi bi-patch-check"></i></span>
+            <span class="ir-sec-title">@T.Get("Matched Invoices Header", lang)</span>
+            <span class="ir-row-ct ir-row-ct-green">@Model.MatchedInvoices.Count</span>
+        </div>
+        @if (Model.MatchedInvoices.Any())
+        {
+            <span class="ir-hd-total">@T.Sar(matchedTotal)</span>
+        }
     </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 ir-table">
+            <thead class="table-light">
                 <tr>
                     <th>@T.Get("Invoice Number", lang)</th>
                     <th>@T.Get("Type", lang)</th>
@@ -209,63 +248,68 @@
                     <th>@T.Get("Customer", lang)</th>
                     <th class="text-end">@T.Get("Weight", lang)</th>
                     <th class="text-end">@T.Get("Total After Tax", lang)</th>
-                    <th></th>
+                    <th style="width:60px"></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var inv in Model.MatchedInvoices)
                 {
-                    <tr>
-                        <td>@inv.InvoiceNumber</td>
-                        <td>
-                            @if (inv.InvoiceType == InvoiceType.Vendor)
-                            { <span class="badge bg-primary">@T.Get("Vendor", lang)</span> }
-                            else if (inv.InvoiceType == InvoiceType.Customer)
-                            { <span class="badge bg-success">@T.Get("Customer", lang)</span> }
-                            else
-                            { <span class="badge bg-warning text-dark">@T.Get("Carrier", lang)</span> }
-                        </td>
-                        <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
-                        <td>@inv.MaterialTypeDisplay</td>
-                        <td>@inv.VendorName</td>
-                        <td>@inv.CarrierName</td>
-                        <td>@inv.CustomerName</td>
-                        <td class="text-end">@T.Num(inv.Weight, "N3")</td>
-                        <td class="text-end">@T.Num(inv.TotalAfterTax)</td>
-                        <td>
-                            <a asp-controller="Invoices" asp-action="Details"
-                               asp-route-id="@inv.Id"
-                               class="btn btn-sm btn-info">@T.Get("Details", lang)</a>
+                    <tr class="ir-row">
+                        <td><span class="ir-inv-num">@inv.InvoiceNumber</span></td>
+                        <td><span class="ir-type-badge @ItCls(inv.InvoiceType)">@ItLbl(inv.InvoiceType)</span></td>
+                        <td class="ir-date">@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                        <td class="ir-mat">@inv.MaterialTypeDisplay</td>
+                        <td class="ir-party">@inv.VendorName</td>
+                        <td class="ir-party">@inv.CarrierName</td>
+                        <td class="ir-party">@inv.CustomerName</td>
+                        <td class="text-end ir-wgt">@T.Num(inv.Weight, "N3")</td>
+                        <td class="text-end ir-amt-bold">@T.Num(inv.TotalAfterTax)</td>
+                        <td class="text-center">
+                            <div class="ir-acts">
+                                <a asp-controller="Invoices" asp-action="Details" asp-route-id="@inv.Id"
+                                   class="ir-act ir-act-blue" title="@T.Get("Details", lang)">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </div>
                         </td>
                     </tr>
                 }
                 @if (!Model.MatchedInvoices.Any())
                 {
-                    <tr>
-                        <td colspan="10" class="text-center text-muted py-4">
-                            @T.Get("No matched invoices", lang)
-                        </td>
-                    </tr>
+                    <tr><td colspan="10" class="text-center text-muted py-4">@T.Get("No matched invoices", lang)</td></tr>
                 }
             </tbody>
+            @if (Model.MatchedInvoices.Any())
+            {
+                <tfoot>
+                    <tr class="ir-tfoot">
+                        <td colspan="7" class="ir-tfoot-lbl">@T.Get("Total", lang)</td>
+                        <td class="text-end ir-wgt"><strong>@T.Num(Model.MatchedInvoices.Sum(i => i.Weight), "N3")</strong></td>
+                        <td class="text-end ir-amt-bold">@T.Sar(matchedTotal)</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            }
         </table>
-        </div>
     </div>
 </div>
 
-@* Summary Tables *@
-<div class="row">
+@* ── Summary tables ───────────────────────────────────────────────────────── *@
+<div class="row g-3">
+    @* By Vendor *@
     <div class="col-md-4">
-        <div class="card mb-4">
-            <div class="card-header"><strong>@T.Get("By Vendor", lang)</strong></div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead>
+        <div class="card border-0 shadow-sm ir-sum-card">
+            <div class="ir-sum-card-hd" style="--sh:#b45309;--shb:rgba(217,119,6,.08)">
+                <span class="ir-sum-card-ico" style="--sic:#b45309;--sib:rgba(217,119,6,.1)"><i class="bi bi-shop"></i></span>
+                <span class="ir-sum-card-title">@T.Get("By Vendor", lang)</span>
+                @if (Model.ByVendor.Any()) { <span class="ir-row-ct">@Model.ByVendor.Count</span> }
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0 ir-sum-table">
+                    <thead class="table-light">
                         <tr>
                             <th>@T.Get("Vendor", lang)</th>
-                            <th class="text-end">@T.Get("Count", lang)</th>
-                            <th class="text-end">@T.Get("Weight", lang)</th>
+                            <th class="text-center" style="width:40px">#</th>
                             <th class="text-end">@T.Get("Total After Tax", lang)</th>
                         </tr>
                     </thead>
@@ -273,36 +317,48 @@
                         @foreach (var row in Model.ByVendor)
                         {
                             <tr>
-                                <td>@row.Name</td>
-                                <td class="text-end">@row.InvoiceCount</td>
-                                <td class="text-end">@row.TotalWeight</td>
-                                <td class="text-end">@row.TotalAmount</td>
+                                <td>
+                                    <div class="ir-sum-ent">
+                                        <div class="ir-sum-av" style="--av:#b45309;--avb:rgba(217,119,6,.1)">@Avt(row.Name)</div>
+                                        <span class="ir-sum-name">@row.Name</span>
+                                    </div>
+                                </td>
+                                <td class="text-center ir-cnt">@row.InvoiceCount</td>
+                                <td class="text-end ir-amt">@T.Num(row.TotalAmount)</td>
                             </tr>
                         }
                         @if (!Model.ByVendor.Any())
-                        {
-                            <tr>
-                                <td colspan="4" class="text-center text-muted py-4">@T.Get("No data", lang)</td>
-                            </tr>
-                        }
+                        { <tr><td colspan="3" class="text-center text-muted py-3">@T.Get("No data", lang)</td></tr> }
                     </tbody>
+                    @if (Model.ByVendor.Any())
+                    {
+                        <tfoot>
+                            <tr class="ir-sum-tfoot">
+                                <td class="ir-tfoot-lbl">@T.Get("Total", lang)</td>
+                                <td class="text-center ir-cnt"><strong>@Model.ByVendor.Sum(r => r.InvoiceCount)</strong></td>
+                                <td class="text-end ir-amt-bold">@T.Num(Model.ByVendor.Sum(r => r.TotalAmount))</td>
+                            </tr>
+                        </tfoot>
+                    }
                 </table>
-                </div>
             </div>
         </div>
     </div>
 
+    @* By Carrier *@
     <div class="col-md-4">
-        <div class="card mb-4">
-            <div class="card-header"><strong>@T.Get("By Carrier", lang)</strong></div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead>
+        <div class="card border-0 shadow-sm ir-sum-card">
+            <div class="ir-sum-card-hd" style="--sh:#0891b2;--shb:rgba(6,182,212,.08)">
+                <span class="ir-sum-card-ico" style="--sic:#0891b2;--sib:rgba(6,182,212,.1)"><i class="bi bi-truck"></i></span>
+                <span class="ir-sum-card-title">@T.Get("By Carrier", lang)</span>
+                @if (Model.ByCarrier.Any()) { <span class="ir-row-ct">@Model.ByCarrier.Count</span> }
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0 ir-sum-table">
+                    <thead class="table-light">
                         <tr>
                             <th>@T.Get("Carrier", lang)</th>
-                            <th class="text-end">@T.Get("Count", lang)</th>
-                            <th class="text-end">@T.Get("Weight", lang)</th>
+                            <th class="text-center" style="width:40px">#</th>
                             <th class="text-end">@T.Get("Total After Tax", lang)</th>
                         </tr>
                     </thead>
@@ -310,36 +366,48 @@
                         @foreach (var row in Model.ByCarrier)
                         {
                             <tr>
-                                <td>@row.Name</td>
-                                <td class="text-end">@row.InvoiceCount</td>
-                                <td class="text-end">@row.TotalWeight</td>
-                                <td class="text-end">@row.TotalAmount</td>
+                                <td>
+                                    <div class="ir-sum-ent">
+                                        <div class="ir-sum-av" style="--av:#0891b2;--avb:rgba(6,182,212,.1)">@Avt(row.Name)</div>
+                                        <span class="ir-sum-name">@row.Name</span>
+                                    </div>
+                                </td>
+                                <td class="text-center ir-cnt">@row.InvoiceCount</td>
+                                <td class="text-end ir-amt">@T.Num(row.TotalAmount)</td>
                             </tr>
                         }
                         @if (!Model.ByCarrier.Any())
-                        {
-                            <tr>
-                                <td colspan="4" class="text-center text-muted py-4">@T.Get("No data", lang)</td>
-                            </tr>
-                        }
+                        { <tr><td colspan="3" class="text-center text-muted py-3">@T.Get("No data", lang)</td></tr> }
                     </tbody>
+                    @if (Model.ByCarrier.Any())
+                    {
+                        <tfoot>
+                            <tr class="ir-sum-tfoot">
+                                <td class="ir-tfoot-lbl">@T.Get("Total", lang)</td>
+                                <td class="text-center ir-cnt"><strong>@Model.ByCarrier.Sum(r => r.InvoiceCount)</strong></td>
+                                <td class="text-end ir-amt-bold">@T.Num(Model.ByCarrier.Sum(r => r.TotalAmount))</td>
+                            </tr>
+                        </tfoot>
+                    }
                 </table>
-                </div>
             </div>
         </div>
     </div>
 
+    @* By Customer *@
     <div class="col-md-4">
-        <div class="card mb-4">
-            <div class="card-header"><strong>@T.Get("By Customer", lang)</strong></div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead>
+        <div class="card border-0 shadow-sm ir-sum-card">
+            <div class="ir-sum-card-hd" style="--sh:#059669;--shb:rgba(16,185,129,.08)">
+                <span class="ir-sum-card-ico" style="--sic:#059669;--sib:rgba(16,185,129,.1)"><i class="bi bi-people-fill"></i></span>
+                <span class="ir-sum-card-title">@T.Get("By Customer", lang)</span>
+                @if (Model.ByCustomer.Any()) { <span class="ir-row-ct">@Model.ByCustomer.Count</span> }
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0 ir-sum-table">
+                    <thead class="table-light">
                         <tr>
                             <th>@T.Get("Customer", lang)</th>
-                            <th class="text-end">@T.Get("Count", lang)</th>
-                            <th class="text-end">@T.Get("Weight", lang)</th>
+                            <th class="text-center" style="width:40px">#</th>
                             <th class="text-end">@T.Get("Total After Tax", lang)</th>
                         </tr>
                     </thead>
@@ -347,22 +415,180 @@
                         @foreach (var row in Model.ByCustomer)
                         {
                             <tr>
-                                <td>@row.Name</td>
-                                <td class="text-end">@row.InvoiceCount</td>
-                                <td class="text-end">@row.TotalWeight</td>
-                                <td class="text-end">@row.TotalAmount</td>
+                                <td>
+                                    <div class="ir-sum-ent">
+                                        <div class="ir-sum-av" style="--av:#059669;--avb:rgba(16,185,129,.1)">@Avt(row.Name)</div>
+                                        <span class="ir-sum-name">@row.Name</span>
+                                    </div>
+                                </td>
+                                <td class="text-center ir-cnt">@row.InvoiceCount</td>
+                                <td class="text-end ir-amt">@T.Num(row.TotalAmount)</td>
                             </tr>
                         }
                         @if (!Model.ByCustomer.Any())
-                        {
-                            <tr>
-                                <td colspan="4" class="text-center text-muted py-4">@T.Get("No data", lang)</td>
-                            </tr>
-                        }
+                        { <tr><td colspan="3" class="text-center text-muted py-3">@T.Get("No data", lang)</td></tr> }
                     </tbody>
+                    @if (Model.ByCustomer.Any())
+                    {
+                        <tfoot>
+                            <tr class="ir-sum-tfoot">
+                                <td class="ir-tfoot-lbl">@T.Get("Total", lang)</td>
+                                <td class="text-center ir-cnt"><strong>@Model.ByCustomer.Sum(r => r.InvoiceCount)</strong></td>
+                                <td class="text-end ir-amt-bold">@T.Num(Model.ByCustomer.Sum(r => r.TotalAmount))</td>
+                            </tr>
+                        </tfoot>
+                    }
                 </table>
-                </div>
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+<style>
+/* ── qa-chip ─────────────────────────────────────────────────────────────── */
+.qa-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--mc);
+    font-size: .8rem; font-weight: 600; text-decoration: none; cursor: pointer;
+    transition: background .15s, box-shadow .15s, transform .15s; white-space: nowrap;
+}
+.qa-chip:hover { background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08); transform: translateY(-1px); color: var(--mc); text-decoration: none; }
+
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.ir-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(10,41,71,.1); color: #0a2947; font-size: 1.2rem;
+}
+.ir-page-sub { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+
+/* ── Filter ──────────────────────────────────────────────────────────────── */
+.ir-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 20px; margin-bottom: 5px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155); text-transform: uppercase; letter-spacing: .04em;
+}
+.ir-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 16px; border-radius: 6px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    text-decoration: none; cursor: pointer; white-space: nowrap; transition: background .15s;
+}
+.ir-filter-btn:hover { background: #f1f5f9; color: var(--text-primary); text-decoration: none; }
+.ir-filter-primary { background: #0a2947; color: #fff; border-color: #0a2947; }
+.ir-filter-primary:hover { background: #0d3560; color: #fff; }
+
+/* ── Summary strip ───────────────────────────────────────────────────────── */
+.ir-sum-ico {
+    width: 38px; height: 38px; border-radius: 6px; flex-shrink: 0;
+    background: var(--sib); color: var(--sic);
+    display: flex; align-items: center; justify-content: center; font-size: 1rem;
+}
+.ir-sum-label { font-size: .75rem; font-weight: 600; color: var(--text-muted-c, #64748b); margin-bottom: 1px; }
+.ir-sum-val   { font-size: 1.15rem; font-weight: 700; color: var(--text-primary, #0a2947); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ir-sum-sub   { font-size: .75rem; color: var(--text-muted-c, #64748b); font-variant-numeric: tabular-nums; }
+.ir-sum-amber { color: #b45309; }
+.ir-sum-green { color: #059669; }
+.ir-sum-muted { color: #64748b; }
+
+/* ── Section cards ───────────────────────────────────────────────────────── */
+.ir-sec { border-top: 3px solid transparent; }
+.ir-sec-amber { border-top-color: #b45309; }
+.ir-sec-green { border-top-color: #059669; }
+
+.ir-card-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 12px 16px; border-bottom: 1px solid var(--border-color, #e2e8f0);
+    background: rgba(10,41,71,.02);
+}
+.ir-sec-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 6px; flex-shrink: 0;
+    background: var(--sib); color: var(--si); font-size: .85rem;
+}
+.ir-sec-title { font-weight: 700; font-size: .9rem; color: var(--text-primary, #0a2947); }
+.ir-row-ct {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; height: 20px; padding: 0 6px; border-radius: 10px;
+    font-size: .7rem; font-weight: 700;
+    background: rgba(10,41,71,.08); color: #0a2947;
+}
+.ir-row-ct-amber { background: rgba(217,119,6,.12); color: #b45309; }
+.ir-row-ct-green { background: rgba(16,185,129,.12); color: #059669; }
+.ir-hd-total { font-size: .82rem; font-weight: 700; color: var(--text-primary, #0a2947); font-variant-numeric: tabular-nums; }
+
+/* ── Invoice tables ──────────────────────────────────────────────────────── */
+.ir-table { font-size: .81rem; }
+.ir-table td, .ir-table th { white-space: nowrap; }
+
+.ir-inv-num {
+    display: inline-flex; align-items: center;
+    padding: 1px 8px; border-radius: 5px; font-size: .75rem; font-weight: 700;
+    font-family: ui-monospace, monospace;
+    background: rgba(10,41,71,.07); border: 1px solid rgba(10,41,71,.14);
+    color: #0a2947;
+}
+.ir-type-badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+}
+.ir-type-vendor   { background: rgba(10,41,71,.08);   border-color: rgba(10,41,71,.2);   color: #0a2947; }
+.ir-type-customer { background: rgba(16,185,129,.08); border-color: rgba(16,185,129,.25); color: #059669; }
+.ir-type-carrier  { background: rgba(6,182,212,.08);  border-color: rgba(6,182,212,.25);  color: #0891b2; }
+
+.ir-date  { font-variant-numeric: tabular-nums; color: var(--text-secondary, #334155); font-size: .78rem; }
+.ir-mat   { font-size: .78rem; color: var(--text-secondary, #334155); font-weight: 500; }
+.ir-party { font-size: .78rem; color: var(--text-muted-c, #64748b); }
+.ir-wgt   { font-variant-numeric: tabular-nums; color: var(--text-muted-c, #64748b); font-size: .78rem; }
+.ir-amt-bold { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary, #0a2947); }
+
+.ir-tfoot td     { border-top: 2px solid rgba(10,41,71,.2) !important; font-weight: 600; background: rgba(10,41,71,.03); }
+.ir-tfoot-lbl    { color: var(--text-muted-c, #64748b); font-size: .78rem; }
+
+/* Hover-reveal actions */
+.ir-acts { display: flex; align-items: center; justify-content: center; gap: 4px; opacity: 0; transition: opacity .15s; }
+.ir-row:hover .ir-acts { opacity: 1; }
+.ir-act {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 6px;
+    border: none; background: transparent; cursor: pointer;
+    font-size: .82rem; transition: background .12s, color .12s;
+    color: var(--text-muted-c, #64748b); text-decoration: none;
+}
+.ir-act-amber:hover { background: rgba(217,119,6,.12); color: #b45309; }
+.ir-act-blue:hover  { background: rgba(37,99,235,.12);  color: #2563eb; }
+
+/* ── Summary mini-cards ──────────────────────────────────────────────────── */
+.ir-sum-card-hd {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; border-bottom: 1px solid var(--border-color, #e2e8f0);
+    background: var(--shb); border-top: 3px solid var(--sh);
+    border-radius: 6px 6px 0 0;
+}
+.ir-sum-card-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0;
+    background: var(--sib); color: var(--sic); font-size: .82rem;
+}
+.ir-sum-card-title { font-weight: 700; font-size: .85rem; color: var(--text-primary, #0a2947); }
+.ir-sum-table { font-size: .8rem; }
+.ir-sum-ent  { display: flex; align-items: center; gap: 6px; }
+.ir-sum-av {
+    width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+    background: var(--avb); color: var(--av);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .65rem;
+}
+.ir-sum-name { font-weight: 600; color: var(--text-primary, #0a2947); font-size: .78rem; }
+.ir-cnt      { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-secondary, #334155); font-size: .78rem; }
+.ir-amt      { font-variant-numeric: tabular-nums; color: var(--text-secondary, #334155); font-size: .78rem; }
+.ir-sum-tfoot td { border-top: 2px solid rgba(10,41,71,.18) !important; font-weight: 600; background: rgba(10,41,71,.03); }
+</style>
+}

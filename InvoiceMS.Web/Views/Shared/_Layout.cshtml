@@ -704,6 +704,76 @@
         input[type="number"]::-webkit-inner-spin-button,
         input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+        .sar { height: 1em; vertical-align: middle; opacity: .7; }
+
+        /* ══ UNIFIED COLOR SYSTEM — #0a2947 + dark grey ═══════════════════ */
+        /* Scoped to #content only — sidebar is untouched                   */
+
+        /* All text in content area → navy */
+        #content h1, #content h2, #content h3, #content h4, #content h5, #content h6,
+        #content td, #content th, #content p, #content label,
+        #content span:not(.badge), #content a:not(.btn) { color: #0a2947; }
+
+        /* Muted / secondary text → dark grey */
+        #content .text-muted,
+        #content [class$="-sub"],
+        #content [class*="-page-sub"], #content [class*="-form-sub"],
+        #content [class*="-kpi-sub"],  #content [class*="-fin-unit"],
+        #content [class*="-party"],    #content [class*="-notes"],
+        #content [class*="-date"],     #content [class*="-wgt"],
+        #content small { color: #64748b !important; }
+
+        /* All Bootstrap icons in content → navy */
+        #content i.bi { color: #0a2947 !important; }
+
+        /* Icon bubbles in content → navy bg + navy icon */
+        #content span[class*="-ico"], #content div[class*="-ico"] {
+            background: rgba(10,41,71,.08) !important;
+            color: #0a2947 !important;
+        }
+        #content span[class*="-ico"] i.bi,
+        #content div[class*="-ico"]  i.bi { color: #0a2947 !important; }
+
+        /* Nav / dashboard tile icons → navy, fill on hover */
+        #content [class*="-tile-ico"] {
+            background: rgba(10,41,71,.08) !important;
+            color: #0a2947 !important;
+        }
+        #content [class*="-tile"]:hover [class*="-tile-ico"] {
+            background: #0a2947 !important;
+            color: #fff !important;
+        }
+        #content [class*="-tile"]:hover [class*="-tile-ico"] i.bi { color: #fff !important; }
+
+        /* Count / quantity chips → navy */
+        #content [class*="-row-ct"], #content [class*="-inv-ct"],
+        #content [class*="-pend-ct"], #content [class*="-count-chip"] {
+            background: rgba(10,41,71,.08) !important;
+            color: #0a2947 !important;
+        }
+
+        /* Colored amount totals → navy */
+        #content [class*="-tfoot-val"], #content [class*="-hd-total"],
+        #content [class*="-sum-val"],   #content [class*="-sum-green"],
+        #content [class*="-sum-blue"],  #content [class*="-sum-amber"],
+        #content [class*="-sum-muted"], #content [class*="-amt-bold"],
+        #content [class*="-kpi-num"],   #content [class*="-fin-amt"],
+        #content [class*="-inv-tot"],   #content [class*="-total-val"],
+        #content .invc-amt { color: #0a2947 !important; }
+
+        /* Strip Bootstrap colored text utilities in cards */
+        #content .card .text-success:not(.badge),
+        #content .card .text-primary:not(.badge),
+        #content .card .text-warning:not(.badge),
+        #content .card .text-info:not(.badge)    { color: #0a2947 !important; }
+
+        /* Keep semantic colors: alerts, badges, buttons */
+        .alert, .alert *, .badge,
+        a.btn, button.btn { color: unset; }
+        .btn-success, .btn-success:hover { color: #fff; }
+        .btn-primary, .btn-primary:hover { color: #fff; }
+        .btn-danger,  .btn-danger:hover  { color: #fff; }
+        .btn-warning, .btn-warning:hover { color: #fff; }
     </style>
 </head>
 @{

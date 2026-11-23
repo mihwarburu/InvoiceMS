@@ -33,7 +33,7 @@
 <div class="alert @(Model.Balance > 0 ? "alert-danger" : "alert-success") d-flex align-items-center gap-3 mb-4" role="alert">
     <i class="bi @(Model.Balance > 0 ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill") fs-4"></i>
     <div class="flex-grow-1">
-        <div class="fw-bold fs-5">@L("Balance Owed","الرصيد المستحق"): @Model.Balance.ToString("N2") @L("SAR","ر.س")</div>
+        <div class="fw-bold fs-5">@L("Balance Owed","الرصيد المستحق"): @Model.Balance.ToString("N2") <img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></div>
         <div class="small opacity-75">@L("Opening","افتتاحي") @Model.OpeningBalance.ToString("N2") + @L("Accrued","مستحق") @Model.AccruedSalary.ToString("N2") − @L("Advances","سلف") @Model.TotalAdvances.ToString("N2")</div>
     </div>
     @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.Employees.Edit))
@@ -121,7 +121,7 @@
                             <input type="date" name="Date" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
                         </div>
                         <div class="col-sm-4 col-md-3">
-                            <label class="form-label form-label-sm">@L("Amount (SAR)","المبلغ (ر.س)")</label>
+                            <label class="form-label form-label-sm">@(isAr ? "المبلغ" : "Amount") (<img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt="">)</label>
                             <input type="number" name="Amount" step="0.01" min="0.01" class="form-control form-control-sm" placeholder="0.00" required />
                         </div>
                         <div class="col-sm-4 col-md-4">

@@ -91,7 +91,7 @@
                     <div class="text-muted" style="font-size:11px">@T.Get("Total Sales", lang) &middot; @(isAr  ? "بدون ضريبة" : "Excl. Tax")</div>
                     <div class="fw-bold text-success fs-5">
                         @salesTotal.ToString("N2", nfi)
-                        <small class="fw-normal" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
+                        <small class="fw-normal" style="font-size:.7rem"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></small>
                     </div>
                     <div class="text-muted" style="font-size:11px">
                         <i class="bi bi-file-earmark-text me-1"></i>@salesCount @T.Get("Invoice Unit", lang)
@@ -111,7 +111,7 @@
                     <div class="text-muted" style="font-size:11px">@T.Get("Total Buys", lang) &middot; @(isAr  ? "بدون ضريبة" : "Excl. Tax")</div>
                     <div class="fw-bold text-primary fs-5">
                         @buysTotal.ToString("N2", nfi)
-                        <small class="fw-normal" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
+                        <small class="fw-normal" style="font-size:.7rem"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></small>
                     </div>
                     <div class="text-muted" style="font-size:11px">
                         <i class="bi bi-file-earmark-text me-1"></i>@buysCount @T.Get("Invoice Unit", lang)
@@ -131,7 +131,7 @@
                     <div class="text-muted" style="font-size:11px">@T.Get("Total Transport", lang) &middot; @(isAr  ? "بدون ضريبة" : "Excl. Tax")</div>
                     <div class="fw-bold text-warning fs-5">
                         @transportTotal.ToString("N2", nfi)
-                        <small class="fw-normal" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
+                        <small class="fw-normal" style="font-size:.7rem"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></small>
                     </div>
                     <div class="text-muted" style="font-size:11px">
                         <i class="bi bi-file-earmark-text me-1"></i>@transportCount @T.Get("Invoice Unit", lang)
@@ -151,7 +151,7 @@
                     <div class="text-muted" style="font-size:11px">@T.Get("Net Profit", lang)</div>
                     <div class="fw-bold text-@(isGain ? "success" : "danger") fs-5">
                         @netProfit.ToString("N2", nfi)
-                        <small class="fw-normal" style="font-size:.7rem"><img src="/assets/systemaerp/images/saudi/symbol.svg" alt="SAR" style="height:1.2em;vertical-align:middle;"></small>
+                        <small class="fw-normal" style="font-size:.7rem"><img class="sar" src="/assets/systemaerp/images/saudi/symbol.svg" alt=""></small>
                     </div>
                     <div class="text-muted" style="font-size:11px">
                         <span class="badge bg-@(isGain ? "success" : "danger")-subtle text-@(isGain ? "success" : "danger")">
