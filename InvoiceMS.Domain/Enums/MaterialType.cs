@@ -6,6 +6,7 @@ public enum MaterialType
     ThreeEighths,      // 3/8
     ThreeSixteenths,   // 3/16
     Sand,              // رمل
+    Subbase,           // صب بيز
     Block,             // بلوك
     Food,              // طعام / مطعم
     Diesel             // ديزل / وقود

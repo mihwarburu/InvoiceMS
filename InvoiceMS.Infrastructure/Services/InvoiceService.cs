@@ -67,6 +67,26 @@ public class InvoiceService : IInvoiceService
     public async Task<decimal> GetTotalAsync(InvoiceFilterDto filter)
         => await BuildFilteredQuery(filter).SumAsync(i => i.Total);
 
+    // When VendorId holds a carrier ID (Subbase invoices), Vendor navigation is null.
+    // This helper batch-fetches carrier names for unresolved VendorIds.
+    private async Task<Dictionary<Guid, string>> GetCarrierNamesForVendorIdsAsync(IEnumerable<Invoice> invoices)
+    {
+        var ids = invoices
+            .Where(i => i.Vendor == null && i.VendorId.HasValue)
+            .Select(i => i.VendorId!.Value).Distinct().ToList();
+        if (ids.Count == 0) return new Dictionary<Guid, string>();
+        return await _db.Carriers
+            .Where(c => ids.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Name);
+    }
+
+    private static string ResolveVendorName(Invoice i, Dictionary<Guid, string> carrierNames)
+    {
+        if (i.Vendor != null) return i.Vendor.Name;
+        if (i.VendorId.HasValue && carrierNames.TryGetValue(i.VendorId.Value, out var cn)) return cn;
+        return string.Empty;
+    }
+
     public async Task<List<InvoiceDto>> GetAllAsync(InvoiceFilterDto filter)
     {
         var query = BuildFilteredQuery(filter)
@@ -77,7 +97,10 @@ public class InvoiceService : IInvoiceService
             ? query.Skip((filter.Page - 1) * InvoicePageSize).Take(InvoicePageSize)
             : query;
 
-        return await paged.Select(i => new InvoiceDto
+        var list = await paged.ToListAsync();
+        var carrierNames = await GetCarrierNamesForVendorIdsAsync(list);
+
+        return list.Select(i => new InvoiceDto
             {
                 Id = i.Id,
                 InvoiceNumber = i.InvoiceNumber,
@@ -94,7 +117,7 @@ public class InvoiceService : IInvoiceService
                 ImagePath = i.ImagePath,
                 Status = i.Status,
                 VendorId = i.VendorId ?? Guid.Empty,
-                VendorName = i.Vendor != null ? i.Vendor.Name : string.Empty,
+                VendorName = ResolveVendorName(i, carrierNames),
                 CarrierId = i.CarrierId ?? Guid.Empty,
                 CarrierName = i.Carrier != null ? i.Carrier.Name : string.Empty,
                 VehicleId = i.VehicleId ?? Guid.Empty,
@@ -114,7 +137,7 @@ public class InvoiceService : IInvoiceService
                 UpdatedAt      = i.UpdatedAt,
                 UpdatedByName  = i.UpdatedByName,
                 UpdatedByEmail = i.UpdatedByEmail
-            }).ToListAsync();
+            }).ToList();
     }
 
     public async Task<InvoiceDto?> GetByIdAsync(Guid id)
@@ -149,7 +172,9 @@ public class InvoiceService : IInvoiceService
             ImagePath = i.ImagePath,
             Status = i.Status,
             VendorId = i.VendorId ?? Guid.Empty,
-            VendorName = i.Vendor?.Name ?? string.Empty,
+            VendorName = i.Vendor?.Name ?? (i.VendorId.HasValue
+                ? (await _db.Carriers.FindAsync(i.VendorId.Value))?.Name ?? string.Empty
+                : string.Empty),
             CarrierId = i.CarrierId ?? Guid.Empty,
             CarrierName = i.Carrier?.Name ?? string.Empty,
             VehicleId = i.VehicleId ?? Guid.Empty,
@@ -593,7 +618,7 @@ public class InvoiceService : IInvoiceService
 
     public async Task<List<InvoiceDto>> GetDeletedAsync()
     {
-        return await _db.Invoices
+        var list = await _db.Invoices
             .Include(i => i.Vendor)
             .Include(i => i.Carrier)
             .Include(i => i.Vehicle)
@@ -601,34 +626,37 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.Destination)
             .Where(i => i.IsDeleted)
             .OrderByDescending(i => i.DeletedAt)
-            .Select(i => new InvoiceDto
-            {
-                Id = i.Id,
-                InvoiceNumber = i.InvoiceNumber,
-                InvoiceDate = i.InvoiceDate,
-                InvoiceType = i.InvoiceType,
-                MaterialType = i.MaterialType,
-                Weight = i.Weight,
-                UnitPrice = i.UnitPrice,
-                Total = i.Total,
-                Tax = i.Tax,
-                TotalAfterTax = i.TotalAfterTax,
-                Description = i.Description,
-                ImagePath = i.ImagePath,
-                Status = i.Status,
-                VendorId = i.VendorId ?? Guid.Empty,
-                VendorName = i.Vendor != null ? i.Vendor.Name : string.Empty,
-                CarrierId = i.CarrierId ?? Guid.Empty,
-                CarrierName = i.Carrier != null ? i.Carrier.Name : string.Empty,
-                VehicleId = i.VehicleId ?? Guid.Empty,
-                CarrierVehicleNumber = i.Vehicle != null ? i.Vehicle.PlateNumber : string.Empty,
-                PlateNumber = i.PlateNumber,
-                CustomerId = i.CustomerId ?? Guid.Empty,
-                CustomerName = i.Customer != null ? i.Customer.Name : string.Empty,
-                DestinationId   = i.DestinationId,
-                DestinationName = i.Destination != null ? i.Destination.Name : null,
-                ParentInvoiceId = i.ParentInvoiceId
-            })
             .ToListAsync();
+
+        var carrierNames = await GetCarrierNamesForVendorIdsAsync(list);
+
+        return list.Select(i => new InvoiceDto
+        {
+            Id = i.Id,
+            InvoiceNumber = i.InvoiceNumber,
+            InvoiceDate = i.InvoiceDate,
+            InvoiceType = i.InvoiceType,
+            MaterialType = i.MaterialType,
+            Weight = i.Weight,
+            UnitPrice = i.UnitPrice,
+            Total = i.Total,
+            Tax = i.Tax,
+            TotalAfterTax = i.TotalAfterTax,
+            Description = i.Description,
+            ImagePath = i.ImagePath,
+            Status = i.Status,
+            VendorId = i.VendorId ?? Guid.Empty,
+            VendorName = ResolveVendorName(i, carrierNames),
+            CarrierId = i.CarrierId ?? Guid.Empty,
+            CarrierName = i.Carrier != null ? i.Carrier.Name : string.Empty,
+            VehicleId = i.VehicleId ?? Guid.Empty,
+            CarrierVehicleNumber = i.Vehicle != null ? i.Vehicle.PlateNumber : string.Empty,
+            PlateNumber = i.PlateNumber,
+            CustomerId = i.CustomerId ?? Guid.Empty,
+            CustomerName = i.Customer != null ? i.Customer.Name : string.Empty,
+            DestinationId   = i.DestinationId,
+            DestinationName = i.Destination != null ? i.Destination.Name : null,
+            ParentInvoiceId = i.ParentInvoiceId
+        }).ToList();
     }
 }

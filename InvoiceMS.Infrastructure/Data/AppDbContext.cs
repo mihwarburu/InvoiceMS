@@ -74,6 +74,11 @@ public class AppDbContext : IdentityDbContext<IdentityUser>, IDataProtectionKeyC
             e.Property(c => c.Name).IsRequired().HasMaxLength(200);
             e.Property(c => c.NationalId).HasMaxLength(50);
             e.HasIndex(c => c.Name);
+            e.HasOne(c => c.Vendor)
+             .WithMany()
+             .HasForeignKey(c => c.VendorId)
+             .IsRequired(false)
+             .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<Vehicle>(e =>

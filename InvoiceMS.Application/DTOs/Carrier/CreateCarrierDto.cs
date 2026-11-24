@@ -25,4 +25,5 @@ public class CreateCarrierDto
     public string? ShippingPostalCode { get; set; }
 
     public string? AttachmentPath { get; set; }
+    public Guid? VendorId { get; set; }
 }

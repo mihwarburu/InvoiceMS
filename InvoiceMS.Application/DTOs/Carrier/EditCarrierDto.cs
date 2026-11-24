@@ -28,4 +28,5 @@ public class EditCarrierDto
 
     public string? AttachmentPath { get; set; }
     public string? VehicleNumber { get; set; }
+    public Guid? VendorId { get; set; }
 }

@@ -8,4 +8,5 @@ public class VehicleDto
     public bool IsActive { get; set; }
     public Guid CarrierId { get; set; }
     public string CarrierName { get; set; } = string.Empty;
+    public Guid? VendorId { get; set; }
 }

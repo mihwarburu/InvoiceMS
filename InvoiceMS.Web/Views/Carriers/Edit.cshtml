@@ -48,6 +48,12 @@
                            placeholder="@L("Enter exactly 15 digits", "أدخل 15 رقماً بالضبط")" />
                     <span asp-validation-for="TaxNumber" class="text-danger small"></span>
                 </div>
+                <div class="col-md-6">
+                    <label class="form-label">@L("Linked Vendor", "المورد المرتبط")</label>
+                    <select asp-for="VendorId" asp-items="@((IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Vendors)" class="form-select">
+                        <option value="">@ViewBag.VendorPlaceholder</option>
+                    </select>
+                </div>
             </div>
         </div>
     </div>

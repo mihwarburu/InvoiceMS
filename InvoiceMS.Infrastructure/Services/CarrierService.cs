@@ -48,7 +48,8 @@ public class CarrierService : ICarrierService
             ShippingStreet = dto.ShippingStreet ?? string.Empty,
             ShippingPostalCode = dto.ShippingPostalCode ?? string.Empty,
             AttachmentPath = dto.AttachmentPath ?? string.Empty,
-            IsActive = true
+            IsActive = true,
+            VendorId = dto.VendorId == Guid.Empty ? null : dto.VendorId
         });
         await _db.SaveChangesAsync();
         return id;
@@ -75,6 +76,7 @@ public class CarrierService : ICarrierService
         c.ShippingPostalCode = dto.ShippingPostalCode ?? string.Empty;
         if (!string.IsNullOrEmpty(dto.AttachmentPath))
             c.AttachmentPath = dto.AttachmentPath;
+        c.VendorId = dto.VendorId == Guid.Empty ? null : dto.VendorId;
 
         await _db.SaveChangesAsync();
     }
@@ -132,6 +134,7 @@ public class CarrierService : ICarrierService
         AttachmentPath = c.AttachmentPath,
         IsActive = c.IsActive,
         OpeningBalance = c.OpeningBalance,
-        UseAfterTax = c.UseAfterTax
+        UseAfterTax = c.UseAfterTax,
+        VendorId = c.VendorId
     };
 }

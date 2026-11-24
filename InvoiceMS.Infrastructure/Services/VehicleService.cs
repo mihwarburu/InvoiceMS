@@ -35,7 +35,8 @@ public class VehicleService : IVehicleService
                 Notes = v.Notes,
                 IsActive = v.IsActive,
                 CarrierId = v.CarrierId,
-                CarrierName = v.Carrier.Name
+                CarrierName = v.Carrier.Name,
+                VendorId = v.Carrier.VendorId
             }).ToListAsync();
     }
 
@@ -52,7 +53,8 @@ public class VehicleService : IVehicleService
             Notes = v.Notes,
             IsActive = v.IsActive,
             CarrierId = v.CarrierId,
-            CarrierName = v.Carrier.Name
+            CarrierName = v.Carrier.Name,
+            VendorId = v.Carrier.VendorId
         };
     }
 
@@ -69,7 +71,8 @@ public class VehicleService : IVehicleService
                 Notes = v.Notes,
                 IsActive = v.IsActive,
                 CarrierId = v.CarrierId,
-                CarrierName = v.Carrier.Name
+                CarrierName = v.Carrier.Name,
+                VendorId = v.Carrier.VendorId
             }).ToListAsync();
     }
 
@@ -86,7 +89,8 @@ public class VehicleService : IVehicleService
             Notes = v.Notes,
             IsActive = v.IsActive,
             CarrierId = v.CarrierId,
-            CarrierName = v.Carrier.Name
+            CarrierName = v.Carrier.Name,
+            VendorId = v.Carrier.VendorId
         };
     }
 
@@ -103,7 +107,8 @@ public class VehicleService : IVehicleService
             Notes = v.Notes,
             IsActive = v.IsActive,
             CarrierId = v.CarrierId,
-            CarrierName = v.Carrier.Name
+            CarrierName = v.Carrier.Name,
+            VendorId = v.Carrier.VendorId
         };
     }
 

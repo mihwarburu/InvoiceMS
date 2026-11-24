@@ -27,6 +27,9 @@ public class Carrier
     public decimal OpeningBalance { get; set; } = 0m;
     public bool UseAfterTax { get; set; } = true;
 
+    public Guid? VendorId { get; set; }
+    public Vendor? Vendor { get; set; }
+
     public ICollection<Vehicle> Vehicles { get; set; } = new List<Vehicle>();
-    public ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
+    public ICollection<Invoice> Invoices  { get; set; } = new List<Invoice>();
 }

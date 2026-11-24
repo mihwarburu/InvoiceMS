@@ -12,12 +12,14 @@ namespace InvoiceMS.Web.Controllers;
 public class CarriersController : Controller
 {
     private readonly ICarrierService _carrierService;
+    private readonly IVendorService  _vendorService;
     private readonly IAuditService   _audit;
     private readonly IWebHostEnvironment _env;
 
-    public CarriersController(ICarrierService carrierService, IAuditService audit, IWebHostEnvironment env)
+    public CarriersController(ICarrierService carrierService, IVendorService vendorService, IAuditService audit, IWebHostEnvironment env)
     {
         _carrierService = carrierService;
+        _vendorService  = vendorService;
         _audit = audit;
         _env = env;
     }
@@ -47,9 +49,10 @@ public class CarriersController : Controller
         return View(c);
     }
 
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
         if (!User.HasPermission(Permissions.Carriers.Add)) return Forbid();
+        await PopulateVendorsAsync();
         return View();
     }
 
@@ -58,7 +61,7 @@ public class CarriersController : Controller
     public async Task<IActionResult> Create(CreateCarrierDto dto, IFormFile? attachment)
     {
         if (!User.HasPermission(Permissions.Carriers.Add)) return Forbid();
-        if (!ModelState.IsValid) return View(dto);
+        if (!ModelState.IsValid) { await PopulateVendorsAsync(); return View(dto); }
         dto.AttachmentPath = await SaveAttachmentAsync(attachment, "carriers");
         await _carrierService.CreateAsync(dto);
         await _audit.LogAsync(
@@ -75,6 +78,7 @@ public class CarriersController : Controller
         if (!User.HasPermission(Permissions.Carriers.Edit)) return Forbid();
         var c = await _carrierService.GetByIdAsync(id);
         if (c == null) return NotFound();
+        await PopulateVendorsAsync();
         return View(new EditCarrierDto
         {
             Id = c.Id, Name = c.Name, NationalId = c.NationalId, TaxNumber = c.TaxNumber,
@@ -85,7 +89,8 @@ public class CarriersController : Controller
             ShippingCountry = c.ShippingCountry, ShippingState = c.ShippingState,
             ShippingDistrict = c.ShippingDistrict, ShippingStreet = c.ShippingStreet,
             ShippingPostalCode = c.ShippingPostalCode,
-            AttachmentPath = c.AttachmentPath
+            AttachmentPath = c.AttachmentPath,
+            VendorId = c.VendorId
         });
     }
 
@@ -96,6 +101,7 @@ public class CarriersController : Controller
         if (!User.HasPermission(Permissions.Carriers.Edit)) return Forbid();
         if (!ModelState.IsValid)
         {
+            await PopulateVendorsAsync();
             ViewBag.Error = string.Join(" | ", ModelState.Values
                 .SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
             return View(dto);
@@ -104,6 +110,7 @@ public class CarriersController : Controller
         {
             var newPath = await SaveAttachmentAsync(attachment, "carriers");
             if (!string.IsNullOrEmpty(newPath)) dto.AttachmentPath = newPath;
+            if (dto.VendorId == Guid.Empty) dto.VendorId = null;
             await _carrierService.UpdateAsync(dto);
             await _audit.LogAsync(
                 User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
@@ -152,6 +159,20 @@ public class CarriersController : Controller
                 : "Cannot delete this carrier because it has linked invoices or vehicles.";
         }
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task PopulateVendorsAsync()
+    {
+        var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        var vendors = await _vendorService.GetAllAsync();
+        ViewBag.Vendors = vendors
+            .OrderBy(v => v.Name)
+            .Select(v => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
+            {
+                Value = v.Id.ToString(),
+                Text  = v.Name
+            }).ToList();
+        ViewBag.VendorPlaceholder = isAr ? "— اختر المورد (اختياري) —" : "— Select Vendor (optional) —";
     }
 
     private async Task<string> SaveAttachmentAsync(IFormFile? file, string folder)

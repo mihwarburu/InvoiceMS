@@ -369,23 +369,46 @@
 
 @section Scripts {
 <script>
-    const isAr         = @(isAr ? "true" : "false");
-    const carrierLabel = @Html.Raw(Json.Serialize(T.Get("Carrier", lang)));
-    const noVehicleMsg = '@T.Get("No vehicle with this plate", lang)';
+    const isAr           = @(isAr ? "true" : "false");
+    const carrierLabel   = @Html.Raw(Json.Serialize(T.Get("Carrier", lang)));
+    const noVehicleMsg   = '@T.Get("No vehicle with this plate", lang)';
+    const _carrierList   = @Html.Raw(Json.Serialize(ViewBag.CarrierVendors));
 
-    const plateInput    = document.getElementById('plateInput');
+    const plateInput     = document.getElementById('plateInput');
     const vehicleIdInput = document.getElementById('vehicleId');
     const carrierIdInput = document.getElementById('carrierId');
     const carrierDisplay = document.getElementById('carrierDisplay');
+    const vendorSelect   = document.getElementById('VendorId');
     const plateError     = document.getElementById('plateError');
     const suggestions    = document.getElementById('plateSuggestions');
 
+    function _applySubbaseCarrierGroup(isSubbase) {
+        const existing = vendorSelect.querySelector('optgroup[data-carriers]');
+        if (isSubbase && !existing) {
+            const grp = document.createElement('optgroup');
+            grp.label = isAr ? 'الناقلون' : 'Carriers';
+            grp.dataset.carriers = '1';
+            _carrierList.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.name;
+                grp.appendChild(opt);
+            });
+            vendorSelect.appendChild(grp);
+        } else if (!isSubbase && existing) {
+            existing.remove();
+            if (vendorSelect.value && !vendorSelect.querySelector(`option[value="${vendorSelect.value}"]`))
+                vendorSelect.value = '';
+        }
+    }
+
     // ── Material type toggle ─────────────────────────────────────────────────
     function onMaterialChange(val) {
-        const isBlock  = val === 'Block';
-        const isSand   = val === 'Sand';
-        const isFood   = val === 'Food';
-        const isDiesel = val === 'Diesel';
+        const isBlock   = val === 'Block';
+        const isSand    = val === 'Sand';
+        const isSubbase = val === 'Subbase';
+        const isFood    = val === 'Food';
+        const isDiesel  = val === 'Diesel';
 
         // Destination row: show for Sand and Diesel (Diesel = Location)
         document.getElementById('destinationRow').style.display = (isSand || isDiesel) ? '' : 'none';
@@ -395,13 +418,14 @@
             ? (isAr ? 'الموقع' : 'Location')
             : (isAr ? 'الوجهة' : 'Destination');
 
-        // Vendor: hidden for Block only
+        // Vendor: hidden for Block only; for Subbase also include carriers
         document.getElementById('vendorRow').style.display = isBlock ? 'none' : '';
+        _applySubbaseCarrierGroup(isSubbase);
         const vendorBlank = document.querySelector('#vendorRow select option[value=""]');
         if (vendorBlank) {
             vendorBlank.textContent = (isFood || isDiesel)
                 ? (isAr ? '— اختر موردًا —' : '— Select Vendor —')
-                : (isAr ? '— الناقل هو المورد —' : '— Carrier is the Vendor —');
+                : (isAr ? '— اختر موردًا / ناقلًا —' : '— Select Vendor / Carrier —');
         }
 
         // Plate: hidden for Block, Food, Diesel
@@ -420,10 +444,11 @@
 
         // Weight/quantity label
         document.getElementById('weightLabel').textContent =
-            isBlock  ? (isAr ? 'الكمية'       : 'Quantity')
-          : isSand   ? (isAr ? 'الحجم (م³)'   : 'Volume (m³)')
-          : isDiesel ? (isAr ? 'الكمية (لتر)'  : 'Liters')
-          :             (isAr ? 'الوزن (طن)'   : 'Weight (ton)');
+            isBlock   ? (isAr ? 'الكمية'        : 'Quantity')
+          : isSand    ? (isAr ? 'الحجم (م³)'    : 'Volume (m³)')
+          : isSubbase ? (isAr ? 'الحجم (م³)'    : 'Volume (m³)')
+          : isDiesel  ? (isAr ? 'الكمية (لتر)'  : 'Liters')
+          :              (isAr ? 'الوزن (طن)'   : 'Weight (ton)');
 
         // Unit price label
         const upLabel = document.querySelector('#unitPriceRow label');
@@ -536,6 +561,8 @@
             vehicleIdInput.value = '';
             carrierIdInput.value = '';
             carrierDisplay.textContent = carrierLabel + ': —';
+            if (vendorSelect) vendorSelect.value = '';
+
             return;
         }
         suggestions.innerHTML = '<div class="list-group-item"><div class="skeleton-line w-75"></div></div>';
@@ -570,6 +597,10 @@
                 carrierDisplay.textContent = `${carrierLabel}: ${v.carrierName}`;
                 plateError.textContent     = '';
                 suggestions.innerHTML      = '';
+                if (vendorSelect) {
+                    const isSubbase = document.getElementById('materialTypeSel')?.value === 'Subbase';
+                    vendorSelect.value = isSubbase ? v.carrierId : (v.vendorId ?? '');
+                }
             });
             suggestions.appendChild(item);
         });

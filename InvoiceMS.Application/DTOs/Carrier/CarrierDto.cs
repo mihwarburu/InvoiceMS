@@ -25,4 +25,5 @@ public class CarrierDto
     public bool IsActive { get; set; }
     public decimal OpeningBalance { get; set; }
     public bool UseAfterTax { get; set; }
+    public Guid? VendorId { get; set; }
 }

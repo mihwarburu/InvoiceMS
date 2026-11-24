@@ -276,9 +276,14 @@ namespace InvoiceMS.Infrastructure.Migrations
                     b.Property<bool>("UseAfterTax")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<Guid?>("VendorId")
+                        .HasColumnType("char(36)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Name");
+
+                    b.HasIndex("VendorId");
 
                     b.ToTable("Carriers");
                 });
@@ -2011,6 +2016,16 @@ namespace InvoiceMS.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("InvoiceMS.Domain.Entities.Carrier", b =>
+                {
+                    b.HasOne("InvoiceMS.Domain.Entities.Vendor", "Vendor")
+                        .WithMany()
+                        .HasForeignKey("VendorId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Vendor");
                 });
 
             modelBuilder.Entity("InvoiceMS.Domain.Entities.CarrierPayment", b =>

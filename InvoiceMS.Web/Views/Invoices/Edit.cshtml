@@ -300,10 +300,12 @@
 (function () {
     // ── Plate autocomplete ──────────────────────────────────────────────────
     const carrierLabel       = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Get("Carrier", lang)));
+
     const plateInput         = document.getElementById('plateInput');
     const vehicleIdInp       = document.getElementById('vehicleId');
     const carrierIdInp       = document.getElementById('carrierId');
     const carrierDisp        = document.getElementById('carrierDisplay');
+    const vendorSelect       = document.getElementById('VendorId');
     const suggestions        = document.getElementById('plateSuggestions');
     const plateNumHidden     = document.getElementById('plateNumberHidden');
     const vehiclePlateHidden = document.getElementById('vehiclePlateHidden');
@@ -353,6 +355,10 @@
                     if (carrierIdInp) carrierIdInp.value = v.carrierId;
                     carrierDisp.textContent = `${carrierLabel}: ${v.carrierName}`;
                     suggestions.innerHTML   = '';
+                    if (vendorSelect) {
+                        const isSubbase = document.getElementById('materialTypeSel')?.value === 'Subbase';
+                        vendorSelect.value = isSubbase ? v.carrierId : (v.vendorId ?? '');
+                    }
                 });
                 suggestions.appendChild(item);
             });
@@ -405,23 +411,47 @@
         });
     })();
 
-    const isAr = @(isAr ? "true" : "false");
+    const isAr         = @(isAr ? "true" : "false");
+    const _carrierList = @Html.Raw(Json.Serialize(ViewBag.CarrierVendors));
+
+    function _applySubbaseCarrierGroup(isSubbase) {
+        if (!vendorSelect) return;
+        const existing = vendorSelect.querySelector('optgroup[data-carriers]');
+        if (isSubbase && !existing) {
+            const grp = document.createElement('optgroup');
+            grp.label = isAr ? 'الناقلون' : 'Carriers';
+            grp.dataset.carriers = '1';
+            _carrierList.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.name;
+                grp.appendChild(opt);
+            });
+            vendorSelect.appendChild(grp);
+        } else if (!isSubbase && existing) {
+            existing.remove();
+            if (vendorSelect.value && !vendorSelect.querySelector(`option[value="${vendorSelect.value}"]`))
+                vendorSelect.value = '';
+        }
+    }
 
     // ── Material type toggle ────────────────────────────────────────────────
     function onMaterialChange(val) {
-        const isBlock = val === 'Block';
-        const isSand  = val === 'Sand';
+        const isBlock   = val === 'Block';
+        const isSand    = val === 'Sand';
+        const isSubbase = val === 'Subbase';
 
         // Sand destination
         const destRow = document.getElementById('destinationRow');
         if (destRow) destRow.style.display = isSand ? '' : 'none';
         if (!isSand) { const sel = document.getElementById('destinationSel'); if (sel) sel.value = ''; }
 
-        // Hide vendor/plate for Block
+        // Hide vendor/plate for Block; for Subbase also include carriers in vendor dropdown
         const vendorRow = document.getElementById('vendorRow');
         const plateRow  = document.getElementById('plateRow');
         if (vendorRow) vendorRow.style.display = isBlock ? 'none' : '';
         if (plateRow)  plateRow.style.display  = isBlock ? 'none' : '';
+        _applySubbaseCarrierGroup(isSubbase);
 
         // Hide customer row for Block (only exists for Customer/SandCustomer invoice types)
         const custRow = document.getElementById('customerRow');
@@ -436,9 +466,10 @@
 
         // Weight label
         document.getElementById('weightLabel').textContent =
-            isBlock ? (isAr ? 'الكمية' : 'Quantity')
-          : isSand  ? (isAr ? 'الحجم (م³)' : 'Volume (m³)')
-          :            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Get("Weight", lang)));
+            isBlock   ? (isAr ? 'الكمية'      : 'Quantity')
+          : isSand    ? (isAr ? 'الحجم (م³)'  : 'Volume (m³)')
+          : isSubbase ? (isAr ? 'الحجم (م³)'  : 'Volume (m³)')
+          :              @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Get("Weight", lang)));
 
         if (isBlock) calcBlockTotals();
         else         calcTotal();

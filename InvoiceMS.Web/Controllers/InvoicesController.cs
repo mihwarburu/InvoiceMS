@@ -462,6 +462,7 @@ public class InvoicesController : Controller
             MaterialType.ThreeEighths    => "3/8",
             MaterialType.ThreeSixteenths => "3/16",
             MaterialType.Sand            => isAr ? "رمل" : "Sand",
+            MaterialType.Subbase         => isAr ? "صب بيز" : "Subbase",
             MaterialType.Block           => isAr ? "بلوك" : "Block",
             MaterialType.Food            => isAr ? "طعام" : "Food",
             MaterialType.Diesel          => isAr ? "ديزل" : "Diesel",
@@ -552,6 +553,7 @@ public class InvoicesController : Controller
                         MaterialType.ThreeEighths    => "3/8",
                         MaterialType.ThreeSixteenths => "3/16",
                         MaterialType.Sand            => isAr ? "رمل" : "Sand",
+                        MaterialType.Subbase         => isAr ? "صب بيز" : "Subbase",
                         MaterialType.Block           => isAr ? "بلوك" : "Block",
                         MaterialType.Food            => isAr ? "طعام" : "Food",
                         MaterialType.Diesel          => isAr ? "ديزل" : "Diesel",
@@ -607,8 +609,13 @@ public class InvoicesController : Controller
     {
         ViewBag.Vendors = new SelectList(
             await _vendorService.GetAllAsync(), "Id", "Name");
-        ViewBag.Carriers = new SelectList(
-            await _carrierService.GetAllAsync(), "Id", "Name");
+        var allCarriers = await _carrierService.GetAllAsync();
+        ViewBag.Carriers = new SelectList(allCarriers, "Id", "Name");
+        ViewBag.CarrierVendors = allCarriers
+            .Where(c => c.IsActive)
+            .OrderBy(c => c.Name)
+            .Select(c => new { id = c.Id.ToString(), name = c.Name })
+            .ToList();
         ViewBag.Customers = new SelectList(
             await _customerService.GetAllAsync(), "Id", "Name");
         var _isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
@@ -618,6 +625,7 @@ public class InvoicesController : Controller
             new { Value = "ThreeEighths",    Text = "3/8" },
             new { Value = "ThreeSixteenths", Text = "3/16" },
             new { Value = "Sand",            Text = _isAr ? "رمل" : "Sand" },
+            new { Value = "Subbase",         Text = _isAr ? "صب بيز" : "Subbase" },
             new { Value = "Block",           Text = _isAr ? "بلوك" : "Block" },
             new { Value = "Food",            Text = _isAr ? "طعام (مطعم)" : "Food (Restaurant)" },
             new { Value = "Diesel",          Text = _isAr ? "ديزل" : "Diesel" }
