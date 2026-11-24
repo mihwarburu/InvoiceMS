@@ -9,111 +9,281 @@
     var page       = (int)(ViewBag.Page      ?? 1);
     var pageCount  = (int)(ViewBag.PageCount ?? 1);
     var totalCount = (int)(ViewBag.TotalCount ?? 0);
+    var search     = ViewBag.Search as string;
+    ViewBag.PaginationController = "EquipmentCompanies";
+    ViewBag.PaginationAction     = "Index";
+    ViewBag.PaginationRoute      = new Dictionary<string, string?> { ["search"] = search };
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2><i class="bi bi-buildings me-2"></i>@L("Equipment Companies", "شركات المعدات")</h2>
-    @if (User.HasPermission(Permissions.EquipmentCompanies.Add))
-    {
-        <a asp-action="Create" class="qa-chip" style="--mc:#6366f1;--mc-bg:rgba(99,102,241,.08)">
-            <i class="bi bi-plus-circle-fill"></i>@L("New Company", "شركة جديدة")
-        </a>
-    }
-</div>
-
-<form method="get" class="mb-3" style="max-width:380px">
-    <div class="input-group">
-        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-        <input type="text" name="search" value="@ViewBag.Search" class="form-control border-start-0"
-               placeholder="@L("Search by name, trade name or Tax ID...", "البحث بالاسم أو الاسم التجاري أو الرقم الضريبي...")"
-               autocomplete="off" />
-        @if (!string.IsNullOrEmpty(ViewBag.Search as string))
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="ec-page-ico"><i class="bi bi-buildings"></i></span>
+        <div>
+            <h2 class="mb-0">@L("Equipment Companies", "شركات المعدات")</h2>
+            <div class="ec-page-sub">@L("Manage equipment companies, contracts, and rates", "إدارة شركات المعدات والعقود والأسعار")</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        @if (totalCount > 0)
         {
-            <a asp-action="Index" class="btn btn-outline-secondary">✕</a>
+            <span class="ec-count-chip">
+                <i class="bi bi-buildings me-1"></i>@totalCount
+                <span class="fw-normal opacity-75">@L("companies", "شركة")</span>
+            </span>
+        }
+        @if (User.HasPermission(Permissions.EquipmentCompanies.Add))
+        {
+            <a asp-action="Create" class="qa-chip" style="--mc:#0a2947;--mc-bg:rgba(10,41,71,.08)">
+                <i class="bi bi-plus-lg"></i>@L("New Company", "شركة جديدة")
+            </a>
         }
     </div>
-</form>
+</div>
 
-<div class="card">
-    <div class="card-body p-0">
+@* ── Search bar ─────────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="d-flex align-items-end gap-3 flex-wrap">
+            <div style="flex:1;min-width:220px;max-width:420px">
+                <label class="ec-filter-label">@L("Search", "بحث")</label>
+                <div class="ec-search-wrap">
+                    <i class="bi bi-search ec-search-ico"></i>
+                    <input type="text" name="search" value="@search" class="ec-search-input"
+                           placeholder="@L("Search by name, trade name or Tax ID…", "ابحث بالاسم أو الاسم التجاري أو الرقم الضريبي…")"
+                           autocomplete="off" />
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="ec-filter-btn ec-filter-btn-primary">
+                    <i class="bi bi-search"></i>@L("Search", "بحث")
+                </button>
+                @if (!string.IsNullOrEmpty(search))
+                {
+                    <a asp-action="Index" class="ec-filter-btn">
+                        <i class="bi bi-x-lg"></i>@L("Clear", "مسح")
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ── Table ───────────────────────────────────────────────────────────────── *@
+@if (!Model.Any())
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <div style="width:52px;height:52px;border-radius:50%;background:var(--bg-surface-muted,#f1f5f9);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                <i class="bi bi-buildings" style="font-size:1.4rem;color:var(--text-muted-c,#94a3b8)"></i>
+            </div>
+            <div style="font-size:.9rem;color:var(--text-muted-c,#64748b)">@L("No equipment companies found.", "لا توجد شركات معدات.")</div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 ec-table">
                 <thead class="table-light">
                     <tr>
-                        <th>@L("Company Name", "اسم الشركة")</th>
+                        <th>@L("Company", "الشركة")</th>
                         <th>@L("Trade Name", "الاسم التجاري")</th>
                         <th>@L("Tax ID", "الرقم الضريبي")</th>
                         <th class="text-end">@L("Monthly Value", "القيمة الشهرية")</th>
                         <th class="text-end">@L("Hourly Rate", "قيمة الساعة")</th>
-                        <th class="text-center">@L("Status", "الحالة")</th>
-                        <th class="text-center">@L("Actions", "الإجراءات")</th>
+                        <th class="text-center" style="width:110px">@L("Status", "الحالة")</th>
+                        <th class="text-center" style="width:110px">@L("Actions", "الإجراءات")</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var c in Model)
                     {
-                        <tr class="@(c.IsActive ? "" : "table-secondary text-muted")">
-                            <td class="fw-semibold">@c.Name</td>
-                            <td>@(string.IsNullOrEmpty(c.TradeName) ? "—" : c.TradeName)</td>
-                            <td>@(string.IsNullOrEmpty(c.TaxId) ? "—" : c.TaxId)</td>
-                            <td class="text-end">@T.Sar(c.MonthlyContractValue)</td>
-                            <td class="text-end">@T.Sar(c.HourlyRate)</td>
+                        <tr class="ec-row @(!c.IsActive ? "ec-row-inactive" : "")">
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="ec-avatar @(!c.IsActive ? "ec-avatar-muted" : "")">
+                                        @c.Name[0].ToString().ToUpper()
+                                    </div>
+                                    <span class="ec-name">@c.Name</span>
+                                </div>
+                            </td>
+                            <td class="ec-secondary">
+                                @(string.IsNullOrEmpty(c.TradeName) ? "—" : c.TradeName)
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(c.TaxId))
+                                {
+                                    <span class="ec-tax-pill">@c.TaxId</span>
+                                }
+                                else { <span class="ec-dash">—</span> }
+                            </td>
+                            <td class="text-end ec-amount">@T.Sar(c.MonthlyContractValue)</td>
+                            <td class="text-end ec-amount">@T.Sar(c.HourlyRate)</td>
                             <td class="text-center">
                                 @if (c.IsActive)
-                                { <span class="badge bg-success">@L("Active", "نشط")</span> }
+                                {
+                                    <span class="ec-status ec-status-active">
+                                        <i class="bi bi-check-circle-fill"></i>@L("Active", "نشط")
+                                    </span>
+                                }
                                 else
-                                { <span class="badge bg-secondary">@L("Inactive", "غير نشط")</span> }
+                                {
+                                    <span class="ec-status ec-status-inactive">
+                                        <i class="bi bi-dash-circle"></i>@L("Inactive", "غير نشط")
+                                    </span>
+                                }
                             </td>
                             <td class="text-center">
-                                <div class="d-flex gap-1 justify-content-center">
-                                    <a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-info text-white">@L("View", "عرض")</a>
+                                <div class="ec-acts">
+                                    <a asp-action="Details" asp-route-id="@c.Id"
+                                       class="ec-act ec-act-blue" title="@L("View", "عرض")">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
                                     @if (User.HasPermission(Permissions.EquipmentCompanies.Edit))
                                     {
-                                        <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-warning">@L("Edit", "تعديل")</a>
+                                        <a asp-action="Edit" asp-route-id="@c.Id"
+                                           class="ec-act ec-act-amber" title="@L("Edit", "تعديل")">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
                                     }
                                     @if (User.HasPermission(Permissions.EquipmentCompanies.Delete))
                                     {
-                                        <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline"
+                                        <form asp-action="Delete" asp-route-id="@c.Id" method="post" style="display:contents"
                                               data-confirm="@L($"Delete company {c.Name}?", $"هل تريد حذف الشركة {c.Name}؟")">
                                             @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                                            <button type="submit" class="ec-act ec-act-red" title="@L("Delete", "حذف")">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
                                         </form>
                                     }
                                 </div>
                             </td>
                         </tr>
                     }
-                    @if (!Model.Any())
-                    {
-                        <tr><td colspan="7" class="text-center text-muted py-4">@L("No companies found.", "لا توجد شركات.")</td></tr>
-                    }
                 </tbody>
             </table>
         </div>
     </div>
-</div>
-@{
-    ViewBag.PaginationController = "EquipmentCompanies";
-    ViewBag.PaginationAction     = "Index";
-    ViewBag.PaginationRoute      = new Dictionary<string, string?> { ["search"] = ViewBag.Search as string };
+
+    @await Html.PartialAsync("_Pagination")
 }
-@await Html.PartialAsync("_Pagination")
 
 @section Scripts {
 <style>
+/* ── qa-chip ─────────────────────────────────────────────────────────────── */
 .qa-chip {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 6px 14px; border-radius: 20px;
+    padding: 7px 14px; border-radius: 4px;
     border: 1px solid var(--border-color, #e5e7eb);
-    background: #fff; text-decoration: none;
-    font-size: .82rem; font-weight: 600; color: var(--mc);
-    transition: transform .15s, box-shadow .15s, background .15s;
-    white-space: nowrap;
+    background: var(--bg-surface, #fff); color: var(--mc);
+    font-size: .8rem; font-weight: 600; text-decoration: none;
+    transition: background .15s, box-shadow .15s, transform .15s; white-space: nowrap;
 }
 .qa-chip:hover {
-    transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.08);
-    background: var(--mc-bg, rgba(0,0,0,.04));
-    text-decoration: none; color: var(--mc);
+    background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: var(--mc); text-decoration: none;
 }
+
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.ec-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 4px; flex-shrink: 0;
+    background: rgba(10,41,71,.1); color: #0a2947; font-size: 1.2rem;
+}
+.ec-page-sub { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.ec-count-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 14px; border-radius: 4px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+}
+
+/* ── Search ──────────────────────────────────────────────────────────────── */
+.ec-filter-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 4px; margin-bottom: 6px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+    text-transform: uppercase; letter-spacing: .04em;
+}
+.ec-search-wrap {
+    display: flex; align-items: center;
+    border: 1px solid var(--border-color, #dee2e6); border-radius: 4px;
+    overflow: hidden; background: var(--bg-surface, #fff);
+    transition: border-color .15s, box-shadow .15s;
+}
+.ec-search-wrap:focus-within {
+    border-color: #0a2947;
+    box-shadow: 0 0 0 3px rgba(10,41,71,.1);
+}
+.ec-search-ico   { padding: 0 10px; color: var(--text-muted-c, #94a3b8); font-size: .88rem; flex-shrink: 0; }
+.ec-search-input {
+    border: none; outline: none; background: transparent;
+    width: 100%; padding: 7px 10px 7px 0; font-size: .88rem;
+    color: var(--text-primary, #0a2947);
+}
+.ec-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 16px; border-radius: 4px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: background .15s;
+}
+.ec-filter-btn:hover { background: var(--bg-surface-muted, #f1f5f9); color: var(--text-primary, #0a2947); text-decoration: none; }
+.ec-filter-btn-primary { background: var(--text-primary, #0a2947); color: #fff; border-color: var(--text-primary, #0a2947); }
+.ec-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.ec-table { font-size: .84rem; }
+.ec-row-inactive { opacity: .6; }
+
+.ec-avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(10,41,71,.1); color: #0a2947;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .78rem;
+}
+.ec-avatar-muted { background: rgba(100,116,139,.12); color: #64748b; }
+.ec-name         { font-weight: 600; color: var(--text-primary, #0a2947); }
+.ec-secondary    { font-size: .82rem; color: var(--text-secondary, #334155); }
+.ec-amount       { font-size: .84rem; color: var(--text-primary, #0a2947); font-weight: 500; }
+.ec-dash         { color: var(--text-muted-c, #94a3b8); }
+
+.ec-tax-pill {
+    display: inline-flex; align-items: center;
+    padding: 2px 9px; border-radius: 4px; font-size: .75rem; font-weight: 600;
+    font-family: ui-monospace, monospace;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155); letter-spacing: .02em;
+}
+
+.ec-status {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 4px; font-size: .75rem; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+}
+.ec-status-active   { background: rgba(16,185,129,.1);  border-color: rgba(16,185,129,.3);  color: #059669; }
+.ec-status-inactive { background: rgba(100,116,139,.1); border-color: rgba(100,116,139,.3); color: #64748b; }
+
+/* ── Hover-reveal actions ─────────────────────────────────────────────────── */
+.ec-acts {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    opacity: 0; transition: opacity .15s;
+}
+.ec-row:hover .ec-acts { opacity: 1; }
+.ec-act {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 4px;
+    border: none; background: transparent; cursor: pointer;
+    font-size: .82rem; transition: background .12s, color .12s;
+    color: var(--text-muted-c, #64748b); text-decoration: none;
+}
+.ec-act-blue:hover  { background: rgba(59,130,246,.12); color: #2563eb; }
+.ec-act-amber:hover { background: rgba(217,119,6,.12);  color: #b45309; }
+.ec-act-red:hover   { background: rgba(239,68,68,.12);  color: #dc2626; }
 </style>
 }

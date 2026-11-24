@@ -171,7 +171,7 @@
             text-decoration: none;
             font-size: 13.5px;
             font-weight: 450;
-            border-radius: 8px;
+            border-radius: 4px;
             transition: background .15s, color .15s;
         }
         .sidebar-link:hover { background: var(--sidebar-hover-bg); color: var(--sidebar-text-strong); }
@@ -184,7 +184,7 @@
         .sidebar-submenu { display: none; padding: 4px 0; }
         .sidebar-dropdown.open {
             background: var(--bg-surface);
-            border-radius: 10px;
+            border-radius: 4px;
             margin: 2px 20px;
             overflow: hidden;
             box-shadow: 0 2px 8px rgba(0,0,0,.08);
@@ -202,7 +202,7 @@
             padding: 8px 12px !important;
             color: var(--sidebar-text) !important;
             background: transparent;
-            border-radius: 7px !important;
+            border-radius: 4px !important;
         }
         .sidebar-sublink:hover {
             background: var(--sidebar-hover-bg) !important;
@@ -469,7 +469,7 @@
         .input-group-text { background: var(--bg-surface-alt); border-color: var(--border-color); color: var(--text-muted-c); }
 
         /* ── Alerts ── */
-        .alert { border: none; border-radius: 9px; font-size: 13.5px; padding: 12px 16px; }
+        .alert { border: none; border-radius: 4px; font-size: 13.5px; padding: 12px 16px; }
         .alert-success { background: #d1fae5; color: #065f46; }
         .alert-info    { background: #e0f2fe; color: #0c4a6e; }
         .alert-warning { background: #fef9c3; color: #713f12; }
@@ -478,6 +478,19 @@
         [data-theme="dark"] .alert-info    { background: rgba(56,189,248,.15); color: #7dd3fc; }
         [data-theme="dark"] .alert-warning { background: rgba(250,204,21,.15); color: #fde047; }
         [data-theme="dark"] .alert-danger  { background: rgba(248,113,113,.15); color: #fca5a5; }
+
+        /* ── Global border-radius reduction ── */
+        .rounded-pill          { border-radius: 4px !important; }
+        .rounded-3, .rounded-4, .rounded-5 { border-radius: 4px !important; }
+        .rounded-2             { border-radius: 3px !important; }
+        .rounded               { border-radius: 4px !important; }
+        .badge.rounded-pill,
+        .badge                 { border-radius: 4px !important; }
+        .card                  { border-radius: 4px !important; }
+        .modal-content         { border-radius: 4px !important; }
+        .dropdown-menu         { border-radius: 4px !important; }
+        .popover               { border-radius: 4px !important; }
+        .toast                 { border-radius: 4px !important; }
 
         /* ── Page header ── */
         .page-header {
@@ -500,7 +513,7 @@
             background: linear-gradient(100deg, var(--bg-surface-alt) 30%, var(--bg-surface-muted) 50%, var(--bg-surface-alt) 70%);
             background-size: 200% 100%;
             animation: skeleton-shimmer 1.4s ease-in-out infinite;
-            border-radius: 6px;
+            border-radius: 4px;
         }
         @@keyframes skeleton-shimmer {
             0% { background-position: 200% 0; }
@@ -1298,7 +1311,7 @@
              style="display:none;position:fixed;inset:0;z-index:99990;
                     background:rgba(0,0,0,.45);backdrop-filter:blur(4px);
                     align-items:center;justify-content:center;flex-direction:column;gap:12px">
-            <div style="background:#ffffff;border-radius:20px;padding:32px 40px;
+            <div style="background:#ffffff;border-radius:4px;padding:32px 40px;
                         display:flex;flex-direction:column;align-items:center;gap:10px;
                         box-shadow:0 24px 64px rgba(0,0,0,.3);min-width:220px;text-align:center">
                 <svg id="success-lottie" viewBox="0 0 52 52"

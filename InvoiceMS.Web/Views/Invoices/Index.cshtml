@@ -36,19 +36,16 @@
            asp-route-MaterialType="@filter.MaterialType"
            asp-route-DateFrom="@filter.DateFrom?.ToString("yyyy-MM-dd")"
            asp-route-DateTo="@filter.DateTo?.ToString("yyyy-MM-dd")"
-           target="_blank"
-           class="qa-chip" style="--mc:#dc2626;--mc-bg:rgba(220,38,38,.08)">
+           target="_blank" class="id-chip">
             <i class="bi bi-file-earmark-pdf"></i>@(isAr ? "تصدير PDF" : "Export PDF")
         </a>
-        <a asp-action="Deleted" class="qa-chip" style="--mc:#dc2626;--mc-bg:rgba(220,38,38,.08)">
+        <a asp-action="Deleted" class="id-chip id-chip-muted">
             <i class="bi bi-trash3"></i>@(isAr ? "المحذوفات" : "Trash")
         </a>
-        <a asp-action="Create" asp-route-type="Customer"
-           class="qa-chip" style="--mc:#06b6d4;--mc-bg:rgba(6,182,212,.08)">
+        <a asp-action="Create" asp-route-type="Customer" class="id-chip">
             <i class="bi bi-plus-lg"></i>@T.Get("New Customer Invoice", lang)
         </a>
-        <a asp-action="Create" asp-route-type="Vendor"
-           class="qa-chip" style="--mc:#3b82f6;--mc-bg:rgba(59,130,246,.08)">
+        <a asp-action="Create" asp-route-type="Vendor" class="id-chip">
             <i class="bi bi-plus-lg"></i>@T.Get("New Vendor Invoice", lang)
         </a>
     </div>
@@ -59,7 +56,7 @@
     <div class="col-md-6">
         <div class="card border-0 shadow-sm">
             <div class="card-body d-flex align-items-center gap-3">
-                <div class="inv-summary-ico" style="--sic:#3b82f6;--sib:rgba(59,130,246,.1)">
+                <div class="inv-summary-ico">
                     <i class="bi bi-currency-exchange"></i>
                 </div>
                 <div>
@@ -78,7 +75,7 @@
     <div class="col-md-6">
         <div class="card border-0 shadow-sm">
             <div class="card-body d-flex align-items-center gap-3">
-                <div class="inv-summary-ico" style="--sic:#10b981;--sib:rgba(16,185,129,.1)">
+                <div class="inv-summary-ico">
                     <i class="bi bi-box-seam"></i>
                 </div>
                 <div>
@@ -345,41 +342,42 @@
 
 @section Scripts {
 <style>
-/* ── qa-chip ─────────────────────────────────────────────────────────────── */
-.qa-chip {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 7px 14px; border-radius: 8px;
-    border: 1px solid var(--border-color, #e5e7eb);
-    background: var(--bg-surface, #fff); color: var(--mc);
+/* ── id-chip ─────────────────────────────────────────────────────────────── */
+.id-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 14px; border-radius: 4px;
+    border: 1px solid #e5e7eb;
+    background: #fff; color: #0a2947;
     font-size: .8rem; font-weight: 600; text-decoration: none;
+    cursor: pointer; white-space: nowrap;
     transition: background .15s, box-shadow .15s, transform .15s;
-    white-space: nowrap;
 }
-.qa-chip:hover {
-    background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08);
-    transform: translateY(-1px); color: var(--mc); text-decoration: none;
+.id-chip:hover {
+    background: rgba(10,41,71,.06); box-shadow: 0 3px 10px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: #0a2947; text-decoration: none;
 }
-.qa-chip .bi { font-size: .75rem; }
+.id-chip-muted { color: #64748b; }
+.id-chip-muted:hover { color: #0a2947; }
 
 /* ── Page header ─────────────────────────────────────────────────────────── */
 .inv-page-ico {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    width: 42px; height: 42px; border-radius: 4px; flex-shrink: 0;
     background: rgba(10,41,71,.1); color: var(--text-primary, #0a2947);
     font-size: 1.2rem;
 }
 .inv-page-sub  { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
 .inv-count-chip {
     display: inline-flex; align-items: center; gap: 5px;
-    padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    padding: 5px 14px; border-radius: 4px; font-size: .82rem; font-weight: 600;
     border: 1px solid var(--border-color, #e5e7eb);
     background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
 }
 
 /* ── Summary cards ───────────────────────────────────────────────────────── */
 .inv-summary-ico {
-    width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
-    background: var(--sib); color: var(--sic);
+    width: 48px; height: 48px; border-radius: 4px; flex-shrink: 0;
+    background: rgba(10,41,71,.08); color: #0a2947;
     display: flex; align-items: center; justify-content: center;
     font-size: 1.3rem;
 }
@@ -391,7 +389,7 @@
 /* ── Filter bar ──────────────────────────────────────────────────────────── */
 .inv-filter-label {
     display: inline-flex; align-items: center;
-    padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
+    padding: 2px 10px; border-radius: 4px; margin-bottom: 6px;
     font-size: .72rem; font-weight: 600;
     background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
     color: var(--text-secondary, #334155);
@@ -399,7 +397,7 @@
 }
 .inv-filter-btn {
     display: inline-flex; align-items: center; gap: 5px;
-    padding: 6px 12px; border-radius: 8px; font-size: .82rem; font-weight: 600;
+    padding: 6px 12px; border-radius: 4px; font-size: .82rem; font-weight: 600;
     border: 1px solid var(--border-color, #e5e7eb);
     background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
     text-decoration: none; cursor: pointer; white-space: nowrap;
@@ -420,7 +418,7 @@
 .inv-table-title { font-size: .84rem; font-weight: 600; color: var(--text-primary, #0a2947); }
 .inv-sort-btn {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 30px; height: 30px; border-radius: 8px;
+    width: 30px; height: 30px; border-radius: 4px;
     border: 1px solid var(--border-color, #e5e7eb);
     background: var(--bg-surface, #fff); color: var(--text-muted-c, #64748b);
     cursor: pointer; font-size: .9rem; transition: background .15s;
@@ -436,7 +434,7 @@
 /* ── Type badges ─────────────────────────────────────────────────────────── */
 .inv-type-badge {
     display: inline-flex; align-items: center;
-    padding: 2px 10px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    padding: 2px 10px; border-radius: 4px; font-size: .72rem; font-weight: 600;
     border: 1px solid; white-space: nowrap;
 }
 .inv-type-vendor   { background: rgba(59,130,246,.1);  border-color: rgba(59,130,246,.3);  color: #2563eb; }
@@ -446,7 +444,7 @@
 /* ── Status badges ───────────────────────────────────────────────────────── */
 .inv-status-badge {
     display: inline-flex; align-items: center;
-    padding: 3px 10px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    padding: 3px 10px; border-radius: 4px; font-size: .72rem; font-weight: 600;
     border: 1px solid; white-space: nowrap;
 }
 .inv-status-awaiting { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.3); color: #b45309; }
@@ -461,7 +459,7 @@
 
 .inv-act {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; border-radius: 7px;
+    width: 28px; height: 28px; border-radius: 4px;
     border: none; background: transparent; cursor: pointer;
     font-size: .82rem; transition: background .12s, color .12s;
     color: var(--text-muted-c, #64748b); text-decoration: none;

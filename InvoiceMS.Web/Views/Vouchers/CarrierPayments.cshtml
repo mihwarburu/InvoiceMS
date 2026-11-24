@@ -303,13 +303,13 @@ function toggleBankField(rowId, method) {
 /* ── Page header ─────────────────────────────────────────────────────────── */
 .cp-page-ico {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    width: 42px; height: 42px; border-radius: 4px; flex-shrink: 0;
     background: rgba(6,182,212,.12); color: #0891b2; font-size: 1.2rem;
 }
 .cp-page-sub  { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
 .cp-count-chip {
     display: inline-flex; align-items: center; gap: 5px;
-    padding: 5px 14px; border-radius: 20px; font-size: .82rem; font-weight: 600;
+    padding: 5px 14px; border-radius: 4px; font-size: .82rem; font-weight: 600;
     border: 1px solid var(--border-color, #e5e7eb);
     background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
 }
@@ -317,7 +317,7 @@ function toggleBankField(rowId, method) {
 /* ── Filter bar ──────────────────────────────────────────────────────────── */
 .cp-filter-label {
     display: inline-flex; align-items: center;
-    padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
+    padding: 2px 10px; border-radius: 4px; margin-bottom: 6px;
     font-size: .72rem; font-weight: 600;
     background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
     color: var(--text-secondary, #334155);
@@ -325,7 +325,7 @@ function toggleBankField(rowId, method) {
 }
 .cp-filter-btn {
     display: inline-flex; align-items: center; gap: 5px;
-    padding: 7px 16px; border-radius: 8px; font-size: .82rem; font-weight: 600;
+    padding: 7px 16px; border-radius: 4px; font-size: .82rem; font-weight: 600;
     border: 1px solid var(--border-color, #e5e7eb);
     background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
     text-decoration: none; cursor: pointer; white-space: nowrap;
@@ -337,7 +337,7 @@ function toggleBankField(rowId, method) {
 
 /* ── New payment form card ───────────────────────────────────────────────── */
 .cp-form-card {
-    border: 1px solid var(--border-color, #e2e8f0); border-radius: 6px;
+    border: 1px solid var(--border-color, #e2e8f0); border-radius: 4px;
     overflow: hidden; background: var(--bg-surface, #fff);
     box-shadow: 0 1px 4px rgba(0,0,0,.05);
 }
@@ -347,7 +347,7 @@ function toggleBankField(rowId, method) {
     border-inline-start: 4px solid #0891b2;
 }
 .cp-form-ico {
-    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    width: 36px; height: 36px; border-radius: 4px; flex-shrink: 0;
     background: rgba(6,182,212,.15); color: #0891b2;
     display: flex; align-items: center; justify-content: center; font-size: .95rem;
 }
@@ -357,7 +357,7 @@ function toggleBankField(rowId, method) {
 
 .cp-label {
     display: inline-flex; align-items: center;
-    padding: 2px 10px; border-radius: 20px; margin-bottom: 6px;
+    padding: 2px 10px; border-radius: 4px; margin-bottom: 6px;
     font-size: .72rem; font-weight: 600;
     background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
     color: var(--text-secondary, #334155);
@@ -367,7 +367,7 @@ function toggleBankField(rowId, method) {
 /* Amount input */
 .cp-amount-wrap {
     display: flex; align-items: center;
-    border: 1px solid var(--border-color, #dee2e6); border-radius: 6px;
+    border: 1px solid var(--border-color, #dee2e6); border-radius: 4px;
     overflow: hidden; background: var(--bg-surface, #fff);
     transition: border-color .15s, box-shadow .15s;
 }
@@ -391,7 +391,7 @@ function toggleBankField(rowId, method) {
 
 .cp-save-btn {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 7px 20px; border-radius: 9px; font-size: .86rem; font-weight: 600;
+    padding: 7px 20px; border-radius: 4px; font-size: .86rem; font-weight: 600;
     background: var(--text-primary, #0a2947); color: #fff; border: none; cursor: pointer;
     transition: background .15s, box-shadow .15s;
 }
@@ -400,7 +400,7 @@ function toggleBankField(rowId, method) {
 /* ── Total strip ─────────────────────────────────────────────────────────── */
 .cp-total-strip {
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-    padding: 14px 18px; border-radius: 6px;
+    padding: 14px 18px; border-radius: 4px;
     background: var(--bg-surface, #fff); border: 1px solid var(--border-color, #e2e8f0);
     box-shadow: 0 1px 4px rgba(0,0,0,.05);
 }
@@ -425,7 +425,7 @@ function toggleBankField(rowId, method) {
 
 .cp-ref-num {
     display: inline-flex; align-items: center;
-    padding: 2px 10px; border-radius: 6px; font-size: .78rem; font-weight: 700;
+    padding: 2px 10px; border-radius: 4px; font-size: .78rem; font-weight: 700;
     background: rgba(6,182,212,.1); border: 1px solid rgba(6,182,212,.25); color: #0891b2;
     letter-spacing: .02em;
 }
@@ -443,7 +443,7 @@ function toggleBankField(rowId, method) {
 /* Payment method badges */
 .cp-method-badge {
     display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 10px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+    padding: 2px 10px; border-radius: 4px; font-size: .72rem; font-weight: 600;
     border: 1px solid; white-space: nowrap;
 }
 .cp-method-cash { background: rgba(16,185,129,.1); border-color: rgba(16,185,129,.3); color: #059669; }
@@ -464,7 +464,7 @@ function toggleBankField(rowId, method) {
 .cp-row:hover .cp-acts { opacity: 1; }
 .cp-act {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; border-radius: 7px;
+    width: 28px; height: 28px; border-radius: 4px;
     border: none; background: transparent; cursor: pointer;
     font-size: .82rem; transition: background .12s, color .12s;
     color: var(--text-muted-c, #64748b); text-decoration: none;

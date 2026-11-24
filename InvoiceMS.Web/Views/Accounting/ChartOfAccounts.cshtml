@@ -439,7 +439,7 @@ else
 /* ── qa-chip ─────────────────────────────────────────────────────────────── */
 .qa-chip {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 7px 14px; border-radius: 8px;
+    padding: 7px 14px; border-radius: 4px;
     border: 1px solid var(--border-color, #e5e7eb);
     background: var(--bg-surface, #fff); color: var(--mc);
     font-size: .8rem; font-weight: 600; text-decoration: none; cursor: pointer;
@@ -453,14 +453,14 @@ else
 /* ── Page header ─────────────────────────────────────────────────────────── */
 .coa-page-icon {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 42px; height: 42px; border-radius: 6px; flex-shrink: 0;
+    width: 42px; height: 42px; border-radius: 4px; flex-shrink: 0;
     background: rgba(10,41,71,.1); color: #0a2947; font-size: 1.2rem;
 }
 .coa-page-sub { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
 
 /* ── Section card ────────────────────────────────────────────────────────── */
 .coa-section {
-    border-radius: 6px; overflow: hidden;
+    border-radius: 4px; overflow: hidden;
     border: 1px solid var(--border-color, #e5e7eb);
     box-shadow: 0 1px 4px rgba(0,0,0,.05);
 }
@@ -474,7 +474,7 @@ else
 }
 .coa-sec-ico {
     display: flex; align-items: center; justify-content: center;
-    width: 34px; height: 34px; border-radius: 6px; flex-shrink: 0;
+    width: 34px; height: 34px; border-radius: 4px; flex-shrink: 0;
     background: var(--sec-ico); color: var(--sec-clr); font-size: .95rem;
 }
 .coa-sec-info  { display: flex; flex-direction: column; flex: 1; min-width: 0; }
@@ -563,7 +563,7 @@ a.coa-name:hover { color: var(--sec-clr); text-decoration: none; }
 .coa-row:hover .coa-acts { opacity: 1; }
 .coa-act {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; border-radius: 6px;
+    width: 28px; height: 28px; border-radius: 4px;
     border: none; background: transparent;
     color: var(--text-muted-c, #6c757d); cursor: pointer;
     font-size: .82rem; padding: 0; text-decoration: none; transition: background .12s, color .12s;
@@ -583,21 +583,21 @@ a.coa-name:hover { color: var(--sec-clr); text-decoration: none; }
 .acct-highlight { animation: rowFlash 2s ease forwards; }
 
 /* ── Modal ───────────────────────────────────────────────────────────────── */
-.coa-modal-content { border: none; border-radius: 6px; overflow: hidden; }
+.coa-modal-content { border: none; border-radius: 4px; overflow: hidden; }
 .coa-modal-hd {
     display: flex; align-items: center; gap: 12px; padding: 15px 20px;
     background: rgba(10,41,71,.05); border-bottom: 1px solid var(--border-color, #e2e8f0);
     border-top: 4px solid #0a2947;
 }
 .coa-modal-ico {
-    width: 34px; height: 34px; border-radius: 6px; flex-shrink: 0;
+    width: 34px; height: 34px; border-radius: 4px; flex-shrink: 0;
     background: rgba(10,41,71,.1); color: #0a2947;
     display: flex; align-items: center; justify-content: center; font-size: .95rem;
 }
 .coa-modal-title { font-weight: 700; font-size: .95rem; color: var(--text-primary, #0a2947); }
 .coa-modal-label {
     display: inline-flex; align-items: center;
-    padding: 2px 10px; border-radius: 20px; margin-bottom: 5px;
+    padding: 2px 10px; border-radius: 4px; margin-bottom: 5px;
     font-size: .72rem; font-weight: 600;
     background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
     color: var(--text-secondary, #334155);
@@ -605,14 +605,14 @@ a.coa-name:hover { color: var(--sec-clr); text-decoration: none; }
 }
 .coa-modal-cancel {
     display: inline-flex; align-items: center; gap: 5px;
-    padding: 7px 16px; border-radius: 6px; font-size: .82rem; font-weight: 600;
+    padding: 7px 16px; border-radius: 4px; font-size: .82rem; font-weight: 600;
     border: 1px solid var(--border-color, #e5e7eb);
     background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947); cursor: pointer;
 }
 .coa-modal-cancel:hover { background: var(--bg-surface-muted, #f1f5f9); }
 .coa-modal-save {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 7px 20px; border-radius: 6px; font-size: .86rem; font-weight: 600;
+    padding: 7px 20px; border-radius: 4px; font-size: .86rem; font-weight: 600;
     background: #0a2947; color: #fff; border: none; cursor: pointer;
     transition: background .15s, box-shadow .15s;
 }

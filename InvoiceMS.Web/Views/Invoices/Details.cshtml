@@ -11,26 +11,32 @@
     var isDiesel       = Model.MaterialType == MaterialType.Diesel;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <h2>@T.Get("Invoice Details", lang)</h2>
-    <div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a asp-action="Index" class="id-chip id-chip-muted">
+            <i class="bi bi-arrow-left"></i>@T.Get("Back", lang)
+        </a>
+        <a asp-action="Print" asp-route-id="@Model.Id" target="_blank" class="id-chip">
+            <i class="bi bi-printer"></i>@T.Get("Print", lang)
+        </a>
         @if (Model.InvoiceType != InvoiceType.Carrier)
         {
-            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">@T.Get("Edit", lang)</a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="id-chip">
+                <i class="bi bi-pencil"></i>@T.Get("Edit", lang)
+            </a>
         }
         @if (Model.Status == InvoiceStatus.AwaitingOriginal)
         {
-            <a asp-controller="Matching" asp-action="Match"
-               asp-route-id="@Model.Id" class="btn btn-success ms-2">@T.Get("Match Original", lang)</a>
+            <a asp-controller="Matching" asp-action="Match" asp-route-id="@Model.Id" class="id-chip">
+                <i class="bi bi-check2-all"></i>@T.Get("Match Original", lang)
+            </a>
         }
-        <a asp-action="Print" asp-route-id="@Model.Id"
-           target="_blank" class="btn btn-dark ms-2">🖨️ @T.Get("Print", lang)</a>
-        <a asp-action="Index" class="btn btn-secondary ms-2">@T.Get("Back", lang)</a>
         @if (User.IsInRole("Admin") || User.HasPermission(Permissions.Invoices.Delete))
         {
-            <button type="button" class="btn btn-danger ms-2"
+            <button type="button" class="id-chip id-chip-danger"
                     data-bs-toggle="modal" data-bs-target="#deleteModal">
-                <i class="bi bi-trash"></i> @T.Get("Delete", lang)
+                <i class="bi bi-trash"></i>@T.Get("Delete", lang)
             </button>
         }
     </div>
@@ -59,13 +65,13 @@
                         <p class="mb-3"></p>
                     }
                     <div class="d-flex gap-2 justify-content-center">
-                        <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">
+                        <button type="button" class="id-chip id-chip-muted" data-bs-dismiss="modal">
                             @T.Get("Cancel", lang)
                         </button>
-                        <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+                        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" style="display:contents">
                             @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-danger px-4">
-                                <i class="bi bi-trash me-1"></i>@T.Get("Delete", lang)
+                            <button type="submit" class="id-chip id-chip-danger">
+                                <i class="bi bi-trash"></i>@T.Get("Delete", lang)
                             </button>
                         </form>
                     </div>
@@ -219,8 +225,8 @@
                         </tr>
                     </table>
                     <div class="mt-3">
-                        <a asp-action="Details" asp-route-id="@sellInvoice.Id" class="btn btn-sm btn-outline-success">
-                            <i class="bi bi-arrow-right me-1"></i>@(isAr ? "عرض فاتورة البيع" : "View Sell Invoice")
+                        <a asp-action="Details" asp-route-id="@sellInvoice.Id" class="id-chip">
+                            <i class="bi bi-arrow-right-short"></i>@(isAr ? "عرض فاتورة البيع" : "View Sell Invoice")
                         </a>
                     </div>
                 </div>
@@ -284,9 +290,8 @@
                     </table>
 
                     <div class="mt-3">
-                        <a asp-action="Details" asp-route-id="@carrierInvoice.Id"
-                           class="btn btn-sm btn-outline-warning">
-                            <i class="bi bi-arrow-right me-1"></i>@T.Get("View Carrier Invoice", lang)
+                        <a asp-action="Details" asp-route-id="@carrierInvoice.Id" class="id-chip">
+                            <i class="bi bi-arrow-right-short"></i>@T.Get("View Carrier Invoice", lang)
                         </a>
                     </div>
                 </div>
@@ -304,7 +309,7 @@
                 @if (!string.IsNullOrEmpty(Model.ImagePath))
                 {
                     @if (Model.ImagePath.EndsWith(".pdf"))
-                    { <a href="@Model.ImagePath" target="_blank" class="btn btn-outline-primary">📄 @T.Get("View PDF", lang)</a> }
+                    { <a href="@Model.ImagePath" target="_blank" class="id-chip">📄 @T.Get("View PDF", lang)</a> }
                     else
                     { <img src="@Model.ImagePath" class="img-fluid" loading="lazy" onerror="this.style.display='none'" style="max-height:400px;" /> }
                 }
@@ -314,3 +319,23 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+<style>
+.id-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 14px; border-radius: 4px; font-size: .8rem; font-weight: 600;
+    border: 1px solid #e5e7eb; background: #fff; color: #0a2947;
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: background .15s, box-shadow .15s, transform .15s;
+}
+.id-chip:hover {
+    background: rgba(10,41,71,.06); box-shadow: 0 3px 10px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: #0a2947; text-decoration: none;
+}
+.id-chip-muted { color: #64748b; }
+.id-chip-muted:hover { color: #0a2947; }
+.id-chip-danger { color: #dc2626; border-color: rgba(220,38,38,.25); }
+.id-chip-danger:hover { background: rgba(220,38,38,.06); color: #dc2626; box-shadow: none; transform: none; }
+</style>
+}

@@ -1,110 +1,153 @@
 @model List<InvoiceMS.Application.DTOs.Invoice.InvoiceDto>
 @using InvoiceMS.Domain.Enums
+@using InvoiceMS.Application.Constants
 @using InvoiceMS.Web.Helpers
 @{
     var lang       = System.Globalization.CultureInfo.CurrentCulture.Name;
     var isAr       = lang.StartsWith("ar");
     ViewData["Title"] = isAr ? "فواتير الرمل" : "Sand Invoices";
+    string L(string en, string ar) => isAr ? ar : en;
     int page       = (int)(ViewBag.Page       ?? 1);
     int totalPages = (int)(ViewBag.TotalPages ?? 1);
     int totalCount = (int)(ViewBag.TotalCount ?? 0);
     string qSearch = !string.IsNullOrEmpty((string?)ViewBag.Search) ? $"&search={Uri.EscapeDataString(ViewBag.Search)}" : "";
-    string qFrom   = !string.IsNullOrEmpty((string?)ViewBag.From)   ? $"&from={ViewBag.From}"                           : "";
-    string qTo     = !string.IsNullOrEmpty((string?)ViewBag.To)     ? $"&to={ViewBag.To}"                               : "";
+    string qFrom   = !string.IsNullOrEmpty((string?)ViewBag.From)   ? $"&from={ViewBag.From}"   : "";
+    string qTo     = !string.IsNullOrEmpty((string?)ViewBag.To)     ? $"&to={ViewBag.To}"       : "";
     string PageUrl(int p) => $"?page={p}{qSearch}{qFrom}{qTo}";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="mb-0">@(isAr ? "فواتير الرمل" : "Sand Invoices")</h2>
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="si-page-ico"><i class="bi bi-layers"></i></span>
+        <div>
+            <h2 class="mb-0">@L("Sand Invoices", "فواتير الرمل")</h2>
+            <div class="si-page-sub">@L("Browse and manage all sand invoices", "تصفح وإدارة جميع فواتير الرمل")</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
         @if (totalCount > 0)
         {
-            <small class="text-muted">
-                @(isAr ? $"{totalCount} فاتورة" : $"{totalCount} invoices")
-                @if (totalPages > 1) { <text>— @(isAr ? "الصفحة" : "Page") @(page) / @totalPages</text> }
-            </small>
+            <span class="si-count-chip">
+                <i class="bi bi-layers me-1"></i>@totalCount
+                <span class="fw-normal opacity-75">@L("invoices", "فاتورة")</span>
+            </span>
+        }
+        @if (User.HasPermission(Permissions.Invoices.Add))
+        {
+            <a asp-action="Create" class="qa-chip" style="--mc:#0a2947;--mc-bg:rgba(10,41,71,.08)">
+                <i class="bi bi-plus-lg"></i>@L("New Sand Invoice", "فاتورة رمل جديدة")
+            </a>
         }
     </div>
-    @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.Invoices.Add))
-    {
-        <a asp-action="Create" class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i>@(isAr ? "فاتورة رمل جديدة" : "New Sand Invoice")
-        </a>
-    }
 </div>
 
-@* Filters *@
-<form method="get" class="row g-2 mb-3">
-    <div class="col-md-4">
-        <input type="text" name="search" value="@ViewBag.Search" class="form-control"
-               placeholder="@(isAr ? "رقم الفاتورة..." : "Invoice number...")" />
-    </div>
-    <div class="col-md-3">
-        <input type="date" name="from" value="@ViewBag.From" class="form-control" />
-    </div>
-    <div class="col-md-3">
-        <input type="date" name="to" value="@ViewBag.To" class="form-control" />
-    </div>
-    <div class="col-md-2">
-        <button type="submit" class="btn btn-outline-secondary w-100">
-            <i class="bi bi-search me-1"></i>@T.Get("Search", lang)
-        </button>
-    </div>
-</form>
-
-@* Grand total card *@
-<div class="card mb-3 border-0 shadow-sm" style="background:var(--sidebar-active-bg);color:#fff;max-width:260px">
-    <div class="card-body py-2 px-3">
-        <div class="small opacity-75">@(isAr ? "الإجمالي" : "Grand Total")</div>
-        <div class="fw-bold fs-5">@T.Num((decimal)(ViewBag.GrandTotal ?? 0m))</div>
+@* ── Search bar ─────────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="d-flex align-items-end gap-3 flex-wrap">
+            <div style="flex:2;min-width:180px;max-width:320px">
+                <label class="si-filter-label">@L("Search", "بحث")</label>
+                <div class="si-search-wrap">
+                    <i class="bi bi-search si-search-ico"></i>
+                    <input type="text" name="search" value="@ViewBag.Search" class="si-search-input"
+                           placeholder="@L("Invoice number…", "رقم الفاتورة…")"
+                           autocomplete="off" />
+                </div>
+            </div>
+            <div style="flex:1;min-width:140px">
+                <label class="si-filter-label">@L("From", "من")</label>
+                <input type="date" name="from" value="@ViewBag.From" class="si-date-input" />
+            </div>
+            <div style="flex:1;min-width:140px">
+                <label class="si-filter-label">@L("To", "إلى")</label>
+                <input type="date" name="to" value="@ViewBag.To" class="si-date-input" />
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="si-filter-btn si-filter-btn-primary">
+                    <i class="bi bi-search"></i>@L("Search", "بحث")
+                </button>
+                @if (!string.IsNullOrEmpty(ViewBag.Search as string) || !string.IsNullOrEmpty(ViewBag.From as string))
+                {
+                    <a asp-action="Index" class="si-filter-btn">
+                        <i class="bi bi-x-lg"></i>@L("Clear", "مسح")
+                    </a>
+                }
+            </div>
+        </form>
     </div>
 </div>
 
-<div class="card shadow-sm">
-    <div class="card-body p-0">
+@* ── Grand total strip ───────────────────────────────────────────────────── *@
+@if (totalCount > 0)
+{
+    <div class="si-total-strip mb-4">
+        <span class="si-total-label">@L("Grand Total", "الإجمالي الكلي")</span>
+        <span class="si-total-val">@T.Num((decimal)(ViewBag.GrandTotal ?? 0m))</span>
+    </div>
+}
+
+@* ── Table ───────────────────────────────────────────────────────────────── *@
+@if (!Model.Any())
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <div style="width:52px;height:52px;border-radius:50%;background:var(--bg-surface-muted,#f1f5f9);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                <i class="bi bi-layers" style="font-size:1.4rem;color:var(--text-muted-c,#94a3b8)"></i>
+            </div>
+            <div style="font-size:.9rem;color:var(--text-muted-c,#64748b)">@L("No sand invoices found.", "لا توجد فواتير رمل.")</div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
+            <table class="table table-hover align-middle mb-0 si-table">
+                <thead class="table-light">
                     <tr>
-                        <th>@(isAr ? "رقم الفاتورة" : "Invoice #")</th>
-                        <th>@(isAr ? "التاريخ" : "Date")</th>
-                        <th>@(isAr ? "العميل" : "Customer")</th>
-                        <th>@(isAr ? "الناقل" : "Carrier")</th>
-                        <th>@(isAr ? "اللوحة" : "Plate")</th>
-                        <th class="text-end">@(isAr ? "الكمية (م³)" : "Qty (m³)")</th>
-                        <th class="text-end">@(isAr ? "الإجمالي بعد الضريبة" : "Total incl. Tax")</th>
-                        <th class="text-center">@(isAr ? "الحالة" : "Status")</th>
-                        <th></th>
+                        <th>@L("Invoice #", "رقم الفاتورة")</th>
+                        <th>@L("Date", "التاريخ")</th>
+                        <th>@L("Customer", "العميل")</th>
+                        <th>@L("Carrier", "الناقل")</th>
+                        <th>@L("Plate", "اللوحة")</th>
+                        <th class="text-end">@L("Qty (m³)", "الكمية (م³)")</th>
+                        <th class="text-end">@L("Total incl. Tax", "الإجمالي بعد الضريبة")</th>
+                        <th class="text-center" style="width:120px">@L("Status", "الحالة")</th>
+                        <th class="text-center" style="width:60px"></th>
                     </tr>
                 </thead>
                 <tbody>
-                    @if (!Model.Any())
-                    {
-                        <tr>
-                            <td colspan="9" class="text-center text-muted py-4">
-                                @(isAr ? "لا توجد فواتير رمل" : "No sand invoices found")
-                            </td>
-                        </tr>
-                    }
                     @foreach (var inv in Model)
                     {
-                        <tr>
-                            <td class="fw-semibold">@inv.InvoiceNumber</td>
-                            <td>@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
-                            <td>@inv.CustomerName</td>
-                            <td>@inv.CarrierName</td>
-                            <td>@inv.CarrierVehicleNumber</td>
-                            <td class="text-end">@T.Num(inv.Weight, "N3")</td>
-                            <td class="text-end fw-semibold">@T.Num(inv.TotalAfterTax)</td>
+                        <tr class="si-row">
+                            <td><span class="si-inv-num">#@inv.InvoiceNumber</span></td>
+                            <td class="si-date">@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                            <td class="si-name">@inv.CustomerName</td>
+                            <td class="si-secondary">@inv.CarrierName</td>
+                            <td>
+                                @if (string.IsNullOrEmpty(inv.CarrierVehicleNumber))
+                                { <span class="si-dash">—</span> }
+                                else
+                                { <span class="si-plate">@inv.CarrierVehicleNumber</span> }
+                            </td>
+                            <td class="text-end si-num">@T.Num(inv.Weight, "N3")</td>
+                            <td class="text-end si-amount">@T.Num(inv.TotalAfterTax)</td>
                             <td class="text-center">
                                 @if (inv.Status == InvoiceStatus.AwaitingOriginal)
-                                { <span class="badge bg-warning text-dark">@T.Get("Awaiting Original", lang)</span> }
+                                {
+                                    <span class="si-status si-status-awaiting">@L("Awaiting", "بانتظار الأصل")</span>
+                                }
                                 else
-                                { <span class="badge bg-success">@T.Get("Matched", lang)</span> }
+                                {
+                                    <span class="si-status si-status-matched">
+                                        <i class="bi bi-check-circle-fill"></i>@L("Matched", "مطابق")
+                                    </span>
+                                }
                             </td>
-                            <td>
+                            <td class="text-center">
                                 <a asp-controller="Invoices" asp-action="Details" asp-route-id="@inv.Id"
-                                   class="btn btn-sm btn-outline-primary">
+                                   class="si-view-btn" title="@L("View", "عرض")">
                                     <i class="bi bi-eye"></i>
                                 </a>
                             </td>
@@ -114,40 +157,166 @@
             </table>
         </div>
     </div>
-</div>
 
-@if (totalPages > 1)
-{
-    <div class="d-flex flex-column align-items-center gap-2 mt-4">
-        <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
-            @if (isAr)
-            { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
-            else
-            { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} of {totalCount}") }
-        </span>
-        <nav>
-            <ul class="pagination mb-0" style="gap:4px;">
-                <li class="page-item @(page == 1 ? "disabled" : "")">
-                    <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                       style="background:#f8f9fa;color:#495057;" href="@PageUrl(page - 1)">
-                        <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
-                    </a>
-                </li>
-                @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
-                {
-                    <li class="page-item">
+    @if (totalPages > 1)
+    {
+        <div class="d-flex flex-column align-items-center gap-2 mt-4">
+            <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
+                @if (isAr)
+                { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
+                else
+                { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} of {totalCount}") }
+            </span>
+            <nav>
+                <ul class="pagination mb-0" style="gap:4px;">
+                    <li class="page-item @(page == 1 ? "disabled" : "")">
                         <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                           style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
-                           href="@PageUrl(p)">@p</a>
+                           style="background:#f8f9fa;color:#495057;" href="@PageUrl(page - 1)">
+                            <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+                        </a>
                     </li>
-                }
-                <li class="page-item @(page == totalPages ? "disabled" : "")">
-                    <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                       style="background:#f8f9fa;color:#495057;" href="@PageUrl(page + 1)">
-                        <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
-                    </a>
-                </li>
-            </ul>
-        </nav>
-    </div>
+                    @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
+                    {
+                        <li class="page-item">
+                            <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                               style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                               href="@PageUrl(p)">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(page == totalPages ? "disabled" : "")">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="background:#f8f9fa;color:#495057;" href="@PageUrl(page + 1)">
+                            <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+}
+
+@section Scripts {
+<style>
+/* ── qa-chip ─────────────────────────────────────────────────────────────── */
+.qa-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 4px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--mc);
+    font-size: .8rem; font-weight: 600; text-decoration: none;
+    transition: background .15s, box-shadow .15s, transform .15s; white-space: nowrap;
+}
+.qa-chip:hover {
+    background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: var(--mc); text-decoration: none;
+}
+
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.si-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 4px; flex-shrink: 0;
+    background: rgba(10,41,71,.1); color: #0a2947; font-size: 1.2rem;
+}
+.si-page-sub { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.si-count-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 14px; border-radius: 4px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+}
+
+/* ── Search ──────────────────────────────────────────────────────────────── */
+.si-filter-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 4px; margin-bottom: 6px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+    text-transform: uppercase; letter-spacing: .04em;
+}
+.si-search-wrap {
+    display: flex; align-items: center;
+    border: 1px solid var(--border-color, #dee2e6); border-radius: 4px;
+    overflow: hidden; background: var(--bg-surface, #fff);
+    transition: border-color .15s, box-shadow .15s;
+}
+.si-search-wrap:focus-within { border-color: #0a2947; box-shadow: 0 0 0 3px rgba(10,41,71,.1); }
+.si-search-ico   { padding: 0 10px; color: var(--text-muted-c, #94a3b8); font-size: .88rem; flex-shrink: 0; }
+.si-search-input {
+    border: none; outline: none; background: transparent;
+    width: 100%; padding: 7px 10px 7px 0; font-size: .88rem;
+    color: var(--text-primary, #0a2947);
+}
+.si-date-input {
+    width: 100%; padding: 7px 10px; border-radius: 4px; font-size: .88rem;
+    border: 1px solid var(--border-color, #dee2e6); outline: none;
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    transition: border-color .15s, box-shadow .15s;
+}
+.si-date-input:focus { border-color: #0a2947; box-shadow: 0 0 0 3px rgba(10,41,71,.1); }
+.si-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 16px; border-radius: 4px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: background .15s;
+}
+.si-filter-btn:hover { background: var(--bg-surface-muted, #f1f5f9); color: var(--text-primary, #0a2947); text-decoration: none; }
+.si-filter-btn-primary { background: #0a2947; color: #fff; border-color: #0a2947; }
+.si-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
+
+/* ── Grand total strip ───────────────────────────────────────────────────── */
+.si-total-strip {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 8px 20px; border-radius: 4px;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+}
+.si-total-label { font-size: .78rem; font-weight: 600; color: var(--text-muted-c, #64748b); }
+.si-total-val   { font-size: 1rem; font-weight: 700; color: #0a2947; }
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.si-table { font-size: .84rem; }
+.si-inv-num {
+    display: inline-flex; align-items: center;
+    padding: 2px 9px; border-radius: 4px; font-size: .78rem; font-weight: 700;
+    background: rgba(10,41,71,.07); border: 1px solid rgba(10,41,71,.14);
+    color: #0a2947; letter-spacing: .02em;
+}
+.si-date      { color: var(--text-muted-c, #64748b); font-size: .82rem; white-space: nowrap; }
+.si-name      { font-weight: 600; color: var(--text-primary, #0a2947); }
+.si-secondary { color: var(--text-secondary, #334155); font-size: .82rem; }
+.si-num       { color: var(--text-secondary, #334155); }
+.si-amount    { font-weight: 600; color: var(--text-primary, #0a2947); }
+.si-dash      { color: var(--text-muted-c, #94a3b8); }
+.si-plate {
+    display: inline-block; padding: 2px 9px; border-radius: 4px;
+    background: var(--bg-surface-muted, #f1f5f9);
+    border: 1px solid var(--border-color, #e2e8f0);
+    font-family: ui-monospace, monospace; font-size: .78rem; font-weight: 600;
+    color: var(--text-primary, #0a2947); letter-spacing: .04em;
+}
+
+.si-status {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 4px; font-size: .75rem; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+}
+.si-status-matched  { background: rgba(16,185,129,.1);  border-color: rgba(16,185,129,.3);  color: #059669; }
+.si-status-awaiting { background: rgba(100,116,139,.1); border-color: rgba(100,116,139,.3); color: #64748b; }
+
+/* ── View button — always visible ────────────────────────────────────────── */
+.si-view-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 4px;
+    background: rgba(10,41,71,.07); border: 1px solid rgba(10,41,71,.15);
+    color: #0a2947; font-size: .82rem; text-decoration: none;
+    transition: background .12s, box-shadow .12s;
+}
+.si-view-btn:hover {
+    background: rgba(59,130,246,.12); border-color: rgba(59,130,246,.3);
+    color: #2563eb; box-shadow: 0 2px 6px rgba(59,130,246,.15);
+    text-decoration: none;
+}
+</style>
 }

@@ -2,8 +2,8 @@
 @using InvoiceMS.Web.Helpers
 @using InvoiceMS.Domain.Enums
 @{
-    var lang       = System.Globalization.CultureInfo.CurrentCulture.Name;
-    var isAr       = lang.StartsWith("ar");
+    var lang          = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr          = lang.StartsWith("ar");
     ViewData["Title"] = isAr ? "أوامر التحميل" : "Loading Orders";
     int page          = ViewBag.Page          ?? 1;
     int totalPages    = ViewBag.TotalPages    ?? 1;
@@ -11,18 +11,31 @@
     int matchedCount  = ViewBag.MatchedCount  ?? 0;
     int unmatchedCount= ViewBag.UnmatchedCount?? 0;
     string activeTab  = ViewBag.Tab           ?? "all";
+    string L(string en, string ar) => isAr ? ar : en;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>@ViewData["Title"]</h2>
-    <div class="d-flex gap-2">
-        <a asp-action="Reconcile" class="qa-chip" style="--mc:#64748b;--mc-bg:rgba(100,116,139,.08)">
-            <i class="bi bi-clipboard2-check"></i>
-            @(isAr  ? "مطابقة الفواتير" : "Reconcile")
+@* ── Page header ───────────────────────────────────────────────────────── *@
+<div class="d-flex align-items-start justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <span class="lo-page-ico"><i class="bi bi-clipboard2-data"></i></span>
+        <div>
+            <h2 class="mb-0">@L("Loading Orders", "أوامر التحميل")</h2>
+            <div class="lo-page-sub">@L("Track and reconcile loading orders with invoices", "تتبع ومطابقة أوامر التحميل مع الفواتير")</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        @if (totalCount > 0)
+        {
+            <span class="lo-count-chip">
+                <i class="bi bi-clipboard2-data me-1"></i>@totalCount
+                <span class="fw-normal opacity-75">@L("orders", "أمر")</span>
+            </span>
+        }
+        <a asp-action="Reconcile" class="qa-chip" style="--mc:#0a2947;--mc-bg:rgba(10,41,71,.08)">
+            <i class="bi bi-clipboard2-check"></i>@L("Reconcile", "مطابقة الفواتير")
         </a>
-        <a asp-action="Create" class="qa-chip" style="--mc:#3b82f6;--mc-bg:rgba(59,130,246,.08)">
-            <i class="bi bi-plus-circle-fill"></i>
-            @(isAr  ? "أمر تحميل جديد" : "New Loading Order")
+        <a asp-action="Create" class="qa-chip" style="--mc:#0a2947;--mc-bg:rgba(10,41,71,.08)">
+            <i class="bi bi-plus-lg"></i>@L("New Loading Order", "أمر تحميل جديد")
         </a>
     </div>
 </div>
@@ -32,198 +45,333 @@
     <div class="alert alert-success alert-dismissible fade show">@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
 }
 
-<div class="card mb-3">
-    <div class="card-body py-2">
-        <form method="get" class="row g-2 align-items-end">
+@* ── Search bar ─────────────────────────────────────────────────────────── *@
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="d-flex align-items-end gap-3 flex-wrap">
             <input type="hidden" name="tab" value="@activeTab" />
-            <div class="col-md-4">
-                <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm"
-                       placeholder="@(isAr  ? "بحث برقم الأمر / المورد / الإيصال" : "Search by order #, supplier, receipt...")" />
+            <div style="flex:2;min-width:200px;max-width:360px">
+                <label class="lo-filter-label">@L("Search", "بحث")</label>
+                <div class="lo-search-wrap">
+                    <i class="bi bi-search lo-search-ico"></i>
+                    <input type="text" name="search" value="@ViewBag.Search" class="lo-search-input"
+                           placeholder="@L("Order #, supplier, receipt…", "رقم الأمر / المورد / الإيصال…")"
+                           autocomplete="off" />
+                </div>
             </div>
-            <div class="col-md-3">
-                <input type="date" name="dateFrom" value="@ViewBag.DateFrom" class="form-control form-control-sm" placeholder="@(isAr  ? "من" : "From")" />
+            <div style="flex:1;min-width:140px">
+                <label class="lo-filter-label">@L("From", "من")</label>
+                <input type="date" name="dateFrom" value="@ViewBag.DateFrom" class="lo-date-input" />
             </div>
-            <div class="col-md-3">
-                <input type="date" name="dateTo" value="@ViewBag.DateTo" class="form-control form-control-sm" placeholder="@(isAr  ? "إلى" : "To")" />
+            <div style="flex:1;min-width:140px">
+                <label class="lo-filter-label">@L("To", "إلى")</label>
+                <input type="date" name="dateTo" value="@ViewBag.DateTo" class="lo-date-input" />
             </div>
-            <div class="col-md-2 d-flex gap-1">
-                <button type="submit" class="btn btn-sm btn-primary flex-fill"><i class="bi bi-search"></i></button>
-                <a asp-action="Index" asp-route-tab="@activeTab" class="btn btn-sm btn-outline-secondary flex-fill">✕</a>
+            <div class="d-flex gap-2">
+                <button type="submit" class="lo-filter-btn lo-filter-btn-primary">
+                    <i class="bi bi-search"></i>@L("Search", "بحث")
+                </button>
+                @if (!string.IsNullOrEmpty(ViewBag.Search as string) || !string.IsNullOrEmpty(ViewBag.DateFrom as string))
+                {
+                    <a asp-action="Index" asp-route-tab="@activeTab" class="lo-filter-btn">
+                        <i class="bi bi-x-lg"></i>@L("Clear", "مسح")
+                    </a>
+                }
             </div>
         </form>
     </div>
 </div>
 
+@* ── Tabs ────────────────────────────────────────────────────────────────── *@
 <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
-        <a class="nav-link @(activeTab == "all"  ? "active fw-semibold" : "")"
+        <a class="nav-link @(activeTab == "all" ? "active fw-semibold" : "")"
            asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-dateFrom="@ViewBag.DateFrom" asp-route-dateTo="@ViewBag.DateTo" asp-route-tab="all">
-            @(isAr  ? "الكل" : "All") <span class="badge rounded-pill ms-1" style="background:#e8eef5;color:#0a2947;">@(matchedCount + unmatchedCount)</span>
+            @L("All", "الكل")
+            <span class="lo-tab-badge lo-tab-badge-all">@(matchedCount + unmatchedCount)</span>
         </a>
     </li>
     <li class="nav-item">
-        <a class="nav-link @(activeTab == "matched"  ? "active fw-semibold" : "")"
+        <a class="nav-link @(activeTab == "matched" ? "active fw-semibold" : "")"
            asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-dateFrom="@ViewBag.DateFrom" asp-route-dateTo="@ViewBag.DateTo" asp-route-tab="matched">
-            @(isAr  ? "المطابقة" : "Matched") <span class="badge rounded-pill ms-1" style="background:#dcfce7;color:#16a34a;">@matchedCount</span>
+            @L("Matched", "المطابقة")
+            <span class="lo-tab-badge lo-tab-badge-matched">@matchedCount</span>
         </a>
     </li>
     <li class="nav-item">
-        <a class="nav-link @(activeTab == "unmatched"  ? "active fw-semibold" : "")"
+        <a class="nav-link @(activeTab == "unmatched" ? "active fw-semibold" : "")"
            asp-action="Index" asp-route-search="@ViewBag.Search" asp-route-dateFrom="@ViewBag.DateFrom" asp-route-dateTo="@ViewBag.DateTo" asp-route-tab="unmatched">
-            @(isAr  ? "غير المطابقة" : "Unmatched") <span class="badge rounded-pill ms-1" style="background:#fee2e2;color:#dc2626;">@unmatchedCount</span>
+            @L("Unmatched", "غير المطابقة")
+            <span class="lo-tab-badge lo-tab-badge-unmatched">@unmatchedCount</span>
         </a>
     </li>
 </ul>
 
+@* ── Table ───────────────────────────────────────────────────────────────── *@
 @if (!Model.Any())
 {
-    <div class="card">
-        <div class="card-body text-center text-muted py-5">@(isAr  ? "لا توجد أوامر تحميل" : "No loading orders found")</div>
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <div style="width:52px;height:52px;border-radius:50%;background:var(--bg-surface-muted,#f1f5f9);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+                <i class="bi bi-clipboard2-data" style="font-size:1.4rem;color:var(--text-muted-c,#94a3b8)"></i>
+            </div>
+            <div style="font-size:.9rem;color:var(--text-muted-c,#64748b)">@L("No loading orders found.", "لا توجد أوامر تحميل.")</div>
+        </div>
     </div>
 }
 else
 {
-    <div class="card">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>@(isAr  ? "رقم الأمر" : "Order #")</th>
-                            <th>@(isAr  ? "التاريخ" : "Date")</th>
-                            <th>@(isAr  ? "اسم المورد" : "Supplier")</th>
-                            <th>@(isAr  ? "رقم الإيصال" : "Receipt #")</th>
-                            <th>@(isAr  ? "شركة النقل" : "Crusher")</th>
-                            <th class="text-center">@(isAr  ? "الإجمالي" : "Total")</th>
-                            <th class="text-center">@(isAr  ? "المطابقة" : "Status")</th>
-                            <th class="text-center">@(isAr  ? "إجراءات" : "Actions")</th>
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 lo-table">
+                <thead class="table-light">
+                    <tr>
+                        <th>@L("Order #", "رقم الأمر")</th>
+                        <th>@L("Date", "التاريخ")</th>
+                        <th>@L("Supplier", "المورد")</th>
+                        <th>@L("Receipt #", "رقم الإيصال")</th>
+                        <th>@L("Crusher", "شركة النقل")</th>
+                        <th class="text-end">@L("Total", "الإجمالي")</th>
+                        <th class="text-center" style="width:120px">@L("Status", "الحالة")</th>
+                        <th class="text-center" style="width:110px">@L("Actions", "إجراءات")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model)
+                    {
+                        <tr class="lo-row">
+                            <td><span class="lo-order-num">#@o.OrderNumber</span></td>
+                            <td class="lo-date">@o.Date.ToString("yyyy-MM-dd")</td>
+                            <td class="lo-supplier fw-semibold">@o.SupplierName</td>
+                            <td>
+                                @if (string.IsNullOrEmpty(o.ReceiptNumber))
+                                { <span class="lo-dash">—</span> }
+                                else
+                                { <span class="lo-receipt">@o.ReceiptNumber</span> }
+                            </td>
+                            <td class="lo-crusher">@o.CrusherName</td>
+                            <td class="text-end lo-total">@T.Num(o.Items.Sum(i => i.Total))</td>
+                            <td class="text-center">
+                                @if (string.IsNullOrEmpty(o.ReceiptNumber))
+                                {
+                                    <span class="lo-status lo-status-noreceipt">@L("No Receipt", "بدون رقم")</span>
+                                }
+                                else if (o.IsMatched)
+                                {
+                                    <span class="lo-status lo-status-matched" title="@(o.MatchedAt.HasValue ? o.MatchedAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "")">
+                                        <i class="bi bi-check-circle-fill"></i>@L("Matched", "مطابق")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="lo-status lo-status-unmatched">
+                                        <i class="bi bi-exclamation-triangle-fill"></i>@L("Missing", "مفقود")
+                                    </span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <div class="lo-acts">
+                                    <a asp-action="Details" asp-route-id="@o.Id"
+                                       class="lo-act lo-act-blue" title="@L("View", "عرض")">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@o.Id"
+                                       class="lo-act lo-act-amber" title="@L("Edit", "تعديل")">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a asp-action="ExportPdf" asp-route-id="@o.Id" target="_blank"
+                                       class="lo-act lo-act-grey" title="PDF">
+                                        <i class="bi bi-file-earmark-pdf"></i>
+                                    </a>
+                                    <form asp-action="Delete" asp-route-id="@o.Id" method="post" style="display:contents"
+                                          data-confirm="@L($"Delete loading order {o.OrderNumber}?", $"هل تريد حذف أمر التحميل {o.OrderNumber}؟")">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="lo-act lo-act-red" title="@L("Delete", "حذف")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var o in Model)
-                        {
-                            <tr>
-                                <td><strong>@o.OrderNumber</strong></td>
-                                <td>@o.Date.ToString("yyyy-MM-dd")</td>
-                                <td>@o.SupplierName</td>
-                                <td>@o.ReceiptNumber</td>
-                                <td>@o.CrusherName</td>
-                                <td class="text-center fw-semibold">@T.Num(o.Items.Sum(i => i.Total))</td>
-                                <td class="text-center">
-                                    @if (string.IsNullOrEmpty(o.ReceiptNumber))
-                                    {
-                                        <span class="badge rounded-pill" style="background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb;">
-                                            @(isAr  ? "بدون رقم" : "No Receipt")
-                                        </span>
-                                    }
-                                    else if (o.IsMatched)
-                                    {
-                                        <span class="badge rounded-pill" style="background:#dcfce7;color:#16a34a;border:1px solid #86efac;" title="@(o.MatchedAt.HasValue  ? o.MatchedAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "")">
-                                            <i class="bi bi-check-circle-fill me-1"></i>@(isAr  ? "مطابق" : "Matched")
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge rounded-pill" style="background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;">
-                                            <i class="bi bi-exclamation-triangle-fill me-1"></i>@(isAr  ? "مفقود" : "Missing")
-                                        </span>
-                                    }
-                                </td>
-                                <td class="text-center">
-                                    <div class="d-flex gap-1 justify-content-center">
-                                        <a asp-action="Details" asp-route-id="@o.Id" class="btn btn-sm btn-info text-white" title="@(isAr  ? "عرض" : "View")">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                        <a asp-action="Edit" asp-route-id="@o.Id" class="btn btn-sm btn-warning" title="@(isAr  ? "تعديل" : "Edit")">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <a asp-action="ExportPdf" asp-route-id="@o.Id" class="btn btn-sm btn-danger" target="_blank" title="PDF">
-                                            <i class="bi bi-file-earmark-pdf"></i>
-                                        </a>
-                                        <form asp-action="Delete" asp-route-id="@o.Id" method="post" class="d-inline"
-                                              data-confirm="@(isAr  ? $"هل تريد حذف أمر التحميل {o.OrderNumber}؟" : $"Delete loading order {o.OrderNumber}?")">
-                                            @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="@(isAr  ? "حذف" : "Delete")"><i class="bi bi-trash"></i></button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                    }
+                </tbody>
+            </table>
         </div>
     </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="d-flex flex-column align-items-center gap-2 mt-4">
+            <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
+                @if (isAr)
+                { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
+                else
+                { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} of {totalCount}") }
+            </span>
+            <nav>
+                <ul class="pagination mb-0" style="gap:4px;">
+                    <li class="page-item @(page == 1 ? "disabled" : "")">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="background:#f8f9fa;color:#495057;"
+                           asp-action="Index" asp-route-page="@(page - 1)"
+                           asp-route-search="@ViewBag.Search" asp-route-dateFrom="@ViewBag.DateFrom"
+                           asp-route-dateTo="@ViewBag.DateTo" asp-route-tab="@activeTab">
+                            <i class="bi bi-chevron-@(isAr ? "right" : "left")"></i>
+                        </a>
+                    </li>
+                    @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
+                    {
+                        <li class="page-item">
+                            <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                               style="@(p == page ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
+                               asp-action="Index" asp-route-page="@p"
+                               asp-route-search="@ViewBag.Search" asp-route-dateFrom="@ViewBag.DateFrom"
+                               asp-route-dateTo="@ViewBag.DateTo" asp-route-tab="@activeTab">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(page == totalPages ? "disabled" : "")">
+                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
+                           style="background:#f8f9fa;color:#495057;"
+                           asp-action="Index" asp-route-page="@(page + 1)"
+                           asp-route-search="@ViewBag.Search" asp-route-dateFrom="@ViewBag.DateFrom"
+                           asp-route-dateTo="@ViewBag.DateTo" asp-route-tab="@activeTab">
+                            <i class="bi bi-chevron-@(isAr ? "left" : "right")"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
 }
 
 @section Scripts {
 <style>
+/* ── qa-chip ─────────────────────────────────────────────────────────────── */
 .qa-chip {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 6px 14px; border-radius: 20px;
+    padding: 7px 14px; border-radius: 4px;
     border: 1px solid var(--border-color, #e5e7eb);
-    background: #fff; text-decoration: none;
-    font-size: .82rem; font-weight: 600; color: var(--mc);
-    transition: transform .15s, box-shadow .15s, background .15s;
-    white-space: nowrap;
+    background: var(--bg-surface, #fff); color: var(--mc);
+    font-size: .8rem; font-weight: 600; text-decoration: none;
+    transition: background .15s, box-shadow .15s, transform .15s; white-space: nowrap;
 }
 .qa-chip:hover {
-    transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.08);
-    background: var(--mc-bg, rgba(0,0,0,.04));
-    text-decoration: none; color: var(--mc);
-}
-</style>
+    background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: var(--mc); text-decoration: none;
 }
 
-@if (totalPages > 1)
-{
-    <div class="d-flex flex-column align-items-center gap-2 mt-4">
-        <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
-            @if (isAr)
-            { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
-            else
-            { @($"Showing {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} of {totalCount}") }
-        </span>
-        <nav>
-            <ul class="pagination mb-0" style="gap:4px;">
-                <li class="page-item @(page == 1  ? "disabled" : "")">
-                    <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                       style="background:#f8f9fa;color:#495057;"
-                       asp-action="Index"
-                       asp-route-page="@(page - 1)"
-                       asp-route-search="@ViewBag.Search"
-                       asp-route-dateFrom="@ViewBag.DateFrom"
-                       asp-route-dateTo="@ViewBag.DateTo"
-                       asp-route-tab="@activeTab">
-                        <i class="bi bi-chevron-@(isAr  ? "right" : "left")"></i>
-                    </a>
-                </li>
-                @for (int p = Math.Max(1, page - 2); p <= Math.Min(totalPages, page + 2); p++)
-                {
-                    <li class="page-item">
-                        <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                           style="@(p == page  ? "background:#0a2947;color:#fff;" : "background:#f8f9fa;color:#495057;")"
-                           asp-action="Index"
-                           asp-route-page="@p"
-                           asp-route-search="@ViewBag.Search"
-                           asp-route-dateFrom="@ViewBag.DateFrom"
-                           asp-route-dateTo="@ViewBag.DateTo"
-                           asp-route-tab="@activeTab">@p</a>
-                    </li>
-                }
-                <li class="page-item @(page == totalPages  ? "disabled" : "")">
-                    <a class="page-link rounded-3 border-0 fw-semibold shadow-sm px-3"
-                       style="background:#f8f9fa;color:#495057;"
-                       asp-action="Index"
-                       asp-route-page="@(page + 1)"
-                       asp-route-search="@ViewBag.Search"
-                       asp-route-dateFrom="@ViewBag.DateFrom"
-                       asp-route-dateTo="@ViewBag.DateTo"
-                       asp-route-tab="@activeTab">
-                        <i class="bi bi-chevron-@(isAr  ? "left" : "right")"></i>
-                    </a>
-                </li>
-            </ul>
-        </nav>
-    </div>
+/* ── Page header ─────────────────────────────────────────────────────────── */
+.lo-page-ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 4px; flex-shrink: 0;
+    background: rgba(10,41,71,.1); color: #0a2947; font-size: 1.2rem;
+}
+.lo-page-sub { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.lo-count-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 14px; border-radius: 4px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+}
+
+/* ── Search ──────────────────────────────────────────────────────────────── */
+.lo-filter-label {
+    display: inline-flex; align-items: center;
+    padding: 2px 10px; border-radius: 4px; margin-bottom: 6px;
+    font-size: .72rem; font-weight: 600;
+    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
+    color: var(--text-secondary, #334155);
+    text-transform: uppercase; letter-spacing: .04em;
+}
+.lo-search-wrap {
+    display: flex; align-items: center;
+    border: 1px solid var(--border-color, #dee2e6); border-radius: 4px;
+    overflow: hidden; background: var(--bg-surface, #fff);
+    transition: border-color .15s, box-shadow .15s;
+}
+.lo-search-wrap:focus-within { border-color: #0a2947; box-shadow: 0 0 0 3px rgba(10,41,71,.1); }
+.lo-search-ico   { padding: 0 10px; color: var(--text-muted-c, #94a3b8); font-size: .88rem; flex-shrink: 0; }
+.lo-search-input {
+    border: none; outline: none; background: transparent;
+    width: 100%; padding: 7px 10px 7px 0; font-size: .88rem;
+    color: var(--text-primary, #0a2947);
+}
+.lo-date-input {
+    width: 100%; padding: 7px 10px; border-radius: 4px; font-size: .88rem;
+    border: 1px solid var(--border-color, #dee2e6); outline: none;
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    transition: border-color .15s, box-shadow .15s;
+}
+.lo-date-input:focus { border-color: #0a2947; box-shadow: 0 0 0 3px rgba(10,41,71,.1); }
+.lo-filter-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 16px; border-radius: 4px; font-size: .82rem; font-weight: 600;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: background .15s;
+}
+.lo-filter-btn:hover { background: var(--bg-surface-muted, #f1f5f9); color: var(--text-primary, #0a2947); text-decoration: none; }
+.lo-filter-btn-primary { background: #0a2947; color: #fff; border-color: #0a2947; }
+.lo-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
+
+/* ── Tabs ────────────────────────────────────────────────────────────────── */
+.lo-tab-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 1px 8px; border-radius: 4px; font-size: .72rem; font-weight: 700;
+    margin-inline-start: 5px;
+}
+.lo-tab-badge-all       { background: #e8eef5; color: #0a2947; }
+.lo-tab-badge-matched   { background: rgba(16,185,129,.1); color: #059669; }
+.lo-tab-badge-unmatched { background: rgba(239,68,68,.1);  color: #dc2626; }
+
+/* ── Table ───────────────────────────────────────────────────────────────── */
+.lo-table { font-size: .84rem; }
+
+.lo-order-num {
+    display: inline-flex; align-items: center;
+    padding: 2px 9px; border-radius: 4px; font-size: .78rem; font-weight: 700;
+    background: rgba(10,41,71,.07); border: 1px solid rgba(10,41,71,.14);
+    color: #0a2947; letter-spacing: .02em;
+}
+.lo-date     { color: var(--text-muted-c, #64748b); font-size: .82rem; white-space: nowrap; }
+.lo-supplier { color: var(--text-primary, #0a2947); }
+.lo-crusher  { color: var(--text-secondary, #334155); font-size: .82rem; }
+.lo-total    { font-weight: 600; color: var(--text-primary, #0a2947); }
+.lo-dash     { color: var(--text-muted-c, #94a3b8); }
+.lo-receipt {
+    display: inline-block; padding: 2px 9px; border-radius: 4px;
+    background: var(--bg-surface-muted, #f1f5f9);
+    border: 1px solid var(--border-color, #e2e8f0);
+    font-family: ui-monospace, monospace; font-size: .78rem; font-weight: 600;
+    color: var(--text-primary, #0a2947); letter-spacing: .03em;
+}
+
+.lo-status {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 4px; font-size: .75rem; font-weight: 600;
+    border: 1px solid; white-space: nowrap;
+}
+.lo-status-matched   { background: rgba(16,185,129,.1);  border-color: rgba(16,185,129,.3);  color: #059669; }
+.lo-status-unmatched { background: rgba(239,68,68,.1);   border-color: rgba(239,68,68,.3);   color: #dc2626; }
+.lo-status-noreceipt { background: rgba(100,116,139,.1); border-color: rgba(100,116,139,.3); color: #64748b; }
+
+/* ── Hover-reveal actions ─────────────────────────────────────────────────── */
+.lo-acts {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    opacity: 0; transition: opacity .15s;
+}
+.lo-row:hover .lo-acts { opacity: 1; }
+.lo-act {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 4px;
+    border: none; background: transparent; cursor: pointer;
+    font-size: .82rem; transition: background .12s, color .12s;
+    color: var(--text-muted-c, #64748b); text-decoration: none;
+}
+.lo-act-blue:hover  { background: rgba(59,130,246,.12); color: #2563eb; }
+.lo-act-amber:hover { background: rgba(217,119,6,.12);  color: #b45309; }
+.lo-act-grey:hover  { background: rgba(100,116,139,.12);color: #334155; }
+.lo-act-red:hover   { background: rgba(239,68,68,.12);  color: #dc2626; }
+</style>
 }
