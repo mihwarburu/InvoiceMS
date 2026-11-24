@@ -1,0 +1,216 @@
+@using InvoiceMS.Application.Constants
+@using InvoiceMS.Web.Helpers
+@{
+    var lang = System.Globalization.CultureInfo.CurrentCulture.Name;
+    var isAr = lang.StartsWith("ar");
+    ViewData["Title"] = isAr ? "فواتير الرمل" : "Sand Invoices";
+    string L(string en, string ar) => isAr ? ar : en;
+}
+
+<div class="acc-hero mb-5">
+    <div class="acc-hero-ico"><i class="bi bi-layers"></i></div>
+    <div>
+        <h2 class="mb-1 fw-bold">@L("Sand Invoices", "فواتير الرمل")</h2>
+        <p class="text-muted mb-0 small">
+            @L("Manage sand invoices, statements, receipts, payments, and reports",
+               "إدارة فواتير الرمل، كشوف الحسابات، سندات القبض والصرف، والتقارير")
+        </p>
+    </div>
+</div>
+
+<div class="row g-3">
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <a asp-controller="SandInvoices" asp-action="Index"
+           class="acc-card" style="--mc:#0a2947;--mc-bg:rgba(10,41,71,.08)">
+            <div class="acc-card-top">
+                <div class="acc-ico"><i class="bi bi-list-ul"></i></div>
+                <div>
+                    <div class="acc-title">@L("Sand Invoice List", "قائمة فواتير الرمل")</div>
+                    <div class="acc-sub">@L("All sand invoices", "جميع فواتير الرمل")</div>
+                </div>
+            </div>
+            <p class="acc-desc">@L("Browse, search, and manage all sand invoices.", "تصفح وبحث وإدارة جميع فواتير الرمل.")</p>
+            <div class="acc-open">@L("Open", "فتح") <i class="bi bi-arrow-right-short"></i></div>
+        </a>
+    </div>
+
+    @if (User.HasPermission(Permissions.Invoices.Add))
+    {
+    <div class="col-12 col-sm-6 col-lg-3">
+        <a asp-controller="SandInvoices" asp-action="Create"
+           class="acc-card" style="--mc:#16a34a;--mc-bg:rgba(22,163,74,.08)">
+            <div class="acc-card-top">
+                <div class="acc-ico"><i class="bi bi-plus-circle"></i></div>
+                <div>
+                    <div class="acc-title">@L("New Sand Invoice", "فاتورة رمل جديدة")</div>
+                    <div class="acc-sub">@L("Create invoice", "إنشاء فاتورة")</div>
+                </div>
+            </div>
+            <p class="acc-desc">@L("Create a new sand invoice for a client or carrier.", "إنشاء فاتورة رمل جديدة لعميل أو ناقل.")</p>
+            <div class="acc-open">@L("Open", "فتح") <i class="bi bi-arrow-right-short"></i></div>
+        </a>
+    </div>
+    }
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <a asp-controller="SandInvoices" asp-action="AccountStatement"
+           class="acc-card" style="--mc:#6366f1;--mc-bg:rgba(99,102,241,.08)">
+            <div class="acc-card-top">
+                <div class="acc-ico"><i class="bi bi-journal-text"></i></div>
+                <div>
+                    <div class="acc-title">@L("Sand Statement", "كشف حساب الرمل")</div>
+                    <div class="acc-sub">@L("Account balances", "أرصدة الحسابات")</div>
+                </div>
+            </div>
+            <p class="acc-desc">@L("View account statements for sand clients and carriers.", "عرض كشوف حسابات عملاء وناقلي الرمل.")</p>
+            <div class="acc-open">@L("Open", "فتح") <i class="bi bi-arrow-right-short"></i></div>
+        </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <a asp-controller="SandInvoices" asp-action="SandCustomerReceipts"
+           class="acc-card" style="--mc:#0891b2;--mc-bg:rgba(8,145,178,.08)">
+            <div class="acc-card-top">
+                <div class="acc-ico"><i class="bi bi-cash-coin"></i></div>
+                <div>
+                    <div class="acc-title">@L("Sand Cash Receipts", "سندات القبض — رمل")</div>
+                    <div class="acc-sub">@L("Client payments received", "مدفوعات العملاء")</div>
+                </div>
+            </div>
+            <p class="acc-desc">@L("Record and track payments received from sand clients.", "تسجيل ومتابعة المدفوعات الواردة من عملاء الرمل.")</p>
+            <div class="acc-open">@L("Open", "فتح") <i class="bi bi-arrow-right-short"></i></div>
+        </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <a asp-controller="SandInvoices" asp-action="SandCarrierPayments"
+           class="acc-card" style="--mc:#d97706;--mc-bg:rgba(217,119,6,.08)">
+            <div class="acc-card-top">
+                <div class="acc-ico"><i class="bi bi-credit-card"></i></div>
+                <div>
+                    <div class="acc-title">@L("Sand Carrier Payments", "سندات الصرف — رمل")</div>
+                    <div class="acc-sub">@L("Carrier payments made", "مدفوعات الناقلين")</div>
+                </div>
+            </div>
+            <p class="acc-desc">@L("Record and track payments made to sand carriers.", "تسجيل ومتابعة المدفوعات الصادرة لناقلي الرمل.")</p>
+            <div class="acc-open">@L("Open", "فتح") <i class="bi bi-arrow-right-short"></i></div>
+        </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <a asp-controller="Reports" asp-action="SandClientReport"
+           class="acc-card" style="--mc:#3b82f6;--mc-bg:rgba(59,130,246,.08)">
+            <div class="acc-card-top">
+                <div class="acc-ico"><i class="bi bi-person-badge"></i></div>
+                <div>
+                    <div class="acc-title">@L("Sand Client Report", "تقرير عميل الرمل")</div>
+                    <div class="acc-sub">@L("Grouped by client", "مجمع بالعميل")</div>
+                </div>
+            </div>
+            <p class="acc-desc">@L("Sand transactions grouped by client.", "معاملات الرمل مجمعة حسب العميل.")</p>
+            <div class="acc-open">@L("Open", "فتح") <i class="bi bi-arrow-right-short"></i></div>
+        </a>
+    </div>
+
+    <div class="col-12 col-sm-6 col-lg-3">
+        <a asp-controller="Reports" asp-action="SandCarrierReport"
+           class="acc-card" style="--mc:#f59e0b;--mc-bg:rgba(245,158,11,.08)">
+            <div class="acc-card-top">
+                <div class="acc-ico"><i class="bi bi-truck"></i></div>
+                <div>
+                    <div class="acc-title">@L("Sand Carrier Report", "تقرير ناقل الرمل")</div>
+                    <div class="acc-sub">@L("Grouped by carrier", "مجمع بالناقل")</div>
+                </div>
+            </div>
+            <p class="acc-desc">@L("Sand transactions grouped by carrier.", "معاملات الرمل مجمعة حسب الناقل.")</p>
+            <div class="acc-open">@L("Open", "فتح") <i class="bi bi-arrow-right-short"></i></div>
+        </a>
+    </div>
+
+</div>
+
+@section Scripts {
+<style>
+.acc-hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border-color, #e5e7eb);
+}
+.acc-hero-ico {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 6px;
+    background: rgba(10,41,71,.1);
+    color: #0a2947;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+.acc-card {
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    height: 100%;
+    border-radius: 6px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background: var(--bg-surface, #fff);
+    text-decoration: none;
+    color: inherit;
+    transition: transform .2s, box-shadow .2s, background .2s;
+}
+.acc-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 32px rgba(0,0,0,.09);
+    background: var(--mc-bg);
+    color: inherit;
+    text-decoration: none;
+}
+.acc-card-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.acc-ico {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: var(--mc-bg);
+    color: var(--mc);
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    transition: background .2s, color .2s;
+}
+.acc-card:hover .acc-ico { background: var(--mc); color: #fff; }
+.acc-title {
+    font-weight: 700;
+    font-size: .88rem;
+    line-height: 1.3;
+    color: var(--bs-body-color, #212529);
+}
+.acc-sub { font-size: .72rem; color: var(--text-muted-c, #6c757d); margin-top: 2px; }
+.acc-desc { font-size: .8rem; color: var(--text-muted-c, #6c757d); line-height: 1.55; margin: 0; flex: 1; }
+.acc-open {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1px;
+    margin-top: 16px;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--text-muted-c, #9ca3af);
+    transition: color .2s;
+}
+.acc-card:hover .acc-open { color: var(--mc); }
+.acc-open .bi { font-size: 1rem; }
+[dir="rtl"] .acc-open .bi-arrow-right-short { transform: scaleX(-1); }
+</style>
+}

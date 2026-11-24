@@ -59,6 +59,12 @@ public class SandInvoicesController : Controller
         _db                    = db;
     }
 
+    public IActionResult Hub()
+    {
+        if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();
+        return View();
+    }
+
     public async Task<IActionResult> Index(string? search, DateTime? from, DateTime? to, int page = 1)
     {
         if (!User.HasPermission(Permissions.Invoices.View)) return Forbid();

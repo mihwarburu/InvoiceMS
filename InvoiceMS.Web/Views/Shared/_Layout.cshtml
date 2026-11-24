@@ -213,6 +213,7 @@
             color: var(--sidebar-active-text) !important;
             font-weight: 600 !important;
         }
+        .sidebar-divider { border-color: rgba(255,255,255,0.12); margin: 4px 12px; }
 
         .sidebar-footer {
             padding: 14px 20px;
@@ -866,104 +867,64 @@
                 <i class="bi bi-speedometer2"></i> @(_isAr  ? "لوحة التحكم" : "Dashboard")
             </a>
             }
+            @if (User.HasPermission(Permissions.Reports.View))
+            {
+                var _rCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
+                var _rAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+                var _rActive = _rCtrl == "Reports" ||
+                               (_rCtrl == "Vouchers" && (_rAction == "CustomerBalances" || _rAction == "VendorBalances" || _rAction == "CarrierBalances"));
+                <a class="sidebar-link @(_rActive ? "active" : "")"
+                   asp-controller="Reports" asp-action="Hub">
+                    <i class="bi bi-bar-chart-line"></i>
+                    @(_isAr  ? "التقارير" : "Reports")
+                </a>
+            }
             @if (User.HasPermission(Permissions.Invoices.View))
             {
-            var _sandCtrl = ViewContext.RouteData.Values["controller"]?.ToString();
-            <div class="sidebar-dropdown @(_sandCtrl == "Invoices" ? "open" : "")">
-                <a class="sidebar-link has-submenu @(_sandCtrl == "Invoices" ? "active" : "")"
+            var _invCtrl          = ViewContext.RouteData.Values["controller"]?.ToString();
+            var _invAction        = ViewContext.RouteData.Values["action"]?.ToString();
+            var _isSandCtrl       = _invCtrl == "SandInvoices";
+            var _sandTypeQuery    = Context.Request.Query["InvoiceType"].ToString();
+            var _invOpen          = _invCtrl == "Invoices" || _isSandCtrl || _invCtrl == "LoadingOrders";
+            var _invActive        = _invOpen;
+            <div class="sidebar-dropdown @(_invOpen ? "open" : "")">
+                <a class="sidebar-link has-submenu @(_invActive ? "active" : "")"
                    href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
                     <i class="bi bi-receipt"></i>
                     @(_isAr  ? "الفواتير" : "Invoices")
                     <i class="bi bi-chevron-down sidebar-chevron"></i>
                 </a>
                 <div class="sidebar-submenu">
-                    <a class="sidebar-link sidebar-sublink @(_sandCtrl == "Invoices" && _invoiceTypeQuery == "Customer" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_invCtrl == "Invoices" && _invoiceTypeQuery == "Customer" ? "active" : "")"
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Customer">
                         <i class="bi bi-person-lines-fill"></i>
                         @(_isAr  ? "العملاء" : "Client")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_sandCtrl == "Invoices" && _invoiceTypeQuery == "Vendor" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_invCtrl == "Invoices" && _invoiceTypeQuery == "Vendor" ? "active" : "")"
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Vendor">
                         <i class="bi bi-shop"></i>
                         @(_isAr  ? "الموردون" : "Vendor")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_sandCtrl == "Invoices" && _invoiceTypeQuery == "Carrier" ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_invCtrl == "Invoices" && _invoiceTypeQuery == "Carrier" ? "active" : "")"
                        asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="Carrier">
                         <i class="bi bi-truck"></i>
                         @(_isAr  ? "الناقلون" : "Carrier")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_sandCtrl == "Invoices" && ViewContext.RouteData.Values["action"]?.ToString() == "EditHistory" ? "active" : "")"
-                       asp-controller="Invoices" asp-action="EditHistory">
-                        <i class="bi bi-clock-history"></i>
-                        @(_isAr  ? "سجل التعديلات" : "Edit History")
+                    <a class="sidebar-link sidebar-sublink @(_isSandCtrl ? "active" : "")"
+                       asp-controller="SandInvoices" asp-action="Hub">
+                        <i class="bi bi-layers"></i>
+                        @(_isAr  ? "فواتير الرمل" : "Sand Invoices")
                     </a>
+                    @if (User.HasPermission(Permissions.LoadingOrders.View))
+                    {
+                    <a class="sidebar-link sidebar-sublink @(_invCtrl == "LoadingOrders" ? "active" : "")"
+                       asp-controller="LoadingOrders" asp-action="Index">
+                        <i class="bi bi-clipboard-check"></i> @(_isAr  ? "أوامر التحميل" : "Loading Orders")
+                    </a>
+                    }
                 </div>
             </div>
             } @* end Invoices *@
-            @if (User.HasPermission(Permissions.Invoices.View))
-            {
-            var _isSandCtrl    = ViewContext.RouteData.Values["controller"]?.ToString() == "SandInvoices";
-            var _currentCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
-            var _sandTypeQuery = Context.Request.Query["InvoiceType"].ToString();
-            var _sandReportAction = ViewContext.RouteData.Values["action"]?.ToString();
-            var _sandOpen      = _isSandCtrl || (_currentCtrl == "Invoices" && (_sandTypeQuery == "SandCustomer" || _sandTypeQuery == "SandCarrier")) || (_isSandCtrl && _sandReportAction == "AccountStatement") || (_currentCtrl == "Reports" && (_sandReportAction == "SandClientReport" || _sandReportAction == "SandCarrierReport"));
-            <div class="sidebar-dropdown @(_sandOpen ? "open" : "")">
-                <a class="sidebar-link has-submenu @(_sandOpen ? "active" : "")"
-                   href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
-                    <i class="bi bi-layers"></i>
-                    @(_isAr  ? "فواتير الرمل" : "Sand Invoices")
-                    <i class="bi bi-chevron-down sidebar-chevron"></i>
-                </a>
-                <div class="sidebar-submenu">
-                    <a class="sidebar-link sidebar-sublink @(_isSandCtrl && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")"
-                       asp-controller="SandInvoices" asp-action="Index">
-                        <i class="bi bi-list-ul"></i>
-                        @(_isAr  ? "قائمة فواتير الرمل" : "Sand Invoice List")
-                    </a>
-                    @if (User.HasPermission(Permissions.Invoices.Add))
-                    {
-                    <a class="sidebar-link sidebar-sublink @(_isSandCtrl && ViewContext.RouteData.Values["action"]?.ToString() == "Create" ? "active" : "")"
-                       asp-controller="SandInvoices" asp-action="Create">
-                        <i class="bi bi-plus-circle"></i>
-                        @(_isAr  ? "فاتورة رمل جديدة" : "New Sand Invoice")
-                    </a>
-                    }
-                    @* <a class="sidebar-link sidebar-sublink @(_currentCtrl == "Invoices" && _sandTypeQuery == "SandCustomer" ? "active" : "")"
-                       asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="SandCustomer">
-                        <i class="bi bi-folder2"></i>
-                        @(_isAr  ? "عملاء الرمل" : "Sand Clients")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_currentCtrl == "Invoices" && _sandTypeQuery == "SandCarrier" ? "active" : "")"
-                       asp-controller="Invoices" asp-action="Index" asp-route-InvoiceType="SandCarrier">
-                        <i class="bi bi-folder2"></i>
-                        @(_isAr  ? "ناقلو الرمل" : "Sand Carriers")
-                    </a> *@
-                    <a class="sidebar-link sidebar-sublink @(_isSandCtrl && ViewContext.RouteData.Values["action"]?.ToString() == "AccountStatement" ? "active" : "")"
-                       asp-controller="SandInvoices" asp-action="AccountStatement">
-                        <i class="bi bi-journal-text"></i>
-                        @(_isAr  ? "كشف حساب الرمل" : "Sand Statement")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_isSandCtrl && ViewContext.RouteData.Values["action"]?.ToString() == "SandCustomerReceipts" ? "active" : "")"
-                       asp-controller="SandInvoices" asp-action="SandCustomerReceipts">
-                        <i class="bi bi-cash-coin"></i>
-                        @(_isAr  ? "سندات القبض — رمل" : "Sand Cash Receipts")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_isSandCtrl && ViewContext.RouteData.Values["action"]?.ToString() == "SandCarrierPayments" ? "active" : "")"
-                       asp-controller="SandInvoices" asp-action="SandCarrierPayments">
-                        <i class="bi bi-credit-card"></i>
-                        @(_isAr  ? "سندات الصرف — رمل" : "Sand Carrier Payments")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_currentCtrl == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "SandClientReport" ? "active" : "")"
-                       asp-controller="Reports" asp-action="SandClientReport">
-                        <i class="bi bi-bar-chart text-warning"></i> @(_isAr  ? "تقرير عميل الرمل" : "Sand Client Report")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_currentCtrl == "Reports" && ViewContext.RouteData.Values["action"]?.ToString() == "SandCarrierReport" ? "active" : "")"
-                       asp-controller="Reports" asp-action="SandCarrierReport">
-                        <i class="bi bi-bar-chart text-warning"></i> @(_isAr  ? "تقرير ناقل الرمل" : "Sand Carrier Report")
-                    </a>
-                </div>
-            </div>
-            } @* end Sand Invoices *@
             @if (_isLoadingOrdersOnly)
             {
                 <div class="sidebar-section-label">@(_isAr  ? "العمليات" : "Operations")</div>
@@ -989,14 +950,10 @@
                        asp-controller="Vouchers" asp-action="Index">
                         <i class="bi bi-file-earmark-check me-1"></i>@(_isAr  ? "سندات التسليم" : "Delivery Notes")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Receipts"  ? "active" : "")"
+                    @* <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Receipts"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="Receipts">
                         <i class="bi bi-cash-coin me-1"></i>@(_isAr  ? "سندات القبض" : "Cash Receipts")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Account"  ? "active" : "")"
-                       asp-controller="Vouchers" asp-action="Account">
-                        <i class="bi bi-journal-bookmark me-1"></i>@(_isAr  ? "كشف حساب العملاء" : "Account Statement")
-                    </a>
+                    </a> *@
                     <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr  ? "الموردون" : "Vendors")</div>
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorIndex"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="VendorIndex">
@@ -1006,10 +963,6 @@
                        asp-controller="Vouchers" asp-action="VendorPayments">
                         <i class="bi bi-credit-card me-1"></i>@(_isAr  ? "سندات الصرف" : "Payment Vouchers")
                     </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorAccount"  ? "active" : "")"
-                       asp-controller="Vouchers" asp-action="VendorAccount">
-                        <i class="bi bi-journal-bookmark me-1"></i>@(_isAr  ? "كشف حساب الموردين" : "Vendor Statement")
-                    </a>
                     <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr  ? "الناقلون" : "Carriers")</div>
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierIndex"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CarrierIndex">
@@ -1018,10 +971,6 @@
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierPayments"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="CarrierPayments">
                         <i class="bi bi-credit-card me-1"></i>@(_isAr  ? "سندات صرف الناقل" : "Carrier Payments")
-                    </a>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "CarrierAccount"  ? "active" : "")"
-                       asp-controller="Vouchers" asp-action="CarrierAccount">
-                        <i class="bi bi-journal-bookmark me-1"></i>@(_isAr  ? "كشف حساب الناقلين" : "Carrier Statement")
                     </a>
                     <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr  ? "البنوك" : "Banks")</div>
                      <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "BankAccount"  ? "active" : "")"
@@ -1119,14 +1068,6 @@
                         </a>
                         }
 
-                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"] ? .ToString() == "LoadingOrders" && ViewContext.RouteData.Values["action"]?.ToString() != "Reconcile" ? "active" : "")"
-                           asp-controller="LoadingOrders" asp-action="Index">
-                            <i class="bi bi-clipboard-check"></i> @(_isAr  ? "أوامر التحميل" : "Loading Orders")
-                        </a>
-                        <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["action"] ? .ToString() == "Reconcile" ? "active" : "")"
-                           asp-controller="LoadingOrders" asp-action="Reconcile">
-                            <i class="bi bi-arrow-left-right"></i> @(_isAr  ? "مطابقة الفواتير" : "Reconciliation")
-                        </a>
                         @if (User.HasPermission(Permissions.BreakEven.View))
                         {
                         <a class="sidebar-link sidebar-sublink @(ViewContext.RouteData.Values["controller"] ? .ToString() == "BreakEven" ? "active" : "")"
@@ -1168,18 +1109,6 @@
                 </a>
             }
             *@
-            @if (User.HasPermission(Permissions.Reports.View))
-            {
-                var _rCtrl   = ViewContext.RouteData.Values["controller"]?.ToString();
-                var _rAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
-                var _rActive = _rCtrl == "Reports" ||
-                               (_rCtrl == "Vouchers" && (_rAction == "CustomerBalances" || _rAction == "VendorBalances" || _rAction == "CarrierBalances"));
-                <a class="sidebar-link @(_rActive ? "active" : "")"
-                   asp-controller="Reports" asp-action="Hub">
-                    <i class="bi bi-bar-chart-line"></i>
-                    @(_isAr  ? "التقارير" : "Reports")
-                </a>
-            } @* end Reports *@
             @if (User.HasPermission(Permissions.DailyReports.View))
             {
             <a class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "DailyReports" ? "active" : "")"
