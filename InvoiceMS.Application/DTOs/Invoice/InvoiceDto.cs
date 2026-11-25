@@ -21,6 +21,7 @@ public class InvoiceDto
                 MaterialType.ThreeSixteenths => "3/16",
                 MaterialType.Sand            => isAr ? "رمل" : "Sand",
                 MaterialType.Block           => isAr ? "بلوك" : "Block",
+                MaterialType.Subbase         => "صب بيز",
                 _                            => MaterialType.ToString()
             };
         }

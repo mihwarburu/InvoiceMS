@@ -1115,7 +1115,7 @@ public class VouchersController : Controller
 
     private const int CarrierIndexPageSize = 20;
 
-    public async Task<IActionResult> CarrierIndex(Guid? carrierId, DateTime? dateFrom, DateTime? dateTo, int page = 1)
+    public async Task<IActionResult> CarrierIndex(Guid? carrierId, DateTime? dateFrom, DateTime? dateTo, string? materialType = null, int page = 1)
     {
         if (!User.HasPermission(Permissions.Vouchers.View)) return Forbid();
         var carriers = await _carrierService.GetAllAsync();
@@ -1123,14 +1123,18 @@ public class VouchersController : Controller
         ViewBag.SelectedCarrierId = carrierId;
         ViewBag.DateFrom          = dateFrom;
         ViewBag.DateTo            = dateTo;
+        ViewBag.MaterialType      = materialType;
         ViewBag.SelectedCarrier   = carrierId.HasValue ? carriers.FirstOrDefault(c => c.Id == carrierId) : null;
+
+        MaterialType? parsedMt = Enum.TryParse<MaterialType>(materialType, out var mt) ? mt : null;
 
         var all = await _invoiceService.GetAllAsync(new InvoiceFilterDto
         {
-            CarrierId   = carrierId,
-            InvoiceType = InvoiceType.Carrier,
-            DateFrom    = dateFrom,
-            DateTo      = dateTo
+            CarrierId    = carrierId,
+            InvoiceType  = InvoiceType.Carrier,
+            DateFrom     = dateFrom,
+            DateTo       = dateTo,
+            MaterialType = parsedMt
         });
 
         ViewBag.TotalWeight    = all.Sum(i => i.Weight);

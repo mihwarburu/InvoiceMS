@@ -19,11 +19,13 @@
     var totalCount     = (int)(ViewBag.TotalCount ?? 0);
     ViewBag.PaginationController = "Vouchers";
     ViewBag.PaginationAction     = "CarrierIndex";
+    var selMaterialType = ViewBag.MaterialType as string;
     ViewBag.PaginationRoute      = new Dictionary<string, string?>
     {
-        ["carrierId"] = (ViewBag.SelectedCarrierId as Guid?)?.ToString(),
-        ["dateFrom"]  = (ViewBag.DateFrom as DateTime?)?.ToString("yyyy-MM-dd"),
-        ["dateTo"]    = (ViewBag.DateTo   as DateTime?)?.ToString("yyyy-MM-dd")
+        ["carrierId"]    = (ViewBag.SelectedCarrierId as Guid?)?.ToString(),
+        ["dateFrom"]     = (ViewBag.DateFrom as DateTime?)?.ToString("yyyy-MM-dd"),
+        ["dateTo"]       = (ViewBag.DateTo   as DateTime?)?.ToString("yyyy-MM-dd"),
+        ["materialType"] = selMaterialType
     };
 }
 
@@ -38,7 +40,7 @@
 <div class="card mb-4">
     <div class="card-body">
         <form method="get" class="row g-3 align-items-end">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <label class="form-label fw-semibold">@(isAr  ? "الناقل" : "Carrier")</label>
                 <select name="carrierId" class="form-select">
                     <option value="">— @(isAr  ? "اختر الناقل" : "Select a carrier") —</option>
@@ -51,12 +53,24 @@
                     }
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">@(isAr ? "المادة" : "Material")</label>
+                <select name="materialType" class="form-select">
+                    <option value="">@(isAr ? "— الكل —" : "— All —")</option>
+                    <option value="ThreeFourths"    selected="@(selMaterialType == "ThreeFourths")">3/4</option>
+                    <option value="ThreeEighths"    selected="@(selMaterialType == "ThreeEighths")">3/8</option>
+                    <option value="ThreeSixteenths" selected="@(selMaterialType == "ThreeSixteenths")">3/16</option>
+                    <option value="Sand"            selected="@(selMaterialType == "Sand")">@(isAr ? "رمل" : "Sand")</option>
+                    <option value="Subbase"         selected="@(selMaterialType == "Subbase")">@(isAr ? "صب بيز" : "Subbase")</option>
+                    <option value="Diesel"          selected="@(selMaterialType == "Diesel")">@(isAr ? "ديزل" : "Diesel")</option>
+                </select>
+            </div>
+            <div class="col-md-2">
                 <label class="form-label fw-semibold">@(isAr  ? "من" : "Date From")</label>
                 <input type="date" name="dateFrom" class="form-control"
                        value="@(dateFrom?.ToString("yyyy-MM-dd") ?? "")" />
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label fw-semibold">@(isAr  ? "إلى" : "Date To")</label>
                 <input type="date" name="dateTo" class="form-control"
                        value="@(dateTo?.ToString("yyyy-MM-dd") ?? "")" />

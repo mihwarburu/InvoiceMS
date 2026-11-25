@@ -19,6 +19,9 @@
     var companyNameEn = ViewBag.CompanyNameEn as string ?? "";
     var companyTax = ViewBag.CompanyTax as string ?? "";
     var companyName = isAr ? companyNameAr : companyNameEn;
+    var pgTotal = (int)(ViewBag.TotalPages ?? 1);
+    var pgCur   = (int)(ViewBag.Page       ?? 1);
+    var pgCount = (int)(ViewBag.TotalCount ?? 0);
 }
 
 <div class="d-flex align-items-center mb-4 gap-3 flex-wrap no-print">
@@ -236,7 +239,7 @@
 
                     <tbody>
                         @{
-                            var rowNum = 0;
+                            var rowNum = (int)(ViewBag.FirstRowNum ?? 1) - 1;
                         }
                         @foreach (var entry in Model)
                         {
@@ -332,6 +335,47 @@
             </div>
         
         /////////////////////////end of table
+
+        @* ── Pagination ──────────────────────────────────────────────────── *@
+        @if (pgTotal > 1)
+        {
+            <div class="d-flex flex-column align-items-center gap-2 mt-3 no-print">
+                <div style="font-size:.82rem;color:var(--text-secondary,#64748b)">
+                    @(isAr
+                        ? $"الصفحة {pgCur} من {pgTotal} — {pgCount} سجل"
+                        : $"Page {pgCur} of {pgTotal} — {pgCount} entries")
+                </div>
+                <div class="d-flex gap-1 flex-wrap justify-content-center">
+                    @if (pgCur > 1)
+                    {
+                        <a asp-action="CarrierAccount"
+                           asp-route-carrierId="@selCarrierId"
+                           asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))"
+                           asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+                           asp-route-page="@(pgCur - 1)"
+                           class="ca-page-btn">@(isAr ? "السابق" : "Prev")</a>
+                    }
+                    @for (int p = Math.Max(1, pgCur - 2); p <= Math.Min(pgTotal, pgCur + 2); p++)
+                    {
+                        <a asp-action="CarrierAccount"
+                           asp-route-carrierId="@selCarrierId"
+                           asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))"
+                           asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+                           asp-route-page="@p"
+                           class="ca-page-btn @(p == pgCur ? "ca-page-btn-active" : "")">@p</a>
+                    }
+                    @if (pgCur < pgTotal)
+                    {
+                        <a asp-action="CarrierAccount"
+                           asp-route-carrierId="@selCarrierId"
+                           asp-route-dateFrom="@(dateFrom?.ToString("yyyy-MM-dd"))"
+                           asp-route-dateTo="@(dateTo?.ToString("yyyy-MM-dd"))"
+                           asp-route-page="@(pgCur + 1)"
+                           class="ca-page-btn">@(isAr ? "التالي" : "Next")</a>
+                    }
+                </div>
+            </div>
+        }
         }
     }
 else
@@ -352,6 +396,18 @@ else
         .print-only {
             display: none;
         }
+
+        /* ── Pagination ─────────────────────────────────────────────────────── */
+        .ca-page-btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 32px; height: 32px; padding: 0 10px; border-radius: 4px;
+            border: 1px solid var(--border-color, #e5e7eb);
+            background: var(--bg-surface, #fff); color: var(--text-primary, #1e293b);
+            font-size: .8rem; font-weight: 600; text-decoration: none;
+            transition: background .15s;
+        }
+        .ca-page-btn:hover { background: var(--bg-surface-muted, #f1f5f9); text-decoration: none; color: var(--text-primary, #1e293b); }
+        .ca-page-btn-active { background: var(--text-primary, #1e293b) !important; color: #fff !important; border-color: var(--text-primary, #1e293b); }
 
         .summary-card {
             min-height: 126px;
