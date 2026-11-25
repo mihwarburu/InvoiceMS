@@ -73,7 +73,7 @@
                             : user.Email[0].ToString().ToUpper();
                         var avatarBg = user.IsSuperAdmin ? "#7c3aed"
                                      : user.IsAdmin      ? "var(--clr-admin, #7c3aed)"
-                                                         : "var(--sidebar-active-bg, #0a2947)";
+                                                         : "var(--sidebar-active-bg, #1e293b)";
                         var targetProtected = user.IsSuperAdmin && !currentIsSuperAdmin;
 
                         string rowClass = user.IsPendingApproval ? "usr-row-pending"
@@ -233,7 +233,7 @@
 .usr-page-ico {
     display: inline-flex; align-items: center; justify-content: center;
     width: 36px; height: 36px; border-radius: 4px;
-    background: rgba(10,41,71,.1); color: var(--text-primary, #0a2947);
+    background: rgba(10,41,71,.1); color: var(--text-primary, #1e293b);
     font-size: 1.1rem; flex-shrink: 0;
 }
 
@@ -243,7 +243,7 @@
     padding: 5px 12px; border-radius: 4px; font-size: .82rem; font-weight: 600;
     border: 1px solid var(--border-color, #e5e7eb);
     background: var(--bg-surface, #fff);
-    color: var(--text-primary, #0a2947);
+    color: var(--text-primary, #1e293b);
 }
 .usr-stat-label { font-weight: 400; opacity: .7; }
 .usr-stat-green { background: rgba(16,185,129,.08); border-color: rgba(16,185,129,.25); color: #059669; }
@@ -259,7 +259,7 @@
 }
 .usr-avatar-initials {
     position: absolute; inset: 0; border-radius: 50%;
-    background: var(--av-bg, #0a2947);
+    background: var(--av-bg, #1e293b);
     display: flex; align-items: center; justify-content: center;
     color: #fff; font-weight: 700; font-size: 14px; z-index: 0;
 }
@@ -284,7 +284,7 @@
     white-space: nowrap;
     background: var(--bg-surface-muted, #f1f5f9);
     border: 1px solid var(--border-color, #e2e8f0);
-    color: var(--text-primary, #0a2947);
+    color: var(--text-primary, #1e293b);
 }
 .usr-badge-green  { background: rgba(16,185,129,.10); border-color: rgba(16,185,129,.3); color: #059669; }
 .usr-badge-red    { background: rgba(239,68,68,.10);  border-color: rgba(239,68,68,.3);  color: #dc2626; }
@@ -307,7 +307,7 @@
     cursor: pointer; font-size: .85rem; padding: 0;
     text-decoration: none; transition: all .15s;
 }
-.usr-act:hover         { background: var(--bg-surface-muted, #f1f5f9); border-color: var(--border-color); color: var(--text-primary, #0a2947); }
+.usr-act:hover         { background: var(--bg-surface-muted, #f1f5f9); border-color: var(--border-color); color: var(--text-primary, #1e293b); }
 .usr-act-blue:hover    { background: rgba(59,130,246,.1);  border-color: rgba(59,130,246,.35);  color: #3b82f6; }
 .usr-act-green:hover   { background: rgba(16,185,129,.1);  border-color: rgba(16,185,129,.35);  color: #059669; }
 .usr-act-red:hover     { background: rgba(239,68,68,.1);   border-color: rgba(239,68,68,.35);   color: #ef4444; }

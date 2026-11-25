@@ -14,7 +14,7 @@
         : Model.Email[0].ToString().ToUpper();
     var avatarBg  = Model.IsSuperAdmin ? "#7c3aed"
                   : Model.IsAdmin      ? "var(--clr-admin, #7c3aed)"
-                                       : "var(--sidebar-active-bg, #0a2947)";
+                                       : "var(--sidebar-active-bg, #1e293b)";
 }
 
 <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
@@ -273,7 +273,7 @@ document.querySelectorAll('.edit-toggle-opt input').forEach(function(radio) {
     padding: 6px 14px; border-radius: 4px;
     border: 1px solid var(--border-color, #e5e7eb);
     background: var(--bg-surface, #fff);
-    color: var(--text-primary, #0a2947);
+    color: var(--text-primary, #1e293b);
     font-size: .82rem; font-weight: 600; text-decoration: none;
     transition: background .15s, box-shadow .15s;
     white-space: nowrap;
@@ -281,14 +281,14 @@ document.querySelectorAll('.edit-toggle-opt input').forEach(function(radio) {
 .edit-back-btn:hover {
     background: var(--bg-surface-muted, #f1f5f9);
     box-shadow: 0 2px 8px rgba(0,0,0,.07);
-    color: var(--text-primary, #0a2947);
+    color: var(--text-primary, #1e293b);
     text-decoration: none;
 }
 
 /* ── Header avatar (small, in page title) ────────────────────────────────── */
 .edit-hd-avatar {
     width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
-    background: var(--av-bg, #0a2947);
+    background: var(--av-bg, #1e293b);
     display: flex; align-items: center; justify-content: center;
     color: #fff; font-weight: 700; font-size: 16px;
 }
@@ -329,7 +329,7 @@ document.querySelectorAll('.edit-toggle-opt input').forEach(function(radio) {
 .edit-avatar-cam {
     position: absolute; bottom: 0; inset-inline-end: 0; z-index: 2;
     width: 26px; height: 26px; border-radius: 50%;
-    background: var(--text-primary, #0a2947); color: #fff;
+    background: var(--text-primary, #1e293b); color: #fff;
     display: flex; align-items: center; justify-content: center;
     font-size: .7rem; cursor: pointer; border: 2px solid #fff;
     transition: transform .15s;
@@ -339,7 +339,7 @@ document.querySelectorAll('.edit-toggle-opt input').forEach(function(radio) {
 /* ── Form label ──────────────────────────────────────────────────────────── */
 .edit-label {
     display: block; font-size: .82rem; font-weight: 600;
-    color: var(--text-primary, #0a2947); margin-bottom: 5px;
+    color: var(--text-primary, #1e293b); margin-bottom: 5px;
 }
 
 /* ── Role pill (SuperAdmin read-only) ────────────────────────────────────── */
@@ -364,12 +364,12 @@ document.querySelectorAll('.edit-toggle-opt input').forEach(function(radio) {
 }
 .edit-toggle-opt input[type="radio"] { display: none; }
 .edit-toggle-opt:hover {
-    border-color: #0a2947; color: #0a2947;
+    border-color: #1e293b; color: #1e293b;
     background: rgba(10,41,71,.05);
 }
 .edit-toggle-opt.active {
-    border-color: #0a2947; background: rgba(10,41,71,.08);
-    color: var(--text-primary, #0a2947); font-weight: 600;
+    border-color: #1e293b; background: rgba(10,41,71,.08);
+    color: var(--text-primary, #1e293b); font-weight: 600;
 }
 .edit-toggle-opt.active.active-green {
     border-color: rgba(16,185,129,.5); background: rgba(16,185,129,.1); color: #059669;
@@ -388,13 +388,13 @@ document.querySelectorAll('.edit-toggle-opt input').forEach(function(radio) {
     transition: all .15s;
 }
 .perm-ctrl-btn:hover {
-    background: var(--bg-surface-muted); color: var(--text-primary, #0a2947);
-    border-color: #0a2947;
+    background: var(--bg-surface-muted); color: var(--text-primary, #1e293b);
+    border-color: #1e293b;
 }
 .perm-table { font-size: .83rem; }
 .perm-module-col { width: 38%; }
 .perm-op-col     { min-width: 64px; }
-.perm-module-name { font-weight: 600; color: var(--text-primary, #0a2947); padding-inline-start: 16px; }
+.perm-module-name { font-weight: 600; color: var(--text-primary, #1e293b); padding-inline-start: 16px; }
 
 /* Custom checkbox */
 .perm-chk-wrap {
@@ -410,8 +410,8 @@ document.querySelectorAll('.edit-toggle-opt input').forEach(function(radio) {
     transition: all .15s;
 }
 .perm-chk-wrap input:checked ~ .perm-chk-box {
-    background: var(--text-primary, #0a2947);
-    border-color: var(--text-primary, #0a2947);
+    background: var(--text-primary, #1e293b);
+    border-color: var(--text-primary, #1e293b);
 }
 .perm-chk-wrap input:checked ~ .perm-chk-box::after {
     content: '';

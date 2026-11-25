@@ -253,7 +253,7 @@ else
     @if (totalPages > 1)
     {
         <div class="d-flex flex-column align-items-center gap-2 mt-4">
-            <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
+            <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#1e293b;border:1px solid #b8cfe0;font-size:.82rem;">
                 @if (isAr)
                 { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
                 else
@@ -311,7 +311,7 @@ function toggleBankField(rowId, method) {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 5px 14px; border-radius: 4px; font-size: .82rem; font-weight: 600;
     border: 1px solid var(--border-color, #e5e7eb);
-    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #1e293b);
 }
 
 /* ── Filter bar ──────────────────────────────────────────────────────────── */
@@ -327,12 +327,12 @@ function toggleBankField(rowId, method) {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 7px 16px; border-radius: 4px; font-size: .82rem; font-weight: 600;
     border: 1px solid var(--border-color, #e5e7eb);
-    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #1e293b);
     text-decoration: none; cursor: pointer; white-space: nowrap;
     transition: background .15s, box-shadow .15s;
 }
-.cp-filter-btn:hover { background: var(--bg-surface-muted, #f1f5f9); color: var(--text-primary, #0a2947); text-decoration: none; }
-.cp-filter-btn-primary { background: var(--text-primary, #0a2947); color: #fff; border-color: var(--text-primary, #0a2947); }
+.cp-filter-btn:hover { background: var(--bg-surface-muted, #f1f5f9); color: var(--text-primary, #1e293b); text-decoration: none; }
+.cp-filter-btn-primary { background: var(--text-primary, #1e293b); color: #fff; border-color: var(--text-primary, #1e293b); }
 .cp-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
 
 /* ── New payment form card ───────────────────────────────────────────────── */
@@ -351,7 +351,7 @@ function toggleBankField(rowId, method) {
     background: rgba(6,182,212,.15); color: #0891b2;
     display: flex; align-items: center; justify-content: center; font-size: .95rem;
 }
-.cp-form-title { font-weight: 700; font-size: .9rem; color: var(--text-primary, #0a2947); }
+.cp-form-title { font-weight: 700; font-size: .9rem; color: var(--text-primary, #1e293b); }
 .cp-form-sub   { font-size: .75rem; color: var(--text-muted-c, #64748b); margin-top: 1px; }
 .cp-form-body  { padding: 18px; }
 
@@ -383,7 +383,7 @@ function toggleBankField(rowId, method) {
 .cp-amount-input {
     border: none; outline: none; background: transparent;
     width: 100%; padding: 5px 9px; font-size: .88rem; font-weight: 600;
-    color: var(--text-primary, #0a2947);
+    color: var(--text-primary, #1e293b);
 }
 .cp-amount-input::-webkit-inner-spin-button,
 .cp-amount-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -392,7 +392,7 @@ function toggleBankField(rowId, method) {
 .cp-save-btn {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 7px 20px; border-radius: 4px; font-size: .86rem; font-weight: 600;
-    background: var(--text-primary, #0a2947); color: #fff; border: none; cursor: pointer;
+    background: var(--text-primary, #1e293b); color: #fff; border: none; cursor: pointer;
     transition: background .15s, box-shadow .15s;
 }
 .cp-save-btn:hover { background: #0d3560; box-shadow: 0 4px 12px rgba(10,41,71,.3); }
@@ -417,10 +417,10 @@ function toggleBankField(rowId, method) {
     display: flex; align-items: center; justify-content: center;
     font-weight: 700; font-size: .78rem;
 }
-.cp-carrier-name { font-weight: 600; font-size: .9rem; color: var(--text-primary, #0a2947); }
+.cp-carrier-name { font-weight: 600; font-size: .9rem; color: var(--text-primary, #1e293b); }
 
 /* ── Table ───────────────────────────────────────────────────────────────── */
-.cp-table-title { font-size: .84rem; font-weight: 600; color: var(--text-primary, #0a2947); }
+.cp-table-title { font-size: .84rem; font-weight: 600; color: var(--text-primary, #1e293b); }
 .cp-table       { font-size: .84rem; }
 
 .cp-ref-num {
@@ -438,7 +438,7 @@ function toggleBankField(rowId, method) {
     display: flex; align-items: center; justify-content: center;
     font-weight: 700; font-size: .7rem;
 }
-.cp-carrier-cell { font-weight: 500; color: var(--text-primary, #0a2947); }
+.cp-carrier-cell { font-weight: 500; color: var(--text-primary, #1e293b); }
 
 /* Payment method badges */
 .cp-method-badge {
@@ -450,7 +450,7 @@ function toggleBankField(rowId, method) {
 .cp-method-bank { background: rgba(59,130,246,.1);  border-color: rgba(59,130,246,.3);  color: #2563eb; }
 .cp-bank-sub    { font-size: .72rem; color: var(--text-muted-c, #64748b); padding-inline-start: 2px; }
 
-.cp-amount { font-weight: 700; color: var(--text-primary, #0a2947); font-variant-numeric: tabular-nums; }
+.cp-amount { font-weight: 700; color: var(--text-primary, #1e293b); font-variant-numeric: tabular-nums; }
 
 /* Table footer */
 .cp-tfoot     { background: var(--bg-surface-muted, #f8fafc) !important; }

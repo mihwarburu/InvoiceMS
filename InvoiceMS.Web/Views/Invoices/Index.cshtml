@@ -287,7 +287,7 @@
 @if (totalPages > 1)
 {
     <div class="d-flex flex-column align-items-center gap-2 mt-4">
-        <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
+        <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#1e293b;border:1px solid #b8cfe0;font-size:.82rem;">
             @if (isAr)
             { @($"عرض {Math.Min((page - 1) * 20 + 1, totalCount)}–{Math.Min(page * 20, totalCount)} من {totalCount}") }
             else
@@ -347,23 +347,23 @@
     display: inline-flex; align-items: center; gap: 5px;
     padding: 6px 14px; border-radius: 4px;
     border: 1px solid #e5e7eb;
-    background: #fff; color: #0a2947;
+    background: #fff; color: #1e293b;
     font-size: .8rem; font-weight: 600; text-decoration: none;
     cursor: pointer; white-space: nowrap;
     transition: background .15s, box-shadow .15s, transform .15s;
 }
 .id-chip:hover {
     background: rgba(10,41,71,.06); box-shadow: 0 3px 10px rgba(0,0,0,.08);
-    transform: translateY(-1px); color: #0a2947; text-decoration: none;
+    transform: translateY(-1px); color: #1e293b; text-decoration: none;
 }
 .id-chip-muted { color: #64748b; }
-.id-chip-muted:hover { color: #0a2947; }
+.id-chip-muted:hover { color: #1e293b; }
 
 /* ── Page header ─────────────────────────────────────────────────────────── */
 .inv-page-ico {
     display: inline-flex; align-items: center; justify-content: center;
     width: 42px; height: 42px; border-radius: 4px; flex-shrink: 0;
-    background: rgba(10,41,71,.1); color: var(--text-primary, #0a2947);
+    background: rgba(10,41,71,.1); color: var(--text-primary, #1e293b);
     font-size: 1.2rem;
 }
 .inv-page-sub  { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
@@ -371,19 +371,19 @@
     display: inline-flex; align-items: center; gap: 5px;
     padding: 5px 14px; border-radius: 4px; font-size: .82rem; font-weight: 600;
     border: 1px solid var(--border-color, #e5e7eb);
-    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #1e293b);
 }
 
 /* ── Summary cards ───────────────────────────────────────────────────────── */
 .inv-summary-ico {
     width: 48px; height: 48px; border-radius: 4px; flex-shrink: 0;
-    background: rgba(10,41,71,.08); color: #0a2947;
+    background: rgba(10,41,71,.08); color: #1e293b;
     display: flex; align-items: center; justify-content: center;
     font-size: 1.3rem;
 }
 .inv-summary-label { font-size: .78rem; font-weight: 600; color: var(--text-muted-c, #64748b); margin-bottom: 2px; }
 .inv-summary-sub   { font-size: .75rem; color: var(--text-muted-c, #94a3b8); margin-bottom: 4px; }
-.inv-summary-val   { font-size: 1.5rem; font-weight: 700; color: var(--text-primary, #0a2947); line-height: 1; }
+.inv-summary-val   { font-size: 1.5rem; font-weight: 700; color: var(--text-primary, #1e293b); line-height: 1; }
 .inv-summary-unit  { font-size: .9rem; font-weight: 400; color: var(--text-muted-c, #64748b); margin-inline-start: 4px; }
 
 /* ── Filter bar ──────────────────────────────────────────────────────────── */
@@ -399,23 +399,23 @@
     display: inline-flex; align-items: center; gap: 5px;
     padding: 6px 12px; border-radius: 4px; font-size: .82rem; font-weight: 600;
     border: 1px solid var(--border-color, #e5e7eb);
-    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #1e293b);
     text-decoration: none; cursor: pointer; white-space: nowrap;
     transition: background .15s, box-shadow .15s;
 }
 .inv-filter-btn:hover {
     background: var(--bg-surface-muted, #f1f5f9);
     box-shadow: 0 2px 6px rgba(0,0,0,.07);
-    color: var(--text-primary, #0a2947);
+    color: var(--text-primary, #1e293b);
 }
 .inv-filter-btn-primary {
-    background: var(--text-primary, #0a2947); color: #fff;
-    border-color: var(--text-primary, #0a2947);
+    background: var(--text-primary, #1e293b); color: #fff;
+    border-color: var(--text-primary, #1e293b);
 }
 .inv-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
 
 /* ── Table card header ───────────────────────────────────────────────────── */
-.inv-table-title { font-size: .84rem; font-weight: 600; color: var(--text-primary, #0a2947); }
+.inv-table-title { font-size: .84rem; font-weight: 600; color: var(--text-primary, #1e293b); }
 .inv-sort-btn {
     display: inline-flex; align-items: center; justify-content: center;
     width: 30px; height: 30px; border-radius: 4px;
@@ -423,7 +423,7 @@
     background: var(--bg-surface, #fff); color: var(--text-muted-c, #64748b);
     cursor: pointer; font-size: .9rem; transition: background .15s;
 }
-.inv-sort-btn:hover { background: var(--bg-surface-muted, #f1f5f9); color: var(--text-primary, #0a2947); }
+.inv-sort-btn:hover { background: var(--bg-surface-muted, #f1f5f9); color: var(--text-primary, #1e293b); }
 
 /* ── Table ───────────────────────────────────────────────────────────────── */
 .inv-table        { font-size: .84rem; }

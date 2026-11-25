@@ -330,7 +330,7 @@
     @if (totalPages > 1)
     {
         <div class="d-flex flex-column align-items-center gap-2 mt-4 d-print-none">
-            <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#0a2947;border:1px solid #b8cfe0;font-size:.82rem;">
+            <span class="fw-normal px-3 py-1 rounded-pill" style="background:#e8eef5;color:#1e293b;border:1px solid #b8cfe0;font-size:.82rem;">
                 @if (isAr)
                 { @($"عرض {((page-1)*20)+1}–{Math.Min(page*20,totalRows)} من {totalRows} حركة") }
                 else
@@ -390,7 +390,7 @@ else
     <div class="card border-0 shadow-sm">
         <div class="card-body text-center py-5">
             <div style="width:60px;height:60px;border-radius:50%;background:rgba(10,41,71,.08);display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
-                <i class="bi bi-book-half" style="font-size:1.6rem;color:#0a2947;opacity:.5"></i>
+                <i class="bi bi-book-half" style="font-size:1.6rem;color:#1e293b;opacity:.5"></i>
             </div>
             <div style="font-size:.9rem;color:#64748b">
                 @(isAr ? "اختر حساباً وحدد الفترة الزمنية لعرض الدفتر" : "Select an account and date range to view the ledger")
@@ -419,7 +419,7 @@ else
 .gl-page-ico {
     display: inline-flex; align-items: center; justify-content: center;
     width: 42px; height: 42px; border-radius: 4px; flex-shrink: 0;
-    background: rgba(10,41,71,.1); color: #0a2947; font-size: 1.2rem;
+    background: rgba(10,41,71,.1); color: #1e293b; font-size: 1.2rem;
 }
 .gl-page-sub { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
 
@@ -436,11 +436,11 @@ else
     display: inline-flex; align-items: center; gap: 5px;
     padding: 6px 16px; border-radius: 4px; font-size: .82rem; font-weight: 600;
     border: 1px solid var(--border-color, #e5e7eb);
-    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #1e293b);
     text-decoration: none; cursor: pointer; white-space: nowrap; transition: background .15s;
 }
-.gl-filter-btn:hover { background: #f1f5f9; color: var(--text-primary, #0a2947); text-decoration: none; }
-.gl-filter-btn-primary { background: #0a2947; color: #fff; border-color: #0a2947; }
+.gl-filter-btn:hover { background: #f1f5f9; color: var(--text-primary, #1e293b); text-decoration: none; }
+.gl-filter-btn-primary { background: #0a2947; color: #fff; border-color: #1e293b; }
 .gl-filter-btn-primary:hover { background: #0d3560; color: #fff; box-shadow: 0 3px 10px rgba(10,41,71,.25); }
 
 /* ── Summary strip ───────────────────────────────────────────────────────── */
@@ -450,7 +450,7 @@ else
     display: flex; align-items: center; justify-content: center; font-size: 1rem;
 }
 .gl-sum-label { font-size: .75rem; font-weight: 600; color: var(--text-muted-c, #64748b); margin-bottom: 2px; }
-.gl-sum-val   { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary, #0a2947); }
+.gl-sum-val   { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary, #1e293b); }
 .gl-sum-blue  { color: #2563eb; }
 .gl-sum-red   { color: #dc2626; }
 .gl-sum-green { color: #059669; }
@@ -467,15 +467,15 @@ else
 }
 .gl-acc-ico {
     width: 36px; height: 36px; border-radius: 4px; flex-shrink: 0;
-    background: rgba(10,41,71,.1); color: #0a2947;
+    background: rgba(10,41,71,.1); color: #1e293b;
     display: flex; align-items: center; justify-content: center; font-size: .95rem;
 }
-.gl-acc-title { font-weight: 700; font-size: .95rem; color: var(--text-primary, #0a2947); }
+.gl-acc-title { font-weight: 700; font-size: .95rem; color: var(--text-primary, #1e293b); }
 .gl-acc-code  {
     display: inline-flex; align-items: center;
     padding: 1px 7px; border-radius: 5px; font-size: .78rem;
     font-family: ui-monospace, monospace; font-weight: 700;
-    background: rgba(10,41,71,.1); color: #0a2947;
+    background: rgba(10,41,71,.1); color: #1e293b;
     margin-inline-end: 6px;
 }
 .gl-acc-sub   { font-size: .75rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
@@ -496,9 +496,9 @@ else
     padding: 1px 8px; border-radius: 5px; font-size: .75rem; font-weight: 700;
     font-family: ui-monospace, monospace;
     background: rgba(10,41,71,.07); border: 1px solid rgba(10,41,71,.15);
-    color: #0a2947; text-decoration: none; white-space: nowrap;
+    color: #1e293b; text-decoration: none; white-space: nowrap;
 }
-.gl-entry-num:hover { background: rgba(10,41,71,.14); color: #0a2947; }
+.gl-entry-num:hover { background: rgba(10,41,71,.14); color: #1e293b; }
 
 /* Source badges */
 .gl-src-badge {
@@ -513,7 +513,7 @@ else
 .gl-src-carrier  { background: rgba(6,182,212,.08);   border-color: rgba(6,182,212,.25);   color: #0891b2; }
 
 /* Description */
-.gl-note     { font-weight: 500; color: var(--text-primary, #0a2947); }
+.gl-note     { font-weight: 500; color: var(--text-primary, #1e293b); }
 .gl-desc     { color: var(--text-secondary, #334155); }
 .gl-desc-sub { font-size: .72rem; color: var(--text-muted-c, #64748b); margin-top: 1px; }
 
@@ -524,7 +524,7 @@ else
     padding: 1px 6px; border-radius: 4px; font-size: .72rem;
     font-family: ui-monospace, monospace; font-weight: 600;
     background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
-    color: #0a2947; margin-inline-end: 4px;
+    color: #1e293b; margin-inline-end: 4px;
 }
 .gl-counter-name { font-size: .78rem; color: var(--text-muted-c, #64748b); }
 

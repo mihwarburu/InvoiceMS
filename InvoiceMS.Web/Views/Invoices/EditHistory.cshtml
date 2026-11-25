@@ -11,7 +11,7 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2 class="mb-0">
-        <i class="bi bi-clock-history me-2" style="color:#0a2947"></i>
+        <i class="bi bi-clock-history me-2" style="color:#1e293b"></i>
         @(isAr  ? "سجل تعديل الفواتير" : "Invoice Edit History")
     </h2>
     <span class="badge bg-secondary fs-6">@Model.Count @(isAr  ? "سجل" : "records")</span>
@@ -74,7 +74,7 @@
                         var localTime   = inv.UpdatedAt!.Value.ToLocalTime();
                         var displayName = !string.IsNullOrEmpty(inv.UpdatedByName) ? inv.UpdatedByName : inv.UpdatedByEmail ?? "—";
                         <tr>
-                            <td class="fw-bold" style="color:#0a2947">@inv.InvoiceNumber</td>
+                            <td class="fw-bold" style="color:#1e293b">@inv.InvoiceNumber</td>
                             <td class="text-muted" style="white-space:nowrap">
                                 <div>@localTime.ToString("yyyy-MM-dd")</div>
                                 <div style="font-size:11px">@localTime.ToString("HH:mm:ss")</div>
