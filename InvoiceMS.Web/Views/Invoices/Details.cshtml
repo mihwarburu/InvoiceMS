@@ -180,11 +180,21 @@
                     else
                     { <tr><th>@T.Get("Transport Price", lang)</th><td>@T.Num(Model.TransportPrice)</td></tr> }
                     <tr><th>@(isDiesel ? (isAr ? "الإجمالي قبل الضريبة" : "Total Before Tax") : T.Get("Price x Weight", lang))</th><td>@T.Num(Model.Total)</td></tr>
-                    <tr><th>@T.Get("Tax", lang)</th><td>@T.Num(Model.Tax)</td></tr>
-                    <tr class="row-total">
-                        <th>@T.Get("Total After Tax", lang)</th>
-                        <td><strong>@T.Num(Model.TotalAfterTax)</strong></td>
-                    </tr>
+                    @if (Model.Tax != 0)
+                    {
+                        <tr><th>@T.Get("Tax", lang)</th><td>@T.Num(Model.Tax)</td></tr>
+                        <tr class="row-total">
+                            <th>@T.Get("Total After Tax", lang)</th>
+                            <td><strong>@T.Num(Model.TotalAfterTax)</strong></td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr class="row-total">
+                            <th>@T.Get("Total After Tax", lang)</th>
+                            <td><strong>@T.Num(Model.TotalAfterTax)</strong></td>
+                        </tr>
+                    }
                     @if (isDiesel)
                     {
                     <tr class="row-total table-success">

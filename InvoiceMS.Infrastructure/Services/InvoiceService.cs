@@ -326,7 +326,8 @@ public class InvoiceService : IInvoiceService
         {
             // Auto-create carrier invoice for normal customer invoices
             var isSubbase     = dto.MaterialType == MaterialType.Subbase;
-            var cTax          = isSubbase ? 0m : Math.Round(dto.TransportPrice * taxRate, 2);
+            var cTotal        = isSubbase ? dto.TransportPrice : dto.TransportPrice * dto.Weight;
+            var cTax          = isSubbase ? 0m : Math.Round(cTotal * taxRate, 2);
             _db.Invoices.Add(new Invoice
             {
                 Id            = Guid.NewGuid(),
@@ -336,9 +337,9 @@ public class InvoiceService : IInvoiceService
                 MaterialType  = dto.MaterialType,
                 Weight        = dto.Weight,
                 UnitPrice     = dto.TransportPrice,
-                Total         = dto.TransportPrice,
+                Total         = cTotal,
                 Tax           = cTax,
-                TotalAfterTax = dto.TransportPrice + cTax,
+                TotalAfterTax = cTotal + cTax,
                 TransportPrice  = dto.TransportPrice,
                 Description     = dto.Description ?? string.Empty,
                 ImagePath       = dto.ImagePath,
@@ -411,15 +412,16 @@ public class InvoiceService : IInvoiceService
             if (carrierInvoice != null)
             {
                 var isSubbaseUpd = dto.MaterialType == MaterialType.Subbase;
-                var cTaxUpd      = isSubbaseUpd ? 0m : Math.Round(dto.TransportPrice * taxRate, 2);
+                var cTotalUpd    = isSubbaseUpd ? dto.TransportPrice : dto.TransportPrice * dto.Weight;
+                var cTaxUpd      = isSubbaseUpd ? 0m : Math.Round(cTotalUpd * taxRate, 2);
                 carrierInvoice.InvoiceNumber  = dto.InvoiceNumber + "-T";
                 carrierInvoice.InvoiceDate    = dto.InvoiceDate;
                 carrierInvoice.MaterialType   = dto.MaterialType;
                 carrierInvoice.Weight         = dto.Weight;
                 carrierInvoice.UnitPrice      = dto.TransportPrice;
-                carrierInvoice.Total          = dto.TransportPrice;
+                carrierInvoice.Total          = cTotalUpd;
                 carrierInvoice.Tax            = cTaxUpd;
-                carrierInvoice.TotalAfterTax  = dto.TransportPrice + cTaxUpd;
+                carrierInvoice.TotalAfterTax  = cTotalUpd + cTaxUpd;
                 carrierInvoice.TransportPrice = dto.TransportPrice;
                 carrierInvoice.Description    = dto.Description ?? string.Empty;
                 carrierInvoice.VendorId       = dto.VendorId == Guid.Empty ? null : dto.VendorId;
