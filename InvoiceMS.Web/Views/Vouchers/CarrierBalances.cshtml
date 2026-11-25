@@ -95,6 +95,14 @@ else
         </div>
     </div>
 
+    @* ── Search ─────────────────────────────────────────────────────────── *@
+    <div class="cb-search-wrap mb-3">
+        <i class="bi bi-search cb-search-ico"></i>
+        <input type="text" id="cb-search" class="cb-search-input"
+               placeholder="@(isAr ? "ابحث باسم الناقل..." : "Search by carrier name...")"
+               autocomplete="off" />
+    </div>
+
     @* ── Balances table ──────────────────────────────────────────────────── *@
     <div class="card border-0 shadow-sm">
         <div class="card-body p-0">
@@ -245,5 +253,32 @@ else
 }
 .cb-total-label { font-size: .84rem; font-weight: 600; color: var(--text-muted-c, #64748b); }
 .cb-total-val   { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* ── Search ──────────────────────────────────────────────────────────────── */
+.cb-search-wrap {
+    display: flex; align-items: center;
+    border: 1px solid var(--border-color, #dee2e6); border-radius: 4px;
+    overflow: hidden; background: var(--bg-surface, #fff);
+    max-width: 360px; transition: border-color .15s, box-shadow .15s;
+}
+.cb-search-wrap:focus-within {
+    border-color: var(--text-primary, #1e293b);
+    box-shadow: 0 0 0 3px rgba(10,41,71,.1);
+}
+.cb-search-ico   { padding: 0 10px; color: var(--text-muted-c, #94a3b8); font-size: .88rem; flex-shrink: 0; }
+.cb-search-input {
+    border: none; outline: none; background: transparent;
+    width: 100%; padding: 7px 10px 7px 0; font-size: .88rem;
+    color: var(--text-primary, #1e293b);
+}
 </style>
+<script>
+document.getElementById('cb-search').addEventListener('input', function () {
+    var q = this.value.trim().toLowerCase();
+    document.querySelectorAll('.cb-row').forEach(function (row) {
+        var name = row.querySelector('.cb-carrier-name').textContent.toLowerCase();
+        row.style.display = name.includes(q) ? '' : 'none';
+    });
+});
+</script>
 }

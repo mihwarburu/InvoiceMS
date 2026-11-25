@@ -325,7 +325,7 @@ public class InvoiceService : IInvoiceService
         else if (dto.InvoiceType == InvoiceType.Customer)
         {
             // Auto-create carrier invoice for normal customer invoices
-            var carrierTotal = dto.TransportPrice * dto.Weight;
+            var carrierTotal = dto.TransportPrice;
             var carrierTax = Math.Round(carrierTotal * taxRate, 2);
             _db.Invoices.Add(new Invoice
             {
@@ -410,7 +410,7 @@ public class InvoiceService : IInvoiceService
 
             if (carrierInvoice != null)
             {
-                var carrierTotal = dto.TransportPrice * dto.Weight;
+                var carrierTotal = dto.TransportPrice;
                 var carrierTax = Math.Round(carrierTotal * taxRate, 2);
 
                 carrierInvoice.InvoiceNumber  = dto.InvoiceNumber + "-T";
