@@ -33,7 +33,7 @@
         }
         @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.FixedAssets.Add))
         {
-            <a asp-action="Create" class="qa-chip" style="--mc:#0a2947;--mc-bg:rgba(10,41,71,.08)">
+            <a asp-action="Create" class="id-chip">
                 <i class="bi bi-plus-lg"></i>@L("Register Asset", "تسجيل أصل")
             </a>
         }
@@ -224,27 +224,30 @@ else
 
 @section Scripts {
 <style>
-/* ── qa-chip ─────────────────────────────────────────────────────────────── */
-.qa-chip {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 7px 14px; border-radius: 4px;
+/* ── id-chip ─────────────────────────────────────────────────────────────── */
+.id-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 14px; border-radius: 4px;
     border: 1px solid var(--border-color, #e5e7eb);
-    background: var(--bg-surface, #fff); color: var(--mc);
+    background: var(--bg-surface, #fff); color: var(--text-primary, #0a2947);
     font-size: .8rem; font-weight: 600; text-decoration: none;
     transition: background .15s, box-shadow .15s, transform .15s; white-space: nowrap;
+    cursor: pointer;
 }
-.qa-chip:hover {
-    background: var(--mc-bg); box-shadow: 0 4px 12px rgba(0,0,0,.08);
-    transform: translateY(-1px); color: var(--mc); text-decoration: none;
+.id-chip:hover {
+    background: var(--bg-surface-muted, rgba(10,41,71,.06));
+    box-shadow: 0 3px 10px rgba(0,0,0,.08);
+    transform: translateY(-1px); color: var(--text-primary, #0a2947); text-decoration: none;
 }
 
 /* ── Page header ─────────────────────────────────────────────────────────── */
 .fa-page-ico {
     display: inline-flex; align-items: center; justify-content: center;
     width: 42px; height: 42px; border-radius: 4px; flex-shrink: 0;
-    background: rgba(10,41,71,.1); color: #0a2947; font-size: 1.2rem;
+    background: var(--bg-surface-muted, rgba(10,41,71,.1));
+    color: var(--text-primary, #0a2947); font-size: 1.2rem;
 }
-.fa-page-sub  { font-size: .78rem; color: var(--text-muted-c, #64748b); margin-top: 2px; }
+.fa-page-sub  { font-size: .78rem; color: var(--text-secondary, #64748b); margin-top: 2px; }
 .fa-count-chip {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 5px 14px; border-radius: 4px; font-size: .82rem; font-weight: 600;
@@ -255,50 +258,55 @@ else
 /* ── Summary cards ───────────────────────────────────────────────────────── */
 .fa-summary-ico {
     width: 44px; height: 44px; border-radius: 4px; flex-shrink: 0;
-    background: rgba(10,41,71,.08); color: #0a2947;
+    background: var(--bg-surface-muted, rgba(10,41,71,.08));
+    color: var(--text-primary, #0a2947);
     display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
 }
-.fa-summary-label { font-size: .78rem; font-weight: 600; color: var(--text-muted-c, #64748b); margin-bottom: 3px; }
+.fa-summary-label { font-size: .78rem; font-weight: 600; color: var(--text-secondary, #64748b); margin-bottom: 3px; }
 .fa-summary-val   { font-size: 1.3rem; font-weight: 700; color: var(--text-primary, #0a2947); line-height: 1.1; }
-.fa-summary-sub   { font-size: .72rem; font-weight: 500; color: var(--text-muted-c, #94a3b8); margin-inline-start: 6px; }
+.fa-summary-sub   { font-size: .72rem; font-weight: 500; color: var(--text-muted, #94a3b8); margin-inline-start: 6px; }
 
 /* ── Table ───────────────────────────────────────────────────────────────── */
 .fa-table { font-size: .84rem; }
 
 .fa-ico-bubble {
     width: 32px; height: 32px; border-radius: 4px; flex-shrink: 0;
-    background: rgba(10,41,71,.08); color: #0a2947;
+    background: var(--bg-surface-muted, rgba(10,41,71,.08));
+    color: var(--text-primary, #0a2947);
     display: flex; align-items: center; justify-content: center; font-size: .82rem;
 }
 .fa-asset-name { font-weight: 600; color: var(--text-primary, #0a2947); }
-.fa-date       { color: var(--text-secondary, #334155); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fa-date       { color: var(--text-body, #334155); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fa-num        { font-weight: 600; color: var(--text-primary, #0a2947); font-variant-numeric: tabular-nums; }
-.fa-num-muted  { color: var(--text-muted-c, #64748b); font-variant-numeric: tabular-nums; }
+.fa-num-muted  { color: var(--text-secondary, #64748b); font-variant-numeric: tabular-nums; }
 
 .fa-category-badge {
     display: inline-flex; align-items: center;
     padding: 2px 9px; border-radius: 4px; font-size: .75rem; font-weight: 600;
-    background: rgba(10,41,71,.06); border: 1px solid rgba(10,41,71,.12);
-    color: var(--text-secondary, #334155); white-space: nowrap;
+    background: var(--bg-surface-alt, rgba(10,41,71,.06));
+    border: 1px solid var(--border-color, #e2e8f0);
+    color: var(--text-body, #334155); white-space: nowrap;
 }
 
 /* Progress bar */
 .fa-progress-wrap     { display: flex; align-items: center; gap: 7px; }
 .fa-progress-bar-track {
     flex: 1; height: 5px; border-radius: 4px;
-    background: rgba(10,41,71,.08); overflow: hidden; min-width: 60px;
+    background: var(--bg-surface-muted, rgba(10,41,71,.08));
+    overflow: hidden; min-width: 60px;
 }
 .fa-progress-bar-fill {
     height: 100%; border-radius: 4px;
-    background: #0a2947; transition: width .3s;
+    background: var(--text-primary, #0a2947); transition: width .3s;
 }
-.fa-progress-text { font-size: .72rem; font-weight: 600; color: var(--text-muted-c, #64748b); white-space: nowrap; }
+.fa-progress-text { font-size: .72rem; font-weight: 600; color: var(--text-secondary, #64748b); white-space: nowrap; }
 
 .fa-status-done {
     display: inline-flex; align-items: center;
     padding: 2px 9px; border-radius: 4px; font-size: .75rem; font-weight: 600;
-    background: rgba(100,116,139,.1); border: 1px solid rgba(100,116,139,.25);
-    color: #64748b; white-space: nowrap;
+    background: var(--bg-surface-alt, rgba(100,116,139,.1));
+    border: 1px solid var(--border-color, #e2e8f0);
+    color: var(--text-secondary, #64748b); white-space: nowrap;
 }
 
 /* ── Hover-reveal actions ─────────────────────────────────────────────────── */
@@ -312,14 +320,14 @@ else
     width: 28px; height: 28px; border-radius: 4px;
     border: none; background: transparent; cursor: pointer;
     font-size: .82rem; transition: background .12s, color .12s;
-    color: var(--text-muted-c, #64748b); text-decoration: none;
+    color: var(--text-secondary, #64748b); text-decoration: none;
 }
 .fa-act-blue:hover  { background: rgba(59,130,246,.12);  color: #2563eb; }
 .fa-act-amber:hover { background: rgba(217,119,6,.12);   color: #b45309; }
 .fa-act-red:hover   { background: rgba(239,68,68,.12);   color: #dc2626; }
 
 /* ── Table footer ────────────────────────────────────────────────────────── */
-.fa-tfoot     { background: var(--bg-surface-muted, #f8fafc) !important; border-top: 2px solid var(--text-primary, #0a2947) !important; }
+.fa-tfoot     { background: var(--bg-surface-muted) !important; border-top: 2px solid var(--border-color) !important; }
 .fa-tfoot-val { font-size: .95rem; font-weight: 800; color: var(--text-primary, #0a2947); font-variant-numeric: tabular-nums; }
 </style>
 }
