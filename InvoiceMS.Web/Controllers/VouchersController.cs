@@ -1289,9 +1289,17 @@ public class VouchersController : Controller
                 InvoiceType = InvoiceType.Carrier,
                 DateTo      = dateFrom.Value.AddDays(-1)
             });
+            var preSandInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+            {
+                CarrierId   = carrierId,
+                InvoiceType = InvoiceType.SandCarrier,
+                DateTo      = dateFrom.Value.AddDays(-1)
+            });
             var allPayments = await _carrierPaymentService.GetByCarrierAsync(carrierId.Value);
             var prePayments = allPayments.Where(p => p.Date.Date < dateFrom.Value.Date);
-            autoOb = preInvoices.Sum(i => useAfterTax ? i.TotalAfterTax : i.Total) - prePayments.Sum(p => p.Amount);
+            autoOb = preInvoices.Sum(i => useAfterTax ? i.TotalAfterTax : i.Total)
+                   + preSandInvoices.Sum(i => useAfterTax ? i.TotalAfterTax : i.Total)
+                   - prePayments.Sum(p => p.Amount);
         }
 
         // Carrier ledger: positive = we owe them. storedOb is Debit-positive (entity owes us),
@@ -1313,6 +1321,15 @@ public class VouchersController : Controller
         if (dateFrom.HasValue) payments = payments.Where(p => p.Date.Date >= dateFrom.Value.Date).ToList();
         if (dateTo.HasValue)   payments = payments.Where(p => p.Date.Date <= dateTo.Value.Date).ToList();
 
+        // Sand carrier invoices for same carrier + date range — included as ledger rows
+        var sandCarrierInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
+        {
+            CarrierId   = carrierId,
+            InvoiceType = InvoiceType.SandCarrier,
+            DateFrom    = dateFrom,
+            DateTo      = dateTo
+        });
+
         var entries = invoices.Select(i => new AccountEntryVm
         {
             Date         = i.InvoiceDate,
@@ -1330,6 +1347,23 @@ public class VouchersController : Controller
             Vat          = i.Tax,
             IsMatched    = i.Status == InvoiceStatus.Matched
         })
+        .Concat(sandCarrierInvoices.Select(i => new AccountEntryVm
+        {
+            Date         = i.InvoiceDate,
+            Description  = $"Receipt Voucher — {i.InvoiceNumber}",
+            Reference    = i.InvoiceNumber,
+            Debit        = 0,
+            Credit       = useAfterTax ? i.TotalAfterTax : i.Total,
+            SourceType   = "CarrierReceipt",
+            SourceId     = i.Id,
+            VehiclePlate = i.CarrierVehicleNumber,
+            MaterialType = i.MaterialTypeDisplay,
+            Weight       = i.Weight,
+            UnitPrice    = i.UnitPrice,
+            BeforeTax    = i.Total,
+            Vat          = i.Tax,
+            IsMatched    = i.Status == InvoiceStatus.Matched
+        }))
         .Concat(payments.Select(p => new AccountEntryVm
         {
             Date        = p.Date,
@@ -1360,18 +1394,8 @@ public class VouchersController : Controller
         ViewBag.TotalCredit = entries.Sum(e => e.Credit);
         ViewBag.TotalDebit  = entries.Sum(e => e.Debit);
         ViewBag.NetBalance  = effectiveOb + (decimal)ViewBag.TotalCredit - (decimal)ViewBag.TotalDebit;
-
-        // Sand invoices for same carrier + same date range → added to closing balance
-        var sandCarrierInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto
-        {
-            CarrierId   = carrierId,
-            InvoiceType = InvoiceType.SandCarrier,
-            DateFrom    = dateFrom,
-            DateTo      = dateTo
-        });
-        decimal sandCarrierTotal = sandCarrierInvoices.Sum(i => useAfterTax ? i.TotalAfterTax : i.Total);
-        ViewBag.SandInvoicesTotal = sandCarrierTotal;
-        ViewBag.CombinedBalance   = (decimal)ViewBag.NetBalance + sandCarrierTotal;
+        ViewBag.SandInvoicesTotal = 0m;
+        ViewBag.CombinedBalance   = ViewBag.NetBalance;
 
         const int carrierPageSize = 20;
         int carrierTotal  = entries.Count;

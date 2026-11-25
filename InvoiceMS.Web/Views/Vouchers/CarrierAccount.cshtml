@@ -96,6 +96,44 @@
 
 @if (selCarrier != null)
 {
+    <!-- Opening balance form -->
+    @if (User.HasPermission(InvoiceMS.Application.Constants.Permissions.Vouchers.Edit))
+    {
+        var storedOb  = (decimal)(ViewBag.StoredOpeningBalance ?? 0m);
+        var obAbs     = Math.Abs(storedOb);
+        var obType    = storedOb >= 0 ? "Debit" : "Credit";
+        <div class="card border-0 shadow-sm mb-4 no-print">
+            <div class="card-body">
+                <form asp-action="SetCarrierOpeningBalance" method="post" class="d-flex align-items-end gap-3 flex-wrap">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="carrierId" value="@selCarrierId" />
+                    <input type="hidden" name="dateFrom"  value="@(dateFrom?.ToString("yyyy-MM-dd"))" />
+                    <input type="hidden" name="dateTo"    value="@(dateTo?.ToString("yyyy-MM-dd"))" />
+                    <div>
+                        <label class="form-label fw-semibold mb-1" style="font-size:.8rem">
+                            @(isAr ? "الرصيد الافتتاحي" : "Opening Balance")
+                        </label>
+                        <input type="number" name="openingBalance" step="0.01" min="0"
+                               value="@obAbs.ToString("F2")"
+                               class="form-control form-control-sm" style="width:160px" />
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold mb-1" style="font-size:.8rem">
+                            @(isAr ? "النوع" : "Type")
+                        </label>
+                        <select name="balanceType" class="form-select form-select-sm" style="width:120px">
+                            <option value="Debit"  selected="@(obType == "Debit")">@(isAr ? "مدين" : "Debit")</option>
+                            <option value="Credit" selected="@(obType == "Credit")">@(isAr ? "دائن" : "Credit")</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="id-chip">
+                        <i class="bi bi-floppy"></i>@(isAr ? "حفظ" : "Save")
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+
     <!-- Summary cards: screen only -->
     <div class="row g-3 mb-4 no-print">
         <div class="col-md-4">
@@ -239,7 +277,24 @@
 
                     <tbody>
                         @{
-                            var rowNum = (int)(ViewBag.FirstRowNum ?? 1) - 1;
+                            var rowNum  = (int)(ViewBag.FirstRowNum ?? 1) - 1;
+                            var pageOb  = (decimal)(ViewBag.PageOpeningBalance ?? 0m);
+                        }
+                        @if (pgCur == 1 && pageOb != 0)
+                        {
+                            <tr class="ledger-ob-row">
+                                <td class="col-index">—</td>
+                                <td class="col-date">—</td>
+                                <td class="col-type" colspan="9" style="text-align:start!important;font-weight:600">
+                                    @(isAr ? "الرصيد الافتتاحي" : "Opening Balance")
+                                </td>
+                                <td class="col-number col-debit">@(pageOb < 0 ? Math.Abs(pageOb).ToString("N2") : "—")</td>
+                                <td class="col-number col-credit">@(pageOb > 0 ? pageOb.ToString("N2") : "—")</td>
+                                <td class="col-number col-balance @(pageOb >= 0 ? "balance-positive" : "balance-negative")">
+                                    @pageOb.ToString("N2")
+                                </td>
+                                <td class="no-print"></td>
+                            </tr>
                         }
                         @foreach (var entry in Model)
                         {
@@ -396,6 +451,20 @@ else
         .print-only {
             display: none;
         }
+
+        /* ── id-chip ─────────────────────────────────────────────────────────── */
+        .id-chip {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 6px 14px; border-radius: 4px;
+            border: 1px solid var(--border-color, #e5e7eb);
+            background: var(--bg-surface, #fff); color: var(--text-primary, #1e293b);
+            font-size: .8rem; font-weight: 600; text-decoration: none; cursor: pointer;
+            transition: background .15s, box-shadow .15s;
+        }
+        .id-chip:hover { background: var(--bg-surface-muted, #f1f5f9); box-shadow: 0 3px 10px rgba(0,0,0,.08); }
+
+        /* ── Opening balance row ─────────────────────────────────────────────── */
+        .ledger-ob-row td { background: #f8fafc !important; font-style: italic; color: #64748b; }
 
         /* ── Pagination ─────────────────────────────────────────────────────── */
         .ca-page-btn {
