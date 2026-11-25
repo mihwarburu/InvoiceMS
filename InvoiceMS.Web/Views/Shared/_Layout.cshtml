@@ -967,10 +967,10 @@
                        asp-controller="Vouchers" asp-action="Index">
                         <i class="bi bi-file-earmark-check me-1"></i>@(_isAr  ? "سندات التسليم" : "Delivery Notes")
                     </a>
-                    @* <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Receipts"  ? "active" : "")"
+                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "Receipts"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="Receipts">
                         <i class="bi bi-cash-coin me-1"></i>@(_isAr  ? "سندات القبض" : "Cash Receipts")
-                    </a> *@
+                    </a>
                     <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr  ? "الموردون" : "Vendors")</div>
                     <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "VendorIndex"  ? "active" : "")"
                        asp-controller="Vouchers" asp-action="VendorIndex">
