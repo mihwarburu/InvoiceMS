@@ -653,8 +653,7 @@ public class InvoicesController : Controller
     {
         if (string.IsNullOrWhiteSpace(number))
             return Json(new { exists = false });
-        MaterialType? mt = Enum.TryParse<MaterialType>(materialType, out var parsed) ? parsed : null;
-        var exists = await _invoiceService.NumberExistsAsync(number.Trim(), excludeId, mt);
+        var exists = await _invoiceService.NumberExistsAsync(number.Trim(), excludeId);
         return Json(new { exists });
     }
 
