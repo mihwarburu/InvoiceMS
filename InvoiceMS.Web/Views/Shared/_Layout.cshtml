@@ -994,11 +994,6 @@
                        asp-controller="Vouchers" asp-action="BankAccount">
                         <i class="bi bi-bank me-1"></i>@(_isAr  ? "حساب البنوك" : "Bank Account")
                     </a>
-                    <div style="padding:6px 16px 2px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted-c);opacity:.7;border-top:1px solid var(--border-color);margin-top:4px">@(_isAr  ? "شركات المعدات" : "Equipment Companies")</div>
-                    <a class="sidebar-link sidebar-sublink @(_vCtrl && _vAction == "EquipmentCompanyAccount"  ? "active" : "")"
-                       asp-controller="Vouchers" asp-action="EquipmentCompanyAccount">
-                        <i class="bi bi-tools me-1"></i>@(_isAr  ? "كشف حساب المعدات" : "Equipment Statement")
-                    </a>
                 </div>
             </div>
             } @* end Vouchers *@
@@ -1180,12 +1175,30 @@
             }
             @if (User.HasPermission(Permissions.EquipmentCompanies.View) || User.HasPermission(Permissions.Equipments.View) || User.HasPermission(Permissions.EquipmentCards.View) || User.HasPermission(Permissions.Locations.View))
             {
-                var _eqHubCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-                var _eqHubActive = _eqHubCtrl == "EquipmentCompanies" || _eqHubCtrl == "Equipments" || _eqHubCtrl == "EquipmentCards" || _eqHubCtrl == "Locations" || _eqHubCtrl == "EquipmentHub";
-            <a class="sidebar-link @(_eqHubActive ? "active" : "")"
-               asp-controller="EquipmentHub" asp-action="Index">
-                <i class="bi bi-tools"></i> @(_isAr ? "كروت المعدات" : "Equipment Cards")
-            </a>
+                var _eqHubCtrl    = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+                var _eqHubAction  = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+                var _eqHubActive  = _eqHubCtrl == "EquipmentCompanies" || _eqHubCtrl == "Equipments" || _eqHubCtrl == "EquipmentCards" || _eqHubCtrl == "Locations" || _eqHubCtrl == "EquipmentHub"
+                                 || (_eqHubCtrl == "Vouchers" && _eqHubAction == "EquipmentCompanyAccount");
+            <div class="sidebar-dropdown @(_eqHubActive ? "open" : "")">
+                <a class="sidebar-link has-submenu @(_eqHubActive ? "active" : "")"
+                   href="javascript:void(0)" onclick="toggleSidebarDropdown(this)">
+                    <i class="bi bi-tools"></i> @(_isAr ? "كروت المعدات" : "Equipment Cards")
+                    <i class="bi bi-chevron-down sidebar-chevron"></i>
+                </a>
+                <div class="sidebar-submenu">
+                    <a class="sidebar-link sidebar-sublink @(_eqHubCtrl == "EquipmentHub" ? "active" : "")"
+                       asp-controller="EquipmentHub" asp-action="Index">
+                        <i class="bi bi-grid me-1"></i>@(_isAr ? "كروت المعدات" : "Equipment Cards")
+                    </a>
+                    @if (User.HasPermission(Permissions.Vouchers.View))
+                    {
+                    <a class="sidebar-link sidebar-sublink @(_eqHubCtrl == "Vouchers" && _eqHubAction == "EquipmentCompanyAccount" ? "active" : "")"
+                       asp-controller="Vouchers" asp-action="EquipmentCompanyAccount">
+                        <i class="bi bi-file-text me-1"></i>@(_isAr ? "كشف حساب المعدات" : "Equipment Statement")
+                    </a>
+                    }
+                </div>
+            </div>
             }
         </div>
 
