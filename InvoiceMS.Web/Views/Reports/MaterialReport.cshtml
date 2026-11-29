@@ -64,82 +64,54 @@
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
         <form method="get" id="filterForm">
-            <div class="row g-2 align-items-end mb-3">
-                <div class="col-auto">
-                    <label class="mr-label">@T.Get("Year", lang)</label>
-                    <select name="Year" class="form-select form-select-sm" style="width:90px" onchange="clearCustomRange()">
-                        <option value="">—</option>
-                        @for (int y = currentYear; y >= currentYear - 4; y--)
-                        { <option value="@y" selected="@(Model.Filter.Year == y)">@y</option> }
-                    </select>
-                </div>
-                <div class="col-auto">
-                    <label class="mr-label">@T.Get("Month", lang)</label>
-                    <select name="Month" class="form-select form-select-sm" style="width:130px" onchange="clearCustomRange()">
-                        <option value="">—</option>
-                        @foreach (var (num, key) in months)
-                        { <option value="@num" selected="@(Model.Filter.Month == num)">@T.Get(key, lang)</option> }
-                    </select>
-                </div>
-                <div class="col-auto d-flex gap-2">
-                    <button type="button" class="mr-quick" onclick="setThisMonth()">@T.Get("This Month", lang)</button>
-                    <button type="button" class="mr-quick" onclick="setLastMonth()">@T.Get("Last Month", lang)</button>
-                </div>
-                <div class="col-auto"><span class="text-muted small opacity-50 px-1">—</span></div>
-                <div class="col-auto">
-                    <label class="mr-label">@T.Get("Date From", lang)</label>
-                    <input type="date" name="DateFrom" class="form-control form-control-sm"
-                           value="@(useMonthMode ? "" : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
-                           onchange="clearMonthYear()" />
-                </div>
-                <div class="col-auto">
-                    <label class="mr-label">@T.Get("Date To", lang)</label>
-                    <input type="date" name="DateTo" class="form-control form-control-sm"
-                           value="@(useMonthMode ? "" : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
-                           onchange="clearMonthYear()" />
-                </div>
+            <div class="d-flex gap-2 align-items-center mb-2">
+                <select name="Year" class="form-select form-select-sm" style="width:88px" onchange="clearCustomRange()">
+                    <option value="">@T.Get("Year", lang)</option>
+                    @for (int y = currentYear; y >= currentYear - 4; y--)
+                    { <option value="@y" selected="@(Model.Filter.Year == y)">@y</option> }
+                </select>
+                <select name="Month" class="form-select form-select-sm" style="width:115px" onchange="clearCustomRange()">
+                    <option value="">@T.Get("Month", lang)</option>
+                    @foreach (var (num, key) in months)
+                    { <option value="@num" selected="@(Model.Filter.Month == num)">@T.Get(key, lang)</option> }
+                </select>
+                <button type="button" class="mr-quick" onclick="setThisMonth()">@T.Get("This Month", lang)</button>
+                <button type="button" class="mr-quick" onclick="setLastMonth()">@T.Get("Last Month", lang)</button>
+                <span class="text-muted opacity-30">|</span>
+                <input type="date" name="DateFrom" class="form-control form-control-sm" style="width:138px"
+                       value="@(useMonthMode ? "" : Model.Filter.DateFrom?.ToString("yyyy-MM-dd"))"
+                       onchange="clearMonthYear()" />
+                <input type="date" name="DateTo" class="form-control form-control-sm" style="width:138px"
+                       value="@(useMonthMode ? "" : Model.Filter.DateTo?.ToString("yyyy-MM-dd"))"
+                       onchange="clearMonthYear()" />
             </div>
-            <div class="row g-2 align-items-end">
-                <div class="col-md-3">
-                    <label class="mr-label">@T.Get("Customer", lang)</label>
-                    <select name="CustomerId" class="form-select form-select-sm">
-                        <option value="">@T.Get("All Customers", lang)</option>
-                        @foreach (var item in customers)
-                        { <option value="@item.Value" selected="@(Model.Filter.CustomerId?.ToString() == item.Value)">@item.Text</option> }
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="mr-label">@T.Get("Vendor", lang)</label>
-                    <select name="VendorId" class="form-select form-select-sm">
-                        <option value="">@T.Get("All Vendors", lang)</option>
-                        @foreach (var item in vendors)
-                        { <option value="@item.Value" selected="@(Model.Filter.VendorId?.ToString() == item.Value)">@item.Text</option> }
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="mr-label">@T.Get("Carrier", lang)</label>
-                    <select name="CarrierId" class="form-select form-select-sm">
-                        <option value="">@T.Get("All Carriers", lang)</option>
-                        @foreach (var item in carriers)
-                        { <option value="@item.Value" selected="@(Model.Filter.CarrierId?.ToString() == item.Value)">@item.Text</option> }
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label class="mr-label">@T.Get("Material Type", lang)</label>
-                    <select name="MaterialType" class="form-select form-select-sm">
-                        <option value="">@T.Get("All Types", lang)</option>
-                        @foreach (var item in matTypes)
-                        { <option value="@item.Value" selected="@(Model.Filter.MaterialType?.ToString() == item.Value)">@item.Text</option> }
-                    </select>
-                </div>
-                <div class="col-auto d-flex gap-2">
-                    <button type="submit" class="mr-filter-btn mr-filter-primary">
-                        <i class="bi bi-funnel"></i>@T.Get("Filter", lang)
-                    </button>
-                    <a asp-action="MaterialReport" class="mr-filter-btn">
-                        <i class="bi bi-x-lg"></i>@T.Get("Clear", lang)
-                    </a>
-                </div>
+            <div class="d-flex gap-2 align-items-center">
+                <select name="CustomerId" class="form-select form-select-sm flex-fill">
+                    <option value="">@T.Get("All Customers", lang)</option>
+                    @foreach (var item in customers)
+                    { <option value="@item.Value" selected="@(Model.Filter.CustomerId?.ToString() == item.Value)">@item.Text</option> }
+                </select>
+                <select name="VendorId" class="form-select form-select-sm flex-fill">
+                    <option value="">@T.Get("All Vendors", lang)</option>
+                    @foreach (var item in vendors)
+                    { <option value="@item.Value" selected="@(Model.Filter.VendorId?.ToString() == item.Value)">@item.Text</option> }
+                </select>
+                <select name="CarrierId" class="form-select form-select-sm flex-fill">
+                    <option value="">@T.Get("All Carriers", lang)</option>
+                    @foreach (var item in carriers)
+                    { <option value="@item.Value" selected="@(Model.Filter.CarrierId?.ToString() == item.Value)">@item.Text</option> }
+                </select>
+                <select name="MaterialType" class="form-select form-select-sm" style="width:120px">
+                    <option value="">@T.Get("All Types", lang)</option>
+                    @foreach (var item in matTypes)
+                    { <option value="@item.Value" selected="@(Model.Filter.MaterialType?.ToString() == item.Value)">@item.Text</option> }
+                </select>
+                <button type="submit" class="mr-filter-btn mr-filter-primary">
+                    <i class="bi bi-funnel"></i>@T.Get("Filter", lang)
+                </button>
+                <a asp-action="MaterialReport" class="mr-filter-btn">
+                    <i class="bi bi-x-lg"></i>@T.Get("Clear", lang)
+                </a>
             </div>
         </form>
     </div>
