@@ -50,11 +50,13 @@ public class ReportsController : Controller
             .Select(v => new SelectListItem(v.Name, v.Id.ToString())).ToList();
         ViewBag.Carriers = carriers
             .Select(c => new SelectListItem(c.Name, c.Id.ToString())).ToList();
+        var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
         ViewBag.MaterialTypes = new List<SelectListItem>
         {
-            new("3/4",  "ThreeFourths"),
-            new("3/8",  "ThreeEighths"),
-            new("3/16", "ThreeSixteenths"),
+            new("3/4",                    "ThreeFourths"),
+            new("3/8",                    "ThreeEighths"),
+            new("3/16",                   "ThreeSixteenths"),
+            new(isAr ? "رمل" : "Sand",    "Sand"),
         };
     }
 
@@ -430,12 +432,127 @@ public class ReportsController : Controller
         }
         var result = await _reportService.GetMaterialReportAsync(filter);
         var isAr = System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("ar");
+        string L(string en, string ar) => isAr ? ar : en;
 
         using var workbook = new XLWorkbook();
+        var ws = workbook.Worksheets.Add(L("Material Report", "تقرير المواد"));
+        if (isAr) ws.RightToLeft = true;
 
-        AddMaterialSheet(workbook, isAr ? "حسب العميل" : "By Customer", result.ByCustomer, isAr);
-        AddMaterialSheet(workbook, isAr ? "حسب المورد" : "By Vendor",   result.ByVendor,   isAr);
-        AddMaterialSheet(workbook, isAr ? "حسب الناقل" : "By Carrier",  result.ByCarrier,  isAr);
+        int totalCols = 14;
+        int row = 1;
+
+        var sections = new[]
+        {
+            (L("By Customer", "حسب العميل"), result.ByCustomer, XLColor.FromHtml("#d1fae5")),
+            (L("By Vendor",   "حسب المورد"), result.ByVendor,   XLColor.FromHtml("#fef3c7")),
+            (L("By Carrier",  "حسب الناقل"), result.ByCarrier,  XLColor.FromHtml("#e0f2fe")),
+        };
+
+        foreach (var (sectionTitle, rows, sectionColor) in sections)
+        {
+            // Section header
+            ws.Cell(row, 1).Value = sectionTitle;
+            var sectionRange = ws.Range(row, 1, row, totalCols);
+            sectionRange.Merge();
+            sectionRange.Style.Font.Bold = true;
+            sectionRange.Style.Font.FontSize = 12;
+            sectionRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#0a2947");
+            sectionRange.Style.Font.FontColor = XLColor.White;
+            sectionRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            row++;
+
+            // Column headers row 1 (group labels)
+            ws.Cell(row, 1).Value = L("Name", "الاسم");
+            ws.Range(row, 1, row + 1, 1).Merge().Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+
+            ws.Cell(row, 2).Value = "3/4";
+            ws.Range(row, 2, row, 4).Merge().Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+            ws.Cell(row, 5).Value = "3/8";
+            ws.Range(row, 5, row, 7).Merge().Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+            ws.Cell(row, 8).Value = "3/16";
+            ws.Range(row, 8, row, 10).Merge().Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+            ws.Cell(row, 11).Value = L("Sand", "رمل");
+            ws.Range(row, 11, row, 13).Merge().Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+            ws.Cell(row, 14).Value = L("Total Count", "إجمالي العدد");
+            ws.Range(row, 14, row + 1, 14).Merge().Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+
+            ws.Cell(row, 15).Value = L("Total Weight", "إجمالي الوزن");
+            ws.Range(row, 15, row + 1, 15).Merge().Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+
+            ws.Cell(row, 16).Value = L("Total Amount", "إجمالي المبلغ");
+            ws.Range(row, 16, row + 1, 16).Merge().Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+
+            ws.Range(row, 1, row, 16).Style.Fill.BackgroundColor = sectionColor;
+            ws.Range(row, 1, row, 16).Style.Font.Bold = true;
+            row++;
+
+            // Column headers row 2 (sub-labels)
+            ws.Cell(row, 2).Value  = L("Count", "عدد");
+            ws.Cell(row, 3).Value  = L("Weight", "وزن");
+            ws.Cell(row, 4).Value  = L("Total", "إجمالي");
+            ws.Cell(row, 5).Value  = L("Count", "عدد");
+            ws.Cell(row, 6).Value  = L("Weight", "وزن");
+            ws.Cell(row, 7).Value  = L("Total", "إجمالي");
+            ws.Cell(row, 8).Value  = L("Count", "عدد");
+            ws.Cell(row, 9).Value  = L("Weight", "وزن");
+            ws.Cell(row, 10).Value = L("Total", "إجمالي");
+            ws.Cell(row, 11).Value = L("Count", "عدد");
+            ws.Cell(row, 12).Value = L("Weight", "وزن");
+            ws.Cell(row, 13).Value = L("Total", "إجمالي");
+            ws.Range(row, 1, row, 16).Style.Fill.BackgroundColor = sectionColor;
+            ws.Range(row, 1, row, 16).Style.Font.Bold = true;
+            ws.Range(row, 1, row, 16).Style.Font.FontSize = 9;
+            row++;
+
+            // Data rows
+            foreach (var r in rows)
+            {
+                ws.Cell(row, 1).Value  = r.EntityName;
+                ws.Cell(row, 2).Value  = r.ThreeFourthsCount;
+                ws.Cell(row, 3).Value  = r.ThreeFourthsWeight;
+                ws.Cell(row, 4).Value  = r.ThreeFourthsTotal;
+                ws.Cell(row, 5).Value  = r.ThreeEighthsCount;
+                ws.Cell(row, 6).Value  = r.ThreeEighthsWeight;
+                ws.Cell(row, 7).Value  = r.ThreeEighthsTotal;
+                ws.Cell(row, 8).Value  = r.ThreeSixteenthsCount;
+                ws.Cell(row, 9).Value  = r.ThreeSixteenthsWeight;
+                ws.Cell(row, 10).Value = r.ThreeSixteenthsTotal;
+                ws.Cell(row, 11).Value = r.SandCount;
+                ws.Cell(row, 12).Value = r.SandWeight;
+                ws.Cell(row, 13).Value = r.SandTotal;
+                ws.Cell(row, 14).Value = r.TotalCount;
+                ws.Cell(row, 15).Value = r.TotalWeight;
+                ws.Cell(row, 16).Value = r.TotalAmount;
+                row++;
+            }
+
+            // Totals row
+            ws.Cell(row, 1).Value  = L("Total", "الإجمالي");
+            ws.Cell(row, 2).Value  = rows.Sum(r => r.ThreeFourthsCount);
+            ws.Cell(row, 3).Value  = rows.Sum(r => r.ThreeFourthsWeight);
+            ws.Cell(row, 4).Value  = rows.Sum(r => r.ThreeFourthsTotal);
+            ws.Cell(row, 5).Value  = rows.Sum(r => r.ThreeEighthsCount);
+            ws.Cell(row, 6).Value  = rows.Sum(r => r.ThreeEighthsWeight);
+            ws.Cell(row, 7).Value  = rows.Sum(r => r.ThreeEighthsTotal);
+            ws.Cell(row, 8).Value  = rows.Sum(r => r.ThreeSixteenthsCount);
+            ws.Cell(row, 9).Value  = rows.Sum(r => r.ThreeSixteenthsWeight);
+            ws.Cell(row, 10).Value = rows.Sum(r => r.ThreeSixteenthsTotal);
+            ws.Cell(row, 11).Value = rows.Sum(r => r.SandCount);
+            ws.Cell(row, 12).Value = rows.Sum(r => r.SandWeight);
+            ws.Cell(row, 13).Value = rows.Sum(r => r.SandTotal);
+            ws.Cell(row, 14).Value = rows.Sum(r => r.TotalCount);
+            ws.Cell(row, 15).Value = rows.Sum(r => r.TotalWeight);
+            ws.Cell(row, 16).Value = rows.Sum(r => r.TotalAmount);
+            ws.Range(row, 1, row, 16).Style.Font.Bold = true;
+            ws.Range(row, 1, row, 16).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
+            row += 2; // blank row between sections
+        }
+
+        ws.Columns().AdjustToContents();
 
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
@@ -445,52 +562,6 @@ public class ReportsController : Controller
         return File(stream.ToArray(),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             fileName);
-    }
-
-    private static void AddMaterialSheet(XLWorkbook workbook, string sheetName,
-        List<InvoiceMS.Application.DTOs.Reports.MaterialReportRowDto> rows, bool isAr = false)
-    {
-        string L(string en, string ar) => isAr ? ar : en;
-
-        var ws = workbook.Worksheets.Add(sheetName);
-        if (isAr) ws.RightToLeft = true;
-        ws.Cell(1, 1).Value = L("Name",         "الاسم");
-        ws.Cell(1, 2).Value = L("3/4 Weight",   "وزن 3/4");
-        ws.Cell(1, 3).Value = L("3/4 Total",    "إجمالي 3/4");
-        ws.Cell(1, 4).Value = L("3/8 Weight",   "وزن 3/8");
-        ws.Cell(1, 5).Value = L("3/8 Total",    "إجمالي 3/8");
-        ws.Cell(1, 6).Value = L("3/16 Weight",  "وزن 3/16");
-        ws.Cell(1, 7).Value = L("3/16 Total",   "إجمالي 3/16");
-        ws.Cell(1, 8).Value = L("Total Weight", "إجمالي الوزن");
-        ws.Cell(1, 9).Value = L("Total Amount", "إجمالي المبلغ");
-        ws.Row(1).Style.Font.Bold = true;
-
-        int row = 2;
-        foreach (var r in rows)
-        {
-            ws.Cell(row, 1).Value = r.EntityName;
-            ws.Cell(row, 2).Value = r.ThreeFourthsWeight;
-            ws.Cell(row, 3).Value = r.ThreeFourthsTotal;
-            ws.Cell(row, 4).Value = r.ThreeEighthsWeight;
-            ws.Cell(row, 5).Value = r.ThreeEighthsTotal;
-            ws.Cell(row, 6).Value = r.ThreeSixteenthsWeight;
-            ws.Cell(row, 7).Value = r.ThreeSixteenthsTotal;
-            ws.Cell(row, 8).Value = r.TotalWeight;
-            ws.Cell(row, 9).Value = r.TotalAmount;
-            row++;
-        }
-        ws.Cell(row, 1).Value = L("Total", "الإجمالي");
-        ws.Cell(row, 2).Value = rows.Sum(r => r.ThreeFourthsWeight);
-        ws.Cell(row, 3).Value = rows.Sum(r => r.ThreeFourthsTotal);
-        ws.Cell(row, 4).Value = rows.Sum(r => r.ThreeEighthsWeight);
-        ws.Cell(row, 5).Value = rows.Sum(r => r.ThreeEighthsTotal);
-        ws.Cell(row, 6).Value = rows.Sum(r => r.ThreeSixteenthsWeight);
-        ws.Cell(row, 7).Value = rows.Sum(r => r.ThreeSixteenthsTotal);
-        ws.Cell(row, 8).Value = rows.Sum(r => r.TotalWeight);
-        ws.Cell(row, 9).Value = rows.Sum(r => r.TotalAmount);
-        ws.Row(row).Style.Font.Bold = true;
-        ws.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml("#fef9c3");
-        ws.Columns().AdjustToContents();
     }
 
     public async Task<IActionResult> ExportPdf(ReportFilterDto filter)

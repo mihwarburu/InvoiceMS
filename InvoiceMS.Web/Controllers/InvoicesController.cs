@@ -440,7 +440,6 @@ public class InvoicesController : Controller
         var logoPath      = System.IO.Path.Combine(_env.WebRootPath, "uploads", "mihwar.png");
 
         const string navy   = "#0A2947";
-        const string gold   = "#BF9830";
 
         QuestPDF.Settings.License = LicenseType.Community;
 
