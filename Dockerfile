@@ -3,7 +3,7 @@ WORKDIR /src
 COPY . .
 RUN dotnet publish InvoiceMS.Web/InvoiceMS.Web.csproj -c Release -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app/publish .
 RUN mkdir -p /app/data && mkdir -p /app/wwwroot/uploads
