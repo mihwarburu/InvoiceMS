@@ -421,7 +421,7 @@ public class VouchersController : Controller
         var allPayments  = await _vendorPaymentService.GetAllAsync();
 
         var invoicesByVendor  = allInvoices.GroupBy(i => i.VendorId)
-            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax + (i.MaterialType == MaterialType.Diesel ? i.TransportPrice : 0)));
         var paymentsByVendor  = allPayments.GroupBy(p => p.VendorId)
             .ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
 
@@ -906,7 +906,7 @@ public class VouchersController : Controller
         var vendors     = await _vendorService.GetAllAsync();
         var allInvoices = await _invoiceService.GetAllAsync(new InvoiceFilterDto { InvoiceType = InvoiceType.Vendor });
         var allPayments = await _vendorPaymentService.GetAllAsync();
-        var invoicesByVendor = allInvoices.GroupBy(i => i.VendorId).ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax));
+        var invoicesByVendor = allInvoices.GroupBy(i => i.VendorId).ToDictionary(g => g.Key, g => g.Sum(i => i.TotalAfterTax + (i.MaterialType == MaterialType.Diesel ? i.TransportPrice : 0)));
         var paymentsByVendor = allPayments.GroupBy(p => p.VendorId).ToDictionary(g => g.Key, g => g.Sum(p => p.Amount));
         var rows = vendors.Select(v => new VendorBalanceVm
         {
